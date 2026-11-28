@@ -1,0 +1,11 @@
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
+Status: needs_context (release R0001)
+Conditional manual entries (no temperature is stated until the missing context is given):
+  - Compact Oven 450: 200 °C, Baking tray, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 5 minutes first.]  <MAN-450@1 p.1 (1. Cooking guide, row 2)>
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+  - Home Oven 600: 200 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@2 p.2 (Cooking guide, row 1)>
+Missing context:
+  - region: manuals are written per region (power supply, accessories, safety rules), so a temperature needs the region
+  - accessory: Compact Oven 450 has separate entries for Baking tray and Wire rack
+Note: Showing conditional manual entries only. No temperature is stated for a specific setup.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
