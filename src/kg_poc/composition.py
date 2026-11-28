@@ -33,7 +33,7 @@ from kg_poc.ingest.extract.consolidate import FragmentConsolidator
 from kg_poc.ingest.extract.tables import MarkdownTableExtractor
 from kg_poc.ingest.interpret import RowInterpreter
 from kg_poc.ingest.passages import SectionAndRowPassageBuilder
-from kg_poc.ingest.pipeline import BuildResult, IngestionPipeline
+from kg_poc.ingest.pipeline import BuildResult, DraftValidator, IngestionPipeline
 from kg_poc.ingest.readers.markdown import MarkdownReader
 from kg_poc.ingest.readers.pdf import PdfTextReader
 from kg_poc.ingest.readers.registry import ReaderRegistry
@@ -51,6 +51,7 @@ from kg_poc.ports import (
     ReleaseCheck,
     ReleaseRegistry,
     Resettable,
+    TableExtractor,
 )
 from kg_poc.release.checks import (
     CheckFactory,
@@ -133,22 +134,36 @@ class App(AbstractContextManager["App"]):
         self.close()
 
 
-def build_pipeline(readers: Iterable[DocumentReader] | None = None) -> IngestionPipeline:
+def build_pipeline(
+    readers: Iterable[DocumentReader] | None = None,
+    *,
+    extractor: TableExtractor | None = None,
+    validator: DraftValidator | None = None,
+) -> IngestionPipeline:
+    """Default pipeline. Pass readers, an extractor or a validator to swap one step; the rest stays the same."""
+
     def resolver_factory(entities: Iterable[Entity]) -> EntityResolver:
         return VocabularyResolver(entities)
 
     return IngestionPipeline(
         readers=ReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_READERS]),
-        extractor=MarkdownTableExtractor(),
+        extractor=extractor if extractor is not None else MarkdownTableExtractor(),
         consolidator=FragmentConsolidator(),
         passage_builder=SectionAndRowPassageBuilder(),
         resolver_factory=resolver_factory,
         interpreter_factory=RowInterpreter,
-        validator=ContractValidator(),
+        validator=validator if validator is not None else ContractValidator(),
     )
 
 
-def build_app(settings: Settings, clock: Clock | None = None) -> App:
+def build_app(
+    settings: Settings,
+    clock: Clock | None = None,
+    *,
+    pipeline: IngestionPipeline | None = None,
+    extra_checks: Sequence[CheckFactory] = (),
+) -> App:
+    """Wire the app. ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates."""
     clock = clock or SystemClock()
     closers: list[Callable[[], None]] = []
     driver: Driver | None = None
@@ -178,7 +193,7 @@ def build_app(settings: Settings, clock: Clock | None = None) -> App:
     answerer = QuestionAnswerer(
         router=PatternRouter(), entities=graph, guidance=graph, passages=passages, evidence=evidence, releases=registry
     )
-    pipeline = build_pipeline()
+    pipeline = pipeline if pipeline is not None else build_pipeline()
     manager = ReleaseManager(
         builder=pipeline,
         graph_writer=graph,
@@ -186,7 +201,7 @@ def build_app(settings: Settings, clock: Clock | None = None) -> App:
         passage_writer=passages,
         passage_reader=passages,
         registry=registry,
-        checks=default_check_factories(graph, evidence, passages, answerer),
+        checks=[*default_check_factories(graph, evidence, passages, answerer), *extra_checks],
         clock=clock,
         graph_store_name=graph_name,
         passage_store_name=settings.passage_store,
