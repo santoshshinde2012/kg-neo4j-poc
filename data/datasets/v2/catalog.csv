@@ -1,0 +1,5 @@
+product_id,product_name,formulation,market,ingredient_ids,label_doc_id,label_version,label_file,supersedes_version
+P-A,Product A 250 SC,SC,M1,ING-X,LBL-A,3,labels/product-a-label-v3.md,2
+P-D,Product D 10 WG,WG,M1,ING-Y,LBL-D,1,labels/product-d-label-v1.pdf,
+P-K,Product K 5 EC,EC,M1,ING-W,LBL-K,1,labels/product-k-label-v1.md,
+P-M,Product M 100 SL,SL,M1,ING-X,LBL-M,1,labels/product-m-label-scan.png,

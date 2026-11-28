@@ -1,0 +1,94 @@
+"""Neo4j adapters against a real server: shared contracts, schema, injection safety and atomic writes."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+from neo4j import Driver
+from neo4j.exceptions import Neo4jError
+
+from kg_poc.adapters.clock import FixedClock
+from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
+from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
+from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
+from kg_poc.composition import App
+from kg_poc.domain.answers import AnswerStatus
+from kg_poc.domain.model import GraphBatch, IngestReport
+from kg_poc.domain.questions import ApplicationContext
+from kg_poc.ingest.pipeline import BuildResult
+from kg_poc.release.checks import GraphIntegrityCheck
+from tests.contracts.graph_contract import check_graph_contract
+from tests.contracts.passage_contract import check_passage_contract
+from tests.contracts.registry_contract import check_registry_contract
+from tests.helpers import V1, instruction, small_batch
+
+pytestmark = pytest.mark.integration
+
+
+def test_neo4j_graph_store_meets_the_graph_contract(driver: Driver) -> None:
+    check_graph_contract(Neo4jGraphStore(driver))
+
+
+def test_neo4j_fulltext_store_meets_the_passage_contract(driver: Driver) -> None:
+    check_passage_contract(Neo4jPassageStore(driver))
+
+
+def test_neo4j_registry_meets_the_registry_contract(driver: Driver) -> None:
+    check_registry_contract(Neo4jReleaseRegistry(driver, FixedClock()))
+
+
+def test_schema_has_constraints_and_an_online_fulltext_index(neo4j_app: App, driver: Driver) -> None:
+    names = {r["name"] for r in driver.execute_query("SHOW CONSTRAINTS YIELD name").records}
+    assert {
+        "product_key",
+        "crop_key",
+        "pest_key",
+        "label_key",
+        "instruction_key",
+        "alias_key",
+        "passage_key",
+        "release_id",
+        "pointer_name",
+    } <= names
+    rows = driver.execute_query(
+        "SHOW INDEXES YIELD name, type, state WHERE name = 'passage_text' RETURN type, state"
+    ).records
+    assert [(r["type"], r["state"]) for r in rows] == [("FULLTEXT", "ONLINE")]
+    neo4j_app.releases.ensure_schema()  # idempotent
+
+
+def test_hostile_input_is_data_not_query(neo4j_app: App, driver: Driver) -> None:
+    assert neo4j_app.releases.publish(V1).activated
+    before = driver.execute_query("MATCH (n) RETURN count(n) AS n").records[0]["n"]
+    for crop in ["Crop B' OR 1=1 //", "x}) MATCH (n) DETACH DELETE n //", 'Crop B" OR text:*', "(((", "*:*"]:
+        a = neo4j_app.answerer.answer(f"Which products are labeled for {crop} against Pest C?", ApplicationContext())
+        assert a.status is AnswerStatus.UNKNOWN_NAME
+        w = neo4j_app.answerer.answer(f"What does the Product A 250 SC label say about {crop}?", ApplicationContext())
+        assert w.status in (AnswerStatus.ANSWERED, AnswerStatus.NO_EXTRACTED_ASSERTION)
+    assert driver.execute_query("MATCH (n) RETURN count(n) AS n").records[0]["n"] == before
+
+
+def test_failed_write_leaves_no_partial_release(driver: Driver) -> None:
+    store = Neo4jGraphStore(driver)
+    store.reset_all()
+    store.ensure_schema()
+    poisoned = replace(small_batch(), instructions=(instruction(timing={"not": "a primitive"}),))
+    with pytest.raises(Neo4jError):
+        store.write("R9100", poisoned)
+    assert not store.has_release("R9100")
+    count = driver.execute_query("MATCH (n {release_id: 'R9100'}) RETURN count(n) AS n").records[0]["n"]
+    assert count == 0, "one transaction: entities written before the failure were rolled back"
+
+
+def test_integrity_gate_catches_an_assertion_with_a_missing_endpoint(driver: Driver) -> None:
+    store = Neo4jGraphStore(driver)
+    store.reset_all()
+    store.ensure_schema()
+    batch = replace(small_batch(), instructions=(instruction(crop_id="CROP-NOPE"),))
+    store.write("R9200", batch)
+    build = BuildResult("t", batch, (), IngestReport(), ("LBL-T@1",))
+    result = GraphIntegrityCheck(build, store).run("R9200")
+    assert not result.passed
+    assert "0 instructions in graph, 1 built" in result.detail
+    assert isinstance(batch, GraphBatch)
