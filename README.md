@@ -10,7 +10,7 @@
 <img alt="neo4j driver 6.4" src="https://img.shields.io/badge/neo4j%20driver-6.4-4581C3">
 <img alt="Lint: ruff" src="https://img.shields.io/badge/lint-ruff-261230">
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-2A6DB2">
-<img alt="Tests: 70 unit and 12 integration passing" src="https://img.shields.io/badge/tests-70%20unit%20%2B%2012%20integration%20passing-2EA44F">
+<img alt="Tests: 79 unit and 12 integration passing" src="https://img.shields.io/badge/tests-79%20unit%20%2B%2012%20integration%20passing-2EA44F">
 <img alt="Offline: no API keys" src="https://img.shields.io/badge/offline-no%20API%20keys-555">
 <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
@@ -159,6 +159,8 @@ a request whose pinned release becomes unreadable returns `evidence_unavailable`
 | Unsupported formats are reported | A scanned PNG manual is listed as unsupported, never counted as extracted | `test_v1_build_publishes_valid_rows_and_reports_everything_else` |
 | Candidate, validate, switch, rollback | Six release gates; a failed candidate never serves; the pointer switches in one transaction; rollback restores the last good release | `test_full_flow_and_release_protocol_on_neo4j` |
 | Store substitutability | One contract suite runs against in-memory, file and Neo4j adapters; Neo4j answers equal in-memory answers | `test_contracts_in_memory.py`, `test_neo4j_adapters.py`, `test_neo4j_answers_match_in_memory_answers` |
+| Every extension point is a swap, not an edit | A new reader, extractor, validation rule, passage store, embedder and release gate each run through the real release flow | `tests/unit/test_extension_points.py` |
+| Core code never imports an adapter | Only `composition.py` names Neo4j, file or in-memory classes | `test_core_modules_import_no_adapter_driver_or_composition`, `test_only_the_composition_root_names_concrete_adapters` |
 | Hostile input is data | Cypher and Lucene syntax in names and topics returns `unknown_name` and changes nothing | `test_hostile_input_is_data_not_query` |
 
 ## Results at a glance
@@ -191,7 +193,7 @@ command output are in UTC.
         <li>R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C</li>
         <li>Rollback restored R0001 (was R0003) and the 200 °C answer</li>
         <li>Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning</li>
-        <li>Tests: 70 unit in 0.28 s and 12 integration in 29.37 s, 58 s end to end; ruff and mypy strict clean on 79 files</li>
+        <li>Tests: 79 unit in 0.39 s and 12 integration in 17.04 s, 39 s end to end; ruff and mypy strict clean on 81 files</li>
       </ul>
     </td>
   </tr>
@@ -215,7 +217,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 79 files already formatted; `mypy --strict` no issues in 79 source files; 70 unit passed in 0.28 s; 12 integration passed in 29.37 s; total elapsed 58 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 81 files already formatted; `mypy --strict` no issues in 81 source files; 79 unit passed in 0.39 s; 12 integration passed in 17.04 s; total elapsed 39 s |
 
 </details>
 
@@ -247,7 +249,7 @@ The default password `kgpoc-local-only` is for this local container only.
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 70 unit tests, a few seconds
+./run.sh unit           # 79 unit tests, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -261,6 +263,9 @@ uv sync                 # create .venv and install dependencies, once
 Neo4j Browser is at <http://localhost:17474> (user `neo4j`, password `kgpoc-local-only`).
 
 ### Run the walkthrough by hand (Docker running)
+
+Release ids continue from the last release stored in the demo volume. Run `./run.sh reset` first if you want the
+R0001, R0002, R0003 numbering shown in this README.
 
 ```bash
 ./run.sh up
@@ -278,7 +283,7 @@ Neo4j Browser is at <http://localhost:17474> (user `neo4j`, password `kgpoc-loca
 ### Run everything in one go
 
 ```bash
-./run.sh test    # ruff, mypy --strict, 70 unit tests, 12 integration tests on a throwaway Neo4j
+./run.sh test    # ruff, mypy --strict, 79 unit tests, 12 integration tests on a throwaway Neo4j
 ```
 
 ## Commands
@@ -443,11 +448,11 @@ release R0003  dataset=v2  schema=manual-slice/1
   activated: readers now use R0003 (previous: R0001)
   - Home Oven 600: 190 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@3 p.2 (Cooking guide, row 1)>
 
-$ ./run.sh release rollback
+==> 6/7 roll back to the last good release
 active release: R0001 (was R0003)
   - Home Oven 600: 200 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@2 p.2 (Cooking guide, row 1)>
 
-$ ./run.sh release list
+==> 7/7 release list
 release  status     created_at                 dataset
 R0001    active     2026-11-28T14:47:25+00:00  v1
 R0002    failed     2026-11-28T14:47:26+00:00  v2 (faults: stale-temperature:HO-600:200)
@@ -459,30 +464,45 @@ R0003    retired    2026-11-28T14:47:26+00:00  v2
 Fault injectors for your own experiments: `--fault stale-temperature:<APPLIANCE_ID>:<TEMPERATURE>` (one graph fact no
 longer matches its passage) and `--fault drop-passages:<DOC_ID>` (an index sync that skipped a document).
 
+Hostile input is treated as data, not as a query. Both of these return `unknown_name` and change nothing:
+
+```bash
+./run.sh ask "Which appliances can cook x') MATCH (n) DETACH DELETE n // in Convection mode?"
+./run.sh ask "Which appliances can cook Chicken wings AND OR * ~ in Convection mode?"
+```
+
+Errors name the fix: `./run.sh ask` against a stopped database says to run `./run.sh up`, a wrong password or port says
+`cannot reach Neo4j at <uri>`, an unknown dataset, release id or `--fault` is reported as a one-line error, and
+an unknown flag prints the usage text and exits with status 2.
+
 ## Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NEO4J_URI` | `bolt://localhost:17687` | demo database |
-| `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (also read by `docker-compose.yml`) |
+| `NEO4J_URI` | `bolt://localhost:17687` | demo database (follows `NEO4J_BOLT_PORT` when unset) |
+| `NEO4J_USER` / `NEO4J_DATABASE` | `neo4j` / `neo4j` | login and database name the CLI uses |
+| `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers) |
 | `NEO4J_BOLT_PORT` / `NEO4J_HTTP_PORT` | `17687` / `17474` | host ports, bound to 127.0.0.1 |
-| `NEO4J_TEST_URI` / `NEO4J_TEST_BOLT_PORT` | `bolt://localhost:17688` / `17688` | throwaway test database |
+| `NEO4J_TEST_URI` / `NEO4J_TEST_BOLT_PORT` / `NEO4J_TEST_HTTP_PORT` | `bolt://localhost:17688` / `17688` / `17475` | throwaway test database |
+| `NEO4J_TEST_PASSWORD` | `NEO4J_PASSWORD` | only if the integration tests must use a different password than the container |
 | `KG_PASSAGE_STORE` | `neo4j-fulltext` | `neo4j-fulltext`, `file-keyword`, `file-vector` (hashing embedder), `memory-keyword`, `memory-vector` |
-| `KG_BACKEND` | `neo4j` | `neo4j` or `memory` |
+| `KG_BACKEND` | `neo4j` | `neo4j` or `memory` (the memory backend lives for one process, so use `./run.sh offline-demo` for it) |
 | `KG_STATE_DIR` | `.state/` | where file passage stores write one JSON file per release |
+| `KG_DATA_DIR` | `data/` | folder that holds `datasets/v1` and `datasets/v2` |
 
 The ports avoid 7474 and 7687 on purpose, so the POC does not collide with another local Neo4j. Copy `.env.example`
-to `.env` to change them.
+to `.env` to change them. `run.sh` and `docker compose` both read `.env`; a variable exported in your shell wins over the
+file. Use plain `KEY=value` lines.
 
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 70 unit tests and 12 integration tests" width="900">
+  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 79 unit tests and 12 integration tests" width="900">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 70 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, and the shared adapter contracts on in-memory and file adapters |
+| Unit | 79 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", and the layering rules (core code never imports an adapter or driver) |
 | Integration | 12 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Static checks: `ruff check` (rule sets E, F, W, I, B, UP, SIM, RUF, N, ANN, PT, RET, C4, PL, S, T20, ARG),
@@ -493,11 +513,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 
 ```text
 $ ruff check            All checks passed!
-$ ruff format --check   79 files already formatted
-$ mypy (strict)         Success: no issues found in 79 source files
-unit                    70 passed in 0.28s
-integration             12 passed in 29.37s
-total elapsed           58 s
+$ ruff format --check   81 files already formatted
+$ mypy (strict)         Success: no issues found in 81 source files
+unit                    79 passed in 0.39s
+integration             12 passed in 17.04s
+total elapsed           39 s
 ```
 
 **CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same checks on GitHub Actions with Neo4j as a
@@ -535,13 +555,22 @@ place of a schema-guided model task), `Embedder` (`HashingEmbedder`), `PassageSc
 
 ### Extending it
 
-- **A model-backed extractor:** implement `TableExtractor.extract(doc, pages) -> list[TableFragment]` and pass it to
-  `build_pipeline`. Consolidation, validation and the support check do not change.
+Each recipe below is exercised by `tests/unit/test_extension_points.py`, which swaps one piece and runs the real release
+flow. `tests/unit/test_architecture.py` keeps the layering honest: core packages never import an adapter, the Neo4j
+driver or the composition root.
+
+- **A model-backed extractor:** implement `TableExtractor.extract(doc, pages) -> list[TableFragment]` and pass it as
+  `build_pipeline(extractor=MyExtractor())`. To use it in the app: `build_app(settings, pipeline=build_pipeline(extractor=...))`.
+  Consolidation, validation and the support check do not change.
 - **A hosted embedding model:** implement `Embedder` and register `"file-myembed": lambda s, _d:
-  FilePassageStore(s.state_dir / "passages", EmbeddingScorer(MyEmbedder()))` in `PASSAGE_STORES`.
-- **A new format:** implement `DocumentReader` (`name`, `suffixes`, `read`) and add it to `DEFAULT_READERS`.
-- **A new gate:** write a class with `name` and `run(release_id) -> CheckResult`, then add a factory in
-  `default_check_factories`.
+  FilePassageStore(s.state_dir / "passages", EmbeddingScorer(MyEmbedder()))` in `PASSAGE_STORES`, then set
+  `KG_PASSAGE_STORE=file-myembed`.
+- **A new format:** implement `DocumentReader` (`name`, `suffixes`, `read`) and add it to `DEFAULT_READERS`, or pass
+  `build_pipeline(readers=[...])`.
+- **A new validation rule:** write `rule(draft) -> list[str]` and pass
+  `build_pipeline(validator=ContractValidator([*DEFAULT_RULES, rule]))`. Rows that break it are held with the reason.
+- **A new gate:** write a class with `name` and `run(release_id) -> CheckResult`, then pass a factory:
+  `build_app(settings, extra_checks=[lambda build, dataset_dir: MyGate()])`. A failing blocking gate stops activation.
 - **A new domain:** the domain words live in `domain/` and `ontology.py`; the release, evidence and answering
   machinery does not depend on cooking.
 
@@ -569,7 +598,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    70 tests, no Docker
+    unit/                    79 tests, no Docker (includes test_extension_points.py and test_architecture.py)
     integration/             12 tests against neo4j-test
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -596,7 +625,9 @@ kg-neo4j-poc/
 | `neo4j did not become healthy` | `./run.sh logs`; on low-memory machines lower the heap in `docker-compose.yml` |
 | `neo4j is not running. Run ./run.sh up first.` | start the container, or use `./run.sh offline-demo` |
 | `error: cannot reach Neo4j at ...` | the CLI could not connect; check `./run.sh status` and `NEO4J_URI` |
+| `cannot reach Neo4j at ... (AuthError)` | the password in your shell or `.env` does not match the one the container was first created with; `./run.sh reset` recreates it |
 | `evidence_unavailable` on every question | no release is active yet: `./run.sh seed` |
+| ports or password changed in `.env` but commands still use the old ones | `run.sh` reads `.env`; check the file has plain `KEY=value` lines and no variable is exported in your shell |
 | integration tests fail to connect | `./run.sh integration` starts `neo4j-test` itself; check port 17688 is free |
 
 ## Limits

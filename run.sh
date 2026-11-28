@@ -3,6 +3,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Read .env (plain KEY=value lines) so run.sh and docker compose agree. Variables already set in the shell win.
+if [ -f .env ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    key="${line%%=*}"; value="${line#*=}"
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    [ -n "${!key+x}" ] || export "$key=$value"
+  done < .env
+fi
+
 export NEO4J_BOLT_PORT="${NEO4J_BOLT_PORT:-17687}"
 export NEO4J_TEST_BOLT_PORT="${NEO4J_TEST_BOLT_PORT:-17688}"
 export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
