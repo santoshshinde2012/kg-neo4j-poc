@@ -24,7 +24,9 @@ def integration_settings() -> Settings:
         backend="neo4j",
         passage_store="neo4j-fulltext",
         neo4j_uri=os.environ.get("NEO4J_TEST_URI", "bolt://localhost:17688"),
-        neo4j_password=os.environ.get("NEO4J_TEST_PASSWORD", Settings().neo4j_password),
+        neo4j_password=os.environ.get("NEO4J_TEST_PASSWORD")
+        or os.environ.get("NEO4J_PASSWORD")
+        or Settings().neo4j_password,
     )
 
 
@@ -38,7 +40,10 @@ def driver(settings: Settings) -> Iterator[Driver]:
     try:
         d = open_driver(Neo4jSettings(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password))
     except (ServiceUnavailable, OSError) as exc:
-        pytest.fail(f"Neo4j test container not reachable at {settings.neo4j_uri}: {exc}. Run ./run.sh test-up.")
+        pytest.fail(
+            f"Neo4j test container not reachable at {settings.neo4j_uri}: {exc}. "
+            "Run ./run.sh integration (it starts the container)."
+        )
     yield d
     d.close()
 
