@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: If you use or refer to this project, please cite it using these metadata.
+type: software
+title: "Graph Plus Documents: A Local Neo4j Proof of Concept"
+authors:
+  - family-names: Shinde
+    given-names: Santosh
+    alias: santoshshinde2012
+    website: https://www.santoshshinde.com
+abstract: >-
+  A local proof of concept where a Neo4j graph answers which appliances, foods,
+  modes and manual versions connect, and manual passages say what the manual
+  states. Every answer is checked against a supporting passage, asks for missing
+  context, and comes from one validated release with rollback.
+keywords:
+  - knowledge-graph
+  - neo4j
+  - graph-rag
+  - retrieval
+  - document-intelligence
+  - solid-principles
+license: MIT

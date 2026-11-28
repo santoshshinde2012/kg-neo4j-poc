@@ -1,0 +1,78 @@
+# Runs only on pull requests and on manual dispatch, to keep Actions minutes low.
+# The full local gate is `./run.sh test` (same steps, with Docker Compose instead of a service container).
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - "CITATION.cff"
+      - ".github/FUNDING.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  checks:
+    name: Lint, types, unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync
+      - name: ruff check
+        run: uv run ruff check src tests scripts
+      - name: ruff format --check
+        run: uv run ruff format --check src tests scripts
+      - name: mypy (strict)
+        run: uv run mypy
+      - name: unit tests
+        run: uv run pytest tests/unit -q
+
+  integration:
+    name: Integration tests (Neo4j service)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      neo4j:
+        image: neo4j:2026.10.2-community-trixie
+        env:
+          NEO4J_AUTH: neo4j/kgpoc-ci-only
+          NEO4J_server_memory_heap_initial__size: 512m
+          NEO4J_server_memory_heap_max__size: 512m
+          NEO4J_server_memory_pagecache_size: 256m
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p kgpoc-ci-only 'RETURN 1'"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 36
+          --health-start-period 20s
+    env:
+      NEO4J_TEST_URI: bolt://localhost:7687
+      NEO4J_TEST_PASSWORD: kgpoc-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync
+      - name: integration tests
+        run: uv run pytest tests/integration -v
