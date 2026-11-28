@@ -6,21 +6,21 @@ from collections.abc import Callable, Sequence
 
 from kg_poc.domain.extraction import InstructionDraft
 from kg_poc.domain.model import EvidenceRef, HeldInstruction, Qualifier, UseInstruction
-from kg_poc.domain.ontology import ALLOWED_UNITS, RATE_BOUNDS, REQUIRED_INSTRUCTION_FIELDS
+from kg_poc.domain.ontology import ALLOWED_UNITS, REQUIRED_INSTRUCTION_FIELDS, TEMPERATURE_BOUNDS
 
 Rule = Callable[[InstructionDraft], list[str]]
 
 
 def required_fields(d: InstructionDraft) -> list[str]:
     values = {
-        "product_id": d.product_id,
-        "crop_id": d.crop_mention,
-        "pest_id": d.pest_mention,
-        "market": d.market,
-        "rate_text": d.rate_text,
+        "appliance_id": d.appliance_id,
+        "food_id": d.food_mention,
+        "mode_id": d.mode_mention,
+        "region": d.region,
+        "temperature_text": d.temperature_text,
         "unit": d.unit,
-        "method": d.method,
-        "timing": d.timing,
+        "accessory": d.accessory,
+        "cook_time": d.cook_time,
         "passage_id": d.passage_id,
     }
     return [f"missing required field '{f}'" for f in REQUIRED_INSTRUCTION_FIELDS if not values[f]]
@@ -28,26 +28,26 @@ def required_fields(d: InstructionDraft) -> list[str]:
 
 def unique_entities(d: InstructionDraft) -> list[str]:
     out: list[str] = []
-    for label, mention, found in (
-        ("crop", d.crop_mention, d.crop_candidates),
-        ("pest", d.pest_mention, d.pest_candidates),
+    for manual, mention, found in (
+        ("food", d.food_mention, d.food_candidates),
+        ("mode", d.mode_mention, d.mode_candidates),
     ):
         if mention and not found:
-            out.append(f"{label} '{mention}' is not in the governed vocabulary")
+            out.append(f"{manual} '{mention}' is not in the governed vocabulary")
         elif len(found) > 1:
-            out.append(f"{label} '{mention}' matches several entities {list(found)}")
+            out.append(f"{manual} '{mention}' matches several entities {list(found)}")
     return out
 
 
 def unit_and_range(d: InstructionDraft) -> list[str]:
     if d.unit and d.unit not in ALLOWED_UNITS:
         return [f"unit '{d.unit}' is not in the contract {sorted(ALLOWED_UNITS)}"]
-    if d.rate_text and d.rate_value is None:
-        return [f"rate '{d.rate_text}' is not a single number"]
-    if d.rate_value is not None and d.unit in RATE_BOUNDS:
-        low, high = RATE_BOUNDS[d.unit]
-        if not low <= d.rate_value <= high:
-            return [f"rate {d.rate_value} {d.unit} is outside the plausible range {low}-{high}"]
+    if d.temperature_text and d.temperature_value is None:
+        return [f"temperature '{d.temperature_text}' is not a single number"]
+    if d.temperature_value is not None and d.unit in TEMPERATURE_BOUNDS:
+        low, high = TEMPERATURE_BOUNDS[d.unit]
+        if not low <= d.temperature_value <= high:
+            return [f"temperature {d.temperature_value} {d.unit} is outside the plausible range {low}-{high}"]
     return []
 
 
@@ -76,28 +76,30 @@ class ContractValidator:
             evidence = EvidenceRef(d.doc_version_id, d.sha256, d.page, d.section, d.row)
             reasons = [r for rule in self._rules for r in rule(d)]
             if reasons:
-                summary = f"{d.crop_mention or '?'} / {d.pest_mention or '?'} / {d.rate_text or '?'} {d.unit}".strip()
+                summary = (
+                    f"{d.food_mention or '?'} / {d.mode_mention or '?'} / {d.temperature_text or '?'} {d.unit}".strip()
+                )
                 held.append(HeldInstruction(reasons=tuple(reasons), evidence=evidence, summary=summary))
                 continue
-            assert d.rate_value is not None
-            crop_id, pest_id = d.crop_candidates[0], d.pest_candidates[0]
+            assert d.temperature_value is not None
+            food_id, mode_id = d.food_candidates[0], d.mode_candidates[0]
             accepted.append(
                 UseInstruction(
-                    assertion_id=UseInstruction.make_id(evidence, d.product_id, crop_id, pest_id, d.method),
-                    product_id=d.product_id,
-                    crop_id=crop_id,
-                    pest_id=pest_id,
-                    market=d.market,
-                    rate_text=d.rate_text,
-                    rate_value=d.rate_value,
+                    assertion_id=UseInstruction.make_id(evidence, d.appliance_id, food_id, mode_id, d.accessory),
+                    appliance_id=d.appliance_id,
+                    food_id=food_id,
+                    mode_id=mode_id,
+                    region=d.region,
+                    temperature_text=d.temperature_text,
+                    temperature_value=d.temperature_value,
                     unit=d.unit,
-                    method=d.method,
-                    timing=d.timing,
+                    accessory=d.accessory,
+                    cook_time=d.cook_time,
                     qualifiers=tuple(Qualifier(m, d.footnotes.get(m)) for m in d.markers),
                     evidence=evidence,
                     passage_id=d.passage_id,
-                    crop_mention=d.crop_mention,
-                    pest_mention=d.pest_mention,
+                    food_mention=d.food_mention,
+                    mode_mention=d.mode_mention,
                     extraction_run=self._run_id,
                 )
             )

@@ -4,7 +4,7 @@ import pytest
 
 from kg_poc.composition import App
 from kg_poc.domain.release import ReleaseStatus
-from kg_poc.release.faults import DropPassagesFault, StaleRateFault, parse_fault
+from kg_poc.release.faults import DropPassagesFault, StaleTemperatureFault, parse_fault
 from kg_poc.release.manager import ReleaseError
 from tests.helpers import V1, V2
 
@@ -29,13 +29,13 @@ def test_publish_validates_then_switches(memory_app: App) -> None:
         "retrieval-visibility",
         "golden-questions",
     ]
-    assert result.manifest.documents.keys() == {"LBL-A@2", "LBL-D@1", "LBL-K@1"}
+    assert result.manifest.documents.keys() == {"MAN-600@2", "MAN-450@1", "MAN-300@1"}
     assert result.manifest.counts == {"instructions": 7, "passages": 22, "held_for_review": 3, "unsupported": 1}
 
 
 def test_failed_candidate_never_becomes_active(memory_app: App) -> None:
     memory_app.releases.publish(V1)
-    bad = memory_app.releases.publish(V2, [StaleRateFault("P-A", "0.5")])
+    bad = memory_app.releases.publish(V2, [StaleTemperatureFault("HO-600", "0.5")])
     assert not bad.activated
     failed = {r.name for r in bad.validation.results if not r.passed}
     assert failed == {"evidence-alignment", "golden-questions"}
@@ -48,7 +48,7 @@ def test_failed_candidate_never_becomes_active(memory_app: App) -> None:
 
 
 def test_dropped_passages_fail_alignment_and_visibility(memory_app: App) -> None:
-    result = memory_app.releases.build_candidate(V1, [DropPassagesFault("LBL-D")])
+    result = memory_app.releases.build_candidate(V1, [DropPassagesFault("MAN-450")])
     failed = {r.name for r in result.validation.results if not r.passed}
     assert {"evidence-alignment", "retrieval-visibility", "golden-questions"} <= failed
 
@@ -92,8 +92,8 @@ def test_switch_refuses_a_release_missing_from_a_store(memory_app: App) -> None:
 
 
 def test_parse_fault() -> None:
-    assert parse_fault("drop-passages:LBL-D").name == "drop-passages:LBL-D"
-    assert parse_fault("stale-rate:P-A:0.5").name == "stale-rate:P-A:0.5"
-    for bad in ("nope", "stale-rate:P-A", "stale-rate:P-A:x", "drop-passages:"):
+    assert parse_fault("drop-passages:MAN-450").name == "drop-passages:MAN-450"
+    assert parse_fault("stale-temperature:HO-600:0.5").name == "stale-temperature:HO-600:0.5"
+    for bad in ("nope", "stale-temperature:HO-600", "stale-temperature:HO-600:x", "drop-passages:"):
         with pytest.raises(ValueError, match=r"unknown fault|could not convert"):
             parse_fault(bad)

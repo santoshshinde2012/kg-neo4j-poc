@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from kg_poc.domain.answers import Answer, SupportResult
-from kg_poc.domain.extraction import TableFragment, UseRateTable
-from kg_poc.domain.model import Entity, EntityKind, GraphBatch, LabelDocument, Page, Passage, UseInstruction
+from kg_poc.domain.extraction import SettingsTable, TableFragment
+from kg_poc.domain.model import Entity, EntityKind, GraphBatch, Manual, Page, Passage, UseInstruction
 from kg_poc.domain.questions import RoutedQuestion
 from kg_poc.domain.release import CheckResult, ReleaseEvent, ReleaseManifest, ReleaseRecord, ReleaseStatus
 
@@ -34,17 +34,20 @@ class DocumentReader(Protocol):
 
 
 class TableExtractor(Protocol):
-    """Finds use-rate table fragments on pages. The deterministic default stands in for a schema-guided model task."""
+    """Finds cooking-guide table fragments on pages.
 
-    def extract(self, doc: LabelDocument, pages: Sequence[Page]) -> list[TableFragment]: ...
+    The deterministic default stands in for a schema-guided model task.
+    """
+
+    def extract(self, doc: Manual, pages: Sequence[Page]) -> list[TableFragment]: ...
 
 
 class TableConsolidator(Protocol):
-    def consolidate(self, fragments: Sequence[TableFragment]) -> tuple[list[UseRateTable], list[str]]: ...
+    def consolidate(self, fragments: Sequence[TableFragment]) -> tuple[list[SettingsTable], list[str]]: ...
 
 
 class PassageBuilder(Protocol):
-    def build(self, doc: LabelDocument, pages: Sequence[Page], tables: Sequence[UseRateTable]) -> list[Passage]: ...
+    def build(self, doc: Manual, pages: Sequence[Page], tables: Sequence[SettingsTable]) -> list[Passage]: ...
 
 
 class EntityResolver(Protocol):
@@ -69,23 +72,23 @@ class EntityLookup(Protocol):
 
     def find_entities(self, release_id: str, kind: EntityKind, name: str) -> list[Entity]: ...
 
-    def product_name(self, release_id: str, product_id: str) -> str | None: ...
+    def appliance_name(self, release_id: str, appliance_id: str) -> str | None: ...
 
 
 class GuidanceQuery(Protocol):
     """The narrow serving tool: fixed relationship types and direction, parameterized, release-pinned."""
 
     def find_guidance(
-        self, release_id: str, crop_id: str, pest_id: str, market: str | None
+        self, release_id: str, food_id: str, mode_id: str, region: str | None
     ) -> list[UseInstruction]: ...
 
-    def labels_for_product(self, release_id: str, product_id: str) -> list[LabelDocument]: ...
+    def manuals_for_appliance(self, release_id: str, appliance_id: str) -> list[Manual]: ...
 
 
 @dataclass(frozen=True, slots=True)
 class GraphIntegrity:
     instructions: int
-    incomplete_instructions: int  # missing one of FOR_PRODUCT, ON_CROP, TARGETS, STATED_IN
+    incomplete_instructions: int  # missing one of FOR_APPLIANCE, FOR_FOOD, IN_MODE, STATED_IN
     entities: int
     documents: int
     relationship_types: tuple[str, ...]

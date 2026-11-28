@@ -1,55 +1,55 @@
 [
   {
-    "question": "Which products are labeled for Crop B against Pest C?",
+    "question": "Which appliances can cook Chicken wings in Convection mode?",
     "status": "answered",
-    "products": [
-      "P-A",
-      "P-D"
+    "appliances": [
+      "HO-600",
+      "CO-450"
     ]
   },
   {
-    "question": "Which products are labeled for Crop B against Pest C, and at what rate?",
+    "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
     "status": "needs_context"
   },
   {
-    "question": "Which products are labeled for Crop B against Pest C, and at what rate?",
+    "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
     "context": {
-      "market": "M1",
-      "method": "Foliar spray"
+      "region": "EU",
+      "accessory": "Wire rack"
     },
     "status": "answered",
-    "products": [
-      "P-A",
-      "P-D"
+    "appliances": [
+      "HO-600",
+      "CO-450"
     ],
-    "rates": {
-      "P-A": "0.5 L/ha",
-      "P-D": "0.2 kg/ha"
+    "temperatures": {
+      "HO-600": "200 °C",
+      "CO-450": "210 °C"
     }
   },
   {
-    "question": "Which products are labeled for Crop G against Pest H, and at what rate?",
+    "question": "Which appliances can cook Toast in Grill mode, and at what temperature?",
     "context": {
-      "market": "M1"
+      "region": "EU"
     },
     "status": "answered",
-    "products": [
-      "P-D"
+    "appliances": [
+      "CO-450"
     ],
-    "rates": {
-      "P-D": "0.25 kg/ha"
+    "temperatures": {
+      "CO-450": "230 °C"
     }
   },
   {
-    "question": "Which products are labeled for Crop E against Pest Z?",
+    "question": "Which appliances can cook Whole chicken in Rotisserie mode?",
     "status": "no_extracted_assertion"
   },
   {
-    "question": "Which products are labeled for Group BE crop against Pest C?",
+    "question": "Which appliances can cook Chicken in Convection mode?",
     "status": "ambiguous_name"
   },
   {
-    "question": "What does the Product A 250 SC label say about protective equipment?",
+    "question": "What does the Home Oven 600 manual say about cleaning?",
     "status": "answered"
   }
 ]

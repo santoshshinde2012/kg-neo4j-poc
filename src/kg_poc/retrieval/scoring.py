@@ -30,7 +30,7 @@ STOPWORDS = frozenset(
         "in",
         "is",
         "it",
-        "label",
+        "manual",
         "of",
         "on",
         "or",

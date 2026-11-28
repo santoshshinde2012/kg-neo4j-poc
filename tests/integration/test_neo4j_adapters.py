@@ -15,7 +15,7 @@ from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
 from kg_poc.composition import App
 from kg_poc.domain.answers import AnswerStatus
 from kg_poc.domain.model import GraphBatch, IngestReport
-from kg_poc.domain.questions import ApplicationContext
+from kg_poc.domain.questions import UseContext
 from kg_poc.ingest.pipeline import BuildResult
 from kg_poc.release.checks import GraphIntegrityCheck
 from tests.contracts.graph_contract import check_graph_contract
@@ -41,10 +41,10 @@ def test_neo4j_registry_meets_the_registry_contract(driver: Driver) -> None:
 def test_schema_has_constraints_and_an_online_fulltext_index(neo4j_app: App, driver: Driver) -> None:
     names = {r["name"] for r in driver.execute_query("SHOW CONSTRAINTS YIELD name").records}
     assert {
-        "product_key",
-        "crop_key",
-        "pest_key",
-        "label_key",
+        "appliance_key",
+        "food_key",
+        "mode_key",
+        "manual_key",
         "instruction_key",
         "alias_key",
         "passage_key",
@@ -61,10 +61,16 @@ def test_schema_has_constraints_and_an_online_fulltext_index(neo4j_app: App, dri
 def test_hostile_input_is_data_not_query(neo4j_app: App, driver: Driver) -> None:
     assert neo4j_app.releases.publish(V1).activated
     before = driver.execute_query("MATCH (n) RETURN count(n) AS n").records[0]["n"]
-    for crop in ["Crop B' OR 1=1 //", "x}) MATCH (n) DETACH DELETE n //", 'Crop B" OR text:*', "(((", "*:*"]:
-        a = neo4j_app.answerer.answer(f"Which products are labeled for {crop} against Pest C?", ApplicationContext())
+    for food in [
+        "Chicken wings' OR 1=1 //",
+        "x}) MATCH (n) DETACH DELETE n //",
+        'Chicken wings" OR text:*',
+        "(((",
+        "*:*",
+    ]:
+        a = neo4j_app.answerer.answer(f"Which appliances can cook {food} in Convection mode?", UseContext())
         assert a.status is AnswerStatus.UNKNOWN_NAME
-        w = neo4j_app.answerer.answer(f"What does the Product A 250 SC label say about {crop}?", ApplicationContext())
+        w = neo4j_app.answerer.answer(f"What does the Home Oven 600 manual say about {food}?", UseContext())
         assert w.status in (AnswerStatus.ANSWERED, AnswerStatus.NO_EXTRACTED_ASSERTION)
     assert driver.execute_query("MATCH (n) RETURN count(n) AS n").records[0]["n"] == before
 
@@ -73,7 +79,7 @@ def test_failed_write_leaves_no_partial_release(driver: Driver) -> None:
     store = Neo4jGraphStore(driver)
     store.reset_all()
     store.ensure_schema()
-    poisoned = replace(small_batch(), instructions=(instruction(timing={"not": "a primitive"}),))
+    poisoned = replace(small_batch(), instructions=(instruction(cook_time={"not": "a primitive"}),))
     with pytest.raises(Neo4jError):
         store.write("R9100", poisoned)
     assert not store.has_release("R9100")
@@ -85,10 +91,20 @@ def test_integrity_gate_catches_an_assertion_with_a_missing_endpoint(driver: Dri
     store = Neo4jGraphStore(driver)
     store.reset_all()
     store.ensure_schema()
-    batch = replace(small_batch(), instructions=(instruction(crop_id="CROP-NOPE"),))
+    batch = replace(small_batch(), instructions=(instruction(food_id="FOOD-NOPE"),))
     store.write("R9200", batch)
-    build = BuildResult("t", batch, (), IngestReport(), ("LBL-T@1",))
+    build = BuildResult("t", batch, (), IngestReport(), ("MAN-T@1",))
     result = GraphIntegrityCheck(build, store).run("R9200")
     assert not result.passed
     assert "0 instructions in graph, 1 built" in result.detail
     assert isinstance(batch, GraphBatch)
+
+
+def test_reset_removes_nodes_left_by_an_older_schema(driver: Driver) -> None:
+    store = Neo4jGraphStore(driver)
+    driver.execute_query(
+        "CREATE (:LegacyNode {release_id: 'R0001', id: 'OLD'})-[:LEGACY_EDGE]->(:LegacyPart {release_id: 'R0001'})"
+    )
+    store.reset_all()
+    left = driver.execute_query("MATCH (n) WHERE n.release_id IS NOT NULL RETURN count(n) AS n").records[0]["n"]
+    assert left == 0, "a renamed node label must not leave stale release-scoped facts behind"

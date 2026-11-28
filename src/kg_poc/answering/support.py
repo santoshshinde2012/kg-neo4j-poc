@@ -1,4 +1,7 @@
-"""Assertion-to-passage support check (article 052): a citation counts only if it supports this specific claim."""
+"""Assertion-to-passage support check (the hybrid design article).
+
+A citation counts only if it supports this specific claim.
+"""
 
 from __future__ import annotations
 
@@ -16,16 +19,16 @@ class PassageSupportChecker:
         if (a.doc_version_id, a.sha256, a.page, a.row) != (p.doc_version_id, p.sha256, p.page, p.row):
             failures.append(f"evidence identity differs: assertion {a.short()} vs passage {p.short()}")
         text = normalize(passage.text)
-        for label, value in (
-            ("crop", instruction.crop_mention),
-            ("pest", instruction.pest_mention),
-            ("method", instruction.method),
-            ("timing", instruction.timing),
+        for manual, value in (
+            ("food", instruction.food_mention),
+            ("mode", instruction.mode_mention),
+            ("accessory", instruction.accessory),
+            ("cook time", instruction.cook_time),
         ):
             if normalize(value) not in text:
-                failures.append(f"passage does not mention the {label} '{value}'")
-        if f"rate: {normalize(instruction.rate_text)};" not in text:
-            failures.append(f"passage does not state the rate '{instruction.rate_text}'")
+                failures.append(f"passage does not mention the {manual} '{value}'")
+        if f"temperature: {normalize(instruction.temperature_text)};" not in text:
+            failures.append(f"passage does not state the temperature '{instruction.temperature_text}'")
         if f"unit: {normalize(instruction.unit)};" not in text:
             failures.append(f"passage does not state the unit '{instruction.unit}'")
         for q in instruction.qualifiers:

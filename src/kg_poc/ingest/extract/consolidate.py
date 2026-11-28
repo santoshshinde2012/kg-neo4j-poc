@@ -1,4 +1,4 @@
-"""Consolidation (article 052, step 4; article 053, cross-page tables).
+"""Consolidation (the hybrid design article, step 4; the PDF-to-graph article, cross-page tables).
 
 Fragments merge only when they are compatible: same document version, identical column meanings, consecutive pages,
 and the continuation starts its page. A matching header alone never authorizes a merge across documents or gaps.
@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from kg_poc.domain.extraction import TableFragment, TableRow, UseRateTable
+from kg_poc.domain.extraction import SettingsTable, TableFragment, TableRow
 
 
 @dataclass
@@ -35,9 +35,9 @@ class _Building:
                 self.conflicts.add(marker)
             self.footnotes.setdefault(marker, text)
 
-    def freeze(self) -> UseRateTable:
+    def freeze(self) -> SettingsTable:
         notes = {k: v for k, v in self.footnotes.items() if k not in self.conflicts}
-        return UseRateTable(
+        return SettingsTable(
             doc_version_id=self.doc_version_id,
             section=self.section,
             header=self.header,
@@ -48,7 +48,7 @@ class _Building:
 
 
 class FragmentConsolidator:
-    def consolidate(self, fragments: Sequence[TableFragment]) -> tuple[list[UseRateTable], list[str]]:
+    def consolidate(self, fragments: Sequence[TableFragment]) -> tuple[list[SettingsTable], list[str]]:
         warnings: list[str] = []
         tables: list[_Building] = []
         ordered = sorted(fragments, key=lambda f: (f.doc_version_id, f.page))

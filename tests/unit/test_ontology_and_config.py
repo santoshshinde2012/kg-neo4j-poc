@@ -7,9 +7,9 @@ from kg_poc.domain.ontology import NODE_LABELS, RELATIONSHIPS, is_permitted
 
 
 def test_contract_permits_only_declared_relationships() -> None:
-    assert is_permitted("ON_CROP", "UseInstruction", "Crop")
-    assert not is_permitted("ON_CROP", "Product", "Crop"), "a product is never linked to a crop directly"
-    assert not is_permitted("TARGETS", "Pest", "UseInstruction"), "direction is part of the contract"
+    assert is_permitted("FOR_FOOD", "UseInstruction", "Food")
+    assert not is_permitted("FOR_FOOD", "Appliance", "Food"), "an appliance is never linked to a food directly"
+    assert not is_permitted("IN_MODE", "Mode", "UseInstruction"), "direction is part of the contract"
     assert {r.source for r in RELATIONSHIPS} | {r.target for r in RELATIONSHIPS} <= NODE_LABELS
 
 

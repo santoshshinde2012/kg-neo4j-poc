@@ -1,4 +1,4 @@
-"""Questions, application context and routing intents."""
+"""Questions, the context that can change an answer, and routing intents."""
 
 from __future__ import annotations
 
@@ -7,26 +7,26 @@ from enum import StrEnum
 
 
 class Intent(StrEnum):
-    WHICH_PRODUCTS = "which_products"  # graph first: which products, crops, pests and label versions connect
+    WHICH_APPLIANCES = "which_appliances"  # graph first: which appliances, foods, modes and manual versions connect
     WHAT_DOES_IT_SAY = "what_does_it_say"  # documents first: the passage, footnote and restriction
     UNSUPPORTED = "unsupported"
 
 
 @dataclass(frozen=True, slots=True)
-class ApplicationContext:
-    """Context that can change an application-specific answer. Missing values are None, never guessed."""
+class UseContext:
+    """Context that can change the answer (region, accessory, cook time). Missing values are None, never guessed."""
 
-    market: str | None = None
-    method: str | None = None
-    timing: str | None = None
+    region: str | None = None
+    accessory: str | None = None
+    cook_time: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class RoutedQuestion:
     text: str
     intent: Intent
-    crop: str | None = None
-    pest: str | None = None
-    product: str | None = None
+    food: str | None = None
+    mode: str | None = None
+    appliance: str | None = None
     topic: str | None = None
-    wants_rate: bool = False
+    wants_temperature: bool = False

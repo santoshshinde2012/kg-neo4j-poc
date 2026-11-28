@@ -1,7 +1,7 @@
 [project]
 name = "kg-neo4j-poc"
 version = "0.1.0"
-description = "Local proof of concept: a Neo4j graph plus label passages answering product-label questions with checked evidence."
+description = "Local proof of concept: a Neo4j graph plus manual passages answering appliance-manual questions with checked evidence."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

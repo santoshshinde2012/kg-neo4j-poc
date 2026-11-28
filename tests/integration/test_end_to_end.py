@@ -1,4 +1,4 @@
-"""End to end on Neo4j: the article's flow, release protocol, parity with the in-memory adapters, and the CLI."""
+"""End to end on Neo4j: the full question flow, release protocol, parity with the in-memory adapters, and the CLI."""
 
 from __future__ import annotations
 
@@ -10,24 +10,28 @@ import pytest
 
 from kg_poc.composition import App
 from kg_poc.domain.answers import Answer, AnswerStatus
-from kg_poc.domain.questions import ApplicationContext
+from kg_poc.domain.questions import UseContext
 from kg_poc.release.checks import load_golden
-from kg_poc.release.faults import DropPassagesFault, StaleRateFault
+from kg_poc.release.faults import DropPassagesFault, StaleTemperatureFault
 from tests.helpers import ROOT, V1, V2
 
 pytestmark = pytest.mark.integration
 
-RATE_Q = "Which products are labeled for Crop B against Pest C, and at what rate?"
-M1_FOLIAR = ApplicationContext(market="M1", method="Foliar spray")
+TEMPERATURE_Q = "Which appliances can cook Chicken wings in Convection mode, and at what temperature?"
+EU_WIRE_RACK = UseContext(region="EU", accessory="Wire rack")
 EXTRA = [
-    (RATE_Q, ApplicationContext(market="M1", method="Soil drench")),
-    (RATE_Q, ApplicationContext(market="M2")),
-    ("Which products are labeled for Crop E against Pest C, and at what rate?", ApplicationContext("M1")),
-    ("Which products are labeled for Crop E against Pest F?", ApplicationContext()),
-    ("Which products are labeled for Crop Q against Pest C?", ApplicationContext()),
-    ("What does the Product D 10 WG label say about water?", ApplicationContext()),
-    ("What does the Product K 5 EC label say about Pest Z?", ApplicationContext()),
+    (TEMPERATURE_Q, UseContext(region="EU", accessory="Baking tray")),
+    (TEMPERATURE_Q, UseContext(region="US")),
+    ("Which appliances can cook Whole chicken in Convection mode, and at what temperature?", UseContext("EU")),
+    ("Which appliances can cook Whole chicken in Bake mode?", UseContext()),
+    ("Which appliances can cook Pancakes in Convection mode?", UseContext()),
+    ("What does the Compact Oven 450 manual say about vents?", UseContext()),
+    ("What does the Air Fryer 300 manual say about Rotisserie?", UseContext()),
 ]
+
+
+def _home_oven(a: Answer) -> str:
+    return next(f.instruction.temperature_text for f in a.findings if f.instruction.appliance_id == "HO-600")
 
 
 def _shape(a: Answer) -> tuple[object, ...]:
@@ -35,7 +39,7 @@ def _shape(a: Answer) -> tuple[object, ...]:
     return (
         a.status,
         tuple(
-            (f.instruction.assertion_id, f.instruction.rate_text, f.citation.passage_id if f.citation else None)
+            (f.instruction.assertion_id, f.instruction.temperature_text, f.citation.passage_id if f.citation else None)
             for f in a.findings
         ),
         tuple(f.instruction.assertion_id for f in a.withheld),
@@ -56,35 +60,40 @@ def test_neo4j_answers_match_in_memory_answers(neo4j_app: App, memory_app: App) 
         )
 
 
-def test_article_flow_and_release_protocol_on_neo4j(neo4j_app: App) -> None:
+def test_full_flow_and_release_protocol_on_neo4j(neo4j_app: App) -> None:
     first = neo4j_app.releases.publish(V1)
     assert first.activated, first.validation
     assert all(r.passed for r in first.validation.results)
 
-    a = neo4j_app.answerer.answer(RATE_Q, M1_FOLIAR)
+    a = neo4j_app.answerer.answer(TEMPERATURE_Q, EU_WIRE_RACK)
     assert a.status is AnswerStatus.ANSWERED
-    assert {f.instruction.product_id: f.instruction.rate_text for f in a.findings} == {"P-A": "0.5", "P-D": "0.2"}
-    assert all(f.citation and f.citation.evidence.doc_version_id.startswith(("LBL-A@2", "LBL-D@1")) for f in a.findings)
-    assert neo4j_app.answerer.answer(RATE_Q, ApplicationContext()).status is AnswerStatus.NEEDS_CONTEXT
+    assert {f.instruction.appliance_id: f.instruction.temperature_text for f in a.findings} == {
+        "HO-600": "200",
+        "CO-450": "210",
+    }
+    assert all(
+        f.citation and f.citation.evidence.doc_version_id.startswith(("MAN-600@2", "MAN-450@1")) for f in a.findings
+    )
+    assert neo4j_app.answerer.answer(TEMPERATURE_Q, UseContext()).status is AnswerStatus.NEEDS_CONTEXT
 
-    bad = neo4j_app.releases.publish(V2, [StaleRateFault("P-A", "0.5")])
+    bad = neo4j_app.releases.publish(V2, [StaleTemperatureFault("HO-600", "200")])
     assert not bad.activated
     assert {r.name for r in bad.validation.results if not r.passed} == {"evidence-alignment", "golden-questions"}
-    assert neo4j_app.answerer.answer(RATE_Q, M1_FOLIAR).release_id == "R0001"
+    assert neo4j_app.answerer.answer(TEMPERATURE_Q, EU_WIRE_RACK).release_id == "R0001"
 
-    dropped = neo4j_app.releases.build_candidate(V2, [DropPassagesFault("LBL-A")])
+    dropped = neo4j_app.releases.build_candidate(V2, [DropPassagesFault("MAN-600")])
     assert "retrieval-visibility" in {r.name for r in dropped.validation.results if not r.passed}
 
     good = neo4j_app.releases.publish(V2)
     assert good.activated
     assert good.previous == "R0001"
-    now = neo4j_app.answerer.answer(RATE_Q, M1_FOLIAR)
-    assert (now.release_id, now.findings[0].instruction.rate_text) == ("R0004", "0.6")
-    pinned = neo4j_app.answerer.answer(RATE_Q, M1_FOLIAR, "R0001")
-    assert pinned.findings[0].instruction.rate_text == "0.5", "a pinned request keeps its release"
+    now = neo4j_app.answerer.answer(TEMPERATURE_Q, EU_WIRE_RACK)
+    assert (now.release_id, _home_oven(now)) == ("R0004", "190")
+    pinned = neo4j_app.answerer.answer(TEMPERATURE_Q, EU_WIRE_RACK, "R0001")
+    assert _home_oven(pinned) == "200", "a pinned request keeps its release"
 
     assert neo4j_app.releases.rollback() == ("R0001", "R0004")
-    assert neo4j_app.answerer.answer(RATE_Q, M1_FOLIAR).findings[0].instruction.rate_text == "0.5"
+    assert _home_oven(neo4j_app.answerer.answer(TEMPERATURE_Q, EU_WIRE_RACK)) == "200"
     neo4j_app.releases.discard("R0002")
     statuses = {r.manifest.release_id: r.status.value for r in neo4j_app.registry.list_releases()}
     assert statuses == {"R0001": "active", "R0002": "discarded", "R0003": "failed", "R0004": "retired"}
@@ -95,7 +104,7 @@ def test_article_flow_and_release_protocol_on_neo4j(neo4j_app: App) -> None:
 def test_graph_in_neo4j_with_a_separate_file_passage_store(file_store_app: App) -> None:
     result = file_store_app.releases.publish(V1)
     assert result.activated, result.validation
-    a = file_store_app.answerer.answer(RATE_Q, M1_FOLIAR)
+    a = file_store_app.answerer.answer(TEMPERATURE_Q, EU_WIRE_RACK)
     assert a.status is AnswerStatus.ANSWERED
     assert result.manifest.passage_artifact == "file-vector:R0001"
 

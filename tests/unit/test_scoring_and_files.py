@@ -12,26 +12,26 @@ from tests.helpers import row_passage
 
 
 def test_tokens_drop_stopwords_and_keep_decimals() -> None:
-    assert tokens("What does the label say about 0.5 L/ha?") == ["0.5", "l", "ha"]
+    assert tokens("What does the manual say about 1.5 kg of chicken at 200 °C?") == ["1.5", "kg", "chicken", "200", "c"]
 
 
 def test_hashing_embedder_is_deterministic_and_normalized() -> None:
     e = HashingEmbedder(64)
-    v = e.embed("Crop B Pest C foliar spray")
-    assert v == HashingEmbedder(64).embed("Crop B Pest C foliar spray")
+    v = e.embed("Chicken wings Convection wire rack")
+    assert v == HashingEmbedder(64).embed("Chicken wings Convection wire rack")
     assert math.isclose(sum(x * x for x in v), 1.0)
     assert e.dimensions == 64 == len(v)
     assert e.embed("") == tuple([0.0] * 64)
 
 
 def test_keyword_scorer_ranks_the_matching_passage_first() -> None:
-    hits = KeywordScorer().score("gloves", [row_passage(), row_passage(text="Wear gloves.", pid="x")])
+    hits = KeywordScorer().score("gloves", [row_passage(), row_passage(text="Use oven gloves.", pid="x")])
     assert [h.passage.passage_id for h in hits] == ["x"]
 
 
 def test_lucene_query_cannot_carry_query_syntax() -> None:
-    q = lucene_query('Crop B" OR text:* AND (x) ~2 \\ ^3')
-    assert q == '"2" OR "3" OR "b" OR "crop" OR "text" OR "x"'
+    q = lucene_query('Chicken wings" OR text:* AND (x) ~2 \\ ^3')
+    assert q == '"2" OR "3" OR "chicken" OR "text" OR "wings" OR "x"'
     assert lucene_query("the of") == ""
 
 
