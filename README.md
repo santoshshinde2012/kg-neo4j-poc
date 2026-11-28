@@ -96,15 +96,26 @@ The use instruction is the intermediary node, so a temperature can never be comb
 - `Alias` is a lookup aid for name resolution, not domain meaning. A shared alias points at two entities, so ambiguity
   is a query result instead of a silent choice.
 
-A real Neo4j Browser view of the Chicken wings / Convection subgraph in release R0001, captured after the walkthrough
-below:
+The same Chicken wings / Convection subgraph in release R0001, drawn from a live Bolt query of the
+running database. Nodes and relationship lines are rendered by `scripts/render_release_graph.py`. A
+captured query result is saved at `results/r0001-convection-graph.json` so the figure can be redrawn
+offline with `--from-json`.
 
 <p align="center">
-  <img src="docs/images/neo4j-browser.png" alt="Neo4j Browser graph of Chicken wings in Convection mode for release R0001" width="900">
+  <img src="docs/images/release-graph.png" alt="Chicken wings in Convection mode for release R0001, with use instructions linked to appliances, manuals, food and mode" width="900">
 </p>
 
-Regenerate the diagram figures with `uv run python scripts/render_diagrams.py`. Recapture the Browser screenshot
-against a running demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the
+A real Neo4j Browser view of that same query, captured after the walkthrough below. The screenshot
+shows the query, the result counts and the node layout. Relationship strokes often do not appear in a
+headless capture of the Browser WebGL canvas, so the figure above is the one that shows the edges.
+
+<p align="center">
+  <img src="docs/images/neo4j-browser.png" alt="Neo4j Browser view of the Chicken wings in Convection query for release R0001, showing nodes and result counts" width="900">
+</p>
+
+Regenerate the diagram figures with `uv run python scripts/render_diagrams.py` and
+`uv run python scripts/render_release_graph.py`. Recapture the Browser screenshot against a running
+demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the
 installed Chrome channel at http://127.0.0.1:17474/browser/).
 
 ### Release protocol
@@ -180,7 +191,7 @@ command output are in UTC.
         <li>R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C</li>
         <li>Rollback restored R0001 (was R0003) and the 200 °C answer</li>
         <li>Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning</li>
-        <li>Tests: 70 unit in 0.23 s and 12 integration in 13.23 s, 34 s end to end; ruff and mypy strict clean on 78 files</li>
+        <li>Tests: 70 unit in 0.28 s and 12 integration in 29.37 s, 58 s end to end; ruff and mypy strict clean on 79 files</li>
       </ul>
     </td>
   </tr>
@@ -204,7 +215,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 78 files already formatted; `mypy --strict` no issues in 78 source files; 70 unit passed in 0.23 s; 12 integration passed in 13.23 s; total elapsed 34 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 79 files already formatted; `mypy --strict` no issues in 79 source files; 70 unit passed in 0.28 s; 12 integration passed in 29.37 s; total elapsed 58 s |
 
 </details>
 
@@ -219,7 +230,7 @@ The images are drawn by `scripts/render_snapshots.py` from `results/sample-demo-
 
 | Tool | Version tested | Notes |
 | --- | --- | --- |
-| Docker Desktop (or Docker Engine with Compose v2) | Docker running on macOS (Apple silicon) | About 1 GB of free memory for the Neo4j container |
+| Docker Desktop (or Docker Engine with Compose) | 4.93.0 (Engine 29.8.1, Compose v5.5.1) on macOS Apple silicon | About 1 GB of free memory for the Neo4j container |
 | [uv](https://docs.astral.sh/uv/) | 0.12 or later | Installs Python and the dependencies |
 | Python | 3.12 | `uv` fetches it if missing (`requires-python >= 3.12`) |
 | bash, curl | macOS or Linux defaults | Used by `run.sh` |
@@ -482,11 +493,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 
 ```text
 $ ruff check            All checks passed!
-$ ruff format --check   78 files already formatted
-$ mypy (strict)         Success: no issues found in 78 source files
-unit                    70 passed in 0.23s
-integration             12 passed in 13.23s
-total elapsed           34 s
+$ ruff format --check   79 files already formatted
+$ mypy (strict)         Success: no issues found in 79 source files
+unit                    70 passed in 0.28s
+integration             12 passed in 29.37s
+total elapsed           58 s
 ```
 
 **CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same checks on GitHub Actions with Neo4j as a
@@ -564,6 +575,7 @@ kg-neo4j-poc/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      README terminal and findings images from saved results
     render_diagrams.py       architecture and graph-model SVG/PNG
+    render_release_graph.py  R0001 subgraph from a live Neo4j query (SVG plus PNG)
     capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
   docs/
@@ -572,6 +584,7 @@ kg-neo4j-poc/
   results/
     sample-demo-output.txt   full `./run.sh demo` output from the captured run
     summary.json             parsed numbers used by the findings images
+    r0001-convection-graph.json  live query used to redraw the release graph
     walkthrough/             per-command excerpts used by the snapshots
 ```
 

@@ -102,7 +102,19 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--hide-scrollbars"])
+        browser = playwright.chromium.launch(
+            channel="chrome",
+            headless=True,
+            args=[
+                "--hide-scrollbars",
+                "--use-gl=swiftshader",
+                "--use-angle=swiftshader",
+                "--enable-unsafe-swiftshader",
+                "--ignore-gpu-blocklist",
+                "--enable-webgl",
+                "--disable-gpu-sandbox",
+            ],
+        )
         context = browser.new_context(viewport={"width": 1500, "height": 900}, device_scale_factor=2)
         page = context.new_page()
         page.goto(args.http_url, wait_until="domcontentloaded", timeout=60_000)

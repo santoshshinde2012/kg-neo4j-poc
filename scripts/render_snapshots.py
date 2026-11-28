@@ -173,6 +173,8 @@ def test_summary_lines(elapsed: int) -> list[str]:
     keep: list[str] = ["$ ./run.sh test"]
     for line in raw:
         if line.startswith("$ "):
+            if line.strip() == "$ ./run.sh test" and keep[-1] == "$ ./run.sh test":
+                continue
             keep.append(line)
             continue
         if line.startswith(

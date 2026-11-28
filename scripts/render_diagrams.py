@@ -130,12 +130,11 @@ class Fig:
             f'stroke="{LINE}" stroke-width="1.75" marker-end="url(#arrow)"{dash}/>'
         )
 
-    def polyline(self, points: list[tuple[float, float]], *, dashed: bool = False) -> None:
+    def polyline(self, points: list[tuple[float, float]], *, dashed: bool = False, arrow: bool = True) -> None:
         pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
         dash = ' stroke-dasharray="6 5"' if dashed else ""
-        self.parts.append(
-            f'<polyline points="{pts}" fill="none" stroke="{LINE}" stroke-width="1.75" marker-end="url(#arrow)"{dash}/>'
-        )
+        end = ' marker-end="url(#arrow)"' if arrow else ""
+        self.parts.append(f'<polyline points="{pts}" fill="none" stroke="{LINE}" stroke-width="1.75"{end}{dash}/>')
 
     def midlabel(self, x: float, y: float, text: str) -> None:
         self.parts.append(
