@@ -1,4 +1,7 @@
-"""Reader registry (article 054): every format needs a declared reader; unknown formats are reported, not guessed."""
+"""Reader registry (the strategy article).
+
+Every format needs a declared reader; unknown formats are reported, not guessed.
+"""
 
 from __future__ import annotations
 

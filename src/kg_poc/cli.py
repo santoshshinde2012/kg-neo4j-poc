@@ -14,7 +14,7 @@ from kg_poc.answering.composer import answer_to_json
 from kg_poc.composition import App, build_app, build_pipeline
 from kg_poc.config import Settings
 from kg_poc.demo import run_demo
-from kg_poc.domain.questions import ApplicationContext
+from kg_poc.domain.questions import UseContext
 from kg_poc.release.faults import parse_fault
 from kg_poc.release.manager import ReleaseError
 
@@ -29,7 +29,7 @@ def _dataset(settings: Settings, name: str) -> Path:
 
 
 def _parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="kgpoc", description="Graph plus documents for product-label questions.")
+    p = argparse.ArgumentParser(prog="kgpoc", description="Graph plus documents for appliance-manual questions.")
     p.add_argument("--offline", action="store_true", help="use in-memory stores (no Neo4j); state lasts one command")
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -42,9 +42,9 @@ def _parser() -> argparse.ArgumentParser:
 
     ask = sub.add_parser("ask", help="ask a question against the active (or a pinned) release")
     ask.add_argument("question")
-    ask.add_argument("--market")
-    ask.add_argument("--method")
-    ask.add_argument("--timing")
+    ask.add_argument("--region", help="for example EU")
+    ask.add_argument("--accessory", help='for example "Wire rack"')
+    ask.add_argument("--cook-time", dest="cook_time")
     ask.add_argument("--release", help="pin a specific release id (for inspection)")
     ask.add_argument("--json", action="store_true")
 
@@ -52,7 +52,12 @@ def _parser() -> argparse.ArgumentParser:
     rs = rel.add_subparsers(dest="action", required=True)
     b = rs.add_parser("build", help="build and validate a candidate beside the live release")
     b.add_argument("dataset")
-    b.add_argument("--fault", action="append", default=[], help="drop-passages:<DOC_ID> or stale-rate:<PRODUCT>:<RATE>")
+    b.add_argument(
+        "--fault",
+        action="append",
+        default=[],
+        help="drop-passages:<DOC_ID> or stale-temperature:<APPLIANCE>:<TEMPERATURE>",
+    )
     b.add_argument("--switch", action="store_true", help="activate it if validation passes")
     rs.add_parser("list")
     rs.add_parser("history")
@@ -85,7 +90,7 @@ def _run(args: argparse.Namespace, app: App) -> int:
         case "ingest-report":
             print(presenters.ingest_report(build_pipeline().build(_dataset(s, args.dataset)).report))
         case "ask":
-            ctx = ApplicationContext(args.market, args.method, args.timing)
+            ctx = UseContext(args.region, args.accessory, args.cook_time)
             answer = app.answerer.answer(args.question, ctx, args.release)
             print(answer_to_json(answer) if args.json else app.composer.render(answer))
         case "release":

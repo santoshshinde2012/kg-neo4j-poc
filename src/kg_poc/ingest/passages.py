@@ -1,15 +1,16 @@
-"""Passage building: section passages plus one contextual passage per use-rate row.
+"""Passage building: section passages plus one contextual passage per cooking-guide row.
 
 A row passage keeps the column headers, the row's cells verbatim and the full text of every footnote the row cites,
-so retrieval returns a rate together with its conditions (article 053, "keep the footnote with the row").
+so retrieval returns a temperature together with its conditions (the PDF-to-graph article, "keep the footnote with
+the row").
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-from kg_poc.domain.extraction import UseRateTable
-from kg_poc.domain.model import EvidenceRef, LabelDocument, Page, Passage
+from kg_poc.domain.extraction import SettingsTable
+from kg_poc.domain.model import EvidenceRef, Manual, Page, Passage
 from kg_poc.ingest.extract.text import heading_text, is_heading
 
 
@@ -22,14 +23,14 @@ def row_markers(notes: str) -> tuple[str, ...]:
 
 
 class SectionAndRowPassageBuilder:
-    def build(self, doc: LabelDocument, pages: Sequence[Page], tables: Sequence[UseRateTable]) -> list[Passage]:
+    def build(self, doc: Manual, pages: Sequence[Page], tables: Sequence[SettingsTable]) -> list[Passage]:
         passages = [p for page in pages for p in self._sections(doc, page)]
         for t_index, table in enumerate(tables, start=1):
             for row in table.rows:
                 markers = row_markers(row.cells.get("notes", ""))
                 cells = "; ".join(f"{h.capitalize()}: {row.cells.get(h, '')}" for h in table.header)
                 notes = " ".join(f"{m}: {table.footnotes[m]}" for m in markers if m in table.footnotes)
-                text = f"Use-rate table ({table.section}), label {doc.version_id}. {cells}." + (
+                text = f"Cooking guide table ({table.section}), manual {doc.version_id}. {cells}." + (
                     f" Footnotes: {notes}" if notes else ""
                 )
                 passages.append(
@@ -43,7 +44,7 @@ class SectionAndRowPassageBuilder:
         return passages
 
     @staticmethod
-    def _sections(doc: LabelDocument, page: Page) -> list[Passage]:
+    def _sections(doc: Manual, page: Page) -> list[Passage]:
         sections: list[tuple[str, list[str]]] = [(f"page {page.number}", [])]
         for line in page.text.splitlines():
             if is_heading(line):

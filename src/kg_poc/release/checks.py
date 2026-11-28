@@ -10,7 +10,7 @@ from typing import Protocol
 
 from kg_poc.domain.answers import Answer, AnswerStatus
 from kg_poc.domain.ontology import LOOKUP_RELATIONSHIPS, RELATIONSHIPS
-from kg_poc.domain.questions import ApplicationContext
+from kg_poc.domain.questions import UseContext
 from kg_poc.domain.release import CheckResult
 from kg_poc.ingest.pipeline import BuildResult
 from kg_poc.ports import AssertionEvidence, GraphInspector, PassageRetriever, ReleaseCheck
@@ -126,16 +126,16 @@ class RetrievalVisibilityCheck:
 
 
 class GoldenAnswerer(Protocol):
-    def answer(self, text: str, context: ApplicationContext, release_id: str | None = None) -> Answer: ...
+    def answer(self, text: str, context: UseContext, release_id: str | None = None) -> Answer: ...
 
 
 @dataclass(frozen=True, slots=True)
 class GoldenCase:
     question: str
-    context: ApplicationContext
+    context: UseContext
     status: AnswerStatus
-    products: frozenset[str] | None
-    rates: dict[str, str]
+    appliances: frozenset[str] | None
+    temperatures: dict[str, str]
 
 
 def load_golden(path: Path) -> list[GoldenCase]:
@@ -145,10 +145,10 @@ def load_golden(path: Path) -> list[GoldenCase]:
         cases.append(
             GoldenCase(
                 question=item["question"],
-                context=ApplicationContext(ctx.get("market"), ctx.get("method"), ctx.get("timing")),
+                context=UseContext(ctx.get("region"), ctx.get("accessory"), ctx.get("cook_time")),
                 status=AnswerStatus(item["status"]),
-                products=frozenset(item["products"]) if "products" in item else None,
-                rates=dict(item.get("rates", {})),
+                appliances=frozenset(item["appliances"]) if "appliances" in item else None,
+                temperatures=dict(item.get("temperatures", {})),
             )
         )
     return cases
@@ -165,16 +165,17 @@ class GoldenQuestionsCheck:
         failures = []
         for case in self._cases:
             answer = self._answerer.answer(case.question, case.context, release_id=release_id)
-            got_products = frozenset(f.instruction.product_id for f in answer.findings)
+            got_appliances = frozenset(f.instruction.appliance_id for f in answer.findings)
             got_rates = {
-                f.instruction.product_id: f"{f.instruction.rate_text} {f.instruction.unit}" for f in answer.findings
+                f.instruction.appliance_id: f"{f.instruction.temperature_text} {f.instruction.unit}"
+                for f in answer.findings
             }
             if answer.status is not case.status:
                 failures.append(f"'{case.question}': expected {case.status.value}, got {answer.status.value}")
-            elif case.products is not None and got_products != case.products:
-                failures.append(f"'{case.question}': expected {sorted(case.products)}, got {sorted(got_products)}")
-            elif any(got_rates.get(p) != r for p, r in case.rates.items()):
-                failures.append(f"'{case.question}': expected rates {case.rates}, got {got_rates}")
+            elif case.appliances is not None and got_appliances != case.appliances:
+                failures.append(f"'{case.question}': expected {sorted(case.appliances)}, got {sorted(got_appliances)}")
+            elif any(got_rates.get(p) != r for p, r in case.temperatures.items()):
+                failures.append(f"'{case.question}': expected temperatures {case.temperatures}, got {got_rates}")
         detail = f"{len(self._cases) - len(failures)}/{len(self._cases)} passed"
         if failures:
             detail += "; " + " | ".join(failures[:3])

@@ -12,33 +12,37 @@ from tests.helpers import V1, V2
 def test_v1_build_publishes_valid_rows_and_reports_everything_else() -> None:
     result = build_pipeline().build(V1)
     report = result.report
-    assert report.documents_read == ("LBL-A@2", "LBL-D@1", "LBL-K@1")
-    assert report.readers_used == {"LBL-A@2": "markdown-text", "LBL-D@1": "pdf-text-layer", "LBL-K@1": "markdown-text"}
-    assert [u.doc_version_id for u in report.unsupported] == ["LBL-M@1"]
+    assert report.documents_read == ("MAN-600@2", "MAN-450@1", "MAN-300@1")
+    assert report.readers_used == {
+        "MAN-600@2": "markdown-text",
+        "MAN-450@1": "pdf-text-layer",
+        "MAN-300@1": "markdown-text",
+    }
+    assert [u.doc_version_id for u in report.unsupported] == ["MAN-700@1"]
     assert len(result.batch.instructions) == 7
     reasons = sorted(r for h in report.held_for_review for r in h.reasons)
     assert len(reasons) == 3
-    assert any("lb/ac" in r for r in reasons)
+    assert any("°F" in r for r in reasons)
     assert any("F2" in r for r in reasons)
-    assert any("Pest Q" in r for r in reasons)
-    assert any("Product K 5EC" in w for w in report.warnings), "catalog and label disagreement is reported"
-    assert result.expected_documents == ("LBL-A@2", "LBL-D@1", "LBL-K@1", "LBL-M@1")
+    assert any("Dehydrate" in r for r in reasons)
+    assert any("AirFryer 300" in w for w in report.warnings), "catalog and manual disagreement is reported"
+    assert result.expected_documents == ("MAN-600@2", "MAN-450@1", "MAN-300@1", "MAN-700@1")
 
 
 def test_cross_page_pdf_row_keeps_the_footnote_from_the_next_page() -> None:
     result = build_pipeline().build(V1)
-    drench = next(u for u in result.batch.instructions if u.method == "Soil drench")
-    assert drench.evidence.page == 1
-    assert [(q.marker, q.text) for q in drench.qualifiers] == [("F1", "Apply once per season only (placeholder).")]
-    continued = next(u for u in result.batch.instructions if u.crop_id == "CROP-G")
+    tray = next(u for u in result.batch.instructions if u.accessory == "Baking tray")
+    assert tray.evidence.page == 1
+    assert [(q.marker, q.text) for q in tray.qualifiers] == [("F1", "Preheat the oven for 5 minutes first.")]
+    continued = next(u for u in result.batch.instructions if u.food_id == "FOOD-TOAST")
     assert (continued.evidence.page, continued.evidence.row, continued.evidence.section) == (
         2,
         3,
-        "1. Directions for use",
+        "1. Cooking guide",
     )
 
 
-def test_build_is_deterministic_and_v2_changes_only_the_revised_label() -> None:
+def test_build_is_deterministic_and_v2_changes_only_the_revised_manual() -> None:
     a, b = build_pipeline().build(V1), build_pipeline().build(V1)
     assert a.batch == b.batch
     assert a.passages == b.passages
@@ -46,28 +50,30 @@ def test_build_is_deterministic_and_v2_changes_only_the_revised_label() -> None:
     changed = {u.evidence.doc_version_id for u in v2.batch.instructions} - {
         u.evidence.doc_version_id for u in a.batch.instructions
     }
-    assert changed == {"LBL-A@3"}
-    rate = next(
-        u for u in v2.batch.instructions if u.product_id == "P-A" and u.crop_id == "CROP-B" and u.pest_id == "PEST-C"
+    assert changed == {"MAN-600@3"}
+    temperature = next(
+        u
+        for u in v2.batch.instructions
+        if u.appliance_id == "HO-600" and u.food_id == "FOOD-CHICKEN-WINGS" and u.mode_id == "MODE-CONVECTION"
     )
-    assert rate.rate_text == "0.6"
+    assert temperature.temperature_text == "190"
 
 
 def test_catalog_and_vocabulary_errors_are_explicit(tmp_path: Path) -> None:
     bad = tmp_path / "catalog.csv"
-    bad.write_text("product_id,product_name\nP-1,x\n", encoding="utf-8")
+    bad.write_text("appliance_id,appliance_name\nAP-1,x\n", encoding="utf-8")
     with pytest.raises(CatalogError, match="missing columns"):
         load_catalog(bad)
     vocab = tmp_path / "v.json"
-    vocab.write_text('{"crops": [{"id": "A", "name": "a"}, {"id": "A", "name": "b"}]}', encoding="utf-8")
+    vocab.write_text('{"foods": [{"id": "A", "name": "a"}, {"id": "A", "name": "b"}]}', encoding="utf-8")
     with pytest.raises(CatalogError, match="duplicate"):
         load_vocabulary(vocab)
 
 
-def test_label_link_cannot_escape_the_dataset(tmp_path: Path) -> None:
+def test_manual_link_cannot_escape_the_dataset(tmp_path: Path) -> None:
     (tmp_path / "catalog.csv").write_text(
-        "product_id,product_name,formulation,market,ingredient_ids,label_doc_id,label_version,label_file,"
-        "supersedes_version\nP-1,x,SC,M1,,L,1,../../etc/hosts,\n",
+        "appliance_id,appliance_name,category,region,feature_ids,manual_id,manual_version,manual_file,"
+        "supersedes_version\nAP-1,x,Oven,EU,,M,1,../../etc/hosts,\n",
         encoding="utf-8",
     )
     (tmp_path / "vocabulary.json").write_text("{}", encoding="utf-8")

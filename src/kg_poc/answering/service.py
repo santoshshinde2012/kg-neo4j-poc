@@ -1,4 +1,4 @@
-"""The question-answering workflow (article 052, "Practical Walk-through: answering one question").
+"""The question-answering workflow (the hybrid design article, "Practical Walk-through: answering one question").
 
 route -> resolve names -> query the graph -> retrieve the passage scoped by the graph result -> check support ->
 answer with evidence, or say exactly what is missing. Each request pins one release and passes it to every read.
@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from kg_poc.domain.answers import Answer, AnswerStatus, Citation, Finding
 from kg_poc.domain.model import Entity, EntityKind, UseInstruction
-from kg_poc.domain.questions import ApplicationContext, Intent, RoutedQuestion
+from kg_poc.domain.questions import Intent, RoutedQuestion, UseContext
 from kg_poc.domain.release import ReleaseStatus
 from kg_poc.ingest.extract.text import normalize
 from kg_poc.ports import (
@@ -24,11 +24,12 @@ from kg_poc.ports import (
 )
 
 UNCHECKED_SOURCES = (
-    "Additional sources a label can direct readers to (for example endangered species bulletins or state "
-    "restrictions) are not indexed in this slice and were not checked.",
+    "Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) "
+    "are not indexed in this slice and were not checked.",
 )
 EMPTY_GRAPH_NOTE = (
-    "No matching extracted assertion was found in this release. That is not evidence that no labeled use exists."
+    "No matching extracted assertion was found in this release. "
+    "That is not evidence that the manual has no such instruction."
 )
 
 
@@ -58,12 +59,12 @@ class QuestionAnswerer:
         self._releases = releases
         self._limit = passages_per_question
 
-    def answer(self, text: str, context: ApplicationContext, release_id: str | None = None) -> Answer:
+    def answer(self, text: str, context: UseContext, release_id: str | None = None) -> Answer:
         pin = self._pin(release_id)
         if isinstance(pin, Answer):
             return Answer(question=text, status=pin.status, release_id=pin.release_id, notes=pin.notes)
         question = self._router.route(text)
-        if question.intent is Intent.WHICH_PRODUCTS:
+        if question.intent is Intent.WHICH_APPLIANCES:
             answer = self._which(question, context, pin.release_id)
         elif question.intent is Intent.WHAT_DOES_IT_SAY:
             answer = self._what(question, context, pin.release_id)
@@ -73,8 +74,8 @@ class QuestionAnswerer:
                 status=AnswerStatus.UNSUPPORTED_QUESTION,
                 release_id=pin.release_id,
                 notes=(
-                    "Supported forms: 'Which products are labeled for <crop> against <pest>[, and at what rate]?' "
-                    "and 'What does the <product> label say about <topic>?'",
+                    "Supported forms: 'Which appliances can cook <food> in <mode> mode[, and at what temperature]?' "
+                    "and 'What does the <appliance> manual say about <topic>?'",
                 ),
             )
         return Answer(
@@ -88,7 +89,7 @@ class QuestionAnswerer:
             candidates=answer.candidates,
             notes=pin.notes + answer.notes,
             unchecked_sources=UNCHECKED_SOURCES,
-            rate_requested=question.wants_rate,
+            temperature_requested=question.wants_temperature,
         )
 
     # ------------------------------------------------------------------ release pinning
@@ -137,21 +138,21 @@ class QuestionAnswerer:
 
     # ------------------------------------------------------------------ "which" questions (graph first)
 
-    def _which(self, q: RoutedQuestion, ctx: ApplicationContext, rid: str) -> Answer:
-        if q.crop is None or q.pest is None:
-            raise ValueError("a 'which' question needs a crop and a pest")
-        crop = self._resolve(rid, EntityKind.CROP, q.crop)
-        if isinstance(crop, Answer):
-            return _with_question(crop, q.text)
-        pest = self._resolve(rid, EntityKind.PEST, q.pest)
-        if isinstance(pest, Answer):
-            return _with_question(pest, q.text)
+    def _which(self, q: RoutedQuestion, ctx: UseContext, rid: str) -> Answer:
+        if q.food is None or q.mode is None:
+            raise ValueError("a 'which' question needs a food and a mode")
+        food = self._resolve(rid, EntityKind.FOOD, q.food)
+        if isinstance(food, Answer):
+            return _with_question(food, q.text)
+        mode = self._resolve(rid, EntityKind.MODE, q.mode)
+        if isinstance(mode, Answer):
+            return _with_question(mode, q.text)
 
-        instructions = self._guidance.find_guidance(rid, crop.id, pest.id, ctx.market)
-        if ctx.method:
-            instructions = [u for u in instructions if normalize(u.method) == normalize(ctx.method)]
+        instructions = self._guidance.find_guidance(rid, food.id, mode.id, ctx.region)
+        if ctx.accessory:
+            instructions = [u for u in instructions if normalize(u.accessory) == normalize(ctx.accessory)]
         if not instructions:
-            return self._no_assertion(q, rid, crop, pest, ctx)
+            return self._no_assertion(q, rid, food, mode, ctx)
 
         findings = [self._join(rid, u) for u in instructions]
         supported = tuple(f for f in findings if f.support.supported)
@@ -166,12 +167,12 @@ class QuestionAnswerer:
                     "Graph assertions were found, but no source passage supports them. Nothing is stated from them.",
                 ),
             )
-        if q.wants_rate:
-            return self._rate_answer(q, ctx, rid, supported, withheld)
+        if q.wants_temperature:
+            return self._temperature_answer(q, ctx, rid, supported, withheld)
         notes: tuple[str, ...] = ()
-        if ctx.market is None:
-            markets = sorted({f.instruction.market for f in supported})
-            notes = (f"Labels are market specific; this covers indexed markets {markets}.",)
+        if ctx.region is None:
+            regions = sorted({f.instruction.region for f in supported})
+            notes = (f"Manuals are region specific; this covers indexed regions {regions}.",)
         return Answer(
             q.text,
             AnswerStatus.ANSWERED,
@@ -182,23 +183,25 @@ class QuestionAnswerer:
             notes=notes,
         )
 
-    def _rate_answer(
+    def _temperature_answer(
         self,
         q: RoutedQuestion,
-        ctx: ApplicationContext,
+        ctx: UseContext,
         rid: str,
         supported: tuple[Finding, ...],
         withheld: tuple[Finding, ...],
     ) -> Answer:
-        """A rate is application specific: ask for the context that changes it instead of choosing for the user."""
+        """A temperature depends on context: ask for the context that changes it instead of choosing for the user."""
         missing = list(_missing_context(ctx, supported))
         notes = []
-        if ctx.timing:
-            notes.append("Timing is shown as the label states it; it was not matched against the timing you gave.")
+        if ctx.cook_time:
+            notes.append(
+                "Cook time is shown as the manual states it; it was not matched against the cook time you gave."
+            )
         status = AnswerStatus.ANSWERED
         if missing:
             status = AnswerStatus.NEEDS_CONTEXT
-            notes.append("Showing conditional label entries only. No application-specific rate is stated.")
+            notes.append("Showing conditional manual entries only. No temperature is stated for a specific setup.")
         return Answer(
             q.text,
             status,
@@ -213,20 +216,20 @@ class QuestionAnswerer:
     def _join(self, rid: str, u: UseInstruction) -> Finding:
         result, passage = self._evidence.join(rid, u)
         citation = Citation(passage.passage_id, passage.evidence, passage.text) if passage else None
-        return Finding(u, self._entities.product_name(rid, u.product_id) or u.product_id, result, citation)
+        return Finding(u, self._entities.appliance_name(rid, u.appliance_id) or u.appliance_id, result, citation)
 
-    def _no_assertion(self, q: RoutedQuestion, rid: str, crop: Entity, pest: Entity, ctx: ApplicationContext) -> Answer:
+    def _no_assertion(self, q: RoutedQuestion, rid: str, food: Entity, mode: Entity, ctx: UseContext) -> Answer:
         scope = []
-        if ctx.market:
-            scope.append(f"market {ctx.market}")
-        if ctx.method:
-            scope.append(f"method '{ctx.method}'")
+        if ctx.region:
+            scope.append(f"region {ctx.region}")
+        if ctx.accessory:
+            scope.append(f"accessory '{ctx.accessory}'")
         notes = [EMPTY_GRAPH_NOTE + (f" Scope: {', '.join(scope)}." if scope else "")]
-        leads = self._passages.search(rid, f"{crop.name} {pest.name}", None, self._limit)
+        leads = self._passages.search(rid, f"{food.name} {mode.name}", None, self._limit)
         leads = [
             h
             for h in leads
-            if normalize(crop.name) in normalize(h.passage.text) and normalize(pest.name) in normalize(h.passage.text)
+            if normalize(food.name) in normalize(h.passage.text) and normalize(mode.name) in normalize(h.passage.text)
         ]
         if leads:
             notes.append(
@@ -238,32 +241,32 @@ class QuestionAnswerer:
 
     # ------------------------------------------------------------------ "what does it say" (documents first)
 
-    def _what(self, q: RoutedQuestion, ctx: ApplicationContext, rid: str) -> Answer:
-        if q.product is None or q.topic is None:
-            raise ValueError("a 'what does it say' question needs a product and a topic")
-        product = self._resolve(rid, EntityKind.PRODUCT, q.product)
-        if isinstance(product, Answer):
-            return _with_question(product, q.text)
-        labels = self._guidance.labels_for_product(rid, product.id)
-        if ctx.market:
-            labels = [d for d in labels if d.market == ctx.market]
-        if not labels:
+    def _what(self, q: RoutedQuestion, ctx: UseContext, rid: str) -> Answer:
+        if q.appliance is None or q.topic is None:
+            raise ValueError("a 'what does it say' question needs an appliance and a topic")
+        appliance = self._resolve(rid, EntityKind.APPLIANCE, q.appliance)
+        if isinstance(appliance, Answer):
+            return _with_question(appliance, q.text)
+        manuals = self._guidance.manuals_for_appliance(rid, appliance.id)
+        if ctx.region:
+            manuals = [d for d in manuals if d.region == ctx.region]
+        if not manuals:
             return Answer(
                 q.text,
                 AnswerStatus.NO_EXTRACTED_ASSERTION,
                 rid,
                 notes=(
-                    f"No indexed label version for {product.name} in this release"
-                    + (f" and market {ctx.market}." if ctx.market else "."),
+                    f"No indexed manual version for {appliance.name} in this release"
+                    + (f" and region {ctx.region}." if ctx.region else "."),
                 ),
             )
-        hits = self._passages.search(rid, q.topic, [d.version_id for d in labels], self._limit)
+        hits = self._passages.search(rid, q.topic, [d.version_id for d in manuals], self._limit)
         if not hits:
             return Answer(
                 q.text,
                 AnswerStatus.NO_EXTRACTED_ASSERTION,
                 rid,
-                notes=(f"No passage about '{q.topic}' in {', '.join(d.version_id for d in labels)}.",),
+                notes=(f"No passage about '{q.topic}' in {', '.join(d.version_id for d in manuals)}.",),
             )
         citations = tuple(Citation(h.passage.passage_id, h.passage.evidence, h.passage.text) for h in hits)
         return Answer(
@@ -271,7 +274,7 @@ class QuestionAnswerer:
             AnswerStatus.ANSWERED,
             rid,
             citations=citations,
-            notes=(f"Passages are quoted from {', '.join(d.version_id for d in labels)} only (scoped by the graph).",),
+            notes=(f"Passages are quoted from {', '.join(d.version_id for d in manuals)} only (scoped by the graph).",),
         )
 
 
@@ -279,19 +282,21 @@ def _citations(findings: tuple[Finding, ...]) -> tuple[Citation, ...]:
     return tuple(f.citation for f in findings if f.citation)
 
 
-def _missing_context(ctx: ApplicationContext, supported: tuple[Finding, ...]) -> list[str]:
+def _missing_context(ctx: UseContext, supported: tuple[Finding, ...]) -> list[str]:
     missing: list[str] = []
-    if ctx.market is None:
-        missing.append("market: labels are jurisdictional, so a rate needs the market it applies in")
-    if ctx.method is None:
-        methods: dict[str, set[str]] = defaultdict(set)
+    if ctx.region is None:
+        missing.append(
+            "region: manuals are written per region (power supply, accessories, safety rules), "
+            "so a temperature needs the region"
+        )
+    if ctx.accessory is None:
+        accessories: dict[str, set[str]] = defaultdict(set)
         for f in supported:
-            methods[f.product_name].add(f.instruction.method)
-        varied = {p: sorted(m) for p, m in sorted(methods.items()) if len({normalize(x) for x in m}) > 1}
+            accessories[f.appliance_name].add(f.instruction.accessory)
+        varied = {p: sorted(m) for p, m in sorted(accessories.items()) if len({normalize(x) for x in m}) > 1}
         if varied:
             missing.append(
-                "application method: "
-                + "; ".join(f"{p} has separate entries for {' and '.join(m)}" for p, m in varied.items())
+                "accessory: " + "; ".join(f"{p} has separate entries for {' and '.join(m)}" for p, m in varied.items())
             )
     return missing
 

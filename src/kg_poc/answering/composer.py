@@ -17,10 +17,13 @@ def _qualifiers(f: Finding) -> str:
 class TemplateAnswerComposer:
     def render(self, answer: Answer) -> str:
         lines = [f"Q: {answer.question}", f"Status: {answer.status.value} (release {answer.release_id or '-'})"]
-        show_rate = answer.rate_requested and answer.status in (AnswerStatus.ANSWERED, AnswerStatus.NEEDS_CONTEXT)
+        show_temperature = answer.temperature_requested and answer.status in (
+            AnswerStatus.ANSWERED,
+            AnswerStatus.NEEDS_CONTEXT,
+        )
         if answer.findings:
             heading = (
-                "Conditional label entries (no rate is stated until the missing context is given):"
+                "Conditional manual entries (no temperature is stated until the missing context is given):"
                 if answer.status is AnswerStatus.NEEDS_CONTEXT
                 else "Supported findings:"
             )
@@ -28,17 +31,19 @@ class TemplateAnswerComposer:
             for f in answer.findings:
                 u = f.instruction
                 where = f.citation.evidence.short() if f.citation else u.evidence.short()
-                if show_rate:
+                if show_temperature:
                     lines.append(
-                        f"  - {f.product_name}: {u.rate_text} {u.unit}, {u.method}, timing '{u.timing}', "
-                        f"market {u.market}{_qualifiers(f)}  <{where}>"
+                        f"  - {f.appliance_name}: {u.temperature_text} {u.unit}, {u.accessory}, "
+                        f"cook time '{u.cook_time}', region {u.region}{_qualifiers(f)}  <{where}>"
                     )
                 else:
-                    lines.append(f"  - {f.product_name} (market {u.market}, {u.method})  <{where}>")
+                    lines.append(f"  - {f.appliance_name} (region {u.region}, {u.accessory})  <{where}>")
         if answer.withheld:
             lines.append("Withheld (graph assertion not supported by its passage):")
             for f in answer.withheld:
-                lines.append(f"  - {f.product_name} {f.instruction.evidence.short()}: " + "; ".join(f.support.failures))
+                lines.append(
+                    f"  - {f.appliance_name} {f.instruction.evidence.short()}: " + "; ".join(f.support.failures)
+                )
         if answer.missing_context:
             lines.append("Missing context:")
             lines.extend(f"  - {m}" for m in answer.missing_context)

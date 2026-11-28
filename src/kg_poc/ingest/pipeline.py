@@ -1,4 +1,6 @@
-"""The first-slice build (article 052): discover, extract pages, parse facts, consolidate, build two outputs.
+"""The first-slice build (the hybrid design article).
+
+Discover, extract pages, parse facts, consolidate, build two outputs.
 
 The pipeline only orchestrates. Every step is an injected collaborator, so a model-backed extractor, an OCR reader
 or a different resolver can be added without editing this class.
@@ -11,26 +13,26 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from kg_poc.domain.extraction import InstructionDraft, UseRateTable
+from kg_poc.domain.extraction import InstructionDraft, SettingsTable
 from kg_poc.domain.model import (
     Entity,
     GraphBatch,
     HeldInstruction,
     IngestReport,
-    LabelDocument,
+    Manual,
     Page,
     Passage,
     UnsupportedInput,
     UseInstruction,
 )
 from kg_poc.ingest.acquire import LocalAcquirer
-from kg_poc.ingest.catalog import CatalogEntry, load_catalog, load_vocabulary, product_entities
+from kg_poc.ingest.catalog import CatalogEntry, appliance_entities, load_catalog, load_vocabulary
 from kg_poc.ingest.readers.registry import ReaderRegistry, UnsupportedFormatError
 from kg_poc.ports import EntityResolver, PassageBuilder, TableConsolidator, TableExtractor
 
 
 class DraftInterpreter(Protocol):
-    def interpret(self, doc: LabelDocument, tables: Sequence[UseRateTable]) -> list[InstructionDraft]: ...
+    def interpret(self, doc: Manual, tables: Sequence[SettingsTable]) -> list[InstructionDraft]: ...
 
 
 class DraftValidator(Protocol):
@@ -69,11 +71,11 @@ class IngestionPipeline:
     def build(self, dataset_dir: Path) -> BuildResult:
         catalog = load_catalog(dataset_dir / "catalog.csv")
         vocabulary = load_vocabulary(dataset_dir / "vocabulary.json")
-        entities = [*vocabulary, *product_entities(catalog)]
+        entities = [*vocabulary, *appliance_entities(catalog)]
         interpreter = self._interpreter_factory(self._resolver_factory(entities))
         acquirer = LocalAcquirer(dataset_dir)
 
-        documents: list[LabelDocument] = []
+        documents: list[Manual] = []
         passages: list[Passage] = []
         instructions: list[UseInstruction] = []
         held: list[HeldInstruction] = []
@@ -87,7 +89,7 @@ class IngestionPipeline:
             try:
                 reader = self._readers.reader_for(path)
             except UnsupportedFormatError as exc:
-                unsupported.append(UnsupportedInput(doc.version_id, entry.label_file, str(exc)))
+                unsupported.append(UnsupportedInput(doc.version_id, entry.manual_file, str(exc)))
                 continue
             pages = reader.read(path)
             readers_used[doc.version_id] = reader.name
@@ -106,7 +108,7 @@ class IngestionPipeline:
 
         batch = GraphBatch(
             entities=tuple(entities),
-            products=tuple(e.product for e in catalog),
+            appliances=tuple(e.appliance for e in catalog),
             documents=tuple(documents),
             instructions=tuple(instructions),
         )
@@ -117,20 +119,20 @@ class IngestionPipeline:
             warnings=tuple(warnings),
             readers_used=readers_used,
         )
-        expected = tuple(f"{e.label_doc_id}@{e.label_version}" for e in catalog)
+        expected = tuple(f"{e.manual_id}@{e.manual_version}" for e in catalog)
         return BuildResult(dataset_dir.name, batch, tuple(passages), report, expected)
 
     @staticmethod
     def _catalog_agreement(entry: CatalogEntry, pages: Sequence[Page]) -> list[str]:
-        """The catalog and the label can disagree. Keep both and say so; people decide which source wins."""
+        """The catalog and the manual can disagree. Keep both and say so; people decide which source wins."""
         for page in pages:
             for line in page.text.splitlines():
-                if line.strip().lower().startswith("product:"):
-                    on_label = line.split(":", 1)[1].strip()
-                    if on_label != entry.product.name:
+                if line.strip().lower().startswith("appliance:"):
+                    in_manual = line.split(":", 1)[1].strip()
+                    if in_manual != entry.appliance.name:
                         return [
-                            f"{entry.label_doc_id}@{entry.label_version}: label names '{on_label}', catalog names "
-                            f"'{entry.product.name}'; catalog identity used, label text kept as evidence"
+                            f"{entry.manual_id}@{entry.manual_version}: manual names '{in_manual}', catalog names "
+                            f"'{entry.appliance.name}'; catalog identity used, manual text kept as evidence"
                         ]
                     return []
-        return [f"{entry.label_doc_id}@{entry.label_version}: no 'Product:' line found to compare with the catalog"]
+        return [f"{entry.manual_id}@{entry.manual_version}: no 'Appliance:' line found to compare with the catalog"]

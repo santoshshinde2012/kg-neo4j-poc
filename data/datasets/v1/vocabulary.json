@@ -1,19 +1,19 @@
 {
-  "_note": "Placeholder vocabulary for a proof of concept. No real crops, pests, products or ingredients.",
-  "crops": [
-    {"id": "CROP-B", "name": "Crop B", "aliases": ["Group BE crop"]},
-    {"id": "CROP-E", "name": "Crop E", "aliases": ["Group BE crop"]},
-    {"id": "CROP-G", "name": "Crop G", "aliases": []}
+  "_note": "Made-up vocabulary for a proof of concept. No real brands, models or manuals.",
+  "foods": [
+    {"id": "FOOD-CHICKEN-WINGS", "name": "Chicken wings", "aliases": ["Chicken"]},
+    {"id": "FOOD-WHOLE-CHICKEN", "name": "Whole chicken", "aliases": ["Chicken"]},
+    {"id": "FOOD-TOAST", "name": "Toast", "aliases": []}
   ],
-  "pests": [
-    {"id": "PEST-C", "name": "Pest C", "aliases": ["Pest C complex"]},
-    {"id": "PEST-F", "name": "Pest F", "aliases": []},
-    {"id": "PEST-H", "name": "Pest H", "aliases": []},
-    {"id": "PEST-Z", "name": "Pest Z", "aliases": []}
+  "modes": [
+    {"id": "MODE-CONVECTION", "name": "Convection", "aliases": ["Fan mode"]},
+    {"id": "MODE-BAKE", "name": "Bake", "aliases": []},
+    {"id": "MODE-GRILL", "name": "Grill", "aliases": []},
+    {"id": "MODE-ROTISSERIE", "name": "Rotisserie", "aliases": []}
   ],
-  "ingredients": [
-    {"id": "ING-X", "name": "Ingredient X", "aliases": []},
-    {"id": "ING-Y", "name": "Ingredient Y", "aliases": []},
-    {"id": "ING-W", "name": "Ingredient W", "aliases": []}
+  "features": [
+    {"id": "FEAT-FAN", "name": "Convection fan", "aliases": []},
+    {"id": "FEAT-GRILL", "name": "Grill element", "aliases": []},
+    {"id": "FEAT-BASKET", "name": "Air fry basket", "aliases": []}
   ]
 }

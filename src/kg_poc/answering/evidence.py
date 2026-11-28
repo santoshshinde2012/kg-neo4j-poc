@@ -14,8 +14,8 @@ class EvidenceJoiner:
         self._limit = search_limit
 
     def join(self, release_id: str, u: UseInstruction) -> tuple[SupportResult, Passage | None]:
-        """Retrieve inside the assertion's own label version and release, then check the passage supports it."""
-        query = f"{u.crop_mention} {u.pest_mention} {u.rate_text} {u.unit} {u.method}"
+        """Retrieve inside the assertion's own manual version and release, then check the passage supports it."""
+        query = f"{u.food_mention} {u.mode_mention} {u.temperature_text} {u.unit} {u.accessory}"
         hits = self._passages.search(release_id, query, [u.evidence.doc_version_id], self._limit)
         passage = next((h.passage for h in hits if h.passage.passage_id == u.passage_id), None)
         return self._support.check(u, passage), passage

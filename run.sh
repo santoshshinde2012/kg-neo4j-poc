@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Graph plus documents: a local Neo4j proof of concept for product-label questions.
+# Graph plus documents: a local Neo4j proof of concept for appliance-manual questions.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -40,7 +40,7 @@ usage: ./run.sh <command> [args]
   up             start Neo4j (waits for the health check) and create constraints and indexes
   seed [v1|v2]   build, validate and activate a dataset (default v1)
   demo           reset the POC data, seed v1, ask the sample questions, run a bad and a good release, roll back
-  ask "<question>" [--market M1] [--method "Foliar spray"] [--timing ...] [--release R0001] [--json]
+  ask "<question>" [--region EU] [--accessory "Wire rack"] [--cook-time ...] [--release R0001] [--json]
   release <build DATASET [--fault ...] [--switch] | list | active | history | switch ID | rollback | discard ID>
   ingest-report [v1|v2]   dry run: what would be published, held for review, or reported unsupported
   offline-demo   the same demo on in-memory adapters (no Docker)

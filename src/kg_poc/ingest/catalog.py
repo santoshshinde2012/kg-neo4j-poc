@@ -1,4 +1,4 @@
-"""Product catalog and controlled vocabulary loaders (the starting point of the first slice)."""
+"""Appliance catalog and controlled vocabulary loaders (the starting point of the first slice)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from kg_poc.domain.model import Entity, EntityKind, Product
+from kg_poc.domain.model import Appliance, Entity, EntityKind
 
 
 class CatalogError(ValueError):
@@ -16,22 +16,22 @@ class CatalogError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class CatalogEntry:
-    product: Product
-    label_doc_id: str
-    label_version: str
-    label_file: str
+    appliance: Appliance
+    manual_id: str
+    manual_version: str
+    manual_file: str
     supersedes_version: str | None
 
 
 _REQUIRED_COLUMNS = (
-    "product_id",
-    "product_name",
-    "formulation",
-    "market",
-    "ingredient_ids",
-    "label_doc_id",
-    "label_version",
-    "label_file",
+    "appliance_id",
+    "appliance_name",
+    "category",
+    "region",
+    "feature_ids",
+    "manual_id",
+    "manual_version",
+    "manual_file",
     "supersedes_version",
 )
 
@@ -44,28 +44,28 @@ def load_catalog(path: Path) -> list[CatalogEntry]:
             raise CatalogError(f"{path}: missing columns {missing}")
         entries: list[CatalogEntry] = []
         for line, row in enumerate(reader, start=2):
-            if not row["product_id"].strip():
-                raise CatalogError(f"{path}:{line}: empty product_id")
-            product = Product(
-                id=row["product_id"].strip(),
-                name=row["product_name"].strip(),
-                formulation=row["formulation"].strip(),
-                market=row["market"].strip(),
-                ingredient_ids=tuple(i.strip() for i in row["ingredient_ids"].split(";") if i.strip()),
+            if not row["appliance_id"].strip():
+                raise CatalogError(f"{path}:{line}: empty appliance_id")
+            appliance = Appliance(
+                id=row["appliance_id"].strip(),
+                name=row["appliance_name"].strip(),
+                category=row["category"].strip(),
+                region=row["region"].strip(),
+                feature_ids=tuple(i.strip() for i in row["feature_ids"].split(";") if i.strip()),
             )
             entries.append(
                 CatalogEntry(
-                    product=product,
-                    label_doc_id=row["label_doc_id"].strip(),
-                    label_version=row["label_version"].strip(),
-                    label_file=row["label_file"].strip(),
+                    appliance=appliance,
+                    manual_id=row["manual_id"].strip(),
+                    manual_version=row["manual_version"].strip(),
+                    manual_file=row["manual_file"].strip(),
                     supersedes_version=row["supersedes_version"].strip() or None,
                 )
             )
     return entries
 
 
-_VOCAB_KINDS = {"crops": EntityKind.CROP, "pests": EntityKind.PEST, "ingredients": EntityKind.INGREDIENT}
+_VOCAB_KINDS = {"foods": EntityKind.FOOD, "modes": EntityKind.MODE, "features": EntityKind.FEATURE}
 
 
 def load_vocabulary(path: Path) -> list[Entity]:
@@ -92,5 +92,5 @@ def load_vocabulary(path: Path) -> list[Entity]:
     return entities
 
 
-def product_entities(entries: list[CatalogEntry]) -> list[Entity]:
-    return [Entity(kind=EntityKind.PRODUCT, id=e.product.id, name=e.product.name) for e in entries]
+def appliance_entities(entries: list[CatalogEntry]) -> list[Entity]:
+    return [Entity(kind=EntityKind.APPLIANCE, id=e.appliance.id, name=e.appliance.name) for e in entries]

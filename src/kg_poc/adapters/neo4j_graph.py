@@ -15,7 +15,7 @@ from kg_poc.domain.model import (
     EntityKind,
     EvidenceRef,
     GraphBatch,
-    LabelDocument,
+    Manual,
     Qualifier,
     UseInstruction,
 )
@@ -23,64 +23,64 @@ from kg_poc.ingest.extract.text import normalize
 from kg_poc.ports import GraphIntegrity
 
 SCHEMA: Final[tuple[LiteralString, ...]] = (
-    "CREATE CONSTRAINT product_key IF NOT EXISTS FOR (n:Product) REQUIRE (n.release_id, n.id) IS UNIQUE",
-    "CREATE CONSTRAINT ingredient_key IF NOT EXISTS FOR (n:ActiveIngredient) REQUIRE (n.release_id, n.id) IS UNIQUE",
-    "CREATE CONSTRAINT crop_key IF NOT EXISTS FOR (n:Crop) REQUIRE (n.release_id, n.id) IS UNIQUE",
-    "CREATE CONSTRAINT pest_key IF NOT EXISTS FOR (n:Pest) REQUIRE (n.release_id, n.id) IS UNIQUE",
-    "CREATE CONSTRAINT label_key IF NOT EXISTS FOR (n:LabelDocument) REQUIRE (n.release_id, n.version_id) IS UNIQUE",
+    "CREATE CONSTRAINT appliance_key IF NOT EXISTS FOR (n:Appliance) REQUIRE (n.release_id, n.id) IS UNIQUE",
+    "CREATE CONSTRAINT feature_key IF NOT EXISTS FOR (n:Feature) REQUIRE (n.release_id, n.id) IS UNIQUE",
+    "CREATE CONSTRAINT food_key IF NOT EXISTS FOR (n:Food) REQUIRE (n.release_id, n.id) IS UNIQUE",
+    "CREATE CONSTRAINT mode_key IF NOT EXISTS FOR (n:Mode) REQUIRE (n.release_id, n.id) IS UNIQUE",
+    "CREATE CONSTRAINT manual_key IF NOT EXISTS FOR (n:Manual) REQUIRE (n.release_id, n.version_id) IS UNIQUE",
     "CREATE CONSTRAINT instruction_key IF NOT EXISTS FOR (n:UseInstruction) REQUIRE (n.release_id, n.assertion_id) "
     "IS UNIQUE",
     "CREATE CONSTRAINT alias_key IF NOT EXISTS FOR (n:Alias) REQUIRE (n.release_id, n.kind, n.key) IS UNIQUE",
     "CREATE CONSTRAINT graph_artifact_key IF NOT EXISTS FOR (n:GraphArtifact) REQUIRE n.release_id IS UNIQUE",
-    "CREATE INDEX instruction_scope IF NOT EXISTS FOR (n:UseInstruction) ON (n.release_id, n.market)",
+    "CREATE INDEX instruction_scope IF NOT EXISTS FOR (n:UseInstruction) ON (n.release_id, n.region)",
 )
 
 _ENTITY_WRITE: Final[dict[EntityKind, LiteralString]] = {
-    EntityKind.CROP: "UNWIND $rows AS r MERGE (n:Crop {release_id: $rel, id: r.id}) "
+    EntityKind.FOOD: "UNWIND $rows AS r MERGE (n:Food {release_id: $rel, id: r.id}) "
     "SET n.name = r.name, n.aliases = r.aliases",
-    EntityKind.PEST: "UNWIND $rows AS r MERGE (n:Pest {release_id: $rel, id: r.id}) "
+    EntityKind.MODE: "UNWIND $rows AS r MERGE (n:Mode {release_id: $rel, id: r.id}) "
     "SET n.name = r.name, n.aliases = r.aliases",
-    EntityKind.INGREDIENT: "UNWIND $rows AS r MERGE (n:ActiveIngredient {release_id: $rel, id: r.id}) "
+    EntityKind.FEATURE: "UNWIND $rows AS r MERGE (n:Feature {release_id: $rel, id: r.id}) "
     "SET n.name = r.name, n.aliases = r.aliases",
-    EntityKind.PRODUCT: "UNWIND $rows AS r MERGE (n:Product {release_id: $rel, id: r.id}) "
+    EntityKind.APPLIANCE: "UNWIND $rows AS r MERGE (n:Appliance {release_id: $rel, id: r.id}) "
     "SET n.name = r.name, n.aliases = r.aliases",
 }
 
 _ALIAS_WRITE: Final[dict[EntityKind, LiteralString]] = {
-    EntityKind.CROP: "UNWIND $rows AS r MATCH (e:Crop {release_id: $rel, id: r.id}) UNWIND r.keys AS k "
-    "MERGE (a:Alias {release_id: $rel, kind: 'Crop', key: k}) MERGE (a)-[:NAMES]->(e)",
-    EntityKind.PEST: "UNWIND $rows AS r MATCH (e:Pest {release_id: $rel, id: r.id}) UNWIND r.keys AS k "
-    "MERGE (a:Alias {release_id: $rel, kind: 'Pest', key: k}) MERGE (a)-[:NAMES]->(e)",
-    EntityKind.INGREDIENT: "UNWIND $rows AS r MATCH (e:ActiveIngredient {release_id: $rel, id: r.id}) "
-    "UNWIND r.keys AS k MERGE (a:Alias {release_id: $rel, kind: 'ActiveIngredient', key: k}) MERGE (a)-[:NAMES]->(e)",
-    EntityKind.PRODUCT: "UNWIND $rows AS r MATCH (e:Product {release_id: $rel, id: r.id}) UNWIND r.keys AS k "
-    "MERGE (a:Alias {release_id: $rel, kind: 'Product', key: k}) MERGE (a)-[:NAMES]->(e)",
+    EntityKind.FOOD: "UNWIND $rows AS r MATCH (e:Food {release_id: $rel, id: r.id}) UNWIND r.keys AS k "
+    "MERGE (a:Alias {release_id: $rel, kind: 'Food', key: k}) MERGE (a)-[:NAMES]->(e)",
+    EntityKind.MODE: "UNWIND $rows AS r MATCH (e:Mode {release_id: $rel, id: r.id}) UNWIND r.keys AS k "
+    "MERGE (a:Alias {release_id: $rel, kind: 'Mode', key: k}) MERGE (a)-[:NAMES]->(e)",
+    EntityKind.FEATURE: "UNWIND $rows AS r MATCH (e:Feature {release_id: $rel, id: r.id}) "
+    "UNWIND r.keys AS k MERGE (a:Alias {release_id: $rel, kind: 'Feature', key: k}) MERGE (a)-[:NAMES]->(e)",
+    EntityKind.APPLIANCE: "UNWIND $rows AS r MATCH (e:Appliance {release_id: $rel, id: r.id}) UNWIND r.keys AS k "
+    "MERGE (a:Alias {release_id: $rel, kind: 'Appliance', key: k}) MERGE (a)-[:NAMES]->(e)",
 }
 
-_PRODUCTS: Final = (
-    "UNWIND $rows AS r MERGE (p:Product {release_id: $rel, id: r.id}) "
-    "SET p.name = r.name, p.formulation = r.formulation, p.market = r.market "
-    "WITH p, r UNWIND r.ingredient_ids AS iid "
-    "MATCH (i:ActiveIngredient {release_id: $rel, id: iid}) MERGE (p)-[:CONTAINS]->(i)"
+_APPLIANCES: Final = (
+    "UNWIND $rows AS r MERGE (p:Appliance {release_id: $rel, id: r.id}) "
+    "SET p.name = r.name, p.category = r.category, p.region = r.region "
+    "WITH p, r UNWIND r.feature_ids AS iid "
+    "MATCH (i:Feature {release_id: $rel, id: iid}) MERGE (p)-[:HAS_FEATURE]->(i)"
 )
 
 _DOCUMENTS: Final = (
-    "UNWIND $rows AS r MERGE (d:LabelDocument {release_id: $rel, version_id: r.version_id}) "
-    "SET d.doc_id = r.doc_id, d.version = r.version, d.product_id = r.product_id, d.market = r.market, "
+    "UNWIND $rows AS r MERGE (d:Manual {release_id: $rel, version_id: r.version_id}) "
+    "SET d.doc_id = r.doc_id, d.version = r.version, d.appliance_id = r.appliance_id, d.region = r.region, "
     "d.sha256 = r.sha256, d.source_path = r.source_path, d.media_type = r.media_type, "
     "d.supersedes_version = r.supersedes_version "
-    "WITH d, r MATCH (p:Product {release_id: $rel, id: r.product_id}) MERGE (p)-[:HAS_LABEL]->(d)"
+    "WITH d, r MATCH (p:Appliance {release_id: $rel, id: r.appliance_id}) MERGE (p)-[:HAS_MANUAL]->(d)"
 )
 
 _INSTRUCTIONS: Final = (
     "UNWIND $rows AS r "
-    "MATCH (p:Product {release_id: $rel, id: r.product_id}) "
-    "MATCH (c:Crop {release_id: $rel, id: r.crop_id}) "
-    "MATCH (t:Pest {release_id: $rel, id: r.pest_id}) "
-    "MATCH (d:LabelDocument {release_id: $rel, version_id: r.doc_version_id}) "
+    "MATCH (p:Appliance {release_id: $rel, id: r.appliance_id}) "
+    "MATCH (c:Food {release_id: $rel, id: r.food_id}) "
+    "MATCH (t:Mode {release_id: $rel, id: r.mode_id}) "
+    "MATCH (d:Manual {release_id: $rel, version_id: r.doc_version_id}) "
     "MERGE (u:UseInstruction {release_id: $rel, assertion_id: r.assertion_id}) "
     "SET u += r.props "
-    "MERGE (u)-[:FOR_PRODUCT]->(p) MERGE (u)-[:ON_CROP]->(c) MERGE (u)-[:TARGETS]->(t) MERGE (u)-[:STATED_IN]->(d)"
+    "MERGE (u)-[:FOR_APPLIANCE]->(p) MERGE (u)-[:FOR_FOOD]->(c) MERGE (u)-[:IN_MODE]->(t) MERGE (u)-[:STATED_IN]->(d)"
 )
 
 _MARK_COMPLETE: Final = (
@@ -92,18 +92,21 @@ _DELETE: Final = (
     "CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS"
 )
 _GRAPH_LABELS: Final = [
-    "Product",
-    "ActiveIngredient",
-    "Crop",
-    "Pest",
-    "LabelDocument",
+    "Appliance",
+    "Feature",
+    "Food",
+    "Mode",
+    "Manual",
     "UseInstruction",
     "Alias",
     "GraphArtifact",
 ]
 
+# Reset also removes release-scoped nodes written by an older schema version (any node with a release_id), so a
+# renamed node label can never leave stale facts behind in the dedicated POC database.
 _RESET: Final = (
-    "MATCH (n) WHERE any(l IN labels(n) WHERE l IN $labels) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS"
+    "MATCH (n) WHERE n.release_id IS NOT NULL OR any(l IN labels(n) WHERE l IN $labels) "
+    "CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS"
 )
 
 _HAS_RELEASE: Final = "MATCH (g:GraphArtifact {release_id: $rel}) RETURN count(g) > 0 AS ok"
@@ -113,37 +116,37 @@ _FIND_ENTITIES: Final = (
     "RETURN e.id AS id, e.name AS name, coalesce(e.aliases, []) AS aliases ORDER BY id"
 )
 
-_PRODUCT_NAME: Final = "MATCH (p:Product {release_id: $rel, id: $id}) RETURN p.name AS name"
+_APPLIANCE_NAME: Final = "MATCH (p:Appliance {release_id: $rel, id: $id}) RETURN p.name AS name"
 
 # The serving tool: fixed relationship types and direction from UseInstruction outwards.
 _FIND_GUIDANCE: Final = (
-    "MATCH (u:UseInstruction {release_id: $rel})-[:ON_CROP]->(:Crop {release_id: $rel, id: $crop}) "
-    "MATCH (u)-[:TARGETS]->(:Pest {release_id: $rel, id: $pest}) "
-    "MATCH (u)-[:FOR_PRODUCT]->(:Product {release_id: $rel}) "
-    "MATCH (u)-[:STATED_IN]->(:LabelDocument {release_id: $rel}) "
-    "WHERE $market IS NULL OR u.market = $market "
-    "RETURN properties(u) AS u ORDER BY u.product_id, toLower(u.method), u.page, u.row"
+    "MATCH (u:UseInstruction {release_id: $rel})-[:FOR_FOOD]->(:Food {release_id: $rel, id: $food}) "
+    "MATCH (u)-[:IN_MODE]->(:Mode {release_id: $rel, id: $mode}) "
+    "MATCH (u)-[:FOR_APPLIANCE]->(:Appliance {release_id: $rel}) "
+    "MATCH (u)-[:STATED_IN]->(:Manual {release_id: $rel}) "
+    "WHERE $region IS NULL OR u.region = $region "
+    "RETURN properties(u) AS u ORDER BY u.appliance_id, toLower(u.accessory), u.page, u.row"
 )
 
-_LABELS_FOR_PRODUCT: Final = (
-    "MATCH (:Product {release_id: $rel, id: $id})-[:HAS_LABEL]->(d:LabelDocument {release_id: $rel}) "
+_MANUALS_FOR_APPLIANCE: Final = (
+    "MATCH (:Appliance {release_id: $rel, id: $id})-[:HAS_MANUAL]->(d:Manual {release_id: $rel}) "
     "RETURN properties(d) AS d ORDER BY d.version_id"
 )
 
 _ALL_INSTRUCTIONS: Final = (
     "MATCH (u:UseInstruction {release_id: $rel}) RETURN properties(u) AS u "
-    "ORDER BY u.product_id, toLower(u.method), u.page, u.row"
+    "ORDER BY u.appliance_id, toLower(u.accessory), u.page, u.row"
 )
 
 _INTEGRITY: Final = (
     "CALL () { MATCH (u:UseInstruction {release_id: $rel}) RETURN count(u) AS instructions } "
     "CALL () { MATCH (u:UseInstruction {release_id: $rel}) "
-    "  WHERE NOT ((u)-[:FOR_PRODUCT]->(:Product)) OR NOT ((u)-[:ON_CROP]->(:Crop)) "
-    "     OR NOT ((u)-[:TARGETS]->(:Pest)) OR NOT ((u)-[:STATED_IN]->(:LabelDocument)) "
+    "  WHERE NOT ((u)-[:FOR_APPLIANCE]->(:Appliance)) OR NOT ((u)-[:FOR_FOOD]->(:Food)) "
+    "     OR NOT ((u)-[:IN_MODE]->(:Mode)) OR NOT ((u)-[:STATED_IN]->(:Manual)) "
     "  RETURN count(u) AS incomplete } "
-    "CALL () { MATCH (e) WHERE e.release_id = $rel AND (e:Product OR e:Crop OR e:Pest OR e:ActiveIngredient) "
+    "CALL () { MATCH (e) WHERE e.release_id = $rel AND (e:Appliance OR e:Food OR e:Mode OR e:Feature) "
     "  RETURN count(e) AS entities } "
-    "CALL () { MATCH (d:LabelDocument {release_id: $rel}) RETURN count(d) AS documents } "
+    "CALL () { MATCH (d:Manual {release_id: $rel}) RETURN count(d) AS documents } "
     "CALL () { MATCH (a)-[r]->(b) WHERE a.release_id = $rel AND b.release_id = $rel "
     "  RETURN collect(DISTINCT type(r)) AS types } "
     "RETURN instructions, incomplete, entities, documents, types"
@@ -153,15 +156,15 @@ _INTEGRITY: Final = (
 def _instruction_props(u: UseInstruction) -> dict[str, Any]:
     e = u.evidence
     return {
-        "product_id": u.product_id,
-        "crop_id": u.crop_id,
-        "pest_id": u.pest_id,
-        "market": u.market,
-        "rate_text": u.rate_text,
-        "rate_value": u.rate_value,
+        "appliance_id": u.appliance_id,
+        "food_id": u.food_id,
+        "mode_id": u.mode_id,
+        "region": u.region,
+        "temperature_text": u.temperature_text,
+        "temperature_value": u.temperature_value,
         "unit": u.unit,
-        "method": u.method,
-        "timing": u.timing,
+        "accessory": u.accessory,
+        "cook_time": u.cook_time,
         "qualifier_markers": [q.marker for q in u.qualifiers],
         "qualifier_texts": [q.text or "" for q in u.qualifiers],
         "doc_version_id": e.doc_version_id,
@@ -170,8 +173,8 @@ def _instruction_props(u: UseInstruction) -> dict[str, Any]:
         "section": e.section,
         "row": e.row,
         "passage_id": u.passage_id,
-        "crop_mention": u.crop_mention,
-        "pest_mention": u.pest_mention,
+        "food_mention": u.food_mention,
+        "mode_mention": u.mode_mention,
         "extraction_run": u.extraction_run,
     }
 
@@ -181,15 +184,15 @@ def instruction_from_props(p: dict[str, Any]) -> UseInstruction:
     texts = list(p.get("qualifier_texts") or [])
     return UseInstruction(
         assertion_id=str(p["assertion_id"]),
-        product_id=str(p["product_id"]),
-        crop_id=str(p["crop_id"]),
-        pest_id=str(p["pest_id"]),
-        market=str(p["market"]),
-        rate_text=str(p["rate_text"]),
-        rate_value=float(p["rate_value"]),
+        appliance_id=str(p["appliance_id"]),
+        food_id=str(p["food_id"]),
+        mode_id=str(p["mode_id"]),
+        region=str(p["region"]),
+        temperature_text=str(p["temperature_text"]),
+        temperature_value=float(p["temperature_value"]),
         unit=str(p["unit"]),
-        method=str(p["method"]),
-        timing=str(p["timing"]),
+        accessory=str(p["accessory"]),
+        cook_time=str(p["cook_time"]),
         qualifiers=tuple(Qualifier(m, t or None) for m, t in zip(markers, texts, strict=True)),
         evidence=EvidenceRef(
             str(p["doc_version_id"]),
@@ -199,18 +202,18 @@ def instruction_from_props(p: dict[str, Any]) -> UseInstruction:
             int(p["row"]) if p.get("row") is not None else None,
         ),
         passage_id=str(p["passage_id"]),
-        crop_mention=str(p["crop_mention"]),
-        pest_mention=str(p["pest_mention"]),
+        food_mention=str(p["food_mention"]),
+        mode_mention=str(p["mode_mention"]),
         extraction_run=str(p["extraction_run"]),
     )
 
 
-def _document_from_props(p: dict[str, Any]) -> LabelDocument:
-    return LabelDocument(
+def _document_from_props(p: dict[str, Any]) -> Manual:
+    return Manual(
         doc_id=str(p["doc_id"]),
         version=str(p["version"]),
-        product_id=str(p["product_id"]),
-        market=str(p["market"]),
+        appliance_id=str(p["appliance_id"]),
+        region=str(p["region"]),
         sha256=str(p["sha256"]),
         source_path=str(p["source_path"]),
         media_type=str(p["media_type"]),
@@ -237,7 +240,7 @@ class Neo4jGraphStore:
     @staticmethod
     def _write_tx(tx: ManagedTransaction, rel: str, batch: GraphBatch) -> None:
         # One transaction: a failed load leaves no partial release, and the completion marker is written last.
-        for kind in (EntityKind.INGREDIENT, EntityKind.CROP, EntityKind.PEST, EntityKind.PRODUCT):
+        for kind in (EntityKind.FEATURE, EntityKind.FOOD, EntityKind.MODE, EntityKind.APPLIANCE):
             rows = [
                 {
                     "id": e.id,
@@ -252,17 +255,17 @@ class Neo4jGraphStore:
                 tx.run(_ENTITY_WRITE[kind], rows=rows, rel=rel).consume()
                 tx.run(_ALIAS_WRITE[kind], rows=rows, rel=rel).consume()
         tx.run(
-            _PRODUCTS,
+            _APPLIANCES,
             rel=rel,
             rows=[
                 {
                     "id": p.id,
                     "name": p.name,
-                    "formulation": p.formulation,
-                    "market": p.market,
-                    "ingredient_ids": list(p.ingredient_ids),
+                    "category": p.category,
+                    "region": p.region,
+                    "feature_ids": list(p.feature_ids),
                 }
-                for p in batch.products
+                for p in batch.appliances
             ],
         ).consume()
         tx.run(
@@ -273,8 +276,8 @@ class Neo4jGraphStore:
                     "version_id": d.version_id,
                     "doc_id": d.doc_id,
                     "version": d.version,
-                    "product_id": d.product_id,
-                    "market": d.market,
+                    "appliance_id": d.appliance_id,
+                    "region": d.region,
                     "sha256": d.sha256,
                     "source_path": d.source_path,
                     "media_type": d.media_type,
@@ -289,9 +292,9 @@ class Neo4jGraphStore:
             rows=[
                 {
                     "assertion_id": u.assertion_id,
-                    "product_id": u.product_id,
-                    "crop_id": u.crop_id,
-                    "pest_id": u.pest_id,
+                    "appliance_id": u.appliance_id,
+                    "food_id": u.food_id,
+                    "mode_id": u.mode_id,
                     "doc_version_id": u.evidence.doc_version_id,
                     "props": _instruction_props(u),
                 }
@@ -318,19 +321,21 @@ class Neo4jGraphStore:
         ).records
         return [Entity(kind=kind, id=r["id"], name=r["name"], aliases=tuple(r["aliases"])) for r in records]
 
-    def product_name(self, release_id: str, product_id: str) -> str | None:
-        records = self._driver.execute_query(_PRODUCT_NAME, rel=release_id, id=product_id, database_=self._db).records
+    def appliance_name(self, release_id: str, appliance_id: str) -> str | None:
+        records = self._driver.execute_query(
+            _APPLIANCE_NAME, rel=release_id, id=appliance_id, database_=self._db
+        ).records
         return str(records[0]["name"]) if records else None
 
-    def find_guidance(self, release_id: str, crop_id: str, pest_id: str, market: str | None) -> list[UseInstruction]:
+    def find_guidance(self, release_id: str, food_id: str, mode_id: str, region: str | None) -> list[UseInstruction]:
         records = self._driver.execute_query(
-            _FIND_GUIDANCE, rel=release_id, crop=crop_id, pest=pest_id, market=market, database_=self._db
+            _FIND_GUIDANCE, rel=release_id, food=food_id, mode=mode_id, region=region, database_=self._db
         ).records
         return [instruction_from_props(dict(r["u"])) for r in records]
 
-    def labels_for_product(self, release_id: str, product_id: str) -> list[LabelDocument]:
+    def manuals_for_appliance(self, release_id: str, appliance_id: str) -> list[Manual]:
         records = self._driver.execute_query(
-            _LABELS_FOR_PRODUCT, rel=release_id, id=product_id, database_=self._db
+            _MANUALS_FOR_APPLIANCE, rel=release_id, id=appliance_id, database_=self._db
         ).records
         return [_document_from_props(dict(r["d"])) for r in records]
 

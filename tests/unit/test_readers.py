@@ -20,11 +20,11 @@ def test_markdown_reader_splits_on_page_markers(tmp_path: Path) -> None:
 
 
 def test_pdf_reader_reads_the_text_layer_page_by_page() -> None:
-    pages = PdfTextReader().read(V1 / "labels" / "product-d-label-v1.pdf")
+    pages = PdfTextReader().read(V1 / "manuals" / "compact-oven-450-manual-v1.pdf")
     assert [p.number for p in pages] == [1, 2]
-    assert "| Crop B | Pest C | 0.3 | kg/ha | At planting | Soil drench | F1 |" in pages[0].text
-    assert pages[1].text.splitlines()[0].startswith("| Crop | Pest | Rate")
-    assert "F1: Apply once per season only (placeholder)." in pages[1].text
+    assert "| Chicken wings | Convection | 200 | °C | 25 to 30 minutes | Baking tray | F1 |" in pages[0].text
+    assert pages[1].text.splitlines()[0].startswith("| Food | Mode | Temperature")
+    assert "F1: Preheat the oven for 5 minutes first." in pages[1].text
 
 
 def test_registry_routes_by_suffix_and_reports_unknown_formats() -> None:
