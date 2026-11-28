@@ -43,8 +43,9 @@ comes from one validated release that can be rolled back.</strong></p>
 15. [Limits](#limits)
 16. [Cleanup](#cleanup)
 17. [Related reading](#related-reading)
-18. [Support](#support)
-19. [License](#license)
+18. [Cite or reference](#cite-or-reference)
+19. [Support](#support)
+20. [License](#license)
 
 ## The problem
 
@@ -516,6 +517,11 @@ docker image rm neo4j:2026.10.2-community-trixie   # optional, frees about 670 M
 
 This project accompanies a knowledge graph source series: "Graph Plus Documents", "[title removed]"
 and "[title removed]". The design notes describe which ideas from the series are covered here.
+
+## Cite or reference
+
+If you use or refer to this project, please cite it using [CITATION.cff](CITATION.cff). The code lives at
+<https://github.com/santoshshinde2012/kg-neo4j-poc>.
 
 ## Support
 

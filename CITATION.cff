@@ -7,6 +7,8 @@ authors:
     given-names: Santosh
     alias: santoshshinde2012
     website: https://www.santoshshinde.com
+repository-code: "https://github.com/santoshshinde2012/kg-neo4j-poc"
+url: "https://github.com/santoshshinde2012/kg-neo4j-poc"
 abstract: >-
   A local proof of concept where a Neo4j graph answers which appliances, foods,
   modes and manual versions connect, and manual passages say what the manual
@@ -20,3 +22,4 @@ keywords:
   - document-intelligence
   - solid-principles
 license: MIT
+date-released: "2026-11-28"

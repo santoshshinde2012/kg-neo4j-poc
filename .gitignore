@@ -13,3 +13,7 @@ results/*.txt
 dist/
 build/
 *.egg-info/
+
+# Editor files
+.idea/
+.vscode/
