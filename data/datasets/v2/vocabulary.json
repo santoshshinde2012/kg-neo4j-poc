@@ -1,0 +1,19 @@
+{
+  "_note": "Placeholder vocabulary for a proof of concept. No real crops, pests, products or ingredients.",
+  "crops": [
+    {"id": "CROP-B", "name": "Crop B", "aliases": ["Group BE crop"]},
+    {"id": "CROP-E", "name": "Crop E", "aliases": ["Group BE crop"]},
+    {"id": "CROP-G", "name": "Crop G", "aliases": []}
+  ],
+  "pests": [
+    {"id": "PEST-C", "name": "Pest C", "aliases": ["Pest C complex"]},
+    {"id": "PEST-F", "name": "Pest F", "aliases": []},
+    {"id": "PEST-H", "name": "Pest H", "aliases": []},
+    {"id": "PEST-Z", "name": "Pest Z", "aliases": []}
+  ],
+  "ingredients": [
+    {"id": "ING-X", "name": "Ingredient X", "aliases": []},
+    {"id": "ING-Y", "name": "Ingredient Y", "aliases": []},
+    {"id": "ING-W", "name": "Ingredient W", "aliases": []}
+  ]
+}

@@ -1,0 +1,33 @@
+"""Run the shared adapter contracts against every non-Neo4j implementation (Liskov substitution)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from kg_poc.adapters.clock import FixedClock
+from kg_poc.adapters.memory_graph import InMemoryGraphStore
+from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
+from kg_poc.retrieval.memory_store import FilePassageStore, InMemoryPassageStore
+from kg_poc.retrieval.scoring import EmbeddingScorer, HashingEmbedder, KeywordScorer
+from tests.contracts.graph_contract import check_graph_contract
+from tests.contracts.passage_contract import PassagesUnderTest, check_passage_contract
+from tests.contracts.registry_contract import check_registry_contract
+
+
+def test_in_memory_graph_store_meets_the_graph_contract() -> None:
+    check_graph_contract(InMemoryGraphStore())
+
+
+@pytest.mark.parametrize("kind", ["memory-keyword", "memory-vector", "file-keyword", "file-vector"])
+def test_passage_stores_meet_the_passage_contract(kind: str, tmp_path: Path) -> None:
+    scorer = KeywordScorer() if kind.endswith("keyword") else EmbeddingScorer(HashingEmbedder())
+    store: PassagesUnderTest = (
+        InMemoryPassageStore(scorer) if kind.startswith("memory") else FilePassageStore(tmp_path / "p", scorer)
+    )
+    check_passage_contract(store)
+
+
+def test_in_memory_registry_meets_the_registry_contract() -> None:
+    check_registry_contract(InMemoryReleaseRegistry(FixedClock()))

@@ -1,0 +1,55 @@
+[
+  {
+    "question": "Which products are labeled for Crop B against Pest C?",
+    "status": "answered",
+    "products": [
+      "P-A",
+      "P-D"
+    ]
+  },
+  {
+    "question": "Which products are labeled for Crop B against Pest C, and at what rate?",
+    "status": "needs_context"
+  },
+  {
+    "question": "Which products are labeled for Crop B against Pest C, and at what rate?",
+    "context": {
+      "market": "M1",
+      "method": "Foliar spray"
+    },
+    "status": "answered",
+    "products": [
+      "P-A",
+      "P-D"
+    ],
+    "rates": {
+      "P-A": "0.6 L/ha",
+      "P-D": "0.2 kg/ha"
+    }
+  },
+  {
+    "question": "Which products are labeled for Crop G against Pest H, and at what rate?",
+    "context": {
+      "market": "M1"
+    },
+    "status": "answered",
+    "products": [
+      "P-D"
+    ],
+    "rates": {
+      "P-D": "0.25 kg/ha"
+    }
+  },
+  {
+    "question": "Which products are labeled for Crop E against Pest Z?",
+    "status": "no_extracted_assertion"
+  },
+  {
+    "question": "Which products are labeled for Group BE crop against Pest C?",
+    "status": "ambiguous_name"
+  },
+  {
+    "question": "What does the Product A 250 SC label say about protective equipment?",
+    "status": "answered"
+  }
+]
