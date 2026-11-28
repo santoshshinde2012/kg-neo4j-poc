@@ -1,0 +1,8 @@
+Q: Which appliances can cook Toast in Grill mode, and at what temperature?
+Status: needs_context (release R0001)
+Conditional manual entries (no temperature is stated until the missing context is given):
+  - Compact Oven 450: 230 °C, Wire rack, cook time '3 to 4 minutes', region EU [F1: Preheat the oven for 5 minutes first.]  <MAN-450@1 p.2 (1. Cooking guide, row 3)>
+Missing context:
+  - region: manuals are written per region (power supply, accessories, safety rules), so a temperature needs the region
+Note: Showing conditional manual entries only. No temperature is stated for a specific setup.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.

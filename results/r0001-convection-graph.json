@@ -1,0 +1,206 @@
+{
+  "captured_on": "2026-11-28 21:13 IST",
+  "edges": [
+    {
+      "end": "FEAT-GRILL",
+      "start": "CO-450",
+      "type": "HAS_FEATURE"
+    },
+    {
+      "end": "MAN-450@1",
+      "start": "CO-450",
+      "type": "HAS_MANUAL"
+    },
+    {
+      "end": "FEAT-FAN",
+      "start": "HO-600",
+      "type": "HAS_FEATURE"
+    },
+    {
+      "end": "MAN-600@2",
+      "start": "HO-600",
+      "type": "HAS_MANUAL"
+    },
+    {
+      "end": "CO-450",
+      "start": "UI-08c99a6325457bd0",
+      "type": "FOR_APPLIANCE"
+    },
+    {
+      "end": "FOOD-CHICKEN-WINGS",
+      "start": "UI-08c99a6325457bd0",
+      "type": "FOR_FOOD"
+    },
+    {
+      "end": "MODE-CONVECTION",
+      "start": "UI-08c99a6325457bd0",
+      "type": "IN_MODE"
+    },
+    {
+      "end": "MAN-450@1",
+      "start": "UI-08c99a6325457bd0",
+      "type": "STATED_IN"
+    },
+    {
+      "end": "CO-450",
+      "start": "UI-849d589a2ed3546d",
+      "type": "FOR_APPLIANCE"
+    },
+    {
+      "end": "FOOD-CHICKEN-WINGS",
+      "start": "UI-849d589a2ed3546d",
+      "type": "FOR_FOOD"
+    },
+    {
+      "end": "MODE-CONVECTION",
+      "start": "UI-849d589a2ed3546d",
+      "type": "IN_MODE"
+    },
+    {
+      "end": "MAN-450@1",
+      "start": "UI-849d589a2ed3546d",
+      "type": "STATED_IN"
+    },
+    {
+      "end": "HO-600",
+      "start": "UI-bceeb5ee203b5653",
+      "type": "FOR_APPLIANCE"
+    },
+    {
+      "end": "FOOD-CHICKEN-WINGS",
+      "start": "UI-bceeb5ee203b5653",
+      "type": "FOR_FOOD"
+    },
+    {
+      "end": "MODE-CONVECTION",
+      "start": "UI-bceeb5ee203b5653",
+      "type": "IN_MODE"
+    },
+    {
+      "end": "MAN-600@2",
+      "start": "UI-bceeb5ee203b5653",
+      "type": "STATED_IN"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "CO-450",
+      "label": "Appliance",
+      "name": "Compact Oven 450",
+      "props": {
+        "id": "CO-450",
+        "name": "Compact Oven 450",
+        "region": "EU"
+      }
+    },
+    {
+      "id": "HO-600",
+      "label": "Appliance",
+      "name": "Home Oven 600",
+      "props": {
+        "id": "HO-600",
+        "name": "Home Oven 600",
+        "region": "EU"
+      }
+    },
+    {
+      "id": "FEAT-FAN",
+      "label": "Feature",
+      "name": "Convection fan",
+      "props": {
+        "id": "FEAT-FAN",
+        "name": "Convection fan"
+      }
+    },
+    {
+      "id": "FEAT-GRILL",
+      "label": "Feature",
+      "name": "Grill element",
+      "props": {
+        "id": "FEAT-GRILL",
+        "name": "Grill element"
+      }
+    },
+    {
+      "id": "FOOD-CHICKEN-WINGS",
+      "label": "Food",
+      "name": "Chicken wings",
+      "props": {
+        "id": "FOOD-CHICKEN-WINGS",
+        "name": "Chicken wings"
+      }
+    },
+    {
+      "id": "MAN-450@1",
+      "label": "Manual",
+      "name": "MAN-450@1",
+      "props": {
+        "appliance_id": "CO-450",
+        "region": "EU",
+        "version_id": "MAN-450@1"
+      }
+    },
+    {
+      "id": "MAN-600@2",
+      "label": "Manual",
+      "name": "MAN-600@2",
+      "props": {
+        "appliance_id": "HO-600",
+        "region": "EU",
+        "version_id": "MAN-600@2"
+      }
+    },
+    {
+      "id": "MODE-CONVECTION",
+      "label": "Mode",
+      "name": "Convection",
+      "props": {
+        "id": "MODE-CONVECTION",
+        "name": "Convection"
+      }
+    },
+    {
+      "id": "UI-08c99a6325457bd0",
+      "label": "UseInstruction",
+      "name": "210 \u00b0C, Wire rack",
+      "props": {
+        "accessory": "Wire rack",
+        "appliance_id": "CO-450",
+        "assertion_id": "UI-08c99a6325457bd0",
+        "cook_time": "20 to 25 minutes",
+        "region": "EU",
+        "temperature_text": "210",
+        "unit": "\u00b0C"
+      }
+    },
+    {
+      "id": "UI-849d589a2ed3546d",
+      "label": "UseInstruction",
+      "name": "200 \u00b0C, Baking tray",
+      "props": {
+        "accessory": "Baking tray",
+        "appliance_id": "CO-450",
+        "assertion_id": "UI-849d589a2ed3546d",
+        "cook_time": "25 to 30 minutes",
+        "region": "EU",
+        "temperature_text": "200",
+        "unit": "\u00b0C"
+      }
+    },
+    {
+      "id": "UI-bceeb5ee203b5653",
+      "label": "UseInstruction",
+      "name": "200 \u00b0C, Wire rack",
+      "props": {
+        "accessory": "Wire rack",
+        "appliance_id": "HO-600",
+        "assertion_id": "UI-bceeb5ee203b5653",
+        "cook_time": "25 to 30 minutes",
+        "region": "EU",
+        "temperature_text": "200",
+        "unit": "\u00b0C"
+      }
+    }
+  ],
+  "release_id": "R0001"
+}

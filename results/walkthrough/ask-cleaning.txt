@@ -1,0 +1,6 @@
+Q: What does the Home Oven 600 manual say about cleaning?
+Status: answered (release R0001)
+Passages:
+  - <MAN-600@2 p.1 (Cleaning)> Cleaning. Let the oven cool before cleaning. Wipe the inside with a damp cloth. Do not use abrasive pads on the glass door.
+Note: Passages are quoted from MAN-600@2 only (scoped by the graph).
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
