@@ -1,0 +1,196 @@
+"""Composition root: the only place that knows concrete classes. Everything else depends on ports.
+
+To add a passage store, reader, extractor or release gate, register it here (or pass it in); core classes stay
+unchanged. Unit tests build the same graph of objects with in-memory adapters through ``build_app``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Sequence
+from contextlib import AbstractContextManager
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import TracebackType
+from typing import Protocol
+
+from neo4j import Driver
+
+from kg_poc.adapters.clock import SystemClock
+from kg_poc.adapters.memory_graph import InMemoryGraphStore
+from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
+from kg_poc.adapters.neo4j_common import Neo4jSettings, open_driver
+from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
+from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
+from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
+from kg_poc.answering.composer import TemplateAnswerComposer
+from kg_poc.answering.evidence import EvidenceJoiner
+from kg_poc.answering.router import PatternRouter
+from kg_poc.answering.service import QuestionAnswerer
+from kg_poc.answering.support import PassageSupportChecker
+from kg_poc.config import Settings
+from kg_poc.domain.model import Entity
+from kg_poc.ingest.extract.consolidate import FragmentConsolidator
+from kg_poc.ingest.extract.tables import MarkdownTableExtractor
+from kg_poc.ingest.interpret import RowInterpreter
+from kg_poc.ingest.passages import SectionAndRowPassageBuilder
+from kg_poc.ingest.pipeline import BuildResult, IngestionPipeline
+from kg_poc.ingest.readers.markdown import MarkdownReader
+from kg_poc.ingest.readers.pdf import PdfTextReader
+from kg_poc.ingest.readers.registry import ReaderRegistry
+from kg_poc.ingest.resolve import VocabularyResolver
+from kg_poc.ingest.validate import ContractValidator
+from kg_poc.ports import (
+    AnswerComposer,
+    AssertionEvidence,
+    Clock,
+    DocumentReader,
+    EntityResolver,
+    GraphInspector,
+    PassageRetriever,
+    PassageWriter,
+    ReleaseCheck,
+    ReleaseRegistry,
+    Resettable,
+)
+from kg_poc.release.checks import (
+    CheckFactory,
+    DocumentCoverageCheck,
+    EvidenceAlignmentCheck,
+    GoldenQuestionsCheck,
+    GraphIntegrityCheck,
+    RetrievalVisibilityCheck,
+    ReviewQueueCheck,
+    load_golden,
+)
+from kg_poc.release.manager import ReleaseManager
+from kg_poc.retrieval.memory_store import FilePassageStore, InMemoryPassageStore
+from kg_poc.retrieval.scoring import EmbeddingScorer, HashingEmbedder, KeywordScorer
+
+
+class PassageStore(PassageWriter, PassageRetriever, Resettable, Protocol):
+    """Structural type for an adapter that implements both passage ports and reset."""
+
+
+PassageStoreFactory = Callable[[Settings, Driver | None], PassageStore]
+
+
+def _neo4j_fulltext(settings: Settings, driver: Driver | None) -> PassageStore:
+    if driver is None:
+        raise ValueError("the neo4j-fulltext passage store needs the neo4j backend")
+    return Neo4jPassageStore(driver, settings.neo4j_database)
+
+
+PASSAGE_STORES: dict[str, PassageStoreFactory] = {
+    "neo4j-fulltext": _neo4j_fulltext,
+    "file-keyword": lambda s, _d: FilePassageStore(s.state_dir / "passages", KeywordScorer()),
+    "file-vector": lambda s, _d: FilePassageStore(s.state_dir / "passages", EmbeddingScorer(HashingEmbedder())),
+    "memory-keyword": lambda _s, _d: InMemoryPassageStore(KeywordScorer()),
+    "memory-vector": lambda _s, _d: InMemoryPassageStore(EmbeddingScorer(HashingEmbedder())),
+}
+
+DEFAULT_READERS: tuple[Callable[[], DocumentReader], ...] = (MarkdownReader, PdfTextReader)
+
+
+def default_check_factories(
+    inspector: GraphInspector, evidence: AssertionEvidence, passages: PassageRetriever, answerer: QuestionAnswerer
+) -> list[CheckFactory]:
+
+    def golden(_build: BuildResult, dataset_dir: Path) -> ReleaseCheck:
+        return GoldenQuestionsCheck(load_golden(dataset_dir / "golden.json"), answerer)
+
+    return [
+        lambda b, _d: DocumentCoverageCheck(b),
+        lambda b, _d: ReviewQueueCheck(b),
+        lambda b, _d: GraphIntegrityCheck(b, inspector),
+        lambda _b, _d: EvidenceAlignmentCheck(inspector, evidence),
+        lambda b, _d: RetrievalVisibilityCheck(b, passages),
+        golden,
+    ]
+
+
+@dataclass
+class App(AbstractContextManager["App"]):
+    settings: Settings
+    pipeline: IngestionPipeline
+    releases: ReleaseManager
+    registry: ReleaseRegistry
+    answerer: QuestionAnswerer
+    composer: AnswerComposer
+    resettables: Sequence[Resettable]
+    _closers: list[Callable[[], None]] = field(default_factory=list)
+
+    def reset(self) -> None:
+        for r in self.resettables:
+            r.reset_all()
+
+    def close(self) -> None:
+        for close in self._closers:
+            close()
+
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
+    ) -> None:
+        self.close()
+
+
+def build_pipeline(readers: Iterable[DocumentReader] | None = None) -> IngestionPipeline:
+    def resolver_factory(entities: Iterable[Entity]) -> EntityResolver:
+        return VocabularyResolver(entities)
+
+    return IngestionPipeline(
+        readers=ReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_READERS]),
+        extractor=MarkdownTableExtractor(),
+        consolidator=FragmentConsolidator(),
+        passage_builder=SectionAndRowPassageBuilder(),
+        resolver_factory=resolver_factory,
+        interpreter_factory=RowInterpreter,
+        validator=ContractValidator(),
+    )
+
+
+def build_app(settings: Settings, clock: Clock | None = None) -> App:
+    clock = clock or SystemClock()
+    closers: list[Callable[[], None]] = []
+    driver: Driver | None = None
+    if settings.backend == "neo4j":
+        driver = open_driver(
+            Neo4jSettings(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password, settings.neo4j_database)
+        )
+        closers.append(driver.close)
+        graph: Neo4jGraphStore | InMemoryGraphStore = Neo4jGraphStore(driver, settings.neo4j_database)
+        registry: Neo4jReleaseRegistry | InMemoryReleaseRegistry = Neo4jReleaseRegistry(
+            driver, clock, settings.neo4j_database
+        )
+        graph_name = "neo4j-graph"
+    elif settings.backend == "memory":
+        graph = InMemoryGraphStore()
+        registry = InMemoryReleaseRegistry(clock)
+        graph_name = "memory-graph"
+    else:
+        raise ValueError(f"unknown backend '{settings.backend}' (neo4j or memory)")
+
+    factory = PASSAGE_STORES.get(settings.passage_store)
+    if factory is None:
+        raise ValueError(f"unknown passage store '{settings.passage_store}'; known: {sorted(PASSAGE_STORES)}")
+    passages = factory(settings, driver)
+
+    evidence = EvidenceJoiner(passages, PassageSupportChecker())
+    answerer = QuestionAnswerer(
+        router=PatternRouter(), entities=graph, guidance=graph, passages=passages, evidence=evidence, releases=registry
+    )
+    pipeline = build_pipeline()
+    manager = ReleaseManager(
+        builder=pipeline,
+        graph_writer=graph,
+        graph_reader=graph,
+        passage_writer=passages,
+        passage_reader=passages,
+        registry=registry,
+        checks=default_check_factories(graph, evidence, passages, answerer),
+        clock=clock,
+        graph_store_name=graph_name,
+        passage_store_name=settings.passage_store,
+    )
+    return App(
+        settings, pipeline, manager, registry, answerer, TemplateAnswerComposer(), (graph, passages, registry), closers
+    )
