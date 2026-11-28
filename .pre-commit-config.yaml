@@ -1,0 +1,27 @@
+# Optional local hooks. Install once with: uvx pre-commit install
+# They call the project's own pinned tools through uv, so hook versions never drift from uv.lock.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: unit-tests
+        name: unit tests
+        entry: uv run pytest tests/unit -q
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
