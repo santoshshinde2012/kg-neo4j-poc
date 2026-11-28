@@ -3,22 +3,22 @@
 ok
 
 ==> 2/7 seed dataset v1: build a candidate, validate it, switch the active pointer
-documents read: 3 ['LBL-A@2', 'LBL-D@1', 'LBL-K@1']
-  reader markdown-text   LBL-A@2
-  reader pdf-text-layer  LBL-D@1
-  reader markdown-text   LBL-K@1
+documents read: 3 ['MAN-600@2', 'MAN-450@1', 'MAN-300@1']
+  reader markdown-text   MAN-300@1
+  reader pdf-text-layer  MAN-450@1
+  reader markdown-text   MAN-600@2
 unsupported (reported, not extracted): 1
-  - LBL-M@1 (labels/product-m-label-scan.png): no reader registered for '.png'
+  - MAN-700@1 (manuals/steam-oven-700-manual-scan.png): no reader registered for '.png'
 held for review (not published to the graph): 3
-  - LBL-K@1 p.1 (Directions for use, row 2) [Crop B / Pest C / 1.2 lb/ac]: unit 'lb/ac' is not in the contract ['L/ha', 'g/ha', 'kg/ha', 'mL/ha']
-  - LBL-K@1 p.1 (Directions for use, row 3) [Crop G / Pest H / 0.2 L/ha]: footnote F2 is cited but its text was not found in the table's pages
-  - LBL-K@1 p.1 (Directions for use, row 4) [Crop G / Pest Q / 0.2 L/ha]: pest 'Pest Q' is not in the governed vocabulary
+  - MAN-300@1 p.1 (Cooking guide, row 2) [Chicken wings / Convection / 400 °F]: unit '°F' is not in the contract ['°C']
+  - MAN-300@1 p.1 (Cooking guide, row 3) [Toast / Grill / 200 °C]: footnote F2 is cited but its text was not found in the table's pages
+  - MAN-300@1 p.1 (Cooking guide, row 4) [Toast / Dehydrate / 60 °C]: mode 'Dehydrate' is not in the governed vocabulary
 warnings: 1
-  - LBL-K@1: label names 'Product K 5EC', catalog names 'Product K 5 EC'; catalog identity used, label text kept as evidence
-release R0001  dataset=v1  schema=label-slice/1
+  - MAN-300@1: manual names 'AirFryer 300', catalog names 'Air Fryer 300'; catalog identity used, manual text kept as evidence
+release R0001  dataset=v1  schema=manual-slice/1
   graph artifact   neo4j-graph:R0001
   passage artifact neo4j-fulltext:R0001
-  documents        LBL-A@2 sha256:65d2934f2fa5, LBL-D@1 sha256:4ca3544f01f1, LBL-K@1 sha256:e78331147b45
+  documents        MAN-300@1 sha256:346056231b54, MAN-450@1 sha256:923461431692, MAN-600@2 sha256:bab3482e027a
   counts           {'instructions': 7, 'passages': 22, 'held_for_review': 3, 'unsupported': 1}
   validation:
     [PASS] document-coverage     3 read, 1 unsupported and reported
@@ -31,100 +31,100 @@ release R0001  dataset=v1  schema=label-slice/1
 
 ==> 3/7 ask the sample questions against the active release
 
--- Q1: graph answers 'which'  context=ApplicationContext(market=None, method=None, timing=None)
-Q: Which products are labeled for Crop B against Pest C?
+-- Q1: graph answers 'which'  context=UseContext(region=None, accessory=None, cook_time=None)
+Q: Which appliances can cook Chicken wings in Convection mode?
 Status: answered (release R0001)
 Supported findings:
-  - Product A 250 SC (market M1, Foliar spray)  <LBL-A@2 p.2 (Directions for use, row 1)>
-  - Product D 10 WG (market M1, Foliar spray)  <LBL-D@1 p.1 (1. Directions for use, row 1)>
-  - Product D 10 WG (market M1, Soil drench)  <LBL-D@1 p.1 (1. Directions for use, row 2)>
-Note: Labels are market specific; this covers indexed markets ['M1'].
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - Compact Oven 450 (region EU, Baking tray)  <MAN-450@1 p.1 (1. Cooking guide, row 2)>
+  - Compact Oven 450 (region EU, Wire rack)  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+  - Home Oven 600 (region EU, Wire rack)  <MAN-600@2 p.2 (Cooking guide, row 1)>
+Note: Manuals are region specific; this covers indexed regions ['EU'].
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
--- Q2: a rate without context is withheld  context=ApplicationContext(market=None, method=None, timing=None)
-Q: Which products are labeled for Crop B against Pest C, and at what rate?
+-- Q2: a temperature without context is withheld  context=UseContext(region=None, accessory=None, cook_time=None)
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
 Status: needs_context (release R0001)
-Conditional label entries (no rate is stated until the missing context is given):
-  - Product A 250 SC: 0.5 L/ha, Foliar spray, timing 'At first sign of the pest', market M1 [F1: Do not apply more than two times per season (placeholder).]  <LBL-A@2 p.2 (Directions for use, row 1)>
-  - Product D 10 WG: 0.2 kg/ha, Foliar spray, timing 'Early infestation', market M1  <LBL-D@1 p.1 (1. Directions for use, row 1)>
-  - Product D 10 WG: 0.3 kg/ha, Soil drench, timing 'At planting', market M1 [F1: Apply once per season only (placeholder).]  <LBL-D@1 p.1 (1. Directions for use, row 2)>
+Conditional manual entries (no temperature is stated until the missing context is given):
+  - Compact Oven 450: 200 °C, Baking tray, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 5 minutes first.]  <MAN-450@1 p.1 (1. Cooking guide, row 2)>
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+  - Home Oven 600: 200 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@2 p.2 (Cooking guide, row 1)>
 Missing context:
-  - market: labels are jurisdictional, so a rate needs the market it applies in
-  - application method: Product D 10 WG has separate entries for Foliar spray and Soil drench
-Note: Showing conditional label entries only. No application-specific rate is stated.
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - region: manuals are written per region (power supply, accessories, safety rules), so a temperature needs the region
+  - accessory: Compact Oven 450 has separate entries for Baking tray and Wire rack
+Note: Showing conditional manual entries only. No temperature is stated for a specific setup.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
--- Q3: graph + passage joined, with citations  context=ApplicationContext(market='M1', method='Foliar spray', timing=None)
-Q: Which products are labeled for Crop B against Pest C, and at what rate?
+-- Q3: graph + passage joined, with citations  context=UseContext(region='EU', accessory='Wire rack', cook_time=None)
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
 Status: answered (release R0001)
 Supported findings:
-  - Product A 250 SC: 0.5 L/ha, Foliar spray, timing 'At first sign of the pest', market M1 [F1: Do not apply more than two times per season (placeholder).]  <LBL-A@2 p.2 (Directions for use, row 1)>
-  - Product D 10 WG: 0.2 kg/ha, Foliar spray, timing 'Early infestation', market M1  <LBL-D@1 p.1 (1. Directions for use, row 1)>
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+  - Home Oven 600: 200 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@2 p.2 (Cooking guide, row 1)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
--- Q4: documents answer 'what does it say'  context=ApplicationContext(market=None, method=None, timing=None)
-Q: What does the Product A 250 SC label say about protective equipment?
+-- Q4: documents answer 'what does it say'  context=UseContext(region=None, accessory=None, cook_time=None)
+Q: What does the Home Oven 600 manual say about cleaning?
 Status: answered (release R0001)
 Passages:
-  - <LBL-A@2 p.1 (Protective equipment)> Protective equipment. Wear chemical-resistant gloves and eye protection when handling the concentrate (placeholder).
-Note: Passages are quoted from LBL-A@2 only (scoped by the graph).
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - <MAN-600@2 p.1 (Cleaning)> Cleaning. Let the oven cool before cleaning. Wipe the inside with a damp cloth. Do not use abrasive pads on the glass door.
+Note: Passages are quoted from MAN-600@2 only (scoped by the graph).
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
--- Q5: cross-page table, footnote kept  context=ApplicationContext(market='M1', method=None, timing=None)
-Q: Which products are labeled for Crop G against Pest H, and at what rate?
+-- Q5: cross-page table, footnote kept  context=UseContext(region='EU', accessory=None, cook_time=None)
+Q: Which appliances can cook Toast in Grill mode, and at what temperature?
 Status: answered (release R0001)
 Supported findings:
-  - Product D 10 WG: 0.25 kg/ha, Foliar spray, timing 'Before canopy closure', market M1 [F1: Apply once per season only (placeholder).]  <LBL-D@1 p.2 (1. Directions for use, row 3)>
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - Compact Oven 450: 230 °C, Wire rack, cook time '3 to 4 minutes', region EU [F1: Preheat the oven for 5 minutes first.]  <MAN-450@1 p.2 (1. Cooking guide, row 3)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
--- Q6: empty graph is not a 'no'  context=ApplicationContext(market=None, method=None, timing=None)
-Q: Which products are labeled for Crop E against Pest Z?
+-- Q6: empty graph is not a 'no'  context=UseContext(region=None, accessory=None, cook_time=None)
+Q: Which appliances can cook Whole chicken in Rotisserie mode?
 Status: no_extracted_assertion (release R0001)
 Passages:
-  - <LBL-K@1 p.1 (Field observations)> Field observations. Crop E plots with Pest Z pressure are under observation. This label gives no use instruction for Pest Z (placeholder).
-Note: No matching extracted assertion was found in this release. That is not evidence that no labeled use exists.
+  - <MAN-300@1 p.1 (Recipes in testing)> Recipes in testing. Whole chicken in Rotisserie mode is still being tested. This manual gives no setting for Rotisserie yet.
+Note: No matching extracted assertion was found in this release. That is not evidence that the manual has no such instruction.
 Note: Document search found 1 passage(s) naming both; they are leads for review, not a supported answer.
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
--- Q7: ambiguous name is shown, not guessed  context=ApplicationContext(market=None, method=None, timing=None)
-Q: Which products are labeled for Group BE crop against Pest C?
+-- Q7: ambiguous name is shown, not guessed  context=UseContext(region=None, accessory=None, cook_time=None)
+Q: Which appliances can cook Chicken in Convection mode?
 Status: ambiguous_name (release R0001)
 Candidates:
-  - 'Group BE crop': CROP-B (Crop B), CROP-E (Crop E)
-Note: 'Group BE crop' matches 2 Crop entities; choose one instead of letting us guess.
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - 'Chicken': FOOD-CHICKEN-WINGS (Chicken wings), FOOD-WHOLE-CHICKEN (Whole chicken)
+Note: 'Chicken' matches 2 Food entities; choose one instead of letting us guess.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
-==> 4/7 a bad candidate: v2 with a stale graph rate (P-A says 0.5, its passage says 0.6)
-release R0002  dataset=v2 (faults: stale-rate:P-A:0.5)  schema=label-slice/1
+==> 4/7 a bad candidate: v2 with a stale graph fact (HO-600 keeps 200 °C, its revised manual says 190 °C)
+release R0002  dataset=v2 (faults: stale-temperature:HO-600:200)  schema=manual-slice/1
   graph artifact   neo4j-graph:R0002
   passage artifact neo4j-fulltext:R0002
-  documents        LBL-A@3 sha256:5b9c5d8e4c87, LBL-D@1 sha256:4ca3544f01f1, LBL-K@1 sha256:e78331147b45
+  documents        MAN-300@1 sha256:346056231b54, MAN-450@1 sha256:923461431692, MAN-600@3 sha256:b5f3ce933c2e
   counts           {'instructions': 7, 'passages': 22, 'held_for_review': 3, 'unsupported': 1}
   validation:
     [PASS] document-coverage     3 read, 1 unsupported and reported
     [PASS] review-queue          3 instruction(s) held, 1 file(s) unsupported, 1 warning(s)
     [PASS] graph-integrity       7 instructions, 14 entities, 3 documents, contract relationships only
-    [FAIL] evidence-alignment    6/7 assertions supported; first failures: LBL-A@3 p.2 (Directions for use, row 1): passage does not state the rate '0.5'
+    [FAIL] evidence-alignment    6/7 assertions supported; first failures: MAN-600@3 p.2 (Cooking guide, row 1): passage does not state the temperature '200'
     [PASS] retrieval-visibility  3/3 documents queryable
-    [FAIL] golden-questions      5/7 passed; 'Which products are labeled for Crop B against Pest C?': expected ['P-A', 'P-D'], got ['P-D'] | 'Which products are labeled for Crop B against Pest C, and at what rate?': expected ['P-A', 'P-D'], got ['P-D']
+    [FAIL] golden-questions      5/7 passed; 'Which appliances can cook Chicken wings in Convection mode?': expected ['CO-450', 'HO-600'], got ['CO-450'] | 'Which appliances can cook Chicken wings in Convection mode, and at what temperature?': expected ['CO-450', 'HO-600'], got ['CO-450']
   NOT activated: R0002 failed validation; readers still use the current release
 active release is still R0001
 
 -- inspecting the failed candidate directly (never served by default):
-Q: Which products are labeled for Crop B against Pest C, and at what rate?
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
 Status: answered (release R0002)
 Supported findings:
-  - Product D 10 WG: 0.2 kg/ha, Foliar spray, timing 'Early infestation', market M1  <LBL-D@1 p.1 (1. Directions for use, row 1)>
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
 Withheld (graph assertion not supported by its passage):
-  - Product A 250 SC LBL-A@3 p.2 (Directions for use, row 1): passage does not state the rate '0.5'
+  - Home Oven 600 MAN-600@3 p.2 (Cooking guide, row 1): passage does not state the temperature '200'
 Note: Pinned to non-active release R0002 (failed) for inspection.
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
-==> 5/7 a good candidate: v2 (label LBL-A version 3 changes the rate), validate, switch
-release R0003  dataset=v2  schema=label-slice/1
+==> 5/7 a good candidate: v2 (manual MAN-600 version 3 changes 200 °C to 190 °C), validate, switch
+release R0003  dataset=v2  schema=manual-slice/1
   graph artifact   neo4j-graph:R0003
   passage artifact neo4j-fulltext:R0003
-  documents        LBL-A@3 sha256:5b9c5d8e4c87, LBL-D@1 sha256:4ca3544f01f1, LBL-K@1 sha256:e78331147b45
+  documents        MAN-300@1 sha256:346056231b54, MAN-450@1 sha256:923461431692, MAN-600@3 sha256:b5f3ce933c2e
   counts           {'instructions': 7, 'passages': 22, 'held_for_review': 3, 'unsupported': 1}
   validation:
     [PASS] document-coverage     3 read, 1 unsupported and reported
@@ -134,35 +134,35 @@ release R0003  dataset=v2  schema=label-slice/1
     [PASS] retrieval-visibility  3/3 documents queryable
     [PASS] golden-questions      7/7 passed
   activated: readers now use R0003 (previous: R0001)
-Q: Which products are labeled for Crop B against Pest C, and at what rate?
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
 Status: answered (release R0003)
 Supported findings:
-  - Product A 250 SC: 0.6 L/ha, Foliar spray, timing 'At first sign of the pest', market M1 [F1: Do not apply more than two times per season (placeholder).]  <LBL-A@3 p.2 (Directions for use, row 1)>
-  - Product D 10 WG: 0.2 kg/ha, Foliar spray, timing 'Early infestation', market M1  <LBL-D@1 p.1 (1. Directions for use, row 1)>
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+  - Home Oven 600: 190 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@3 p.2 (Cooking guide, row 1)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
 ==> 6/7 roll back to the last good release
 active release: R0001 (was R0003)
-Q: Which products are labeled for Crop B against Pest C, and at what rate?
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
 Status: answered (release R0001)
 Supported findings:
-  - Product A 250 SC: 0.5 L/ha, Foliar spray, timing 'At first sign of the pest', market M1 [F1: Do not apply more than two times per season (placeholder).]  <LBL-A@2 p.2 (Directions for use, row 1)>
-  - Product D 10 WG: 0.2 kg/ha, Foliar spray, timing 'Early infestation', market M1  <LBL-D@1 p.1 (1. Directions for use, row 1)>
-Unchecked: Additional sources a label can direct readers to (for example endangered species bulletins or state restrictions) are not indexed in this slice and were not checked.
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+  - Home Oven 600: 200 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@2 p.2 (Cooking guide, row 1)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
 ==> 7/7 release list and append-only history
 release  status     created_at                 dataset
-R0001    active     2026-11-28T12:38:09+00:00  v1
-R0002    failed     2026-11-28T12:38:11+00:00  v2 (faults: stale-rate:P-A:0.5)
-R0003    retired    2026-11-28T12:38:12+00:00  v2
-2026-11-28T12:38:09+00:00  registered        R0001  v1
-2026-11-28T12:38:11+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-28T12:38:11+00:00  activated         R0001  previous=None
-2026-11-28T12:38:11+00:00  registered        R0002  v2 (faults: stale-rate:P-A:0.5)
-2026-11-28T12:38:12+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
-2026-11-28T12:38:12+00:00  registered        R0003  v2
-2026-11-28T12:38:12+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-28T12:38:12+00:00  activated         R0003  previous=R0001
-2026-11-28T12:38:12+00:00  activated         R0001  previous=R0003
+R0001    active     2026-11-28T13:03:38+00:00  v1
+R0002    failed     2026-11-28T13:03:41+00:00  v2 (faults: stale-temperature:HO-600:200)
+R0003    retired    2026-11-28T13:03:42+00:00  v2
+2026-11-28T13:03:38+00:00  registered        R0001  v1
+2026-11-28T13:03:41+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-28T13:03:41+00:00  activated         R0001  previous=None
+2026-11-28T13:03:41+00:00  registered        R0002  v2 (faults: stale-temperature:HO-600:200)
+2026-11-28T13:03:42+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
+2026-11-28T13:03:42+00:00  registered        R0003  v2
+2026-11-28T13:03:42+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-28T13:03:42+00:00  activated         R0003  previous=R0001
+2026-11-28T13:03:42+00:00  activated         R0001  previous=R0003
 
-demo finished in 5 s. Neo4j is still running: ./run.sh down stops it, ./run.sh reset removes its data.
+demo finished in 7 s. Neo4j is still running: ./run.sh down stops it, ./run.sh reset removes its data.
