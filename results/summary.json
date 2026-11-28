@@ -1,0 +1,172 @@
+{
+  "captured_on": "2026-11-28 (IST)",
+  "unit": "70 passed in 0.23s",
+  "integration": "12 passed in 13.23s",
+  "elapsed_s": 34,
+  "ruff_format": "78 files already formatted",
+  "mypy": "Success: no issues found in 78 source files",
+  "releases": [
+    {
+      "id": "R0001",
+      "dataset": "v1",
+      "schema": "manual-slice/1",
+      "gates": {
+        "document-coverage": {
+          "result": "PASS",
+          "detail": "3 read, 1 unsupported and reported"
+        },
+        "review-queue": {
+          "result": "PASS",
+          "detail": "3 instruction(s) held, 1 file(s) unsupported, 1 warning(s)"
+        },
+        "graph-integrity": {
+          "result": "PASS",
+          "detail": "7 instructions, 14 entities, 3 documents, contract relationships only"
+        },
+        "evidence-alignment": {
+          "result": "PASS",
+          "detail": "7/7 assertions supported"
+        },
+        "retrieval-visibility": {
+          "result": "PASS",
+          "detail": "3/3 documents queryable"
+        },
+        "golden-questions": {
+          "result": "PASS",
+          "detail": "7/7 passed"
+        }
+      },
+      "activated": true,
+      "counts": {
+        "instructions": 7,
+        "passages": 22,
+        "held_for_review": 3,
+        "unsupported": 1
+      }
+    },
+    {
+      "id": "R0002",
+      "dataset": "v2 (faults: stale-temperature:HO-600:200)",
+      "schema": "manual-slice/1",
+      "gates": {
+        "document-coverage": {
+          "result": "PASS",
+          "detail": "3 read, 1 unsupported and reported"
+        },
+        "review-queue": {
+          "result": "PASS",
+          "detail": "3 instruction(s) held, 1 file(s) unsupported, 1 warning(s)"
+        },
+        "graph-integrity": {
+          "result": "PASS",
+          "detail": "7 instructions, 14 entities, 3 documents, contract relationships only"
+        },
+        "evidence-alignment": {
+          "result": "FAIL",
+          "detail": "6/7 assertions supported; first failures: MAN-600@3 p.2 (Cooking guide, row 1): passage does not state the temperature '200'"
+        },
+        "retrieval-visibility": {
+          "result": "PASS",
+          "detail": "3/3 documents queryable"
+        },
+        "golden-questions": {
+          "result": "FAIL",
+          "detail": "5/7 passed; 'Which appliances can cook Chicken wings in Convection mode?': expected ['CO-450', 'HO-600'], got ['CO-450'] | 'Which appliances can cook Chicken wings in Convection mode, and at what temperature?': expected ['CO-450', 'HO-600'], got ['CO-450']"
+        }
+      },
+      "activated": false,
+      "counts": {
+        "instructions": 7,
+        "passages": 22,
+        "held_for_review": 3,
+        "unsupported": 1
+      }
+    },
+    {
+      "id": "R0003",
+      "dataset": "v2",
+      "schema": "manual-slice/1",
+      "gates": {
+        "document-coverage": {
+          "result": "PASS",
+          "detail": "3 read, 1 unsupported and reported"
+        },
+        "review-queue": {
+          "result": "PASS",
+          "detail": "3 instruction(s) held, 1 file(s) unsupported, 1 warning(s)"
+        },
+        "graph-integrity": {
+          "result": "PASS",
+          "detail": "7 instructions, 14 entities, 3 documents, contract relationships only"
+        },
+        "evidence-alignment": {
+          "result": "PASS",
+          "detail": "7/7 assertions supported"
+        },
+        "retrieval-visibility": {
+          "result": "PASS",
+          "detail": "3/3 documents queryable"
+        },
+        "golden-questions": {
+          "result": "PASS",
+          "detail": "7/7 passed"
+        }
+      },
+      "activated": true,
+      "counts": {
+        "instructions": 7,
+        "passages": 22,
+        "held_for_review": 3,
+        "unsupported": 1
+      }
+    }
+  ],
+  "questions": [
+    {
+      "question": "Which appliances can cook Chicken wings in Convection mode?",
+      "status": "answered (release R0001)"
+    },
+    {
+      "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
+      "status": "needs_context (release R0001)"
+    },
+    {
+      "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
+      "status": "answered (release R0001)"
+    },
+    {
+      "question": "What does the Home Oven 600 manual say about cleaning?",
+      "status": "answered (release R0001)"
+    },
+    {
+      "question": "Which appliances can cook Toast in Grill mode, and at what temperature?",
+      "status": "answered (release R0001)"
+    },
+    {
+      "question": "Which appliances can cook Whole chicken in Rotisserie mode?",
+      "status": "no_extracted_assertion (release R0001)"
+    },
+    {
+      "question": "Which appliances can cook Chicken in Convection mode?",
+      "status": "ambiguous_name (release R0001)"
+    },
+    {
+      "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
+      "status": "answered (release R0002)"
+    },
+    {
+      "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
+      "status": "answered (release R0003)"
+    },
+    {
+      "question": "Which appliances can cook Chicken wings in Convection mode, and at what temperature?",
+      "status": "answered (release R0001)"
+    }
+  ],
+  "home_oven_temperature": {
+    "R0001": "200 \u00b0C",
+    "R0002": null,
+    "R0003": "190 \u00b0C"
+  },
+  "rollback_restored": true
+}

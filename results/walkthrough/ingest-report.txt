@@ -1,0 +1,12 @@
+documents read: 3 ['MAN-600@2', 'MAN-450@1', 'MAN-300@1']
+  reader markdown-text   MAN-300@1
+  reader pdf-text-layer  MAN-450@1
+  reader markdown-text   MAN-600@2
+unsupported (reported, not extracted): 1
+  - MAN-700@1 (manuals/steam-oven-700-manual-scan.png): no reader registered for '.png'
+held for review (not published to the graph): 3
+  - MAN-300@1 p.1 (Cooking guide, row 2) [Chicken wings / Convection / 400 °F]: unit '°F' is not in the contract ['°C']
+  - MAN-300@1 p.1 (Cooking guide, row 3) [Toast / Grill / 200 °C]: footnote F2 is cited but its text was not found in the table's pages
+  - MAN-300@1 p.1 (Cooking guide, row 4) [Toast / Dehydrate / 60 °C]: mode 'Dehydrate' is not in the governed vocabulary
+warnings: 1
+  - MAN-300@1: manual names 'AirFryer 300', catalog names 'Air Fryer 300'; catalog identity used, manual text kept as evidence

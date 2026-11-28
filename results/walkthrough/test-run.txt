@@ -1,0 +1,26 @@
+$ ./run.sh test
+$ ruff check
+All checks passed!
+$ ruff format --check
+78 files already formatted
+$ mypy (strict)
+Success: no issues found in 78 source files
+70 passed in 0.23s
+
+============================= test session starts ==============================
+
+test_neo4j_answers_match_in_memory_answers PASSED [  8%]
+test_full_flow_and_release_protocol_on_neo4j PASSED [ 16%]
+test_graph_in_neo4j_with_a_separate_file_passage_store PASSED [ 25%]
+test_cli_demo_against_neo4j PASSED [ 33%]
+test_neo4j_graph_store_meets_the_graph_contract PASSED [ 41%]
+test_neo4j_fulltext_store_meets_the_passage_contract PASSED [ 50%]
+test_neo4j_registry_meets_the_registry_contract PASSED [ 58%]
+test_schema_has_constraints_and_an_online_fulltext_index PASSED [ 66%]
+test_hostile_input_is_data_not_query PASSED [ 75%]
+test_failed_write_leaves_no_partial_release PASSED [ 83%]
+test_integrity_gate_catches_an_assertion_with_a_missing_endpoint PASSED [ 91%]
+test_reset_removes_nodes_left_by_an_older_schema PASSED [100%]
+
+============================= 12 passed in 13.23s ==============================
+total elapsed: 34 s

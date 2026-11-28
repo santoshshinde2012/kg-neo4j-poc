@@ -17,3 +17,6 @@ build/
 # Editor files
 .idea/
 .vscode/
+
+# Debug captures from scripts/capture_neo4j_browser.py
+docs/images/*-debug.png
