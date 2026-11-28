@@ -1,4 +1,7 @@
-"""Reader registry: every format needs a declared reader; unknown formats are reported, not guessed."""
+"""Reader registry.
+
+Every format needs a declared reader; unknown formats are reported, not guessed.
+"""
 
 from __future__ import annotations
 

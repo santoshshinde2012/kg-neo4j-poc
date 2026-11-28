@@ -1,8 +1,8 @@
-"""Deterministic use-rate table extractor.
+"""Deterministic cooking-guide table extractor.
 
-This is the offline default for the schema-specific parsing task in source 052, step 3. A model-backed extractor
-can implement the same ``TableExtractor`` port; the consolidation, validation and evidence checks stay unchanged.
-Only tables whose header matches the ontology's use-rate header are parsed. Other tables remain document evidence.
+This is the offline default for the schema-specific parsing task in the hybrid design source, step 3. A model-backed
+extractor can implement the same ``TableExtractor`` port; consolidation, validation and evidence checks stay unchanged.
+Only tables whose header matches the ontology's cooking-guide header are parsed. Other tables remain document evidence.
 """
 
 from __future__ import annotations
@@ -10,22 +10,22 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from kg_poc.domain.extraction import TableFragment
-from kg_poc.domain.model import LabelDocument, Page
-from kg_poc.domain.ontology import USE_RATE_HEADER
+from kg_poc.domain.model import Manual, Page
+from kg_poc.domain.ontology import SETTINGS_HEADER
 from kg_poc.ingest.extract.text import FOOTNOTE, heading_text, is_heading, is_separator, normalize, split_row
 
 
 class MarkdownTableExtractor:
-    def __init__(self, header: tuple[str, ...] = USE_RATE_HEADER) -> None:
+    def __init__(self, header: tuple[str, ...] = SETTINGS_HEADER) -> None:
         self._header = header
 
-    def extract(self, doc: LabelDocument, pages: Sequence[Page]) -> list[TableFragment]:
+    def extract(self, doc: Manual, pages: Sequence[Page]) -> list[TableFragment]:
         fragments: list[TableFragment] = []
         for page in pages:
             fragments.extend(self._page_fragments(doc, page))
         return fragments
 
-    def _page_fragments(self, doc: LabelDocument, page: Page) -> list[TableFragment]:
+    def _page_fragments(self, doc: Manual, page: Page) -> list[TableFragment]:
         lines = page.text.splitlines()
         footnotes = {m.group(1): m.group(2).strip() for m in (FOOTNOTE.match(x.strip()) for x in lines) if m}
         fragments: list[TableFragment] = []

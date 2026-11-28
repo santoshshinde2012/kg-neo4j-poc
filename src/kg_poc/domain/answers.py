@@ -40,7 +40,7 @@ class Finding:
     """One graph assertion joined to the passage that supports (or fails to support) it."""
 
     instruction: UseInstruction
-    product_name: str
+    appliance_name: str
     support: SupportResult
     citation: Citation | None
 
@@ -57,4 +57,4 @@ class Answer:
     candidates: dict[str, tuple[str, ...]] = field(default_factory=dict)
     notes: tuple[str, ...] = ()
     unchecked_sources: tuple[str, ...] = ()
-    rate_requested: bool = False
+    temperature_requested: bool = False

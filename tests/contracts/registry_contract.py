@@ -18,11 +18,11 @@ def manifest(release_id: str) -> ReleaseManifest:
     return ReleaseManifest(
         release_id,
         "2026-01-01T00:00:00+00:00",
-        "label-slice/1",
+        "manual-slice/1",
         "v1",
         f"g:{release_id}",
         f"p:{release_id}",
-        {"LBL-T@1": "a" * 64},
+        {"MAN-T@1": "a" * 64},
         {"instructions": 1},
     )
 

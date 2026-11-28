@@ -14,7 +14,7 @@ class TableRow:
 
 @dataclass(frozen=True, slots=True)
 class TableFragment:
-    """Part of one use-rate table found on one page."""
+    """Part of one cooking-guide table found on one page."""
 
     doc_version_id: str
     page: int
@@ -26,7 +26,7 @@ class TableFragment:
 
 
 @dataclass(frozen=True, slots=True)
-class UseRateTable:
+class SettingsTable:
     """A consolidated table: compatible fragments merged, footnotes pooled across its pages."""
 
     doc_version_id: str
@@ -43,20 +43,20 @@ class InstructionDraft:
 
     doc_version_id: str
     sha256: str
-    product_id: str
-    market: str
+    appliance_id: str
+    region: str
     page: int
     section: str
     row: int
     passage_id: str
-    crop_mention: str
-    pest_mention: str
-    crop_candidates: tuple[str, ...]
-    pest_candidates: tuple[str, ...]
-    rate_text: str
-    rate_value: float | None
+    food_mention: str
+    mode_mention: str
+    food_candidates: tuple[str, ...]
+    mode_candidates: tuple[str, ...]
+    temperature_text: str
+    temperature_value: float | None
     unit: str
-    timing: str
-    method: str
+    cook_time: str
+    accessory: str
     markers: tuple[str, ...]
     footnotes: dict[str, str | None]

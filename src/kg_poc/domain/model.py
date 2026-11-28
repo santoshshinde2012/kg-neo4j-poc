@@ -1,8 +1,9 @@
 """Entities, evidence identity and the scoped use-instruction assertion.
 
-Everything here is an immutable value object. The use instruction is a record in its own right (source 052,
-"The ontology is a contract"): product, crop, pest, rate, unit, method, timing and qualifiers stay together with one
-source location, instead of being flattened into independent product-to-crop and product-to-pest edges.
+Everything here is an immutable value object. The use instruction is a record in its own right (the hybrid design
+source, "The ontology is a contract"): appliance, food, mode, temperature, unit, accessory, cook time and footnotes
+stay together with one source location, instead of being flattened into independent appliance-to-food and
+appliance-to-mode edges.
 """
 
 from __future__ import annotations
@@ -13,10 +14,10 @@ from enum import StrEnum
 
 
 class EntityKind(StrEnum):
-    PRODUCT = "Product"
-    INGREDIENT = "ActiveIngredient"
-    CROP = "Crop"
-    PEST = "Pest"
+    APPLIANCE = "Appliance"
+    FEATURE = "Feature"
+    FOOD = "Food"
+    MODE = "Mode"
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,22 +34,22 @@ class Entity:
 
 
 @dataclass(frozen=True, slots=True)
-class Product:
+class Appliance:
     id: str
     name: str
-    formulation: str
-    market: str
-    ingredient_ids: tuple[str, ...]
+    category: str
+    region: str
+    feature_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
-class LabelDocument:
-    """One version of one label file, identified by content hash as well as by its declared version."""
+class Manual:
+    """One version of one manual file, identified by content hash as well as by its declared version."""
 
     doc_id: str
     version: str
-    product_id: str
-    market: str
+    appliance_id: str
+    region: str
     sha256: str
     source_path: str
     media_type: str
@@ -88,7 +89,7 @@ class Qualifier:
 
 @dataclass(frozen=True, slots=True)
 class Passage:
-    """A retrievable unit of label text with its evidence identity."""
+    """A retrievable unit of manual text with its evidence identity."""
 
     passage_id: str
     text: str
@@ -105,27 +106,27 @@ class Page:
 
 @dataclass(frozen=True, slots=True)
 class UseInstruction:
-    """A scoped, source-backed application-guidance assertion (the intermediary node in the graph)."""
+    """A scoped, source-backed cooking instruction (the intermediary node in the graph)."""
 
     assertion_id: str
-    product_id: str
-    crop_id: str
-    pest_id: str
-    market: str
-    rate_text: str
-    rate_value: float
+    appliance_id: str
+    food_id: str
+    mode_id: str
+    region: str
+    temperature_text: str
+    temperature_value: float
     unit: str
-    method: str
-    timing: str
+    accessory: str
+    cook_time: str
     qualifiers: tuple[Qualifier, ...]
     evidence: EvidenceRef
     passage_id: str
-    crop_mention: str
-    pest_mention: str
+    food_mention: str
+    mode_mention: str
     extraction_run: str
 
     @staticmethod
-    def make_id(evidence: EvidenceRef, product_id: str, crop_id: str, pest_id: str, method: str) -> str:
+    def make_id(evidence: EvidenceRef, appliance_id: str, food_id: str, mode_id: str, accessory: str) -> str:
         """Stable identity derived from source location and scope, so a re-run does not duplicate assertions."""
         raw = "|".join(
             [
@@ -133,10 +134,10 @@ class UseInstruction:
                 evidence.sha256,
                 str(evidence.page),
                 str(evidence.row),
-                product_id,
-                crop_id,
-                pest_id,
-                method.lower(),
+                appliance_id,
+                food_id,
+                mode_id,
+                accessory.lower(),
             ]
         )
         return "UI-" + hashlib.sha256(raw.encode()).hexdigest()[:16]
@@ -165,8 +166,8 @@ class GraphBatch:
     """Everything one build publishes to the graph store for one release."""
 
     entities: tuple[Entity, ...] = ()
-    products: tuple[Product, ...] = ()
-    documents: tuple[LabelDocument, ...] = ()
+    appliances: tuple[Appliance, ...] = ()
+    documents: tuple[Manual, ...] = ()
     instructions: tuple[UseInstruction, ...] = ()
 
 
