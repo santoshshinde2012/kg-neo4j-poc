@@ -55,11 +55,11 @@ The top three chunks:
 
 ## Step 2: LLM answers with citations
 
-A router picks a path (simple fact, table, linked, whole collection), evidence is gathered, and claims are written and checked. Every claim cites its source chunk, and the answer carries one of four rungs. The default writer is extractive; an Ollama writer can be set with `KG_ANSWER_MODEL`. The seven answers below cover each rung.
+A router picks a path (simple fact, table, linked, whole collection), evidence is gathered, and claims are written and checked. Every claim cites its source chunk, and the answer carries one of four rungs. The default writer is extractive; an Ollama writer can be set with `KG_ANSWER_MODEL`. The eight answers below cover each rung.
 
 **Input**
 
-Seven questions about the thread's two documents.
+Eight questions about the thread's two documents.
 
 **Reproduce**
 
@@ -67,6 +67,7 @@ Seven questions about the thread's two documents.
 ./run.sh docs ask "Which vendor carries the highest risk?"
 ./run.sh docs ask "What is the unit price of Widget-X?"
 ./run.sh docs ask "How many days notice for renewal in the addendum?"
+./run.sh docs ask "What is Orion's risk level?"
 ./run.sh docs ask "Which vendors carry high risk?"
 ./run.sh docs ask "What are the unit price of Widget-X and the payment terms?"
 ./run.sh docs ask "What is the penalty for late delivery?"
@@ -109,6 +110,18 @@ Renewal notice must be given 90 days before expiry. [E1]
 
 Sources:
   [E1] Vendor Risk Review 1, page 3, 3. Spend by region (valid from 2026-11-01, box (0.1, 0.1, 0.7, 0.2))
+```
+
+ANSWER, read from the risk table's Orion row (the router sends an attribute question to the table first):
+
+<!-- output: s7-ask-orion -->
+```text
+[ANSWER]  route: sheet (a value in a table is read from the table itself)
+
+Orion, Risk: High (table with columns Vendor, Region, Spend, Risk) [E1]
+
+Sources:
+  [E1] Vendor Risk Review 1, page 1 (valid from 2026-11-01, box (0.1, 0.3, 0.8, 0.3))
 ```
 
 ANSWER WITH A WARNING: the table row is found, but only part of the question's words appear in it:
@@ -161,7 +174,7 @@ The whole-collection path, answered from the community report:
 ```text
 [ANSWER]  route: big_picture (a question about the whole collection, answered from community summaries)
 
-Acme Supply Agreement / Acme Corp / ABC Ltd: 7 linked entities across 2 document(s) (Acme Supply Agreement, Vendor Risk Review). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization), ABC Ltd (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices. [E1]
+Acme Supply Agreement / Acme Corp: 6 linked entities across 1 document(s) (Acme Supply Agreement). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices. [E1]
 
 Sources:
   [E1] query result
@@ -197,7 +210,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
 <!-- output: s7-users-out -->
 ```text
 {
-  "answer_id": "A0001-476000",
+  "answer_id": "A0001-748000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -206,7 +219,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 69.36,
+  "elapsed_ms": 55.2,
   "evidence": [
     {
       "id": "E1",
@@ -218,9 +231,9 @@ The answer's fields, a thumbs-up, and a report on the decline:
   ]
 }
 
-$ ./run.sh docs feedback A0001-476000 up
-recorded a thumbs up for A0001-476000
-$ ./run.sh docs report A0001-768000 "the contract should say"
+$ ./run.sh docs feedback A0001-748000 up
+recorded a thumbs up for A0001-748000
+$ ./run.sh docs report A0001-934000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```
 
@@ -261,15 +274,15 @@ Operations metrics
     by file type          none
   files in review         0 (from the last ingest)
   freshness               0.0 days since the last ingest
-  questions               9
-    answered              6 (67%)
-    partial               1 (11%)
-    declined              2 (22%)
+  questions               10
+    answered              7 (70%)
+    partial               1 (10%)
+    declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         133.5 ms
-  cost per 1,000 pages    $0.017806 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000989 (ingest compute spread over the questions asked)
-  graph health            Entity 17, Canonical 16, Mention 26, SAME_AS 1, Fact 9, REFERS_TO 0, Review 0
+  p95 answer time         408.6 ms
+  cost per 1,000 pages    $0.018422 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000921 (ingest compute spread over the questions asked)
+  graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
     no evidence           0 entities with no mention

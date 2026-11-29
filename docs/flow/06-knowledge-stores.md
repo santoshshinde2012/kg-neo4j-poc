@@ -25,16 +25,16 @@ The result of the graph build:
 
 <!-- output: s5-build -->
 ```text
-graph run graph-e92623a697 (extractor rules, cache hits 0)
-entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 2, Product 2, Risk 3
-mentions 26, facts 9, SAME_AS 1, REFERS_TO 0, waiting for review 0
+graph run graph-8adcf4896f (extractor rules, cache hits 0)
+entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 4, Product 5
+mentions 31, facts 12, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: ABC Limited = ABC Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:abc-limited>organization:abc-ltd]
 left out by the checker: 0
   unresolved reference: ACME-SUPPLY@2: 'Annex A' points at nothing in the corpus
   unresolved reference: ACME-SUPPLY@2: 'Policy 4.2' points at nothing in the corpus
   unresolved reference: ACME-SUPPLY@2: 'Annex B' points at nothing in the corpus
 integrity: ok (4 rules)
-communities: 1 built, 7 entities grouped
+communities: 1 built, 6 entities grouped
 ```
 
 **Reproduce**
@@ -53,9 +53,9 @@ label, nodes
 "Chunk", 13
 "Community", 1
 "Document", 2
-"Entity", 17
+"Entity", 19
 "Figure", 1
-"Mention", 26
+"Mention", 31
 "Section", 9
 "Table", 2
 ```

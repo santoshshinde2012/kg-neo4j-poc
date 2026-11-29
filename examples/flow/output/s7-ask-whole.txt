@@ -1,6 +1,6 @@
 [ANSWER]  route: big_picture (a question about the whole collection, answered from community summaries)
 
-Acme Supply Agreement / Acme Corp / ABC Ltd: 7 linked entities across 2 document(s) (Acme Supply Agreement, Vendor Risk Review). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization), ABC Ltd (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices. [E1]
+Acme Supply Agreement / Acme Corp: 6 linked entities across 1 document(s) (Acme Supply Agreement). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices. [E1]
 
 Sources:
   [E1] query result

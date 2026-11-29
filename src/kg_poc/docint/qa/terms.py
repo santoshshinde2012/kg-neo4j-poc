@@ -11,7 +11,7 @@ _FILLER_TEXT = """
 do does did we our us you your i me my this that there these those any about tell give show can
 could would should will have has had been being was were also than then them they their its if so
 not no yes please much many long often get got into over under between per each every all some more
-most such other
+most such other say says said
 """
 _FILLER = frozenset(_FILLER_TEXT.split())
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z])|\n+")

@@ -62,6 +62,7 @@ from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
 from kg_poc.docint.graph.communities.ports import CommunityStore
 from kg_poc.docint.graph.communities.service import CommunityService, StoredCommunities
 from kg_poc.docint.graph.communities.summarize import RuleSummarizer
+from kg_poc.docint.graph.extractors.gazetteer import load_gazetteer
 from kg_poc.docint.graph.extractors.llm import OllamaExtractor
 from kg_poc.docint.graph.extractors.rules import RuleExtractor
 from kg_poc.docint.graph.integrity import StoreIntegrity
@@ -311,7 +312,7 @@ def extractor_for(settings: Settings) -> Extractor:
     if settings.extract_model:
         model = OllamaExtractor(settings.ollama_url, settings.extract_model)
         return CachedExtractor(model, FileExtractionCache(settings.state_dir / "extraction-cache"))
-    return RuleExtractor()
+    return RuleExtractor(load_gazetteer(settings.data_dir / "docint" / "vocabulary.json"))
 
 
 def default_resolution_layers() -> list[ResolutionLayer]:

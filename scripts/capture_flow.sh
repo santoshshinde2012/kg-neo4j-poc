@@ -162,6 +162,7 @@ step s7-hybrid-out ./run.sh docs search "notice period" --mode hybrid --limit 3
 step s7-ask-answer ask "Which vendor carries the highest risk?"
 step s7-ask-table ask "What is the unit price of Widget-X?"
 step s7-ask-scan ask "How many days notice for renewal in the addendum?"
+step s7-ask-orion ask "What is Orion's risk level?"
 step s7-ask-warning ask "Which vendors carry high risk?"
 step s7-ask-partial ask "What are the unit price of Widget-X and the payment terms?"
 step s7-ask-decline ask "What is the penalty for late delivery?"
