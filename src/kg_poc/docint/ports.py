@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
-from kg_poc.docint.model import Chunk, CorpusBuild, DocumentRecord, ReadResult, Section
+from kg_poc.docint.model import Artifact, Chunk, CorpusBuild, DocumentRecord, ReadResult, Section
 
 
 class BlockReader(Protocol):
@@ -48,6 +48,10 @@ class DocStore(Protocol):
 
     def sections(self, doc_id: str) -> list[Section]:
         """Sections of one document in reading order."""
+        ...
+
+    def artifacts(self, doc_id: str) -> list[Artifact]:
+        """Tables, figures and forms of one document, kept whole (the data behind a summary chunk)."""
         ...
 
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:

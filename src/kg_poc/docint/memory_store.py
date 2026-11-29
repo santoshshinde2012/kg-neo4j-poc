@@ -43,6 +43,9 @@ class InMemoryDocStore:
     def sections(self, doc_id: str) -> list[Section]:
         return sorted((s for s in self._sections.values() if s.doc_id == doc_id), key=lambda s: s.order)
 
+    def artifacts(self, doc_id: str) -> list[Artifact]:
+        return sorted((a for a in self._artifacts.values() if a.doc_id == doc_id), key=lambda a: a.id)
+
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         for cid in chunk_ids:
             if cid in self._chunks:

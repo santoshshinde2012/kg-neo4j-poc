@@ -25,6 +25,7 @@ from kg_poc.adapters.neo4j_entities import Neo4jEntityStore
 from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
+from kg_poc.adapters.neo4j_readonly import Neo4jReadOnlyRunner
 from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
 from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
 from kg_poc.adapters.neo4j_trace import TracingDriver
@@ -81,6 +82,26 @@ from kg_poc.docint.pdf.text import TextExtractor
 from kg_poc.docint.pictures import PictureReader
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
 from kg_poc.docint.ports import BlockReader, DocStore, ReadGuard
+from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
+from kg_poc.docint.qa.conflicts import VersionConflicts
+from kg_poc.docint.qa.cypher import CountingHandler, RuleCypherPlanner
+from kg_poc.docint.qa.focus import TitleFocus
+from kg_poc.docint.qa.general import NoGeneral, OllamaGeneral
+from kg_poc.docint.qa.handlers import BigPictureHandler, LinkedHandler, SheetHandler, SimpleFactHandler
+from kg_poc.docint.qa.policy import LadderPolicy
+from kg_poc.docint.qa.ports import (
+    AnswerObserver,
+    AnswerWriter,
+    CommunityLookup,
+    CypherRunner,
+    GeneralKnowledge,
+    PathHandler,
+)
+from kg_poc.docint.qa.rewriter import RuleRewriter
+from kg_poc.docint.qa.router import RuleRouter
+from kg_poc.docint.qa.service import DocQuestionAnswerer
+from kg_poc.docint.qa.statistics import CorpusStatistics
+from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter, OllamaWriter
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
 from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.epub import EpubReader
@@ -221,6 +242,14 @@ class SearchServices:
 
 
 @dataclass
+class QaServices:
+    """Questions over the stored corpus: the answerer and what its router can reach."""
+
+    answerer: DocQuestionAnswerer
+    docs: DocStore
+
+
+@dataclass
 class DocIntServices:
     """The document layer: a pipeline that builds a corpus, a store that keeps it, the entity graph, search."""
 
@@ -228,6 +257,7 @@ class DocIntServices:
     pipeline: DocIntPipeline
     graph: GraphServices
     search: SearchServices
+    qa: QaServices
 
 
 def extractor_for(settings: Settings) -> Extractor:
@@ -301,6 +331,47 @@ def build_search_services(settings: Settings, docs: DocStore, backend: ChunkBack
         variants,
         docs,
     )
+
+
+def build_qa_services(
+    settings: Settings,
+    docs: DocStore,
+    graph: GraphServices,
+    search: SearchServices,
+    *,
+    runner: CypherRunner | None,
+    communities: CommunityLookup | None = None,
+    observer: AnswerObserver | None = None,
+) -> QaServices:
+    """Every step of an answer is chosen here: router, one handler per path, writer, checker, policy."""
+    writer: AnswerWriter = (
+        OllamaWriter(settings.answer_model, settings.ollama_url) if settings.answer_model else ExtractiveWriter()
+    )
+    general: GeneralKnowledge = (
+        OllamaGeneral(settings.answer_model, settings.ollama_url) if settings.answer_model else NoGeneral()
+    )
+    handlers: tuple[PathHandler, ...] = (
+        SimpleFactHandler(docs, search.service),
+        LinkedHandler(docs, search.service, graph.reader),
+        CountingHandler(docs, RuleCypherPlanner(graph.reader), runner),
+        SheetHandler(docs),
+        BigPictureHandler(communities),
+    )
+    answerer = DocQuestionAnswerer(
+        router=RuleRouter(),
+        handlers=handlers,
+        writer=writer,
+        checker=ClaimChecker(),
+        policy=LadderPolicy(),
+        conflicts=VersionConflicts(),
+        ambiguity=DocumentAmbiguity(),
+        statistics=CorpusStatistics(docs),
+        focus=TitleFocus(),
+        rewriter=RuleRewriter(),
+        general=general,
+        observer=observer,
+    )
+    return QaServices(answerer, docs)
 
 
 DEFAULT_INTAKE_CHECKS: tuple[Callable[[], IntakeCheck], ...] = (
@@ -516,6 +587,8 @@ def _wire(
         graph_store_name=graph_name,
         passage_store_name=settings.passage_store,
     )
+    graph_services = build_graph_services(settings, docs, entities)
+    search_services = build_search_services(settings, docs, chunk_search)
     return App(
         settings,
         pipeline,
@@ -531,7 +604,14 @@ def _wire(
             build_docint_pipeline(
                 guard=read_guard_for(settings), ocr=ocr_for(settings), charts=chart_interpreters_for(settings)
             ),
-            build_graph_services(settings, docs, entities),
-            build_search_services(settings, docs, chunk_search),
+            graph_services,
+            search_services,
+            build_qa_services(
+                settings,
+                docs,
+                graph_services,
+                search_services,
+                runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
+            ),
         ),
     )

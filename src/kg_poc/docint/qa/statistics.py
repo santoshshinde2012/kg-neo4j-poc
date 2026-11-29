@@ -1,0 +1,20 @@
+"""How common each word is across the stored chunks, so a question word found everywhere counts for little."""
+
+from __future__ import annotations
+
+import math
+
+from kg_poc.docint.ports import DocStore
+from kg_poc.docint.qa.terms import terms
+
+
+class CorpusStatistics:
+    """Counts over every stored chunk on each question. For a large corpus these counts would come from the index."""
+
+    def __init__(self, docs: DocStore) -> None:
+        self._docs = docs
+
+    def weights(self, question_terms: set[str]) -> dict[str, float]:
+        bags = [terms(c.text) for d in self._docs.documents() for c in self._docs.chunks(d.id) if not c.hidden]
+        total = len(bags) or 1
+        return {w: math.log(1 + total / (1 + sum(w in b for b in bags))) for w in question_terms}

@@ -44,6 +44,11 @@ def check_docstore_contract(store: DocStore) -> None:
     assert all(c.context_line.startswith("Acme Supply Agreement") and c.page >= 1 for c in chunks)
     assert any(c.kind == "table_summary" for c in chunks)
     assert any(c.hidden and c.kind == "comment" for c in chunks)
+    # tables, figures and forms come back whole, with their page, box and quality
+    expected = sorted((a for a in build.artifacts if a.doc_id == "ACME-SUPPLY@1"), key=lambda a: a.id)
+    assert expected
+    assert store.artifacts("ACME-SUPPLY@1") == expected
+    assert store.artifacts("NOPE@1") == []
     # changing one document replaces only that document
     one = replace(build, documents=build.documents[:1], sections=(), chunks=(), artifacts=())
     store.write(one)
