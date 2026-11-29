@@ -7,6 +7,8 @@
 07-release-active	0
 08-cypher-counts	0
 09-cypher-facts	0
+09a-cypher-passages	0
+09b-cypher-fact-trace	0
 10-cypher-relationships	0
 11-cypher-indexes	0
 12-cypher-constraints	0

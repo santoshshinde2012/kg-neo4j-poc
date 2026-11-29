@@ -1,0 +1,23 @@
+# Security policy
+
+This is a local proof of concept. It runs Neo4j on `127.0.0.1` with a development-only password, and it is not meant
+to be exposed to a network or used with real data. Settings validation refuses the development password for any
+host other than localhost.
+
+## Reporting a problem
+
+If you find a security problem in the code, the Docker setup or the dependencies:
+
+1. Open an issue at <https://github.com/santoshshinde2012/kg-neo4j-poc/issues> titled "Security", and describe the
+   area only. Please leave out exploit details, secrets and personal data.
+2. The maintainer will reply there to arrange a private way to share the rest.
+
+There is no bug bounty, and fixes are made on a best-effort basis. Only the latest commit on `main` is supported.
+
+## What is in scope
+
+- Cypher or command injection through question text, dataset files or settings.
+- Secrets or the development password leaking into logs, output or committed files.
+- A pinned dependency or the pinned Neo4j image with a known vulnerability.
+
+The sample manuals, brands and products are made up, so there is nothing sensitive in the data.

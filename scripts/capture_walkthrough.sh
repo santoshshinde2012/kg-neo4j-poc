@@ -5,6 +5,7 @@
 #     Playwright, which `uv run --with` installs on demand; a failed screenshot is a warning, not a stop)
 #   - terminal snapshots drawn from the saved output, in docs/images/walkthrough/term-*.svg and .png
 #   - the sample graph figure, drawn from the saved Cypher result
+#   - the manual page images and the traceability figure, drawn from the manual file and the saved outputs
 # Then it copies the outputs into docs/walkthrough.md (scripts/sync_walkthrough.py). A test keeps the page identical
 # to the saved files.
 #
@@ -61,6 +62,8 @@ step 06-health-after ./run.sh health
 step 07-release-active ./run.sh release active
 step 08-cypher-counts cypher "$Q/nodes-by-label.cypher"
 step 09-cypher-facts cypher "$Q/use-instructions.cypher"
+step 09a-cypher-passages cypher "$Q/passages.cypher"
+step 09b-cypher-fact-trace cypher "$Q/fact-trace.cypher"
 step 10-cypher-relationships cypher "$Q/relationships.cypher"
 step 11-cypher-indexes cypher "$Q/show-indexes.cypher"
 step 12-cypher-constraints cypher "$Q/show-constraints.cypher"
@@ -95,6 +98,9 @@ step 35-down ./run.sh down
 step 36-reset ./run.sh reset
 # The terminal images are drawn from the saved output above.
 uv run --with pillow python scripts/render_walkthrough_terminals.py
+# The manual page images and the traceability figure are drawn from the manual file and the saved output above.
+uv run --with pillow python scripts/render_walkthrough_document.py
+uv run python scripts/render_diagrams.py >/dev/null
 # The page shows the saved files, so refresh the copies in it.
 uv run python scripts/sync_walkthrough.py
 echo "saved $(ls "$OUT" | wc -l | tr -d ' ') files in $OUT"

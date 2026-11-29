@@ -7,6 +7,8 @@
 07-release-active	./run.sh	release	active
 08-cypher-counts	cypher	examples/walkthrough/queries/nodes-by-label.cypher
 09-cypher-facts	cypher	examples/walkthrough/queries/use-instructions.cypher
+09a-cypher-passages	cypher	examples/walkthrough/queries/passages.cypher
+09b-cypher-fact-trace	cypher	examples/walkthrough/queries/fact-trace.cypher
 10-cypher-relationships	cypher	examples/walkthrough/queries/relationships.cypher
 11-cypher-indexes	cypher	examples/walkthrough/queries/show-indexes.cypher
 12-cypher-constraints	cypher	examples/walkthrough/queries/show-constraints.cypher
