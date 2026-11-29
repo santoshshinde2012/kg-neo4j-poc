@@ -1,0 +1,6 @@
+[ANSWER]  route: sheet (numbers in a table are read from the table itself)
+
+Widget-X, Unit price (USD): 13.50 (table with columns Product, Unit price (USD), Minimum order) [E1]
+
+Sources:
+  [E1] Acme Supply Agreement 2, page 1 (valid from 2026-07-01)

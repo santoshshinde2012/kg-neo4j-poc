@@ -1,0 +1,2 @@
+data/docint/types/supply-agreement.docx  (2,443 bytes, sha256 208b6e8f26dc)
+  binary file; the next step shows what is read from it

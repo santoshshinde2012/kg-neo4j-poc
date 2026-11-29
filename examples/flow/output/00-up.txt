@@ -1,0 +1,16 @@
+ Network kg-neo4j-poc_default Creating 
+ Volume kg-neo4j-poc_neo4j-data Creating 
+ Volume kg-neo4j-poc_neo4j-data Creating 
+ Network kg-neo4j-poc_default Creating 
+ Volume kg-neo4j-poc_neo4j-data Created 
+ Volume kg-neo4j-poc_neo4j-data Created 
+ Network kg-neo4j-poc_default Created 
+ Network kg-neo4j-poc_default Created 
+ Container kg-neo4j-poc-neo4j-1 Creating 
+ Container kg-neo4j-poc-neo4j-1 Created 
+ Container kg-neo4j-poc-neo4j-1 Starting 
+ Container kg-neo4j-poc-neo4j-1 Started 
+ Container kg-neo4j-poc-neo4j-1 Waiting 
+ Container kg-neo4j-poc-neo4j-1 Healthy 
+constraints and indexes are in place
+Neo4j is up: bolt://localhost:17687  (browser: http://localhost:17474)

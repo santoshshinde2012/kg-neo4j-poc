@@ -1,0 +1,16 @@
+VENDOR-RISK-REVIEW@1  Vendor Risk Review  (valid 2026-11-01 to now, parser pdf, sha256 d7cff0c0ce44)
+  source access rules (stored, not enforced): fs-owner:santosh, fs-mode:-rw-r--r--
+  c001 p.1 text  <Vendor Risk Review > Vendor risk review (page 1)>
+      This review covers the three vendors under the supply agreement. Spend is in USD millions.
+  c002 p.1 text  <Vendor Risk Review > Vendor risk review > 1. Vendors in scope (page 1)>
+      - ABC Ltd supplies bearings - Globex supplies seals - Orion supplies sensors
+  c003 p.1 table_summary  <Vendor Risk Review > Vendor risk review > 2. Spend by vendor (page 1)>
+      Table with 3 rows. Columns: Vendor, Region, Spend, Risk. ABC Ltd | EU | 4.5 | Low Globex | US | 3.0 | Medium O
+  c004 p.1 text  <Vendor Risk Review > Vendor risk review > 2. Spend by vendor (page 1)>
+      Orion carries the highest risk because it is a single source for sensors.
+  c005 p.2 text  <Vendor Risk Review > Vendor risk review > 3. Spend by region (page 2)>
+      Figure 1 shows the spend in each region. Europe is the largest.
+  c006 p.2 figure_summary  <Vendor Risk Review > Vendor risk review > 3. Spend by region (page 2)>
+      Chart read from the picture by pairing printed numbers with their labels; check against the image. Data points
+  c007 p.3 text  <Vendor Risk Review > Vendor risk review > 3. Spend by region (page 3)>
+      ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. Late notice renews the

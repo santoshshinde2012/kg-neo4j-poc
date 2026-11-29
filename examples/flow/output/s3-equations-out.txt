@@ -1,0 +1,1 @@
+{"kind": "equation", "page": 1, "text": "score = 0.6 * spend + 0.4 * incidents", "parser": "markdown"}

@@ -1,0 +1,2 @@
+chunk, model, dimensions, first_values
+"ACME-SUPPLY@2:c003", "hashing-256", 256, [0.0, -0.126, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

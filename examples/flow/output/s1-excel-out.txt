@@ -1,0 +1,2 @@
+data/docint/types/vendor-spend.xlsx
+  true type: xlsx   reader: xlsx   blocks: 8 (comment 1, figure 2, heading 2, table 3)

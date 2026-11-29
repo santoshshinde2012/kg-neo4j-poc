@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 458 unit and 28 integration passing" src="https://img.shields.io/badge/tests-458_unit_%2B_28_integration-2EA44F?style=flat-square">
+<img alt="Tests: 543 unit and 28 integration passing" src="https://img.shields.io/badge/tests-543_unit_%2B_28_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -171,7 +171,7 @@ names concrete classes, so a store is swapped by changing one line there.
 
 The document-intelligence layer follows the target architecture: business sources, intake, content extraction,
 understanding, graph building, knowledge stores, and use and operate. The stage checklist in
-[docs/stage-checklist.md](docs/stage-checklist.md) lists every box below with its code, command and test.
+[docs/stage-checklist.md](docs/stage-checklist.md) lists every box below with its code, command and test, and the [step-by-step guides](docs/flow/README.md) walk one sample (a mixed PDF and a contract) through all seven stages with the real input and output of every box.
 
 <p align="center">
   <picture>
@@ -889,7 +889,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    458 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    543 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)

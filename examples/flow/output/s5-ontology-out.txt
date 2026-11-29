@@ -1,0 +1,22 @@
+Classes:
+- Organization: A company or institution, such as a vendor or the buyer
+- Person: A named individual, such as a contact or a signatory
+- Department: A team inside the buyer, such as Legal or Procurement
+- Contract: A signed agreement between parties
+- Clause: A numbered or titled part of a contract or policy
+- Obligation: Something a party must do, with its time limit
+- Policy: An internal rule set, such as the procurement policy
+- Regulation: An external law or standard
+- Product: A good or service that is supplied
+- Project: A named piece of work that contracts serve
+- Location: A place, site or region
+- Amount: A sum of money with its currency
+- Risk: Something that could go wrong, as listed in a risk register
+Relations:
+- PARTY_TO (Organization -> Contract): The organization signed the contract
+- SUPPLIES (Organization -> Product): The organization supplies the product
+- HAS_CLAUSE (Contract|Policy -> Clause): The contract or policy contains the clause
+- HAS_OBLIGATION (Clause -> Obligation): The clause imposes the obligation
+- GOVERNED_BY (Contract -> Policy|Regulation): The contract follows the policy or regulation
+- RELATED_TO (Organization|Person|Department|Contract|Clause|Obligation|Policy|Regulation|Product|Project|Location|Amount|Risk -> Organization|Person|Department|Contract|Clause|Obligation|Policy|Regulation|Product|Project|Location|Amount|Risk): Any other link; its type property says which
+RELATED_TO needs a type from: located_in, owns, part_of, mitigates, costs, listed_in, works_for, refers_to
