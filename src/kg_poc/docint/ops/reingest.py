@@ -93,7 +93,7 @@ class ReingestService:
             for doc_id in plan.missing:
                 self._remove(doc_id)
                 removed.append(doc_id)
-        if plan.to_read or removed:
+        if (plan.to_read or removed) and self._docs.documents():  # nothing left means nothing to rebuild
             refreshed = [step() for step in self._refresh]
         self._auditor.log(
             "reingest",
