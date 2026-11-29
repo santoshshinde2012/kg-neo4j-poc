@@ -11,6 +11,7 @@ from typing import Any, Final, LiteralString
 from neo4j import Driver, ManagedTransaction
 
 from kg_poc.domain.model import (
+    Appliance,
     Entity,
     EntityKind,
     EvidenceRef,
@@ -221,6 +222,50 @@ def _document_from_props(p: dict[str, Any]) -> Manual:
     )
 
 
+def _entity_row(e: Entity) -> dict[str, Any]:
+    return {
+        "id": e.id,
+        "name": e.name,
+        "aliases": list(e.aliases),
+        "keys": sorted({normalize(n) for n in e.all_names()}),
+    }
+
+
+def _appliance_row(p: Appliance) -> dict[str, Any]:
+    return {
+        "id": p.id,
+        "name": p.name,
+        "category": p.category,
+        "region": p.region,
+        "feature_ids": list(p.feature_ids),
+    }
+
+
+def _document_row(d: Manual) -> dict[str, Any]:
+    return {
+        "version_id": d.version_id,
+        "doc_id": d.doc_id,
+        "version": d.version,
+        "appliance_id": d.appliance_id,
+        "region": d.region,
+        "sha256": d.sha256,
+        "source_path": d.source_path,
+        "media_type": d.media_type,
+        "supersedes_version": d.supersedes_version,
+    }
+
+
+def _instruction_row(u: UseInstruction) -> dict[str, Any]:
+    return {
+        "assertion_id": u.assertion_id,
+        "appliance_id": u.appliance_id,
+        "food_id": u.food_id,
+        "mode_id": u.mode_id,
+        "doc_version_id": u.evidence.doc_version_id,
+        "props": _instruction_props(u),
+    }
+
+
 class Neo4jGraphStore:
     """Implements GraphWriter, EntityLookup, GuidanceQuery and GraphInspector against one Neo4j database."""
 
@@ -241,66 +286,13 @@ class Neo4jGraphStore:
     def _write_tx(tx: ManagedTransaction, rel: str, batch: GraphBatch) -> None:
         # One transaction: a failed load leaves no partial release, and the completion marker is written last.
         for kind in (EntityKind.FEATURE, EntityKind.FOOD, EntityKind.MODE, EntityKind.APPLIANCE):
-            rows = [
-                {
-                    "id": e.id,
-                    "name": e.name,
-                    "aliases": list(e.aliases),
-                    "keys": sorted({normalize(n) for n in e.all_names()}),
-                }
-                for e in batch.entities
-                if e.kind == kind
-            ]
+            rows = [_entity_row(e) for e in batch.entities if e.kind == kind]
             if rows:
                 tx.run(_ENTITY_WRITE[kind], rows=rows, rel=rel).consume()
                 tx.run(_ALIAS_WRITE[kind], rows=rows, rel=rel).consume()
-        tx.run(
-            _APPLIANCES,
-            rel=rel,
-            rows=[
-                {
-                    "id": p.id,
-                    "name": p.name,
-                    "category": p.category,
-                    "region": p.region,
-                    "feature_ids": list(p.feature_ids),
-                }
-                for p in batch.appliances
-            ],
-        ).consume()
-        tx.run(
-            _DOCUMENTS,
-            rel=rel,
-            rows=[
-                {
-                    "version_id": d.version_id,
-                    "doc_id": d.doc_id,
-                    "version": d.version,
-                    "appliance_id": d.appliance_id,
-                    "region": d.region,
-                    "sha256": d.sha256,
-                    "source_path": d.source_path,
-                    "media_type": d.media_type,
-                    "supersedes_version": d.supersedes_version,
-                }
-                for d in batch.documents
-            ],
-        ).consume()
-        tx.run(
-            _INSTRUCTIONS,
-            rel=rel,
-            rows=[
-                {
-                    "assertion_id": u.assertion_id,
-                    "appliance_id": u.appliance_id,
-                    "food_id": u.food_id,
-                    "mode_id": u.mode_id,
-                    "doc_version_id": u.evidence.doc_version_id,
-                    "props": _instruction_props(u),
-                }
-                for u in batch.instructions
-            ],
-        ).consume()
+        tx.run(_APPLIANCES, rel=rel, rows=[_appliance_row(p) for p in batch.appliances]).consume()
+        tx.run(_DOCUMENTS, rel=rel, rows=[_document_row(d) for d in batch.documents]).consume()
+        tx.run(_INSTRUCTIONS, rel=rel, rows=[_instruction_row(u) for u in batch.instructions]).consume()
         tx.run(_MARK_COMPLETE, rel=rel, instructions=len(batch.instructions), entities=len(batch.entities)).consume()
 
     def delete_release(self, release_id: str) -> None:
