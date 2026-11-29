@@ -18,5 +18,7 @@ def test_settings_from_env_defaults_and_overrides() -> None:
     assert Settings.from_env({}).passage_store == "neo4j-fulltext"
     mem = Settings.from_env({"KG_BACKEND": "memory"})
     assert (mem.backend, mem.passage_store) == ("memory", "memory-keyword")
-    s = Settings.from_env({"NEO4J_URI": "bolt://x:1", "KG_PASSAGE_STORE": "file-vector", "KG_STATE_DIR": "state-dir"})
-    assert (s.neo4j_uri, s.passage_store, s.state_dir) == ("bolt://x:1", "file-vector", Path("state-dir"))
+    s = Settings.from_env(
+        {"NEO4J_URI": "bolt://localhost:1", "KG_PASSAGE_STORE": "file-vector", "KG_STATE_DIR": "state-dir"}
+    )
+    assert (s.neo4j_uri, s.passage_store, s.state_dir) == ("bolt://localhost:1", "file-vector", Path("state-dir"))

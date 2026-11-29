@@ -28,12 +28,25 @@ dev = [
     "ruff>=0.17",
     "mypy>=2.4",
     "fpdf2>=2.9",
+    "pytest-cov>=7",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = ["integration: tests that need the throwaway Neo4j test container (./run.sh integration)"]
+
+[tool.coverage.run]
+source = ["kg_poc"]
+branch = true
+
+[tool.coverage.report]
+# Unit tests alone must keep at least this much of src/kg_poc covered (the Neo4j adapters are exercised by the
+# integration tests, which append to the same data file; their combined number is printed by ./run.sh integration).
+fail_under = 88
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "^\\s*\\.\\.\\.$", "raise AssertionError"]
 
 [tool.ruff]
 line-length = 120

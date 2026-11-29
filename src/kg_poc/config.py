@@ -1,4 +1,8 @@
-"""Settings from environment variables, with local defaults that match docker-compose.yml."""
+"""Settings from environment variables, with local defaults that match docker-compose.yml.
+
+``Settings.from_env`` validates everything it reads and raises one ``ConfigError`` that lists every problem, so a bad
+``.env`` is fixed in one pass. The development password is accepted only for a Neo4j on this machine.
+"""
 
 from __future__ import annotations
 
@@ -6,8 +10,26 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+DEV_PASSWORD = "kgpoc-local-only"  # noqa: S105 - the local container default; refused for any non-local Neo4j
+BACKENDS = ("neo4j", "memory")
+NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
+ENCRYPTED_SCHEMES = ("bolt+s", "bolt+ssc", "neo4j+s", "neo4j+ssc")
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
+LOG_FORMATS = ("text", "json")
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
+
+
+class ConfigError(ValueError):
+    """The settings are unusable. The message names every offending variable and what is accepted."""
+
+
+def is_local_host(uri: str) -> bool:
+    return (urlparse(uri).hostname or "") in LOCAL_HOSTS
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,18 +38,24 @@ class Settings:
     passage_store: str = "neo4j-fulltext"  # neo4j-fulltext | file-keyword | file-vector | memory-keyword
     neo4j_uri: str = "bolt://localhost:17687"
     neo4j_user: str = "neo4j"
-    neo4j_password: str = "kgpoc-local-only"  # noqa: S105 - local container default; override with NEO4J_PASSWORD
+    neo4j_password: str = DEV_PASSWORD
     neo4j_database: str = "neo4j"
     data_dir: Path = PROJECT_ROOT / "data"
     state_dir: Path = PROJECT_ROOT / ".state"
+    log_level: str = "WARNING"
+    log_format: str = "text"
+    neo4j_connect_timeout: float = 10.0  # seconds to open one connection
+    neo4j_connect_retries: int = 3  # attempts at startup before giving up (transient errors only)
+    neo4j_retry_seconds: float = 15.0  # how long a transaction is retried after a transient error
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
         e = os.environ if env is None else env
         d = Settings()
+        errors: list[str] = []
         backend = e.get("KG_BACKEND", d.backend)
         default_store = "memory-keyword" if backend == "memory" else d.passage_store
-        return Settings(
+        settings = Settings(
             backend=backend,
             passage_store=e.get("KG_PASSAGE_STORE", default_store),
             neo4j_uri=e.get("NEO4J_URI", d.neo4j_uri),
@@ -36,4 +64,67 @@ class Settings:
             neo4j_database=e.get("NEO4J_DATABASE", d.neo4j_database),
             data_dir=Path(e.get("KG_DATA_DIR", str(d.data_dir))),
             state_dir=Path(e.get("KG_STATE_DIR", str(d.state_dir))),
+            log_level=e.get("KG_LOG_LEVEL", d.log_level).upper(),
+            log_format=e.get("KG_LOG_FORMAT", d.log_format).lower(),
+            neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
+            neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
+            neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
         )
+        errors.extend(settings.problems())
+        if errors:
+            raise ConfigError("invalid settings:\n  - " + "\n  - ".join(errors))
+        return settings
+
+    def problems(self) -> list[str]:
+        """Every reason these settings are unusable, as readable lines (empty when they are fine)."""
+        found: list[str] = []
+        if self.backend not in BACKENDS:
+            found.append(f"KG_BACKEND is '{self.backend}'; use one of {', '.join(BACKENDS)}")
+        if not self.passage_store:
+            found.append("KG_PASSAGE_STORE must not be empty (the known names are listed by the composition root)")
+        if self.backend == "memory" and self.passage_store == "neo4j-fulltext":
+            found.append("KG_PASSAGE_STORE=neo4j-fulltext needs KG_BACKEND=neo4j")
+        if self.log_level not in LOG_LEVELS:
+            found.append(f"KG_LOG_LEVEL is '{self.log_level}'; use one of {', '.join(LOG_LEVELS)}")
+        if self.log_format not in LOG_FORMATS:
+            found.append(f"KG_LOG_FORMAT is '{self.log_format}'; use one of {', '.join(LOG_FORMATS)}")
+        if self.neo4j_connect_timeout <= 0:
+            found.append("NEO4J_CONNECT_TIMEOUT must be greater than 0 (seconds)")
+        if self.neo4j_connect_retries < 1:
+            found.append("NEO4J_CONNECT_RETRIES must be at least 1")
+        if self.neo4j_retry_seconds < 0:
+            found.append("NEO4J_RETRY_SECONDS must not be negative")
+        if self.backend != "memory":
+            found.extend(self._neo4j_problems())
+        return found
+
+    def _neo4j_problems(self) -> list[str]:
+        found: list[str] = []
+        parsed = urlparse(self.neo4j_uri)
+        if parsed.scheme not in NEO4J_SCHEMES or not parsed.hostname:
+            found.append(
+                f"NEO4J_URI is '{self.neo4j_uri}'; use scheme://host:port with scheme one of {', '.join(NEO4J_SCHEMES)}"
+            )
+        if not self.neo4j_user:
+            found.append("NEO4J_USER must not be empty")
+        if not self.neo4j_database:
+            found.append("NEO4J_DATABASE must not be empty")
+        if len(self.neo4j_password) < MIN_PASSWORD_LENGTH:
+            found.append(f"NEO4J_PASSWORD must be at least {MIN_PASSWORD_LENGTH} characters")
+        elif self.neo4j_password == DEV_PASSWORD and parsed.hostname and not is_local_host(self.neo4j_uri):
+            found.append(
+                f"NEO4J_PASSWORD is the development default, which is refused for {parsed.hostname}; "
+                "set a real secret in the environment (not in a committed file)"
+            )
+        return found
+
+
+def _number[T: (int, float)](env: Mapping[str, str], key: str, default: T, kind: type[T], errors: list[str]) -> T:
+    raw = env.get(key)
+    if raw is None or raw == "":
+        return default
+    try:
+        return kind(raw)
+    except ValueError:
+        errors.append(f"{key} is '{raw}'; use a number")
+        return default

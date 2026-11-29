@@ -35,13 +35,43 @@ guard_project() {
   die "compose project '$COMPOSE_PROJECT_NAME' already belongs to $there. To run this clone separately, set COMPOSE_PROJECT_NAME=<unique name> and different ports in .env."
 }
 
+# Catch a bad .env before docker or Neo4j turn it into a confusing error. Every problem is listed at once.
+validate_env() {
+  local problems=() v val seen
+  if ! [[ "$COMPOSE_PROJECT_NAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+    problems+=("COMPOSE_PROJECT_NAME='$COMPOSE_PROJECT_NAME' must start with a lowercase letter or digit and use only lowercase letters, digits, - and _")
+  fi
+  for v in NEO4J_HTTP_PORT NEO4J_BOLT_PORT NEO4J_TEST_HTTP_PORT NEO4J_TEST_BOLT_PORT; do
+    val="${!v:-}"
+    [ -n "$val" ] || continue
+    if ! [[ "$val" =~ ^[0-9]+$ ]] || [ "$val" -lt 1024 ] || [ "$val" -gt 65535 ]; then
+      problems+=("$v='$val' must be a port number between 1024 and 65535")
+    fi
+  done
+  seen=$(printf '%s\n' "${NEO4J_HTTP_PORT:-17474}" "${NEO4J_BOLT_PORT:-17687}" "${NEO4J_TEST_HTTP_PORT:-17475}" \
+    "${NEO4J_TEST_BOLT_PORT:-17688}" | sort | uniq -d | tr '\n' ' ')
+  [ -z "$seen" ] || problems+=("the four Neo4j ports must all differ (repeated: ${seen% })")
+  if [ -n "${NEO4J_PASSWORD+x}" ] && [ "${#NEO4J_PASSWORD}" -lt 8 ]; then
+    problems+=("NEO4J_PASSWORD must be at least 8 characters (Neo4j refuses shorter ones)")
+  fi
+  for v in COMPOSE_PROJECT_NAME NEO4J_PASSWORD NEO4J_URI NEO4J_USER NEO4J_HTTP_PORT NEO4J_BOLT_PORT; do
+    val="${!v:-}"
+    case "$val" in \"*|\'*) problems+=("$v starts with a quote; .env values are used literally, so remove the quotes") ;; esac
+  done
+  [ "${#problems[@]}" -eq 0 ] && return 0
+  printf 'error: invalid settings in .env or the environment:\n' >&2
+  printf '  - %s\n' "${problems[@]}" >&2
+  exit 2
+}
+
 preflight() {
+  validate_env
   command -v docker >/dev/null || die "docker not found. Install Docker Desktop (or Docker Engine with the compose plugin)."
   docker info >/dev/null 2>&1 || die "the Docker daemon is not running. Start Docker Desktop and retry."
   docker compose version >/dev/null 2>&1 || die "'docker compose' (v2) is not available. Update Docker."
   guard_project
   command -v uv >/dev/null || die "uv not found. Install it from https://docs.astral.sh/uv/ and retry."
-  uv sync --quiet
+  uv sync --quiet --locked || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
 }
 
 port_free_or_ours() {  # $1 port, $2 compose service
@@ -57,7 +87,7 @@ need_neo4j() {
     || die "neo4j is not running. Run ./run.sh up first."
 }
 
-kg() { uv run kgpoc "$@"; }
+kg() { uv run --locked kgpoc "$@"; }
 
 usage() {
   cat <<'U'
@@ -72,10 +102,11 @@ Start and explore
   release <action>        build DATASET [--fault KIND] [--switch] | list | active | history | switch ID | rollback | discard ID
   ingest-report [v1|v2]   dry run: what would be published, held for review, or reported unsupported (no Docker)
   offline-demo            the same walkthrough on in-memory adapters (no Docker)
+  health [--json]         readiness: server, database, schema, active release (exit 1 if not ready)
 
 Verify
   check                   ruff lint, ruff format check, mypy --strict
-  unit                    unit tests with in-memory fakes (no Docker)
+  unit                    unit tests with in-memory fakes (no Docker) and a coverage report with a minimum
   integration             start the throwaway neo4j-test container, run the integration tests, remove it
   test                    check, unit and integration in one go
   verify                  everything from a clean slate with a PASS/FAIL table (resets the demo data)
@@ -85,10 +116,13 @@ Operate
   logs                    follow the Neo4j log
   down                    stop the containers and keep the demo volume
   reset                   stop the containers and delete the demo volume and .state/
+  backup [FILE]           stop Neo4j, save the demo volume to a .tar.gz (default backups/), start Neo4j again
+  restore FILE --yes      replace the demo volume with a backup (see docs/operations.md)
   help                    this text
 
-Exit status: 0 success, 1 a check or release failed or an error occurred, 2 bad arguments or Neo4j unreachable.
-Settings come from .env and the environment (see .env.example).
+Exit status: 0 success, 1 a check or release failed or an error occurred, 2 bad arguments, invalid settings or
+Neo4j unreachable.
+Settings come from .env and the environment (see .env.example). Logs go to stderr: --log-level or KG_LOG_LEVEL.
 U
 }
 
@@ -107,7 +141,11 @@ verify_stage() {  # $1 name, $2 "docker" or "local", rest: command
   set +e; "$@" >"$log" 2>&1; rc=$?; set -e
   case "$name" in
     check) detail=$(grep -h "no issues found" "$log" | sed 's/Success: no issues found in/mypy strict:/' | head -n 1 || true) ;;
-    unit|integration) detail=$(grep -hE "[0-9]+ passed" "$log" | tail -n 1 | tr -d '=' | sed 's/^ *//; s/ *$//' || true) ;;
+    unit|integration)
+      detail=$(grep -hE "[0-9]+ passed" "$log" | tail -n 1 | tr -d '=' | sed 's/ in [0-9.]*s.*//; s/^ *//; s/ *$//' || true)
+      cov=$(grep -hE "^TOTAL" "$log" | tail -n 1 | awk '{print $NF}' || true)
+      [ -z "$cov" ] || detail="$detail, coverage $cov" ;;
+    health) detail=$(grep -hE "^(ready|NOT ready)" "$log" | tail -n 1 || true) ;;
   esac
   VERIFY_SECS+=("$((SECONDS - t0))")
   if [ "$rc" -eq 0 ]; then
@@ -129,6 +167,7 @@ verify_all() {
   verify_stage reset+up docker bash -c '"$0" reset && "$0" up' "$0"
   verify_stage seed docker "$0" seed v1
   verify_stage demo docker "$0" demo
+  verify_stage health docker "$0" health
   verify_stage offline-demo local "$0" offline-demo
   verify_stage integration docker "$0" integration
   total=$((SECONDS - t0))
@@ -159,6 +198,40 @@ case "$cmd" in
     preflight; need_neo4j
     kg seed "${1:-v1}"
     ;;
+  health)
+    preflight; need_neo4j
+    kg health "$@"
+    ;;
+  backup)
+    preflight
+    dest="${1:-backups/neo4j-data-$(date +%Y%m%d-%H%M%S).tar.gz}"
+    docker volume inspect "${COMPOSE_PROJECT_NAME}_neo4j-data" >/dev/null 2>&1 || die "there is no demo volume yet. Run ./run.sh up first."
+    mkdir -p "$(dirname "$dest")"
+    dir=$(cd "$(dirname "$dest")" && pwd -P); base=$(basename "$dest")
+    was_running=0
+    docker compose ps --status running --services 2>/dev/null | grep -qx neo4j && was_running=1
+    step "stopping neo4j for a consistent copy (Community edition has no online backup)"
+    docker compose stop -t 60 neo4j
+    rc=0
+    docker compose run --rm --no-deps -T -v "$dir:/backup" --entrypoint tar neo4j czf "/backup/$base" -C /data . || rc=$?
+    if [ "$was_running" -eq 1 ]; then docker compose up -d --wait neo4j || rc=1; fi
+    [ "$rc" -eq 0 ] || die "backup failed (exit $rc); Neo4j was restarted if it had been running."
+    echo "backup written: $dir/$base ($(du -h "$dir/$base" | cut -f1))"
+    ;;
+  restore)
+    [ "$#" -ge 1 ] || { usage >&2; die "restore needs a backup file: ./run.sh restore backups/<file>.tar.gz --yes"; }
+    [ -f "$1" ] || die "backup file not found: $1"
+    [ "${2:-}" = "--yes" ] || die "restore replaces ALL data in the demo volume with $1. Run it again with --yes to confirm."
+    tar tzf "$1" >/dev/null 2>&1 || die "$1 is not a readable .tar.gz backup."
+    preflight
+    dir=$(cd "$(dirname "$1")" && pwd -P); base=$(basename "$1")
+    step "stopping neo4j and replacing the demo volume with $base"
+    docker compose stop -t 60 neo4j
+    docker compose run --rm --no-deps -T -v "$dir:/backup:ro" --entrypoint sh neo4j \
+      -c 'find /data -mindepth 1 -delete && tar xzf "/backup/$0" -C /data' "$base" \
+      || die "restore failed; the demo volume may be empty. Run ./run.sh reset and ./run.sh up to start clean."
+    "$0" up
+    ;;
   demo)
     preflight
     docker compose ps --status running --services 2>/dev/null | grep -qx neo4j || "$0" up
@@ -187,14 +260,17 @@ case "$cmd" in
     ;;
   check)
     mkdir -p results
-    { echo "\$ ruff check"; uv run ruff check src tests scripts \
-      && echo "\$ ruff format --check" && uv run ruff format --check src tests scripts \
-      && echo "\$ mypy (strict)" && uv run mypy; } 2>&1 | tee results/check-output.txt
+    { echo "\$ uv lock --check"; uv lock --check \
+      && echo "\$ ruff check" && uv run --locked ruff check src tests scripts \
+      && echo "\$ ruff format --check" && uv run --locked ruff format --check src tests scripts \
+      && echo "\$ mypy (strict)" && uv run --locked mypy; } 2>&1 | tee results/check-output.txt
     exit "${PIPESTATUS[0]}"
     ;;
   unit)
     mkdir -p results
-    uv run pytest tests/unit -q "$@" 2>&1 | tee results/unit-output.txt
+    # Coverage (with the minimum from pyproject.toml) applies to a full run; extra pytest arguments skip it.
+    if [ "$#" -eq 0 ]; then cov=(--cov --cov-report=term); else cov=(); fi
+    uv run --locked pytest tests/unit -q "${cov[@]}" "$@" 2>&1 | tee results/unit-output.txt
     exit "${PIPESTATUS[0]}"
     ;;
   integration)
@@ -204,7 +280,9 @@ case "$cmd" in
     docker compose --profile test up -d --wait neo4j-test \
       || { docker compose --profile test logs --tail 40 neo4j-test >&2; die "neo4j-test did not become healthy."; }
     set +e
-    uv run pytest tests/integration -v "$@" 2>&1 | tee results/integration-output.txt
+    # Appends to the unit run's coverage data, so the report is the combined unit plus integration coverage.
+    uv run --locked pytest tests/integration -v --cov --cov-append --cov-fail-under=0 --cov-report=term "$@" \
+      2>&1 | tee results/integration-output.txt
     rc=${PIPESTATUS[0]}
     set -e
     docker compose --profile test rm -sfv neo4j-test >/dev/null 2>&1 || true

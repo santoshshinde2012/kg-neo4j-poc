@@ -31,6 +31,7 @@ There is no hosted automation for this project, so the local check is the gate. 
 ./run.sh verify
 ```
 
-It resets the demo data, runs every stage and prints a PASS/FAIL table with timings. Please include that table in the
+It resets the demo data, runs every stage (checks, unit tests with a coverage minimum, Neo4j up, seed, demo, health,
+offline demo, integration tests) and prints a PASS/FAIL table with timings. Please include that table in the
 pull request description. For a quicker loop while you work, `./run.sh test` runs the checks, unit tests and
 integration tests without touching the demo data.

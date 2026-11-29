@@ -14,6 +14,7 @@ from typing import Protocol, runtime_checkable
 
 from kg_poc.domain.answers import Answer, SupportResult
 from kg_poc.domain.extraction import SettingsTable, TableFragment
+from kg_poc.domain.health import HealthItem
 from kg_poc.domain.model import Entity, EntityKind, GraphBatch, Manual, Page, Passage, UseInstruction
 from kg_poc.domain.questions import RoutedQuestion
 from kg_poc.domain.release import CheckResult, ReleaseEvent, ReleaseManifest, ReleaseRecord, ReleaseStatus
@@ -216,3 +217,9 @@ class Resettable(Protocol):
     """Removes every artifact this adapter owns. Used by demo and tests on the dedicated POC database only."""
 
     def reset_all(self) -> None: ...
+
+
+class HealthProbe(Protocol):
+    """Reports whether the stores are reachable, the schema is in place and a release is active (readiness)."""
+
+    def check(self) -> list[HealthItem]: ...
