@@ -32,10 +32,23 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.frontdoor import (
+    FrontDoor,
+    IntakeCheck,
+    MalwareSignatureCheck,
+    PasswordProtectionCheck,
+    SizeLimitCheck,
+)
+from kg_poc.docint.guards import DirectGuard, ProcessGuard
 from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
-from kg_poc.docint.ports import BlockReader, DocStore
+from kg_poc.docint.ports import BlockReader, DocStore, ReadGuard
+from kg_poc.docint.readers.csv_reader import DelimitedTableReader
+from kg_poc.docint.readers.html import HtmlReader
 from kg_poc.docint.readers.markdown import MarkdownBlockReader
+from kg_poc.docint.readers.rtf import RtfReader
+from kg_poc.docint.readers.structured import JsonReader, XmlReader
+from kg_poc.docint.readers.text import TextBlockReader
 from kg_poc.domain.model import Entity
 from kg_poc.domain.trace import QueryTrace
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
@@ -119,7 +132,15 @@ def default_check_factories(
     ]
 
 
-DEFAULT_BLOCK_READERS: tuple[Callable[[], BlockReader], ...] = (MarkdownBlockReader,)
+DEFAULT_BLOCK_READERS: tuple[Callable[[], BlockReader], ...] = (
+    MarkdownBlockReader,
+    TextBlockReader,
+    DelimitedTableReader,
+    JsonReader,
+    XmlReader,
+    HtmlReader,
+    RtfReader,
+)
 
 
 @dataclass
@@ -130,9 +151,29 @@ class DocIntServices:
     pipeline: DocIntPipeline
 
 
-def build_docint_pipeline(readers: Iterable[BlockReader] | None = None) -> DocIntPipeline:
-    """The default corpus pipeline. Pass readers to swap or add a file type; the rest stays the same."""
-    return DocIntPipeline(BlockReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_BLOCK_READERS]))
+DEFAULT_INTAKE_CHECKS: tuple[Callable[[], IntakeCheck], ...] = (
+    SizeLimitCheck,
+    MalwareSignatureCheck,
+    PasswordProtectionCheck,
+)
+
+
+def build_docint_pipeline(
+    readers: Iterable[BlockReader] | None = None,
+    *,
+    checks: Iterable[IntakeCheck] | None = None,
+    guard: ReadGuard | None = None,
+) -> DocIntPipeline:
+    """The default corpus pipeline. Pass readers, front-door checks or a guard to swap a part; the rest stays."""
+    return DocIntPipeline(
+        BlockReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_BLOCK_READERS]),
+        FrontDoor(checks if checks is not None else [c() for c in DEFAULT_INTAKE_CHECKS]),
+        guard,
+    )
+
+
+def read_guard_for(settings: Settings) -> ReadGuard:
+    return ProcessGuard() if settings.read_guard == "process" else DirectGuard()
 
 
 @dataclass
@@ -280,5 +321,5 @@ def _wire(
         (graph, passages, registry, docs),
         health,
         closers,
-        DocIntServices(docs, build_docint_pipeline()),
+        DocIntServices(docs, build_docint_pipeline(guard=read_guard_for(settings))),
     )

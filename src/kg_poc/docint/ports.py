@@ -1,23 +1,31 @@
-"""Ports of the document-intelligence layer: a reader turns one file into typed blocks, a store keeps the corpus."""
+"""Ports of the document-intelligence layer. Each one is small, so an implementation only has to know its own job."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Protocol
 
-from kg_poc.docint.model import Block, Chunk, CorpusBuild, DocumentRecord
+from kg_poc.docint.model import Chunk, CorpusBuild, DocumentRecord, ReadResult
 
 
 class BlockReader(Protocol):
-    """Turns one file into typed blocks. One reader per format family; register another to add a format."""
+    """Turns one kind of file into typed blocks. Register a reader to add a file type; nothing else changes."""
 
     @property
     def name(self) -> str: ...
 
     @property
-    def suffixes(self) -> frozenset[str]: ...
+    def file_types(self) -> frozenset[str]:
+        """The detected types this reader handles, such as ``docx`` or ``csv`` (see the front door)."""
+        ...
 
-    def read(self, path: Path) -> list[Block]: ...
+    def read(self, path: Path) -> ReadResult: ...
+
+
+class ReadGuard(Protocol):
+    """Runs a reader so that a broken or hostile file fails alone (time and memory limits)."""
+
+    def run(self, reader: BlockReader, path: Path) -> ReadResult: ...
 
 
 class DocStore(Protocol):

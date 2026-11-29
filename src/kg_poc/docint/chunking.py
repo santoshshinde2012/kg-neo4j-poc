@@ -69,9 +69,16 @@ class _Cursor:
         return f"{where} (page {page})"
 
     def add_chunk(
-        self, text: str, page: int, kind: str = "text", box: Box | None = None, quality: float | None = None
+        self,
+        text: str,
+        page: int,
+        *,
+        kind: str = "text",
+        box: Box | None = None,
+        quality: float | None = None,
+        hidden: bool = False,
     ) -> str:
-        hidden = kind in {k.value for k in HIDDEN_KINDS}
+        hidden = hidden or kind in {k.value for k in HIDDEN_KINDS}
         chunk = Chunk(
             id=f"{self.doc.id}:c{len(self.chunks) + 1:03d}",
             doc_id=self.doc.id,
@@ -97,7 +104,7 @@ class _Cursor:
         first = self.pending[0]
         last_para = next((b for b in reversed(self.pending) if b.kind is BlockKind.PARAGRAPH), None)
         self.carry = _last_sentence(last_para.text) if last_para else ""
-        self.add_chunk(text, first.page, box=first.box)
+        self.add_chunk(text, first.page, box=first.box, hidden=all(b.hidden for b in self.pending))
         self.pending = []
 
 
@@ -158,7 +165,9 @@ def _artifact(cur: _Cursor, block: Block) -> None:
         kind, summary = "Form", form_summary(block)
         data = {"fields": [list(r) for r in block.rows]}
         chunk_kind = "form_summary"
-    chunk_id = cur.add_chunk(summary, block.page, kind=chunk_kind, box=block.box, quality=block.quality)
+    chunk_id = cur.add_chunk(
+        summary, block.page, kind=chunk_kind, box=block.box, quality=block.quality, hidden=block.hidden
+    )
     cur.artifacts.append(
         Artifact(
             id=f"{cur.doc.id}:a{len(cur.artifacts) + 1}",
@@ -189,7 +198,7 @@ def build_parts(doc: DocumentRecord, blocks: Sequence[Block], max_chars: int = M
             _artifact(cur, block)
         elif block.kind in HIDDEN_KINDS:
             cur.flush()
-            cur.add_chunk(block.text, block.page, kind=block.kind.value, box=block.box)
+            cur.add_chunk(block.text, block.page, kind=block.kind.value, box=block.box, hidden=True)
         else:
             for piece in _split_paragraph(block, max_chars):
                 size = sum(len(b.text) for b in cur.pending) + len(piece.text)

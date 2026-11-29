@@ -20,6 +20,8 @@ NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
 ENCRYPTED_SCHEMES = ("bolt+s", "bolt+ssc", "neo4j+s", "neo4j+ssc")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 LOG_FORMATS = ("text", "json")
+READ_GUARDS = ("process", "direct")
+OCR_ENGINES = ("auto", "tesseract", "apple-vision", "none")
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -47,6 +49,10 @@ class Settings:
     neo4j_connect_timeout: float = 10.0  # seconds to open one connection
     neo4j_connect_retries: int = 3  # attempts at startup before giving up (transient errors only)
     neo4j_retry_seconds: float = 15.0  # how long a transaction is retried after a transient error
+    read_guard: str = "process"  # process | direct: how document readers are run (see KG_READ_GUARD)
+    ocr_engine: str = "auto"  # auto | tesseract | apple-vision | none: text from scans and pictures
+    vision_model: str = ""  # an Ollama vision model for charts; empty means off
+    ollama_url: str = "http://localhost:11434"
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
@@ -66,6 +72,10 @@ class Settings:
             state_dir=Path(e.get("KG_STATE_DIR", str(d.state_dir))),
             log_level=e.get("KG_LOG_LEVEL", d.log_level).upper(),
             log_format=e.get("KG_LOG_FORMAT", d.log_format).lower(),
+            read_guard=e.get("KG_READ_GUARD", d.read_guard).lower(),
+            ocr_engine=e.get("KG_OCR", d.ocr_engine).lower(),
+            vision_model=e.get("KG_VISION_MODEL", d.vision_model),
+            ollama_url=e.get("KG_OLLAMA_URL", d.ollama_url),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
@@ -93,6 +103,10 @@ class Settings:
             found.append(f"KG_LOG_LEVEL is '{self.log_level}'; use one of {', '.join(LOG_LEVELS)}")
         if self.log_format not in LOG_FORMATS:
             found.append(f"KG_LOG_FORMAT is '{self.log_format}'; use one of {', '.join(LOG_FORMATS)}")
+        if self.read_guard not in READ_GUARDS:
+            found.append(f"KG_READ_GUARD is '{self.read_guard}'; use one of {', '.join(READ_GUARDS)}")
+        if self.ocr_engine not in OCR_ENGINES:
+            found.append(f"KG_OCR is '{self.ocr_engine}'; use one of {', '.join(OCR_ENGINES)}")
         if self.neo4j_connect_timeout <= 0:
             found.append("NEO4J_CONNECT_TIMEOUT must be greater than 0 (seconds)")
         if self.neo4j_connect_retries < 1:

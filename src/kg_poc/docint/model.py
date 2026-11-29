@@ -48,6 +48,7 @@ class Block:
     caption: str = ""
     quality: float | None = None  # OCR confidence from 0 to 1 for text read from a picture
     parser: str = ""
+    hidden: bool = False  # a hidden sheet, row or layer; kept and labeled so answers can leave it out
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +126,22 @@ class Artifact:
 
 
 @dataclass(frozen=True, slots=True)
+class ReadResult:
+    """What a reader found: the blocks, and a warning for anything it could not read faithfully."""
+
+    blocks: tuple[Block, ...]
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewItem:
+    """Part of a file that was read with a problem (a scan nobody could read, a table that did not parse)."""
+
+    doc_id: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
 class Rejected:
     """A file that did not become part of the corpus. It goes to the review queue with the reason."""
 
@@ -140,6 +157,7 @@ class CorpusBuild:
     chunks: tuple[Chunk, ...] = ()
     artifacts: tuple[Artifact, ...] = ()
     rejected: tuple[Rejected, ...] = ()
+    review: tuple[ReviewItem, ...] = ()
     notes: tuple[str, ...] = ()
 
     def counts(self) -> dict[str, int]:
