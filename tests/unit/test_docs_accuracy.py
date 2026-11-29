@@ -18,7 +18,7 @@ FENCE = re.compile(r"^```(\w*)\n(.*?)^```", re.MULTILINE | re.DOTALL)
 SPAN = re.compile(r"`([^`\n]+)`")
 
 # Commands that run through the Python CLI; the rest of run.sh is shell and Docker and has no argument parser.
-CLI_COMMANDS = {"seed", "ask", "release", "ingest-report", "health"}
+CLI_COMMANDS = {"seed", "ask", "release", "ingest-report", "health", "docs"}
 # Paths that are created by running something (or are the user's own file), so they need not exist in a clone.
 GENERATED = (
     ".env",

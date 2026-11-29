@@ -1,0 +1,11 @@
+{
+  "documents": [
+    {"file": "acme-supply-agreement-v1.md", "key": "ACME-SUPPLY", "title": "Acme Supply Agreement", "version": "1", "valid_from": "2026-01-01", "valid_to": "2026-06-30"},
+    {"file": "acme-supply-agreement-v2.md", "key": "ACME-SUPPLY", "title": "Acme Supply Agreement", "version": "2", "valid_from": "2026-07-01"},
+    {"file": "orion-supplier-contract.md", "key": "ORION-SUPPLIER", "title": "Supplier Services Contract for Project Orion", "version": "1", "valid_from": "2026-03-01"},
+    {"file": "globex-orion-contract.md", "key": "GLOBEX-ORION", "title": "Globex Services Contract for Project Orion", "version": "1", "valid_from": "2026-03-01"},
+    {"file": "procurement-policy-v1.md", "key": "PROCUREMENT-POLICY", "title": "Procurement Policy", "version": "1", "valid_from": "2026-01-01", "valid_to": "2026-03-31"},
+    {"file": "procurement-policy-v2.md", "key": "PROCUREMENT-POLICY", "title": "Procurement Policy", "version": "2", "valid_from": "2026-04-01"},
+    {"file": "vendor-risk-register.md", "key": "VENDOR-RISKS", "title": "Vendor Risk Register", "version": "1", "valid_from": "2026-11-01"}
+  ]
+}

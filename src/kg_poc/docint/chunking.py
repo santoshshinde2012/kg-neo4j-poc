@@ -1,0 +1,200 @@
+"""Chunking in levels, not by blind length: Document, Section (follows the headings), Chunk, Table, Figure.
+
+Rules from the second article: never cut a table or a list in the middle; a table is kept whole and gets a short text
+summary that search can find; each chunk gets a "where am I" line (document title, section path, page); neighbors
+(previous and next) are linked by reading order; a little overlap carries the last sentence into the next text chunk;
+headers, footers and page numbers leave the text and stay as metadata; comments, notes and tracked changes are kept,
+labeled hidden, so they can be filtered out of answers.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from kg_poc.docint.model import (
+    ARTIFACT_KINDS,
+    HIDDEN_KINDS,
+    NOISE_KINDS,
+    Artifact,
+    Block,
+    BlockKind,
+    Box,
+    Chunk,
+    DocumentRecord,
+    Section,
+)
+
+MAX_CHARS = 700
+OVERLAP_CHARS = 160
+SUMMARY_ROWS = 12
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+_JOINABLE = frozenset({BlockKind.PARAGRAPH, BlockKind.LIST, BlockKind.CODE, BlockKind.EQUATION})
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentParts:
+    sections: tuple[Section, ...]
+    chunks: tuple[Chunk, ...]
+    artifacts: tuple[Artifact, ...]
+    metadata: tuple[tuple[str, str], ...]
+
+
+@dataclass
+class _Cursor:
+    doc: DocumentRecord
+    max_chars: int
+    sections: list[Section] = field(default_factory=list)
+    chunks: list[Chunk] = field(default_factory=list)
+    artifacts: list[Artifact] = field(default_factory=list)
+    metadata: list[tuple[str, str]] = field(default_factory=list)
+    path: list[tuple[int, str]] = field(default_factory=list)
+    pending: list[Block] = field(default_factory=list)
+    carry: str = ""
+
+    def section(self) -> Section:
+        if not self.sections:
+            self.open_section(1, self.doc.title, 1)
+        return self.sections[-1]
+
+    def open_section(self, level: int, title: str, page: int) -> None:
+        self.sections.append(
+            Section(f"{self.doc.id}:s{len(self.sections) + 1}", self.doc.id, title, level, page, len(self.sections) + 1)
+        )
+
+    def context_line(self, page: int) -> str:
+        trail = " > ".join(t for _lvl, t in self.path if t != self.doc.title)
+        where = f"{self.doc.title} > {trail}" if trail else self.doc.title
+        return f"{where} (page {page})"
+
+    def add_chunk(
+        self, text: str, page: int, kind: str = "text", box: Box | None = None, quality: float | None = None
+    ) -> str:
+        hidden = kind in {k.value for k in HIDDEN_KINDS}
+        chunk = Chunk(
+            id=f"{self.doc.id}:c{len(self.chunks) + 1:03d}",
+            doc_id=self.doc.id,
+            section_id=self.section().id,
+            text=text,
+            context_line=self.context_line(page),
+            page=page,
+            box=box,
+            order=len(self.chunks) + 1,
+            kind=kind,
+            hidden=hidden,
+            quality=quality,
+        )
+        self.chunks.append(chunk)
+        return chunk.id
+
+    def flush(self) -> None:
+        if not self.pending:
+            return
+        text = "\n\n".join(b.text for b in self.pending)
+        if self.carry:
+            text = f"{self.carry} {text}"
+        first = self.pending[0]
+        last_para = next((b for b in reversed(self.pending) if b.kind is BlockKind.PARAGRAPH), None)
+        self.carry = _last_sentence(last_para.text) if last_para else ""
+        self.add_chunk(text, first.page, box=first.box)
+        self.pending = []
+
+
+def _last_sentence(text: str) -> str:
+    last = _SENTENCE.split(text.strip())[-1]
+    return last if 0 < len(last) <= OVERLAP_CHARS else ""
+
+
+def _split_paragraph(block: Block, limit: int) -> list[Block]:
+    """Split an over-long paragraph on sentence ends. Lists, code, equations and tables are never split."""
+    if block.kind is not BlockKind.PARAGRAPH or len(block.text) <= limit:
+        return [block]
+    parts: list[Block] = []
+    current = ""
+    for sentence in _SENTENCE.split(block.text):
+        if current and len(current) + len(sentence) + 1 > limit:
+            parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser))
+            current = sentence
+        else:
+            current = f"{current} {sentence}".strip()
+    parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser))
+    return parts
+
+
+def table_summary(block: Block) -> str:
+    header, *body = block.rows
+    lines = [f"Table with {len(body)} rows. Columns: {', '.join(header)}."]
+    lines.extend(" | ".join(r) for r in body[:SUMMARY_ROWS])
+    if len(body) > SUMMARY_ROWS:
+        lines.append(f"... {len(body) - SUMMARY_ROWS} more rows in the table.")
+    return "\n".join(lines)
+
+
+def figure_summary(block: Block) -> str:
+    parts = [block.caption or block.text or "Figure"]
+    if block.points:
+        parts.append("Data points: " + ", ".join(f"{label} {value:g}" for label, value in block.points))
+    return " ".join(p for p in parts if p)
+
+
+def form_summary(block: Block) -> str:
+    return "Form fields: " + "; ".join(f"{name}: {value}" for name, value in block.rows)
+
+
+def _artifact(cur: _Cursor, block: Block) -> None:
+    cur.flush()
+    cur.carry = ""
+    section = cur.section()
+    data: dict[str, object]
+    if block.kind is BlockKind.TABLE:
+        kind, summary, data = "Table", table_summary(block), {"rows": [list(r) for r in block.rows]}
+        chunk_kind = "table_summary"
+    elif block.kind is BlockKind.FIGURE:
+        kind, summary = "Figure", figure_summary(block)
+        data = {"caption": block.caption, "points": [[label, v] for label, v in block.points]}
+        chunk_kind = "figure_summary"
+    else:
+        kind, summary = "Form", form_summary(block)
+        data = {"fields": [list(r) for r in block.rows]}
+        chunk_kind = "form_summary"
+    chunk_id = cur.add_chunk(summary, block.page, kind=chunk_kind, box=block.box, quality=block.quality)
+    cur.artifacts.append(
+        Artifact(
+            id=f"{cur.doc.id}:a{len(cur.artifacts) + 1}",
+            kind=kind,
+            doc_id=cur.doc.id,
+            section_id=section.id,
+            page=block.page,
+            box=block.box,
+            summary=summary,
+            data=data,
+            chunk_id=chunk_id,
+            quality=block.quality,
+        )
+    )
+
+
+def build_parts(doc: DocumentRecord, blocks: Sequence[Block], max_chars: int = MAX_CHARS) -> DocumentParts:
+    cur = _Cursor(doc, max_chars)
+    for block in blocks:
+        if block.kind in NOISE_KINDS:
+            cur.metadata.append((block.kind.value, block.text))
+        elif block.kind is BlockKind.HEADING:
+            cur.flush()
+            cur.carry = ""
+            cur.path = [(lvl, t) for lvl, t in cur.path if lvl < block.level] + [(block.level, block.text)]
+            cur.open_section(block.level, block.text, block.page)
+        elif block.kind in ARTIFACT_KINDS:
+            _artifact(cur, block)
+        elif block.kind in HIDDEN_KINDS:
+            cur.flush()
+            cur.add_chunk(block.text, block.page, kind=block.kind.value, box=block.box)
+        else:
+            for piece in _split_paragraph(block, max_chars):
+                size = sum(len(b.text) for b in cur.pending) + len(piece.text)
+                if cur.pending and (size > max_chars or piece.page != cur.pending[0].page):
+                    cur.flush()
+                cur.pending.append(piece)
+    cur.flush()
+    return DocumentParts(tuple(cur.sections), tuple(cur.chunks), tuple(cur.artifacts), tuple(cur.metadata))

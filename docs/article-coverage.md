@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 13 covered, 25 partial, 28 doc-only, 11 external, 101 planned.
+**178 points:** 22 covered, 32 partial, 28 doc-only, 11 external, 85 planned.
 
 ## Parts of the extension
 
@@ -52,7 +52,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-08 | English only in version 1; not in version 1: other languages, write-back, live web data | doc-only | part 9, scope note in `docs/article-coverage.md` |
 | A1-09 | Glossary: RAG (find pieces first, then answer from them) | covered | `src/kg_poc/answering/service.py` |
 | A1-10 | Glossary: embedding (numbers that capture meaning) | partial | `src/kg_poc/retrieval/scoring.py` hashing embedder; a stored vector index in part 3 |
-| A1-11 | Glossary: chunk (a small piece that makes sense alone) | planned | part 2 |
+| A1-11 | Glossary: chunk (a small piece that makes sense alone) | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
 | A1-12 | Glossary: ontology (short list of kinds of things and links) | partial | `src/kg_poc/domain/ontology.py` (appliance slice); 8 to 15 class ontology in part 4 |
 | A1-13 | Glossary: entity (one real thing in the documents) | partial | `src/kg_poc/domain/model.py` Entity; Mentions in part 4 |
 | A1-14 | Glossary: ACL | external | Covered in a separate access-control article and POC |
@@ -64,7 +64,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-F03 | FAQ: will the model invent labels (strict ontology, drop unlisted items, checker, test set after every prompt change) | planned | part 4 |
 | A1-F04 | FAQ: duplicates (layered matching, SAME_AS so a merge can be undone, review of unsure ones) | planned | part 4 |
 | A1-F05 | FAQ: can we trust tables and charts (rules for sheets, table parser, vision model with second check, number next to page image) | planned | part 3 |
-| A1-F06 | FAQ: keeping facts fresh (versions with valid dates, re-ingest on change, drop facts with no live evidence) | partial | release versions and rollback in `src/kg_poc/release/manager.py`; valid dates in part 2 |
+| A1-F06 | FAQ: keeping facts fresh (versions with valid dates, re-ingest on change, drop facts with no live evidence) | partial | valid dates and replace-on-rewrite in `src/kg_poc/docint/memory_store.py`; release rollback in `src/kg_poc/release/manager.py`; dropping unsupported facts in part 4 |
 | A1-F07 | FAQ: two documents disagree (keep both with date and source, say which is newest) | planned | part 6 |
 | A1-F08 | FAQ: big-picture questions (community summaries with Leiden) | planned | part 8 |
 | A1-F09 | FAQ: is text-to-Cypher safe (read-only, templates for top questions, limits, one retry) | planned | part 6 |
@@ -78,8 +78,8 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-F17 | FAQ: languages (English only in version 1) | doc-only | part 9 |
 | A1-18 | Things we could not confirm (benchmarks, price lists, access-control options per edition) | doc-only | part 9, noted as unverified |
 | A1-19 | Approach picture: front door and readers, common model of typed blocks, clean chunks, knowledge base and graph in one Neo4j database, retrieval, answer ladder, cross-cutting security, quality, operations | planned | part 9 figure |
-| A1-20 | Choice: every file becomes typed blocks with file, page and box | planned | part 2 |
-| A1-21 | Choice: chunks carry a "where am I" line | planned | part 2 |
+| A1-20 | Choice: every file becomes typed blocks with file, page and box | partial | Block carries page and box in `src/kg_poc/docint/model.py`; boxes come from PDF and image readers in part 3 |
+| A1-21 | Choice: chunks carry a "where am I" line | covered | `src/kg_poc/docint/chunking.py` (context_line); `tests/unit/test_docint_chunking.py`; `./run.sh docs show --doc ACME-SUPPLY@1` |
 | A1-22 | Choice: vectors and keywords together, merged by rank | planned | part 3 |
 | A1-23 | Choice: a small ontology (8 to 15 kinds of things) written first | planned | part 4 |
 | A1-24 | Choice: mentions first, then careful merging | planned | part 4 |
@@ -119,25 +119,25 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-01 | Step 1 front door: find the true file type, not only the extension | planned | part 3 |
 | A2-02 | Step 1 front door: scan for malware | planned | part 3 (local signature check and size limits; a real scanner is a deployment choice) |
 | A2-03 | Step 1 front door: check for password protection | planned | part 3 |
-| A2-04 | Step 1 front door: remove duplicates | planned | part 3 |
+| A2-04 | Step 1 front door: remove duplicates | covered | `src/kg_poc/docint/pipeline.py` (same hash is a duplicate, sent to review); `tests/unit/test_docint_pipeline.py` |
 | A2-05 | Step 1 front door: copy the file's access rights | external | Covered in a separate access-control article and POC |
 | A2-06 | File type table: PPT/PPTX, PDF, DOCX/DOC, XLS/XLSX, plain text (text, tables, charts, images, main challenge) | planned | part 3, docs/document-types.md |
 | A2-07 | Rule: digital or scanned is decided per page, not per file | planned | part 3 |
 | A2-08 | Rule: tables are data, not pictures (rows, columns, merged cells, headers; cross-page tables joined) | partial | `src/kg_poc/ingest/extract/consolidate.py` joins tables across pages; merged cells in part 3 |
 | A2-09 | Rule: charts become numbers (data points, a short caption, keep the image) | planned | part 3 |
 | A2-10 | Rule: keep hidden things, labeled (comments, tracked changes, speaker notes, hidden sheets, metadata) | planned | part 3 |
-| A2-11 | Rule: remove noise (headers, footers, page numbers, watermarks) but keep as metadata | planned | part 3 |
+| A2-11 | Rule: remove noise (headers, footers, page numbers, watermarks) but keep as metadata | partial | noise blocks become document metadata in `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py`; readers that find headers and footers in part 3 |
 | A2-12 | Rule: open ZIP and embedded files, each inner file goes back through the front door as a child | planned | part 3 |
 | A2-13 | Rule: never trust a file (parse with time and memory limits so one bad file fails alone) | planned | part 3 |
 | A2-14 | Rule: a failing reader sends the file to a review queue with the reason, never silently dropped | covered | `./run.sh ingest-report`; `tests/unit/test_pipeline.py` |
 | A2-15 | Tools to try first: Docling for layout and tables, ColPali for page images | doc-only | docs/document-types.md names them as optional adapters; the POC uses local stdlib and pypdf readers |
-| A2-16 | Step 2: every file becomes typed blocks (paragraph, heading, table, figure, form field, comment, equation, code) with file, page, box, parser version | planned | part 2 and part 3 |
-| A2-17 | Step 2: chunking in levels (Document, Section, Chunk, Table, Figure), never cut a table or list | planned | part 2 |
-| A2-18 | Step 2: each chunk remembers its section and its previous and next neighbors | planned | part 2 |
-| A2-19 | Step 2: a "where am I" line in front of each chunk | planned | part 2 |
+| A2-16 | Step 2: every file becomes typed blocks (paragraph, heading, table, figure, form field, comment, equation, code) with file, page, box, parser version | partial | typed blocks in `src/kg_poc/docint/model.py`, Markdown reader in `src/kg_poc/docint/readers/markdown.py`; other readers in part 3 |
+| A2-17 | Step 2: chunking in levels (Document, Section, Chunk, Table, Figure), never cut a table or list | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` (tables and lists never cut) |
+| A2-18 | Step 2: each chunk remembers its section and its previous and next neighbors | covered | `src/kg_poc/adapters/neo4j_docint.py` (NEXT links); `tests/contracts/docstore_contract.py` |
+| A2-19 | Step 2: a "where am I" line in front of each chunk | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
 | A2-20 | Step 2: Contextual Retrieval claim (context line plus keyword plus re-rank), confirmed on our own files | planned | part 3, measured on the sample corpus |
 | A2-21 | Step 2: PII redaction before the search indexes, original kept in the source store | planned | part 7 |
-| A2-22 | Step 2: versioning with valid_from and valid_to, "what did the policy say in March" | planned | part 2 |
+| A2-22 | Step 2: versioning with valid_from and valid_to, "what did the policy say in March" | covered | `src/kg_poc/docint/model.py` (valid dates); `./run.sh docs show --as-of 2026-03-15`; `tests/contracts/docstore_contract.py` |
 | A2-23 | Step 3: vector search and keyword search together | planned | part 3 |
 | A2-24 | Step 3: Neo4j vector index (1 to 4,096 dimensions, cosine or euclidean) with the SEARCH clause and filtering properties | planned | part 3 |
 | A2-25 | Step 3: old vector procedure avoided, built on SEARCH from day one | partial | full-text already uses SEARCH in `src/kg_poc/adapters/neo4j_passages.py`; vector in part 3 |
@@ -161,12 +161,12 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-43 | Step 5: never destroy information: SAME_AS link plus an alias list, a wrong merge is undone in one step | planned | part 4 |
 | A2-44 | Step 5: references like "as per Policy 4.2" or "see Annex B" become REFERS_TO links | planned | part 4 |
 | A2-45 | Step 5: conflicts keep both facts with source and valid dates; the answer picks the newest or shows both | planned | part 6 |
-| A2-46 | Step 6: lexical graph (Document, Section, Chunk, Table, Figure, form) and entity graph (Entity, Mention, Community) | planned | part 2 and part 4 |
-| A2-47 | Step 6: node properties (Document id, path, type, version, valid_from, valid_to, hash; Chunk text, embedding, embedding_model, page, box; Entity name, aliases, type, confidence; Mention run_id, confidence, evidence_text; Community level, summary) | planned | part 2 to part 8 |
-| A2-48 | Step 6: relationships HAS_SECTION, HAS_CHUNK, NEXT, HAS_MENTION, OF, RELATED_TO, SAME_AS, REFERS_TO, IN_COMMUNITY | planned | part 2 to part 8 |
-| A2-49 | Step 6: constraints doc_id, chunk_id, entity_id (uniqueness works in Community) | planned | part 2 |
-| A2-50 | Step 6: vector index chunk_vec, full-text indexes chunk_text and entity_names | planned | part 2 and part 3 |
-| A2-51 | Step 6: edition note (existence constraints are Enterprise only) | planned | part 2 enforces the same rule with a gate on Community; note in part 9 |
+| A2-46 | Step 6: lexical graph (Document, Section, Chunk, Table, Figure, form) and entity graph (Entity, Mention, Community) | partial | lexical graph in `src/kg_poc/adapters/neo4j_docint.py`; entity graph in part 4 |
+| A2-47 | Step 6: node properties (Document id, path, type, version, valid_from, valid_to, hash; Chunk text, embedding, embedding_model, page, box; Entity name, aliases, type, confidence; Mention run_id, confidence, evidence_text; Community level, summary) | partial | Document, Section, Chunk, Table, Figure, Form properties in `src/kg_poc/adapters/neo4j_docint.py`; Entity, Mention, Community in parts 4 and 8 |
+| A2-48 | Step 6: relationships HAS_SECTION, HAS_CHUNK, NEXT, HAS_MENTION, OF, RELATED_TO, SAME_AS, REFERS_TO, IN_COMMUNITY | partial | HAS_SECTION, HAS_CHUNK, NEXT, SUMMARIZES in `src/kg_poc/adapters/neo4j_docint.py`; the rest in parts 4 and 8 |
+| A2-49 | Step 6: constraints doc_id, chunk_id, entity_id (uniqueness works in Community) | covered | `src/kg_poc/adapters/neo4j_docint.py` (doc_id, chunk_id and the other uniqueness constraints); `tests/integration/test_neo4j_adapters.py` |
+| A2-50 | Step 6: vector index chunk_vec, full-text indexes chunk_text and entity_names | partial | chunk_text full-text index in `src/kg_poc/adapters/neo4j_docint.py`; chunk_vec in part 5; entity_names in part 4 |
+| A2-51 | Step 6: edition note (existence constraints are Enterprise only) | covered | `src/kg_poc/docint/integrity.py` (existence rules as a check on Community); `tests/integration/test_neo4j_adapters.py` |
 | A2-52 | Habit: facts are relationships with evidence, a fact with no source is not allowed in | covered | graph-integrity gate in `src/kg_poc/release/checks.py`; part 4 for the new graph |
 | A2-53 | Habit: keep big text out of entity nodes | planned | part 4 |
 | A2-54 | Habit: avoid super nodes (limit when walking) | planned | part 6 |

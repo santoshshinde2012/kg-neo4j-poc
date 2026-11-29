@@ -31,3 +31,10 @@ def test_passage_stores_meet_the_passage_contract(kind: str, tmp_path: Path) -> 
 
 def test_in_memory_registry_meets_the_registry_contract() -> None:
     check_registry_contract(InMemoryReleaseRegistry(FixedClock()))
+
+
+def test_in_memory_doc_store_meets_the_corpus_contract() -> None:
+    from kg_poc.docint.memory_store import InMemoryDocStore
+    from tests.contracts.docstore_contract import check_docstore_contract
+
+    check_docstore_contract(InMemoryDocStore())

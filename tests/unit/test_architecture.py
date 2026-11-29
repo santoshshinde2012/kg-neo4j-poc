@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "kg_poc"
-CORE = ("domain", "ingest", "answering", "release")
+CORE = ("domain", "ingest", "answering", "release", "docint")
 FORBIDDEN_FOR_CORE = ("kg_poc.adapters", "kg_poc.retrieval", "kg_poc.composition", "kg_poc.cli", "neo4j")
 
 
