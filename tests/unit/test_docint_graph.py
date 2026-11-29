@@ -16,6 +16,7 @@ from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache, Memo
 from kg_poc.docint.graph.checker import OntologyChecker
 from kg_poc.docint.graph.evaluation import GoldItem, evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
+from kg_poc.docint.graph.extractors.gazetteer import load_gazetteer
 from kg_poc.docint.graph.extractors.llm import OllamaExtractor
 from kg_poc.docint.graph.extractors.rules import RuleExtractor
 from kg_poc.docint.graph.model import (
@@ -169,6 +170,37 @@ def test_the_rule_extractor_reads_risks_departments_prices_and_vendor_rows() -> 
     assert ("domain", "abc.example") in org.ids
     assert RuleExtractor().extract("   ", "Plain").entities == ()
     assert "supplies" in RuleExtractor().extract("Globex Inc supplies Sensor-Y.", "Notes").relations[0].type.lower()
+
+
+def test_a_vocabulary_names_vendors_without_a_legal_suffix_and_leaves_other_uses_alone(tmp_path: Path) -> None:
+    vocab = tmp_path / "vocabulary.json"
+    vocab.write_text(json.dumps({"about": "x", "Organization": ["Globex", "Orion"]}), encoding="utf-8")
+    ruled = RuleExtractor(load_gazetteer(vocab))
+
+    def orgs(text: str, title: str = "Notes") -> set[str]:
+        return {e.name for e in ruled.extract(text, title).entities if e.label == "Organization"}
+
+    assert orgs("Globex | Medium") == {"Globex"}
+    assert orgs("Orion carries the highest risk.") == {"Orion"}
+    assert orgs("Project Orion starts in May. The Orion site opens.") == set()
+    assert orgs("Globex Inc supplies Sensor-Y.") == {"Globex Inc"}
+    assert RuleExtractor().extract("Globex | Medium", "Notes").entities == ()
+    assert load_gazetteer(tmp_path / "missing.json").entries == ()
+
+
+def test_a_supplies_line_gives_an_organization_a_product_and_a_relation() -> None:
+    result = RuleExtractor().extract("Initech supplies bearings and seals.", "Vendors in scope")
+    assert {(e.label, e.name) for e in result.entities} >= {("Organization", "Initech"), ("Product", "bearings")}
+    assert any(r.type == "SUPPLIES" for r in result.relations)
+
+
+def test_a_list_is_a_set_of_risks_only_in_a_risk_register() -> None:
+    items = "- Orion supplies sensors\n- Initech supplies bearings"
+    assert not [
+        e for e in RuleExtractor().extract(items, "Vendor Risk Review > Vendors in scope").entities if e.label == "Risk"
+    ]
+    risks = RuleExtractor().extract("- Single-source supply", "Vendor Risk Register > Risks").entities
+    assert [e.name for e in risks if e.label == "Risk"] == ["Single-source supply"]
 
 
 class FakePost:
@@ -434,17 +466,17 @@ def test_build_is_repeatable_decisions_stick_and_undo_keeps_both_entities(graph_
     assert svc.build().counts() == first.counts()
     assert first.run_id.startswith("graph-")
     assert first.counts()["Review"] == 1
-    assert first.counts()["SAME_AS"] == 2
+    assert first.counts()["SAME_AS"] == 3  # ABC by tax id; Globex joins "Globex Inc" and "Globex Incorporated"
     assert any("Annex A" in u for u in first.unresolved)
     pair = first.review[0]
     decided = svc.decide(pair.a_id, pair.b_id, "same")
     assert decided.counts()["Review"] == 0
-    assert decided.counts()["SAME_AS"] == 3
-    assert svc.build().counts()["SAME_AS"] == 3  # the answer survives a rebuild
+    assert decided.counts()["SAME_AS"] == 4
+    assert svc.build().counts()["SAME_AS"] == 4  # the answer survives a rebuild
     link = next(s for s in decided.same_as if s.layer == 0)
     undone = svc.undo(link.id)
     assert undone.counts()["Entity"] == first.counts()["Entity"]
-    assert undone.counts()["SAME_AS"] == 2
+    assert undone.counts()["SAME_AS"] == 3
     assert [s.status for s in undone.same_as].count("undone") == 1
     assert svc.build().counts()["Review"] == 0  # "different" is remembered, so it is not asked again
     for args in (("x", "y", "same"), (pair.a_id, pair.a_id, "same"), (pair.a_id, pair.b_id, "maybe")):
@@ -547,8 +579,8 @@ def test_the_marked_sample_gives_precision_and_recall_per_class_and_catches_a_wo
     by_class = {s.label: s for s in result.scores}
     assert result.passed
     assert by_class["Organization"].precision == 1.0
-    assert 0.9 <= by_class["Organization"].recall < 1.0  # "the Globex contract" names no legal entity
-    assert any("Globex" in m for m in result.missed)
+    assert by_class["Organization"].recall == 1.0  # "the Globex contract" is found through the vocabulary file
+    assert not any("Globex" in m for m in result.missed)
     # a change that loses a whole class is caught
     kept = replace(build, mentions=tuple(m for m in build.mentions if m.label != "Product"))
     worse = evaluate(kept, gold, floor)

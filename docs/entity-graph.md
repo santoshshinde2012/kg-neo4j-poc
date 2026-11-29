@@ -31,7 +31,7 @@ An extractor reads one chunk (with its where-am-I line) and proposes entities an
 
 Between 0.5 and 0.7 the item is kept and marked low confidence; from 0.7 up it is trusted. Hidden chunks (comments, speaker notes, tracked changes) are never read.
 
-Two extractors ship. The default is rule based: it needs no model and gives the same answer every time (company names with a legal suffix, products, projects, amounts, notice and payment periods, risks, and so on). Set `KG_EXTRACT_MODEL` to use a local Ollama model instead; its answers pass through the same checker and are cached on disk by chunk text, extractor and prompt version, so a rebuild after a crash makes no new model calls, and a failed call is never cached.
+Two extractors ship. The default is rule based: it needs no model and gives the same answer every time (company names with a legal suffix, vendors listed in `data/docint/vocabulary.json` or named by a "<Name> supplies <goods>" line, products, projects, amounts, notice and payment periods, risks from a risk register only, and so on). Set `KG_EXTRACT_MODEL` to use a local Ollama model instead; its answers pass through the same checker and are cached on disk by chunk text, extractor and prompt version, so a rebuild after a crash makes no new model calls, and a failed call is never cached.
 
 ## Mentions first, entities second
 
@@ -86,7 +86,7 @@ When a document is removed or replaced, `docs graph prune` drops the mentions, e
 ./run.sh docs graph eval
 ```
 
-prints precision and recall per class and exits with 1 when a class falls below the floor in the file (0.9). The sample is 84 marked mentions for the sample corpus, not a benchmark; it should grow with the corpus. It lists one known miss on purpose ("the Globex contract" names no legal entity), so recall is not shown as perfect.
+prints precision and recall per class and exits with 1 when a class falls below the floor in the file (0.9). The sample is 84 marked mentions for the sample corpus, not a benchmark; it should grow with the corpus. A vendor written without a legal suffix, such as "Globex", is found through `data/docint/vocabulary.json`; a change that loses a whole class is caught by the floor.
 
 ## Limits
 

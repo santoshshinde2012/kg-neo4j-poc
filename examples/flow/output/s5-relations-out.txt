@@ -8,3 +8,6 @@ relation, source, target
 "HAS_OBLIGATION", "Acme Supply Agreement: Notice period", "90 days written notice"
 "PARTY_TO", "ABC Limited", "Acme Supply Agreement"
 "PARTY_TO", "Acme Corp", "Acme Supply Agreement"
+"SUPPLIES", "ABC Ltd", "bearings"
+"SUPPLIES", "Globex", "seals"
+"SUPPLIES", "Orion", "sensors"

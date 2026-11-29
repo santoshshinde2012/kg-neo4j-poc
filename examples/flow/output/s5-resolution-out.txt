@@ -2,3 +2,4 @@ ABC Ltd  [Organization]  organization:abc-ltd
   also written as: ABC Limited
   3 mentions, confidence 0.90
   -[PARTY_TO]-> Acme Supply Agreement  (0.90, c001 of ACME-SUPPLY@2)  "This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the "
+  -[SUPPLIES]-> bearings  (0.60, c002 of VENDOR-RISK-REVIEW@1)  "- ABC Ltd supplies bearings"

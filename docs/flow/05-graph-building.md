@@ -127,16 +127,16 @@ The build summary:
 
 <!-- output: s5-build -->
 ```text
-graph run graph-e92623a697 (extractor rules, cache hits 0)
-entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 2, Product 2, Risk 3
-mentions 26, facts 9, SAME_AS 1, REFERS_TO 0, waiting for review 0
+graph run graph-8adcf4896f (extractor rules, cache hits 0)
+entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 4, Product 5
+mentions 31, facts 12, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: ABC Limited = ABC Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:abc-limited>organization:abc-ltd]
 left out by the checker: 0
   unresolved reference: ACME-SUPPLY@2: 'Annex A' points at nothing in the corpus
   unresolved reference: ACME-SUPPLY@2: 'Policy 4.2' points at nothing in the corpus
   unresolved reference: ACME-SUPPLY@2: 'Annex B' points at nothing in the corpus
 integrity: ok (4 rules)
-communities: 1 built, 7 entities grouped
+communities: 1 built, 6 entities grouped
 ```
 
 The entities that remain after resolution:
@@ -155,11 +155,13 @@ type, name, mentions
 "Obligation", "90 days written notice", 1
 "Organization", "ABC Ltd", 3
 "Organization", "Acme Corp", 1
+"Organization", "Globex", 2
+"Organization", "Orion", 3
 "Product", "Sensor-Y", 2
 "Product", "Widget-X", 2
-"Risk", "ABC Ltd supplies bearings", 1
-"Risk", "Globex supplies seals", 1
-"Risk", "Orion supplies sensors", 1
+"Product", "bearings", 1
+"Product", "seals", 1
+"Product", "sensors", 1
 ```
 
 The relations between them:
@@ -176,13 +178,16 @@ relation, source, target
 "HAS_OBLIGATION", "Acme Supply Agreement: Notice period", "90 days written notice"
 "PARTY_TO", "ABC Limited", "Acme Supply Agreement"
 "PARTY_TO", "Acme Corp", "Acme Supply Agreement"
+"SUPPLIES", "ABC Ltd", "bearings"
+"SUPPLIES", "Globex", "seals"
+"SUPPLIES", "Orion", "sensors"
 ```
 
 The lexical graph of the PDF (Document, Section, Chunk, Table, Figure) in Neo4j Browser:
 
 ![The lexical graph of the PDF (Document, Section, Chunk, Table, Figure) in Neo4j Browser (Neo4j Browser snapshot)](../images/flow/flow-lexical-graph.png)
 
-> The rule extractor finds organizations written with a legal suffix, so Globex and Orion, which appear without one, are not organizations here; the list items of the risk review come out as Risk entities. A model-based extractor would do better; it is tested with a fake post only.
+> Organizations are found by a legal suffix, by a name in `data/docint/vocabulary.json` (so Globex and Orion are organizations without one), or by a "<Name> supplies <goods>" line. A list is read as Risk entities only inside a risk register. The vocabulary is a hand-kept list: a vendor that is in neither the list nor such a line is missed. A model-based extractor would do better; it is tested with a fake post only.
 
 **Proof**
 
@@ -211,11 +216,13 @@ type, name, mentions
 "Obligation", "90 days written notice", 1
 "Organization", "ABC Ltd", 3
 "Organization", "Acme Corp", 1
+"Organization", "Globex", 2
+"Organization", "Orion", 3
 "Product", "Sensor-Y", 2
 "Product", "Widget-X", 2
-"Risk", "ABC Ltd supplies bearings", 1
-"Risk", "Globex supplies seals", 1
-"Risk", "Orion supplies sensors", 1
+"Product", "bearings", 1
+"Product", "seals", 1
+"Product", "sensors", 1
 ```
 
 **Reproduce**
@@ -243,6 +250,7 @@ ABC Ltd  [Organization]  organization:abc-ltd
   also written as: ABC Limited
   3 mentions, confidence 0.90
   -[PARTY_TO]-> Acme Supply Agreement  (0.90, c001 of ACME-SUPPLY@2)  "This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the "
+  -[SUPPLIES]-> bearings  (0.60, c002 of VENDOR-RISK-REVIEW@1)  "- ABC Ltd supplies bearings"
 ```
 
 The mentions in both documents that resolve to the merged organization, in Neo4j Browser:
@@ -278,6 +286,9 @@ relation, source, target
 "HAS_OBLIGATION", "Acme Supply Agreement: Notice period", "90 days written notice"
 "PARTY_TO", "ABC Limited", "Acme Supply Agreement"
 "PARTY_TO", "Acme Corp", "Acme Supply Agreement"
+"SUPPLIES", "ABC Ltd", "bearings"
+"SUPPLIES", "Globex", "seals"
+"SUPPLIES", "Orion", "sensors"
 ```
 
 **Reproduce**
@@ -293,9 +304,9 @@ The communities and their reports:
 
 <!-- output: s5-communities-out -->
 ```text
-communities: 1 built, 7 entities grouped
-  C001    7 entities  Acme Supply Agreement / Acme Corp / ABC Ltd  [ACME-SUPPLY@2, VENDOR-RISK-REVIEW@1]
-       7 linked entities across 2 document(s) (Acme Supply Agreement, Vendor Risk Review). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization), ABC Ltd (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices.
+communities: 1 built, 6 entities grouped
+  C001    6 entities  Acme Supply Agreement / Acme Corp  [ACME-SUPPLY@2]
+       6 linked entities across 1 document(s) (Acme Supply Agreement). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices.
 ```
 
 As stored in Neo4j:
@@ -303,7 +314,7 @@ As stored in Neo4j:
 <!-- output: s5-communities-cypher -->
 ```text
 community, title, entities
-"C001", "Acme Supply Agreement / Acme Corp / ABC Ltd", 7
+"C001", "Acme Supply Agreement / Acme Corp", 6
 ```
 
 The community and its entities in Neo4j Browser:

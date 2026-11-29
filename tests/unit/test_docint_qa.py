@@ -76,6 +76,8 @@ def test_the_router_picks_one_of_five_paths_and_says_why() -> None:
         "Give me the big picture across all contracts": "big_picture",
         "Who supplies the Orion project?": "linked",
         "What is the notice period?": "simple_fact",
+        "What is Orion's risk level?": "sheet",
+        "Which region has the highest spend?": "sheet",
     }
     for question, path in paths.items():
         route = router.route(question)

@@ -4,11 +4,11 @@ Resolved 22 packages in 4ms
 $ ruff check
 All checks passed!
 $ ruff format --check
-270 files already formatted
+271 files already formatted
 $ mypy (strict)
-Success: no issues found in 270 source files
+Success: no issues found in 271 source files
 coverage (unit)               91%
-543 passed in 42.21s
+546 passed in 19.23s
 ============================= test session starts ==============================
 
 test_neo4j_answers_match_in_memory_answers PASSED [  4%]
@@ -34,5 +34,5 @@ test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 95%]
 test_settings_used_by_integration_are_local PASSED [100%]
 
 coverage (unit + integration) 96%
-============================= 28 passed in 42.83s ==============================
+============================= 28 passed in 52.92s ==============================
 total elapsed: 81 s
