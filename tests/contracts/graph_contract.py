@@ -1,6 +1,6 @@
 """Behavior every graph adapter must share. Run against InMemoryGraphStore (unit) and Neo4jGraphStore (integration).
 
-These checks are the Liskov guarantee: the answerer and the release gate can use any implementation that passes.
+These checks guarantee that the answerer and the release gate can use any implementation that passes.
 """
 
 from __future__ import annotations

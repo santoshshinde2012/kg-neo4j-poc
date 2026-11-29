@@ -1,4 +1,4 @@
-"""Run the shared adapter contracts against every non-Neo4j implementation (Liskov substitution)."""
+"""Run the shared adapter contracts against every non-Neo4j implementation."""
 
 from __future__ import annotations
 

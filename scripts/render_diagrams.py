@@ -4,7 +4,7 @@ Each figure is written as light and dark SVG plus a 2x PNG in docs/images (the R
 Icons are Tabler (MIT) and fonts are Inter (SIL OFL), both vendored in assets/vendor and outlined into the SVG, so
 the output is identical on every machine.
 
-    uv run --with fonttools python scripts/render_diagrams.py
+    uv run python scripts/render_diagrams.py
 
 Needs `rsvg-convert` (brew install librsvg) for the PNGs.
 """

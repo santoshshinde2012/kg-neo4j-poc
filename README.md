@@ -49,7 +49,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 7. [Commands](#commands)
 8. [Configuration](#configuration)
 9. [Test suite](#test-suite)
-10. [Design (SOLID)](#design-solid)
+10. [Design](#design)
 11. [Project layout](#project-layout)
 12. [Troubleshooting](#troubleshooting)
 13. [Production readiness](#production-readiness)
@@ -231,8 +231,8 @@ A real Neo4j Browser view of the same release, captured from the running databas
   <img src="docs/images/neo4j-browser.png" alt="Neo4j Browser showing the Cypher query and a graph of 9 nodes and 12 relationships for Chicken wings in Convection mode in release R0001" width="860">
 </p>
 
-Redraw the figures with `uv run --with fonttools python scripts/render_diagrams.py` and
-`uv run --with fonttools python scripts/render_release_graph.py`. Recapture the Browser screenshot against a running
+Redraw the figures with `uv run python scripts/render_diagrams.py` and
+`uv run python scripts/render_release_graph.py`. Recapture the Browser screenshot against a running
 demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the installed Chrome at
 <http://127.0.0.1:17474/browser/>).
 
@@ -353,9 +353,9 @@ command output are in UTC.
 
 </details>
 
-The tables and terminal images are drawn by `scripts/render_snapshots.py` from `results/sample-demo-output.txt` and
-`results/walkthrough/`, with no typed-in numbers. Regenerate them after a new run with
-`uv run --with fonttools python scripts/render_snapshots.py`. To recapture command output first, run
+The terminal images are drawn by `scripts/render_snapshots.py` from `results/sample-demo-output.txt` and
+`results/walkthrough/`, and a test keeps the tables above identical to `results/findings.md`. Regenerate them after a new run with
+`uv run python scripts/render_snapshots.py`. To recapture command output first, run
 `scripts/capture_readme_evidence.sh` against a seeded demo database.
 
 ## Quick start
@@ -715,15 +715,15 @@ tests on push) are in [`.pre-commit-config.yaml`](.pre-commit-config.yaml); see 
 ./run.sh test           # check + unit + integration
 ```
 
-## Design (SOLID)
+## Design
 
-| Principle | Where it shows |
-|---|---|
-| **Single responsibility** | One job per class: `MarkdownTableExtractor` parses, `FragmentConsolidator` merges, `RowInterpreter` maps cells to drafts, `ContractValidator` decides publish or hold, `PassageSupportChecker` checks one claim against one passage, `EvidenceJoiner` retrieves and checks, `QuestionAnswerer` orchestrates, `TemplateAnswerComposer` renders, and each release gate is its own class. |
-| **Open/closed** | New readers register in `ReaderRegistry`; new validation rules are passed to `ContractValidator(rules=...)`; new passage stores are one entry in `PASSAGE_STORES`; new release gates are one `CheckFactory`; new faults implement `BuildFault`. Tests add a CSV reader and an extra validation rule without touching core code. |
-| **Liskov substitution** | `tests/contracts/` defines the behavior every graph store, passage store and registry must share. The same suites pass on in-memory, file and Neo4j implementations, and an integration test asserts Neo4j answers equal in-memory answers for every golden question. |
-| **Interface segregation** | Narrow ports: `EntityLookup`, `GuidanceQuery`, `GraphInspector` and `GraphWriter` are separate even though one Neo4j class implements all four. The answerer sees only `ReleaseReader` (two read methods), not the whole registry. |
-| **Dependency inversion** | Core modules (`domain`, `ingest`, `answering`, `release`) import only `ports.py` and the domain. `composition.py` is the composition root; constructors are keyword-only and receive their collaborators. `domain/` imports nothing from infrastructure. |
+The core (`domain`, `ingest`, `answering`, `release`) depends only on the narrow interfaces in `ports.py`. Neo4j, file and
+in-memory stores are adapters behind those ports, and `composition.py` is the one place that chooses them. Each class has
+one job: `MarkdownTableExtractor` parses, `FragmentConsolidator` merges, `RowInterpreter` maps cells to drafts,
+`ContractValidator` decides publish or hold, `PassageSupportChecker` checks one claim against one passage,
+`QuestionAnswerer` orchestrates, and each release gate is its own class. The shared suites in `tests/contracts/` define the
+behavior every graph store, passage store and registry must have, and they pass on in-memory, file and Neo4j
+implementations. `tests/unit/test_architecture.py` keeps the layering in place.
 
 Model and embedding steps sit behind ports with deterministic local defaults: `TableExtractor` (a rule-based parser in
 place of a schema-guided model task), `Embedder` (`HashingEmbedder`), `PassageScorer`, `QuestionRouter` and
