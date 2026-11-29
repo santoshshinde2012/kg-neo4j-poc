@@ -14,7 +14,14 @@ from kg_poc.composition import build_app
 from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.acl import ChainedAcl, FileSystemAcl, ManifestAcl
 from kg_poc.docint.corpus import CorpusEntry, entries_from_folder
-from kg_poc.docint.frontdoor.scanners import ClamAvScanner, ScannerCheck, ScanVerdict, StubScanner, clamav_available
+from kg_poc.docint.frontdoor.scanners import (
+    ClamAvScanner,
+    ScannerCheck,
+    ScanVerdict,
+    StubScanner,
+    clamav_available,
+    clamav_ready,
+)
 from kg_poc.docint.model import Block, BlockKind
 from kg_poc.docint.privacy.redaction import (
     DEFAULT_PII_DETECTORS,
@@ -200,3 +207,15 @@ def test_the_redact_command_and_the_document_detail(capsys: pytest.CaptureFixtur
     capsys.readouterr()
     assert _run(_parser().parse_args(["docs", "show", "--doc", "ACME-SUPPLY@1"]), app) == 0
     assert "source access rules (stored, not enforced): fs-owner:" in capsys.readouterr().out
+
+
+def test_auto_uses_clamav_only_when_it_can_scan() -> None:
+    which = lambda _n: "/usr/bin/clamscan"  # noqa: E731
+    assert clamav_ready(which, lambda _argv: (0, "OK"))
+    assert not clamav_ready(which, lambda _argv: (2, "No supported database files found"))
+    assert not clamav_ready(lambda _n: None, lambda _argv: (0, ""))
+
+    def broken(_argv: object) -> tuple[int, str]:
+        raise OSError("gone")
+
+    assert not clamav_ready(which, broken)
