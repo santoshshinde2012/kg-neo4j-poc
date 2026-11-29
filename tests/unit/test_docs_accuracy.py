@@ -257,8 +257,9 @@ def test_every_class_and_constant_named_in_the_docs_exists_in_the_code(doc: Path
 def test_the_keyword_arguments_in_the_readme_extension_recipes_exist() -> None:
     import inspect
 
-    from kg_poc.composition import DEFAULT_READERS, PASSAGE_STORES, build_app, build_pipeline
+    from kg_poc.composition import PASSAGE_STORES, build_app
     from kg_poc.ingest.validate import DEFAULT_RULES, ContractValidator
+    from kg_poc.wiring.v1 import DEFAULT_READERS, build_pipeline
 
     recipes = _text(ROOT / "README.md")
     build_app_params = set(inspect.signature(build_app).parameters)

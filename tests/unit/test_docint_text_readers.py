@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from kg_poc.composition import build_docint_pipeline
 from kg_poc.docint.archive import ArchiveError, ZipExpander
 from kg_poc.docint.frontdoor import (
     FrontDoor,
@@ -26,6 +25,7 @@ from kg_poc.docint.readers.html import HtmlReader
 from kg_poc.docint.readers.rtf import rtf_to_text
 from kg_poc.docint.readers.structured import JsonReader, XmlReader
 from kg_poc.docint.readers.text import TextBlockReader, parse_text
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 
 def kinds(result: ReadResult) -> list[BlockKind]:
