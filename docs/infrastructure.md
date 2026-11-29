@@ -70,5 +70,5 @@ If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/
 - Benchmark results for any of the methods above on this kind of corpus.
 - Vendor price lists and the access-control options of each Neo4j edition.
 - Quality of the optional Ollama paths (vision, extractor, embedder, writer): they are tested with a fake server only.
-- OCR quality on real scans and handwriting: Tesseract is not installed on the build machine, so only the Apple Vision path was exercised.
-- ClamAV, LibreOffice conversion of `.xls` and `.ppt`, and equations in PDF files.
+- OCR quality on real scans and handwriting: Tesseract and Apple Vision were exercised on one rendered page and the sample scan only, not on a set of real scans.
+- ClamAV with the official signature database (the test uses a one-line database; run `freshclam` to load the real one) and equations in PDF files.
