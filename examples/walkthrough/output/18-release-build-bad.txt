@@ -1,0 +1,13 @@
+release R0002  dataset=toaster-v2 (faults: stale-temperature:TO-100:200)  schema=manual-slice/1
+  graph artifact   neo4j-graph:R0002
+  passage artifact neo4j-fulltext:R0002
+  documents        MAN-100@2 sha256:92badffdf9d2
+  counts           {'instructions': 2, 'passages': 7, 'held_for_review': 1, 'unsupported': 0}
+  validation:
+    [PASS] document-coverage     1 read, 0 unsupported and reported
+    [PASS] review-queue          1 instruction(s) held, 0 file(s) unsupported, 0 warning(s)
+    [PASS] graph-integrity       2 instructions, 7 entities, 1 documents, contract relationships only
+    [FAIL] evidence-alignment    1/2 assertions supported; first failures: MAN-100@2 p.2 (Cooking guide, row 1): passage does not state the temperature '200'
+    [PASS] retrieval-visibility  1/1 documents queryable
+    [FAIL] golden-questions      4/5 passed; 'Which appliances can cook Bagel in Toast mode, and at what temperature?': expected answered, got withheld
+  NOT activated: R0002 failed validation; readers still use the current release

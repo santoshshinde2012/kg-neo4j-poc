@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 158 unit and 21 integration passing" src="https://img.shields.io/badge/tests-158_unit_%2B_21_integration-2EA44F?style=flat-square">
+<img alt="Tests: 215 unit and 21 integration passing" src="https://img.shields.io/badge/tests-215_unit_%2B_21_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -26,6 +26,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="#architecture">Architecture</a> ·
 <a href="#results-at-a-glance">Results</a> ·
 <a href="docs/use-case.md">Use case in full</a> ·
+<a href="docs/walkthrough.md">Walkthrough</a> ·
 <a href="docs/design-notes.md">Design notes</a> ·
 <a href="docs/operations.md">Operations</a> ·
 <a href="CONTRIBUTING.md">Contributing</a>
@@ -99,6 +100,12 @@ pages, missing evidence and an ambiguous name. The release story shows R0001 (20
 checks and never goes live, R0003 (190 °C), and a rollback. The full walkthrough, with every question and result, is in
 [docs/use-case.md](docs/use-case.md), including how the same pattern maps to regulated product labels.
 
+> [!TIP]
+> **Want the smallest possible tour?** [docs/walkthrough.md](docs/walkthrough.md) follows one appliance, one short
+> manual and one new version through every step (extract, build, six gates, graph, questions, a refusal, a bad release,
+> a good one and a rollback), with the real output of each command and a small sample set in
+> [`examples/walkthrough/`](examples/walkthrough/).
+
 ## Why this exists
 
 "Which appliances can cook chicken wings in convection mode, and at what temperature?" sounds like one question. It
@@ -143,8 +150,18 @@ names concrete classes, so a store is swapped by changing one line there.
 ### Asking a question
 
 Every request pins one release and passes its id to every read. The answer carries one of eight statuses, and each
-status has a reason. A question the router does not support returns `unsupported_question`, and a pinned release that
-is not readable in every store returns `evidence_unavailable`.
+status has a reason:
+
+| Status | Meaning |
+|---|---|
+| `answered` | graph facts found and every one is supported by its passage; each line has a citation |
+| `needs_context` | the facts depend on a region or accessory the question did not give; no temperature is stated |
+| `ambiguous_name` | a name matches more than one food or mode, so nothing is guessed |
+| `unknown_name` | a name matches nothing in the vocabulary |
+| `no_extracted_assertion` | the graph has no such fact; passages that mention it are shown as leads, not as an answer |
+| `withheld` | a fact was found but its passage does not support it, so it is not shown |
+| `evidence_unavailable` | the pinned release is not readable in every store, or no release is active yet |
+| `unsupported_question` | the question is not one of the two supported forms |
 
 ```mermaid
 sequenceDiagram
@@ -297,7 +314,7 @@ command output are in UTC.
 - R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
 - Rollback restored R0001 (was R0003) and the 200 °C answer
 - Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
-- Tests: 158 unit in 5.32 s and 21 integration in 24.82 s, 81 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 96 files
+- Tests: 215 unit in 6.95 s and 21 integration in 33.93 s, 94 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 98 files
 
 ### Release gates
 
@@ -349,7 +366,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 96 files already formatted; `mypy --strict` no issues in 96 source files; 158 unit passed in 5.32 s; 21 integration passed in 24.82 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 81 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 98 files already formatted; `mypy --strict` no issues in 98 source files; 215 unit passed in 6.95 s; 21 integration passed in 33.93 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 94 s |
 
 </details>
 
@@ -367,7 +384,7 @@ The terminal images are drawn by `scripts/render_snapshots.py` from `results/sam
 | Docker Desktop (or Docker Engine with Compose) | 4.93.0 (Engine 29.8.1, Compose v5.5.1) on macOS Apple silicon | About 1 GB of free memory for the Neo4j container |
 | [uv](https://docs.astral.sh/uv/) | 0.12 or later | Installs Python and the dependencies |
 | Python | 3.12 | `uv` fetches it if missing (`requires-python >= 3.12`) |
-| bash, curl | macOS or Linux defaults | Used by `run.sh` |
+| bash | macOS or Linux default | Runs `run.sh` |
 
 Free ports on the host, bound to 127.0.0.1: **17474** (Neo4j HTTP / Browser) and **17687** (Bolt). The throwaway
 test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-community-trixie`, pinned in
@@ -383,7 +400,7 @@ test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-commu
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 158 unit tests with a coverage report, a few seconds
+./run.sh unit           # 215 unit tests with a coverage report, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -434,15 +451,15 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29
 
 ```text
 stage            result    time  detail
-check            PASS        4s  mypy strict: 96 source files
-unit             PASS       16s  158 passed, coverage 91%
+check            PASS        0s  mypy strict: 98 source files
+unit             PASS       17s  215 passed, coverage 91%
 reset+up         PASS       20s
-seed             PASS        8s
-demo             PASS        3s
-health           PASS        2s  ready
-offline-demo     PASS        0s
-integration      PASS       62s  21 passed, coverage 96%
-total            PASS      115s  Neo4j is still up with the demo data loaded
+seed             PASS       11s
+demo             PASS       12s
+health           PASS        4s  ready
+offline-demo     PASS        1s
+integration      PASS      166s  21 passed, coverage 96%
+total            PASS      231s  Neo4j is still up with the demo data loaded
 ```
 
 ## Commands
@@ -450,12 +467,12 @@ total            PASS      115s  Neo4j is still up with the demo data loaded
 | Command | What it does |
 |---|---|
 | `./run.sh up` | start Neo4j, wait for health, create constraints and indexes |
-| `./run.sh seed [v1\|v2]` | build, validate and activate a dataset |
+| `./run.sh seed [v1\|v2\|<folder>]` | build, validate and activate a dataset (a name under `data/datasets/` or any folder, such as `examples/walkthrough/toaster-v1`) |
 | `./run.sh demo` | the full walkthrough below |
 | `./run.sh ask "<question>" [--region EU] [--accessory "Wire rack"] [--cook-time ...] [--release R0001] [--json]` | one question |
-| `./run.sh release build <dataset> [--fault ...] [--switch]` | build and validate a candidate beside the live release |
+| `./run.sh release build <dataset\|folder> [--fault ...] [--switch]` | build and validate a candidate beside the live release |
 | `./run.sh release list \| active \| history \| switch <id> \| rollback \| discard <id>` | manage releases |
-| `./run.sh ingest-report [v1\|v2]` | dry run: what would be published, held or reported unsupported |
+| `./run.sh ingest-report [v1\|v2\|<folder>]` | dry run: what would be published, held or reported unsupported |
 | `./run.sh offline-demo` | the demo on in-memory adapters |
 | `./run.sh check` / `unit` / `integration` / `test` | quality gates (output in `results/`) |
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table and timings; resets the demo data |
@@ -596,31 +613,67 @@ Note: 'Chicken' matches 2 Food entities; choose one instead of letting us guess.
 <summary>A bad release is rejected; a good v2 activates; rollback restores R0001</summary>
 
 ```text
+==> 4/7 a bad candidate: v2 with a stale graph fact (HO-600 keeps 200 °C, its revised manual says 190 °C)
 release R0002  dataset=v2 (faults: stale-temperature:HO-600:200)  schema=manual-slice/1
+  graph artifact   neo4j-graph:R0002
+  passage artifact neo4j-fulltext:R0002
+  documents        MAN-300@1 sha256:346056231b54, MAN-450@1 sha256:923461431692, MAN-600@3 sha256:b5f3ce933c2e
+  counts           {'instructions': 7, 'passages': 22, 'held_for_review': 3, 'unsupported': 1}
   validation:
     [PASS] document-coverage     3 read, 1 unsupported and reported
     [PASS] review-queue          3 instruction(s) held, 1 file(s) unsupported, 1 warning(s)
     [PASS] graph-integrity       7 instructions, 14 entities, 3 documents, contract relationships only
     [FAIL] evidence-alignment    6/7 assertions supported; first failures: MAN-600@3 p.2 (Cooking guide, row 1): passage does not state the temperature '200'
     [PASS] retrieval-visibility  3/3 documents queryable
-    [FAIL] golden-questions      5/7 passed
-  NOT activated (blocking checks failed); active release is still R0001
+    [FAIL] golden-questions      5/7 passed; 'Which appliances can cook Chicken wings in Convection mode?': expected ['CO-450', 'HO-600'], got ['CO-450'] | 'Which appliances can cook Chicken wings in Convection mode, and at what temperature?': expected ['CO-450', 'HO-600'], got ['CO-450']
+  NOT activated: R0002 failed validation; readers still use the current release
+active release is still R0001
 
+-- inspecting the failed candidate directly (never served by default):
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
+Status: answered (release R0002)
+Supported findings:
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
+Withheld (graph assertion not supported by its passage):
+  - Home Oven 600 MAN-600@3 p.2 (Cooking guide, row 1): passage does not state the temperature '200'
+Note: Pinned to non-active release R0002 (failed) for inspection.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
+
+==> 5/7 a good candidate: v2 (manual MAN-600 version 3 changes 200 °C to 190 °C), validate, switch
 release R0003  dataset=v2  schema=manual-slice/1
+  graph artifact   neo4j-graph:R0003
+  passage artifact neo4j-fulltext:R0003
   documents        MAN-300@1 sha256:346056231b54, MAN-450@1 sha256:923461431692, MAN-600@3 sha256:b5f3ce933c2e
-  validation: all 6 PASS
+  counts           {'instructions': 7, 'passages': 22, 'held_for_review': 3, 'unsupported': 1}
+  validation:
+    [PASS] document-coverage     3 read, 1 unsupported and reported
+    [PASS] review-queue          3 instruction(s) held, 1 file(s) unsupported, 1 warning(s)
+    [PASS] graph-integrity       7 instructions, 14 entities, 3 documents, contract relationships only
+    [PASS] evidence-alignment    7/7 assertions supported
+    [PASS] retrieval-visibility  3/3 documents queryable
+    [PASS] golden-questions      7/7 passed
   activated: readers now use R0003 (previous: R0001)
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
+Status: answered (release R0003)
+Supported findings:
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
   - Home Oven 600: 190 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@3 p.2 (Cooking guide, row 1)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
 ==> 6/7 roll back to the last good release
 active release: R0001 (was R0003)
+Q: Which appliances can cook Chicken wings in Convection mode, and at what temperature?
+Status: answered (release R0001)
+Supported findings:
+  - Compact Oven 450: 210 °C, Wire rack, cook time '20 to 25 minutes', region EU  <MAN-450@1 p.1 (1. Cooking guide, row 1)>
   - Home Oven 600: 200 °C, Wire rack, cook time '25 to 30 minutes', region EU [F1: Preheat the oven for 10 minutes first.]  <MAN-600@2 p.2 (Cooking guide, row 1)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 
-==> 7/7 release list
+==> 7/7 release list and append-only history
 release  status     created_at                 dataset
-R0001    active     2026-11-29T07:18:21+00:00  v1
-R0002    failed     2026-11-29T07:18:22+00:00  v2 (faults: stale-temperature:HO-600:200)
-R0003    retired    2026-11-29T07:18:22+00:00  v2
+R0001    active     2026-11-28T14:47:25+00:00  v1
+R0002    failed     2026-11-28T14:47:26+00:00  v2 (faults: stale-temperature:HO-600:200)
+R0003    retired    2026-11-28T14:47:26+00:00  v2
 ```
 
 </details>
@@ -670,12 +723,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 158 unit tests and 21 integration tests passing" width="760">
+  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 215 unit tests and 21 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 158 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, Mermaid blocks have a known type, the committed figures equal what the generators draw, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 215 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, Mermaid blocks have a known type, the committed figures equal what the generators draw, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 21 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -691,11 +744,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   96 files already formatted
-$ mypy (strict)         Success: no issues found in 96 source files
-unit                    158 passed in 5.32s, coverage 91%
-integration             21 passed in 24.82s, coverage 96% with the unit data
-total elapsed           81 s
+$ ruff format --check   98 files already formatted
+$ mypy (strict)         Success: no issues found in 98 source files
+unit                    215 passed in 6.95s, coverage 91%
+integration             21 passed in 33.93s, coverage 96% with the unit data
+total elapsed           94 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -760,6 +813,7 @@ kg-neo4j-poc/
   .github/FUNDING.yml        the Sponsor button
   .pre-commit-config.yaml    optional local hooks
   backups/                   volume backups from ./run.sh backup (ignored by git)
+  examples/walkthrough/      the small sample set for docs/walkthrough.md: toaster-v1/, toaster-v2/, queries/, output/ (real output of every step)
   data/datasets/
     v1/  catalog.csv, vocabulary.json, golden.json, manuals/ (2 Markdown, 1 PDF, 1 PNG)
     v2/  same, with manual MAN-600 version 3 (one temperature changes)
@@ -777,7 +831,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    158 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py and test_docs.py)
+    unit/                    215 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py and test_walkthrough.py)
     integration/             21 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -788,8 +842,10 @@ kg-neo4j-poc/
     check_mermaid.sh         validate every Mermaid block in the docs with mermaid-cli
     capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
+    capture_walkthrough.sh   run docs/walkthrough.md from a clean database and save the real output of each step
   assets/vendor/             Tabler Icons (MIT), Inter and JetBrains Mono (SIL OFL) with their licenses
   docs/
+    walkthrough.md           one small use case end to end, step by step, with real output
     use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
     operations.md            configuration, logging, health, backup and restore, upgrades, security notes

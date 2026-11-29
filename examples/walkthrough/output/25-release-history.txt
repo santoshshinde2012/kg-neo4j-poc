@@ -1,0 +1,9 @@
+2026-11-29T09:00:02+00:00  registered        R0001  toaster-v1
+2026-11-29T09:00:07+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-29T09:00:07+00:00  activated         R0001  previous=None
+2026-11-29T09:00:24+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
+2026-11-29T09:00:25+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
+2026-11-29T09:00:26+00:00  registered        R0003  toaster-v2
+2026-11-29T09:00:27+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-29T09:00:27+00:00  activated         R0003  previous=R0001
+2026-11-29T09:00:28+00:00  activated         R0001  previous=R0003

@@ -1,0 +1,7 @@
+Q: Which appliances can cook Bagel in Toast mode?
+Status: answered (release R0001)
+Supported findings:
+  - Toaster Oven 100 (region EU, Crumb tray)  <MAN-100@1 p.2 (Cooking guide, row 2)>
+  - Toaster Oven 100 (region EU, Wire rack)  <MAN-100@1 p.2 (Cooking guide, row 1)>
+Note: Manuals are region specific; this covers indexed regions ['EU'].
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.

@@ -1,0 +1,76 @@
+{
+  "candidates": {},
+  "citations": [
+    {
+      "evidence": {
+        "doc_version_id": "MAN-100@1",
+        "page": 2,
+        "row": 1,
+        "section": "Cooking guide",
+        "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927"
+      },
+      "passage_id": "MAN-100@1:p2:t1:r1",
+      "quote": "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 200; Unit: \u00b0C; Cook time: 3 to 4 minutes; Accessory: Wire rack; Notes: F1. Footnotes: F1: Put the bagel halves in with the cut side up."
+    }
+  ],
+  "findings": [
+    {
+      "appliance_name": "Toaster Oven 100",
+      "citation": {
+        "evidence": {
+          "doc_version_id": "MAN-100@1",
+          "page": 2,
+          "row": 1,
+          "section": "Cooking guide",
+          "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927"
+        },
+        "passage_id": "MAN-100@1:p2:t1:r1",
+        "quote": "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 200; Unit: \u00b0C; Cook time: 3 to 4 minutes; Accessory: Wire rack; Notes: F1. Footnotes: F1: Put the bagel halves in with the cut side up."
+      },
+      "instruction": {
+        "accessory": "Wire rack",
+        "appliance_id": "TO-100",
+        "assertion_id": "UI-ff78d72ed11a6d95",
+        "cook_time": "3 to 4 minutes",
+        "evidence": {
+          "doc_version_id": "MAN-100@1",
+          "page": 2,
+          "row": 1,
+          "section": "Cooking guide",
+          "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927"
+        },
+        "extraction_run": "rules-v1",
+        "food_id": "FOOD-BAGEL",
+        "food_mention": "Bagel",
+        "mode_id": "MODE-TOAST",
+        "mode_mention": "Toast",
+        "passage_id": "MAN-100@1:p2:t1:r1",
+        "qualifiers": [
+          {
+            "marker": "F1",
+            "text": "Put the bagel halves in with the cut side up."
+          }
+        ],
+        "region": "EU",
+        "temperature_text": "200",
+        "temperature_value": 200.0,
+        "unit": "\u00b0C"
+      },
+      "support": {
+        "failures": [],
+        "passage_id": "MAN-100@1:p2:t1:r1",
+        "supported": true
+      }
+    }
+  ],
+  "missing_context": [],
+  "notes": [],
+  "question": "Which appliances can cook Bagel in Toast mode, and at what temperature?",
+  "release_id": "R0001",
+  "status": "answered",
+  "temperature_requested": true,
+  "unchecked_sources": [
+    "Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked."
+  ],
+  "withheld": []
+}

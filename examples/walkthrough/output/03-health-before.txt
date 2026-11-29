@@ -1,0 +1,5 @@
+[OK]   server          Neo4j Kernel 2026.10.2 community
+[OK]   database        neo4j online (read-write)
+[OK]   schema          13/13 constraints, 18 indexes
+[FAIL] active-release  none yet (run ./run.sh seed)
+NOT ready

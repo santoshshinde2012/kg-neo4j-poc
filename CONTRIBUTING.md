@@ -36,7 +36,11 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
   graph-model diagrams). Do not draw the same diagram as an image and as Mermaid. Check blocks with
   `scripts/check_mermaid.sh`.
 - **Docs.** A new command goes in `./run.sh help`, the README Commands table and, if it changes operations,
-  `docs/operations.md`. `tests/unit/test_docs.py` fails on a broken link or an unknown command.
+  `docs/operations.md`. `tests/unit/test_docs.py` and `tests/unit/test_docs_accuracy.py` fail on a broken link, an unknown command or flag,
+  a missing file, a gate, status or setting the code does not have, or output that no longer matches a saved run.
+  `docs/walkthrough.md` embeds the real output saved by `scripts/capture_walkthrough.sh` (it resets the demo data);
+  if a command's output changes, rerun the script and update the page, and `tests/unit/test_walkthrough.py` will tell
+  you what is stale.
 
 ## Pull requests
 
