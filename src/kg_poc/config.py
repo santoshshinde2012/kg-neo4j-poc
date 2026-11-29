@@ -84,6 +84,11 @@ class Settings:
             found.append("KG_PASSAGE_STORE must not be empty (the known names are listed by the composition root)")
         if self.backend == "memory" and self.passage_store == "neo4j-fulltext":
             found.append("KG_PASSAGE_STORE=neo4j-fulltext needs KG_BACKEND=neo4j")
+        if self.backend == "neo4j" and self.passage_store.startswith("memory-"):
+            found.append(
+                f"KG_PASSAGE_STORE={self.passage_store} lives for one process, so a release built in Neo4j would be "
+                "unreadable by the next command; use neo4j-fulltext, file-keyword or file-vector, or KG_BACKEND=memory"
+            )
         if self.log_level not in LOG_LEVELS:
             found.append(f"KG_LOG_LEVEL is '{self.log_level}'; use one of {', '.join(LOG_LEVELS)}")
         if self.log_format not in LOG_FORMATS:

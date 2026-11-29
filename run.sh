@@ -21,6 +21,8 @@ export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
 export NEO4J_TEST_URI="${NEO4J_TEST_URI:-bolt://localhost:${NEO4J_TEST_BOLT_PORT}}"
 
 die() { echo "error: $*" >&2; exit 1; }
+# A command used wrongly: print the usage, then the reason, and exit 2 (the "bad arguments" status).
+usage_error() { usage >&2; echo "error: $*" >&2; exit 2; }
 step() { printf '\n==> %s\n' "$*"; }
 
 # Refuse to touch a compose project that another clone (a folder that still exists) already owns.
@@ -219,9 +221,9 @@ case "$cmd" in
     echo "backup written: $dir/$base ($(du -h "$dir/$base" | cut -f1))"
     ;;
   restore)
-    [ "$#" -ge 1 ] || { usage >&2; die "restore needs a backup file: ./run.sh restore backups/<file>.tar.gz --yes"; }
+    [ "$#" -ge 1 ] || usage_error "restore needs a backup file: ./run.sh restore backups/<file>.tar.gz --yes"
     [ -f "$1" ] || die "backup file not found: $1"
-    [ "${2:-}" = "--yes" ] || die "restore replaces ALL data in the demo volume with $1. Run it again with --yes to confirm."
+    [ "${2:-}" = "--yes" ] || { echo "error: restore replaces ALL data in the demo volume with $1. Run it again with --yes to confirm." >&2; exit 2; }
     tar tzf "$1" >/dev/null 2>&1 || die "$1 is not a readable .tar.gz backup."
     preflight
     dir=$(cd "$(dirname "$1")" && pwd -P); base=$(basename "$1")
@@ -241,12 +243,12 @@ case "$cmd" in
       $((SECONDS - t0))
     ;;
   ask)
-    [ "$#" -ge 1 ] || { usage >&2; die "ask needs a question, for example: ./run.sh ask \"Which appliances can cook Chicken wings in Convection mode?\""; }
+    [ "$#" -ge 1 ] || usage_error "ask needs a question, for example: ./run.sh ask \"Which appliances can cook Chicken wings in Convection mode?\""
     preflight; need_neo4j
     kg ask "$@"
     ;;
   release)
-    [ "$#" -ge 1 ] || { usage >&2; die "release needs an action: build, list, history, active, switch, rollback or discard"; }
+    [ "$#" -ge 1 ] || usage_error "release needs an action: build, list, history, active, switch, rollback or discard"
     preflight; need_neo4j
     kg release "$@"
     ;;
