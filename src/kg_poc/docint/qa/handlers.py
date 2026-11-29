@@ -1,0 +1,213 @@
+"""One handler per path. Each gathers evidence and nothing else; deciding and writing happen after."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import replace
+
+from kg_poc.docint.graph.model import GraphBuild
+from kg_poc.docint.graph.ports import GraphReader
+from kg_poc.docint.model import Artifact
+from kg_poc.docint.ports import DocStore
+from kg_poc.docint.qa.catalog import DocCatalog
+from kg_poc.docint.qa.graph_walk import entities_in, walk
+from kg_poc.docint.qa.model import AskContext, Evidence, EvidenceItem
+from kg_poc.docint.qa.ports import CommunityLookup
+from kg_poc.docint.qa.terms import support, terms
+from kg_poc.docint.search.model import Hit, tokens
+from kg_poc.docint.search.service import SearchService
+
+HITS = 5
+
+
+def _hits_to_items(catalog: DocCatalog, hits: Sequence[Hit]) -> list[EvidenceItem]:
+    return [catalog.item_for_chunk(h.chunk, score=h.score) for h in hits]
+
+
+class SimpleFactHandler:
+    path = "simple_fact"
+
+    def __init__(self, docs: DocStore, search: SearchService, mode: str = "rerank") -> None:
+        self._docs = docs
+        self._search = search
+        self._mode = mode
+
+    def gather(self, question: str, ctx: AskContext) -> Evidence:
+        hits = self._search.search(question, mode=self._mode, limit=HITS, as_of=ctx.as_of)
+        catalog = DocCatalog(self._docs, ctx.as_of)
+        return Evidence(tuple(_hits_to_items(catalog, hits)), searched=(f"documents ({self._mode} search)",))
+
+
+class LinkedHandler:
+    """Search, then follow the facts around the entities the question and the best chunks mention."""
+
+    path = "linked"
+
+    def __init__(self, docs: DocStore, search: SearchService, graph: GraphReader) -> None:
+        self._docs = docs
+        self._search = search
+        self._graph = graph
+
+    def gather(self, question: str, ctx: AskContext) -> Evidence:
+        hits = self._search.search(question, mode="hybrid", limit=HITS, as_of=ctx.as_of)
+        catalog = DocCatalog(self._docs, ctx.as_of)
+        items = _hits_to_items(catalog, hits)
+        build = self._graph.load()
+        searched = ["documents (hybrid search)"]
+        notes: list[str] = []
+        if not build.entities:
+            return Evidence(tuple(items), ("the entity graph is empty (run docs graph build)",), tuple(searched))
+        start = {e.id for e in entities_in(question, build)}
+        top = {h.chunk.id for h in hits[:3]}
+        start |= {m.entity_id for m in build.mentions if m.chunk_id in top and m.label in _HUBS}
+        result = walk(build, start, valid_docs=catalog.valid)
+        searched.append(f"the entity graph ({len(start)} starting entities, up to 2 steps)")
+        chunks = catalog.chunks(catalog.valid)
+        names = {e.id: e.name for e in build.entities}
+        wanted = terms(question)
+        facts: list[EvidenceItem] = []
+        for f in result.facts:
+            chunk = chunks.get(f.chunk_id)
+            if chunk is None:
+                continue
+            verb = _VERBS.get(f.type, f.type)
+            text = f'{names.get(f.source_id, "?")} {verb} {names.get(f.target_id, "?")} ("{f.sentence}")'
+            item = catalog.item_for_chunk(chunk, kind="fact", text=text, score=f.confidence)
+            facts.append(replace(item, low_confidence=f.low_confidence))
+        facts.sort(key=lambda i: (-support(wanted, i.text), -i.score, i.text))
+        items = facts[:HITS] + items
+        notes += [f"the links of '{n}' were cut at the limit of 25" for n in result.truncated]
+        items += self._references(hits, build, catalog)
+        return Evidence(tuple(_dedupe(items)), tuple(notes), tuple(searched))
+
+    @staticmethod
+    def _references(hits: Sequence[Hit], build: GraphBuild, catalog: DocCatalog) -> list[EvidenceItem]:
+        wanted = {h.chunk.id: h for h in hits}
+        out: list[EvidenceItem] = []
+        for ref in build.refs:
+            if ref.chunk_id not in wanted:
+                continue
+            target = next((c for c in catalog.chunks(catalog.valid).values() if c.section_id == ref.section_id), None)
+            if target is not None and target.doc_id in catalog.valid:
+                out.append(catalog.item_for_chunk(target, kind="reference", text=f"{ref.text} says: {target.text}"))
+        return out
+
+
+_VERBS = {
+    "PARTY_TO": "is party to",
+    "SUPPLIES": "supplies",
+    "HAS_CLAUSE": "has the clause",
+    "HAS_OBLIGATION": "has the obligation",
+    "GOVERNED_BY": "is governed by",
+    "RELATED_TO": "is related to",
+}
+_HUBS = ("Organization", "Contract", "Policy", "Project", "Product", "Person")
+
+
+def _dedupe(items: list[EvidenceItem]) -> list[EvidenceItem]:
+    seen: set[tuple[str, str]] = set()
+    out = []
+    for i in items:
+        key = (i.chunk_id, i.text)
+        if key not in seen:
+            seen.add(key)
+            out.append(i)
+    return out
+
+
+_AGGREGATES = (
+    ("total", "sum"),
+    ("sum", "sum"),
+    ("average", "average"),
+    ("maximum", "max"),
+    ("highest", "max"),
+    ("most", "max"),
+    ("minimum", "min"),
+    ("lowest", "min"),
+    ("cheapest", "min"),
+)
+
+
+def _number(cell: str) -> float | None:
+    try:
+        return float(cell.replace(",", ""))
+    except ValueError:
+        return None
+
+
+class SheetHandler:
+    """Reads numbers straight from the stored table: the row named in the question, the column it asks for."""
+
+    path = "sheet"
+
+    def __init__(self, docs: DocStore) -> None:
+        self._docs = docs
+
+    def gather(self, question: str, ctx: AskContext) -> Evidence:
+        catalog = DocCatalog(self._docs, ctx.as_of)
+        wanted = set(tokens(question))
+        items: list[EvidenceItem] = []
+        for doc_id in sorted(catalog.valid):
+            for art in self._docs.artifacts(doc_id):
+                rows = art.data.get("rows") if art.kind == "Table" else None
+                if not isinstance(rows, list) or len(rows) < 2:
+                    continue
+                items += self._read(catalog, art, rows, wanted)
+        return Evidence(tuple(items[: HITS * 2]), searched=("tables (read directly)",))
+
+    def _read(self, catalog: DocCatalog, art: Artifact, rows: list[list[str]], wanted: set[str]) -> list[EvidenceItem]:
+        header = rows[0]
+        columns = [i for i, h in enumerate(header) if i > 0 and wanted & set(tokens(h))]
+        body = [r for r in rows[1:] if wanted & set(tokens(r[0]))]
+        out: list[EvidenceItem] = []
+        title = ", ".join(header)
+        for r in body:
+            for c in columns:
+                out.append(catalog.item_for_artifact(art, f"{r[0]}, {header[c]}: {r[c]} (table with columns {title})"))
+        question_text = " ".join(sorted(wanted))
+        for word, how in _AGGREGATES:
+            if word in question_text.split() and columns and not body:
+                out += self._aggregate(catalog, art, rows, columns[0], how)
+        return out
+
+    @staticmethod
+    def _aggregate(
+        catalog: DocCatalog, art: Artifact, rows: list[list[str]], column: int, how: str
+    ) -> list[EvidenceItem]:
+        values = [(r[0], _number(r[column])) for r in rows[1:] if _number(r[column]) is not None]
+        if not values:
+            return []
+        nums = [v for _, v in values if v is not None]
+        if how == "sum":
+            text = f"Total of {rows[0][column]}: {sum(nums):g} over {len(nums)} rows"
+        elif how == "average":
+            text = f"Average of {rows[0][column]}: {sum(nums) / len(nums):g} over {len(nums)} rows"
+        elif how == "max":
+            label, value = max(values, key=lambda t: t[1] or 0.0)
+            text = f"Highest {rows[0][column]}: {label} at {value:g}"
+        else:
+            label, value = min(values, key=lambda t: t[1] or 0.0)
+            text = f"Lowest {rows[0][column]}: {label} at {value:g}"
+        return [catalog.item_for_artifact(art, text)]
+
+
+class BigPictureHandler:
+    """Community summaries answer whole-collection questions. With none built, there is no evidence."""
+
+    path = "big_picture"
+
+    def __init__(self, communities: CommunityLookup | None = None) -> None:
+        self._communities = communities
+
+    def gather(self, question: str, ctx: AskContext) -> Evidence:  # noqa: ARG002
+        if self._communities is None:
+            return Evidence(notes=("no community summaries have been built",), searched=("community summaries",))
+        items = tuple(
+            EvidenceItem(kind="community", text=f"{title}: {summary}", section=title)
+            for title, summary in self._communities.summaries(question, HITS)
+        )
+        return Evidence(items, searched=("community summaries",))
+
+
+_WORDS = re.compile(r"\w+")

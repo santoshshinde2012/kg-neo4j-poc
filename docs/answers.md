@@ -1,0 +1,71 @@
+# Answering a question from the documents
+
+A question goes through fixed steps: route it, gather evidence, write claims that cite the evidence, check them, and let a policy decide how far the system may commit. The answer always starts with a label that says what kind of answer it is.
+
+```bash
+./run.sh docs ingest
+./run.sh docs graph build
+./run.sh docs index
+./run.sh docs ask "What is the notice period for the Globex contract?"
+./run.sh docs ask "What is the unit price of Widget-X?" --as-of 2026-08-01
+./run.sh docs ask "Which contracts with ABC Ltd also mention Widget-X?"
+./run.sh docs ask "What is the payment term in the Acme supply agreement?"
+./run.sh docs ask-eval
+```
+
+## Five paths
+
+`RuleRouter` reads the question against a short, ordered list of rules. Each rule names the path and the reason, and the reason is printed with the answer.
+
+| Path | When | What it does |
+|---|---|---|
+| simple fact | the default | hybrid search, then re-rank (see [docs/search.md](search.md)) |
+| linked | "who supplies", "related to", "as per" | search, then a graph walk of at most two steps; each node follows at most 25 links, and a cut is reported in the notes. Chunks that point at another section (`REFERS_TO`) bring that section in |
+| counting | "how many", "list all", "which contracts ... also mention" | a read-only query (below), never a reading of text |
+| sheet | price, total, average, highest | the stored table is read directly: the row named in the question, the column it asks for, or a sum, average, highest or lowest over a column |
+| big picture | "overview", "across all contracts" | community summaries; none are built yet, so this path says so and falls back to search |
+
+If a path finds nothing, the cheaper path (plain search) is tried and the notes say so. Numbers from a sheet are cited with the document, page and box of the table, so a person can put them next to the page image.
+
+## Counting and listing by query
+
+`RuleCypherPlanner` fills a template from the entities the question names. `CypherGuard` checks the query before it runs: one statement, it must start with MATCH, no write words, labels and relationships only from an allow-list, no variable-length paths, and a LIMIT of at most 100 (one is added when missing). `Neo4jReadOnlyRunner` runs it as a read with a five-second limit; the server itself refuses a write in a read. If the query fails or finds nothing, the planner is asked once for a looser plan. The rows become evidence with the chunk each came from.
+
+## The answer ladder
+
+`LadderPolicy` decides from checks, not from what the writer says about itself.
+
+| Rung | When |
+|---|---|
+| answer | the evidence covers the question and every claim is cited |
+| answer with a warning | thin evidence, a replaced version, text read from a picture (check the page image), a low-confidence link, or documents that disagree |
+| partial answer | part of the question has no evidence, or claims were removed because the sources do not support them; it says which |
+| could not answer | it says what was searched and offers a next step |
+
+`ClaimChecker` removes any claim whose words or numbers are not in the evidence it cites, whichever writer produced it. `ExtractiveWriter` only quotes sentences, so it cannot invent; `OllamaWriter` is optional (`KG_ANSWER_MODEL`) and goes through the same checker.
+
+## When there is no answer
+
+| Cause | What the answer does |
+|---|---|
+| not in the documents | declines; the closest items are shown as "Related, not an answer" |
+| search missed it | the question is rewritten once (`RuleRewriter`) and searched again |
+| documents disagree | both are shown with source, date and version, newest first (`VersionConflicts`); with `--as-of` only the valid version is used |
+| the question is unclear | one short question back with two or three choices (`DocumentAmbiguity`) |
+| not allowed | the same reply as "could not find"; who may see what is outside this proof of concept |
+
+When the question names a document ("the Globex contract"), `TitleFocus` keeps only that document's evidence. A question word that only names the document does not count as evidence that a passage answers the question, and the rarest word of the question must appear in the passage; this is why "payment term in the Acme agreement" is declined while the Globex contract answers it.
+
+General knowledge is off unless a model is configured (`OllamaGeneral`); when it answers, the label says "General knowledge, not from your documents".
+
+## Golden questions
+
+`docs ask-eval` runs `data/docint/gold/answers.json`: 15 questions with the rung, path, words and document each must give, including questions that have no answer on purpose (declining is a result). All 15 pass on this corpus.
+
+## Limits
+
+- The router and the query planner are rules and templates, not models; a question outside the templates is not counted by query.
+- Word matching has no notion of meaning: "cancel" finds "end" only through a small synonym list.
+- Word weights are counted over all stored chunks on every question. A large corpus would take them from the index.
+- The Ollama writer and the general-knowledge model are tested with a fake server only.
+- Community summaries come with the communities part of the plan.
