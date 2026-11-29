@@ -32,6 +32,10 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.charts.chain import ChartChain
+from kg_poc.docint.charts.ocr_paired import OcrPairedChart
+from kg_poc.docint.charts.ollama import OllamaVisionChart
+from kg_poc.docint.charts.ports import ChartInterpreter
 from kg_poc.docint.frontdoor import (
     FrontDoor,
     IntakeCheck,
@@ -41,12 +45,25 @@ from kg_poc.docint.frontdoor import (
 )
 from kg_poc.docint.guards import DirectGuard, ProcessGuard
 from kg_poc.docint.memory_store import InMemoryDocStore
+from kg_poc.docint.ocr.apple_vision import AppleVisionOcr
+from kg_poc.docint.ocr.none import NoOcr
+from kg_poc.docint.ocr.ports import OcrEngine
+from kg_poc.docint.ocr.tesseract import TesseractOcr
+from kg_poc.docint.pdf.forms import FormExtractor
+from kg_poc.docint.pdf.furniture import FurnitureExtractor
+from kg_poc.docint.pdf.pictures import PictureExtractor, ScanExtractor
+from kg_poc.docint.pdf.ports import ElementExtractor
+from kg_poc.docint.pdf.reader import PdfBlockReader
+from kg_poc.docint.pdf.tables import PdfTableExtractor
+from kg_poc.docint.pdf.text import TextExtractor
+from kg_poc.docint.pictures import PictureReader
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
 from kg_poc.docint.ports import BlockReader, DocStore, ReadGuard
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
 from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.epub import EpubReader
 from kg_poc.docint.readers.html import HtmlReader
+from kg_poc.docint.readers.image import ImageReader
 from kg_poc.docint.readers.markdown import MarkdownBlockReader
 from kg_poc.docint.readers.odt import OdtReader
 from kg_poc.docint.readers.pptx import PptxReader
@@ -168,15 +185,64 @@ DEFAULT_INTAKE_CHECKS: tuple[Callable[[], IntakeCheck], ...] = (
 )
 
 
+OCR_ENGINES: dict[str, Callable[[], OcrEngine]] = {
+    "tesseract": TesseractOcr,
+    "apple-vision": AppleVisionOcr,
+}
+
+
+def ocr_for(settings: Settings) -> OcrEngine:
+    """The engine named by KG_OCR; auto takes the first one that can run here, or none."""
+    if settings.ocr_engine in OCR_ENGINES:
+        return OCR_ENGINES[settings.ocr_engine]()
+    if settings.ocr_engine == "auto":
+        for factory in OCR_ENGINES.values():
+            engine = factory()
+            if engine.available():
+                return engine
+    return NoOcr()
+
+
+def chart_interpreters_for(settings: Settings) -> list[ChartInterpreter]:
+    """A vision model first when one is configured, then OCR pairing."""
+    found: list[ChartInterpreter] = []
+    if settings.vision_model:
+        found.append(OllamaVisionChart(settings.ollama_url, settings.vision_model))
+    found.append(OcrPairedChart())
+    return found
+
+
+def pdf_extractors(pictures: PictureReader) -> list[ElementExtractor]:
+    """Order matters: what an extractor claims is not read again by the next one."""
+    return [
+        FurnitureExtractor(),
+        ScanExtractor(pictures),
+        PdfTableExtractor(),
+        TextExtractor(),
+        PictureExtractor(pictures),
+        FormExtractor(),
+    ]
+
+
+def picture_readers(pictures: PictureReader) -> list[BlockReader]:
+    return [PdfBlockReader(pdf_extractors(pictures)), ImageReader(pictures)]
+
+
 def build_docint_pipeline(
     readers: Iterable[BlockReader] | None = None,
     *,
     checks: Iterable[IntakeCheck] | None = None,
     guard: ReadGuard | None = None,
+    ocr: OcrEngine | None = None,
+    charts: Iterable[ChartInterpreter] | None = None,
 ) -> DocIntPipeline:
-    """The default corpus pipeline. Pass readers, front-door checks or a guard to swap a part; the rest stays."""
+    """The default corpus pipeline. Pass readers, front-door checks, a guard, an OCR engine or chart readers to swap
+    a part; the rest stays."""
+    pictures = PictureReader(ocr or NoOcr(), ChartChain(charts if charts is not None else [OcrPairedChart()]))
+    if readers is None:
+        readers = [r() for r in DEFAULT_BLOCK_READERS] + picture_readers(pictures)
     return DocIntPipeline(
-        BlockReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_BLOCK_READERS]),
+        BlockReaderRegistry(readers),
         FrontDoor(checks if checks is not None else [c() for c in DEFAULT_INTAKE_CHECKS]),
         guard,
     )
@@ -331,5 +397,10 @@ def _wire(
         (graph, passages, registry, docs),
         health,
         closers,
-        DocIntServices(docs, build_docint_pipeline(guard=read_guard_for(settings))),
+        DocIntServices(
+            docs,
+            build_docint_pipeline(
+                guard=read_guard_for(settings), ocr=ocr_for(settings), charts=chart_interpreters_for(settings)
+            ),
+        ),
     )

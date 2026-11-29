@@ -1,0 +1,23 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Protocol
+
+from kg_poc.docint.ocr.ports import OcrLine
+
+
+@dataclass(frozen=True, slots=True)
+class ChartReading:
+    points: tuple[tuple[str, float], ...]
+    caption: str
+    confidence: float  # 0 to 1
+    method: str
+
+
+class ChartInterpreter(Protocol):
+    """Reads one picture. Returns None when this method cannot tell, so the next method gets a turn."""
+
+    name: str
+
+    def interpret(self, png: bytes, lines: Sequence[OcrLine]) -> ChartReading | None: ...

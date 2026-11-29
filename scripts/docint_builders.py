@@ -122,7 +122,11 @@ def build_pptx(path: Path) -> Path:
         f'<a:graphic><a:graphicData><c:chart {C} r:id="rIdC"/></a:graphicData></a:graphic></p:graphicFrame>'
     )
     pic = '<p:pic><p:nvPicPr><p:cNvPr id="6" name="Pc" descr="Org chart of the procurement team"/></p:nvPicPr><p:blipFill/><p:spPr/></p:pic>'
-    slide = f'<p:sld {A} {R} xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>{sp_title}{sp_list}{table}{chart}{pic}</p:spTree></p:cSld></p:sld>'
+    diagram = (
+        '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="7" name="Dg"/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="5000000"/><a:ext cx="4000000" cy="1000000"/></p:xfrm>'
+        '<a:graphic><a:graphicData><dgm:relIds xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" r:dm="rIdG"/></a:graphicData></a:graphic></p:graphicFrame>'
+    )
+    slide = f'<p:sld {A} {R} xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>{sp_title}{sp_list}{table}{chart}{pic}{diagram}</p:spTree></p:cSld></p:sld>'
     hidden = '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" show="0"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="H"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:p><a:r><a:t>Backup slide</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>'
     notes = (
         f'<p:notes {A} xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="N"/><p:cNvSpPr/><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr><p:spPr/>'
@@ -136,8 +140,11 @@ def build_pptx(path: Path) -> Path:
         "ppt/slides/slide1.xml": slide,
         "ppt/slides/slide2.xml": hidden,
         "ppt/slides/_rels/slide1.xml.rels": rels(
-            ("rIdC", "chart", "../charts/chart1.xml"), ("rIdN", "notesSlide", "../notesSlides/notesSlide1.xml")
+            ("rIdC", "chart", "../charts/chart1.xml"),
+            ("rIdN", "notesSlide", "../notesSlides/notesSlide1.xml"),
+            ("rIdG", "diagramData", "../diagrams/data1.xml"),
         ),
+        "ppt/diagrams/data1.xml": f'<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" {A}><a:t>Request</a:t><a:t>Approve</a:t><a:t>Pay</a:t></dgm:dataModel>',
         "ppt/notesSlides/notesSlide1.xml": notes,
         "ppt/charts/chart1.xml": chart_xml("Spend by vendor", {"2026": [("ABC", 10.0), ("Globex", 5.0)]}, "pieChart"),
     }

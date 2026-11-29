@@ -1,0 +1,47 @@
+"""The committed sample files are what the scripts write, and every one of them reads cleanly."""
+
+from __future__ import annotations
+
+import hashlib
+import sys
+from pathlib import Path
+
+from kg_poc.composition import build_docint_pipeline
+from kg_poc.docint.pipeline import entries_from_folder
+from tests.unit.test_docint_pdf import FakeOcr
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import make_docint_samples  # noqa: E402
+
+TYPES = ROOT / "data" / "docint" / "types"
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_the_sample_files_are_reproducible(tmp_path: Path) -> None:
+    make_docint_samples.main(tmp_path)
+    committed = sorted(p.name for p in TYPES.iterdir())
+    assert sorted(p.name for p in tmp_path.iterdir()) == committed
+    assert {n: digest(tmp_path / n) for n in committed} == {n: digest(TYPES / n) for n in committed}
+
+
+def test_every_sample_type_is_read_with_nothing_sent_to_review() -> None:
+    build = build_docint_pipeline(ocr=FakeOcr()).build(entries_from_folder(TYPES))
+    assert build.rejected == ()
+    assert {d.doc_type for d in build.documents} == {
+        "csv",
+        "docx",
+        "epub",
+        "html",
+        "odt",
+        "pdf",
+        "png",
+        "pptx",
+        "text",
+        "xlsx",
+    }
+    assert any(d.parent_id for d in build.documents)
+    assert {"Table", "Figure", "Form"} <= {a.kind for a in build.artifacts}
