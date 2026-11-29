@@ -1,0 +1,255 @@
+# Article coverage
+
+This page lists every point in the two companion articles ("Knowledge Graph on Neo4j, Article 1: The Problem and Our
+Approach" and "Article 2: The Solution, Built Step by Step") and says where this proof of concept shows it: the file,
+the command and the test. It is the checklist the extension work follows, and a test keeps it honest.
+
+The articles describe a system for business documents (contracts, vendors, policies). The proof of concept grew out of
+an appliance-manual slice, so the extension adds a second, article-shaped layer beside it: the same Neo4j, the same
+`./run.sh verify`, a contract and vendor sample, and the article's own words for nodes and relationships. The existing
+release gates, rollback and walkthrough stay as they are.
+
+## How to read this page
+
+| Status | Meaning |
+|---|---|
+| covered | Implemented and tested here. The proof column names the file, command and test. |
+| partial | Part of the point is implemented. The proof column says what exists and which part finishes it. |
+| doc-only | A scope, cost, infrastructure or decision point. This page records it and maps it to what the POC does show. Nothing is built. |
+| external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
+| planned | Not built yet. The proof column names the part that builds it. |
+
+**178 points:** 13 covered, 25 partial, 28 doc-only, 11 external, 101 planned.
+
+## Parts of the extension
+
+| Part | Adds |
+|---|---|
+| 1 | This checklist and the test that keeps it true |
+| 2 | The article vocabulary in the model: Document, Section, Chunk with neighbors and a "where am I" line, Mention, valid dates |
+| 3 | Document types: front door, a reader for each file type, tables, charts, scans, a support matrix and a sample PDF |
+| 4 | Ontology, extraction with confidence, entity resolution in layers, SAME_AS and REFERS_TO |
+| 5 | Hybrid search: Neo4j vector index, full-text and reciprocal rank fusion |
+| 6 | Router, the four-rung answer ladder, conflicts, guarded text-to-Cypher |
+| 7 | PII redaction, audit log, gap log, canary questions, monitoring metrics |
+| 8 | Communities (Louvain or label propagation in pure Python, since Graph Data Science is not in Community) |
+| 9 | Rollout phase gates, decision register, figures and the regenerated walkthrough |
+
+Access control is not part of this work. The author is writing a separate article and proof of concept for it (with
+Keycloak or the best alternative, end to end). Every access point below is marked external.
+
+## Article 1
+
+| ID | Point in the article | Status | Proof (file, command, test) |
+|---|---|---|---|
+| A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | partial | Passages plus graph over the same manuals: `docs/design-notes.md`; document-intelligence layer in part 2 |
+| A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | planned | part 6, contract and vendor sample |
+| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | partial | Markdown and digital PDF today (`src/kg_poc/ingest/readers/markdown.py`, `src/kg_poc/ingest/readers/pdf.py`); the rest in part 3 |
+| A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | planned | part 3 (support matrix below) |
+| A1-05 | Question answering with sources | covered | `./run.sh ask`; `tests/unit/test_answering.py` |
+| A1-06 | Safe behavior when the answer is not there | covered | answer statuses in `src/kg_poc/domain/answers.py`; `tests/unit/test_answering.py` |
+| A1-07 | Access control: people only see what they can open | external | Covered in a separate access-control article and POC (out of scope here) |
+| A1-08 | English only in version 1; not in version 1: other languages, write-back, live web data | doc-only | part 9, scope note in `docs/article-coverage.md` |
+| A1-09 | Glossary: RAG (find pieces first, then answer from them) | covered | `src/kg_poc/answering/service.py` |
+| A1-10 | Glossary: embedding (numbers that capture meaning) | partial | `src/kg_poc/retrieval/scoring.py` hashing embedder; a stored vector index in part 3 |
+| A1-11 | Glossary: chunk (a small piece that makes sense alone) | planned | part 2 |
+| A1-12 | Glossary: ontology (short list of kinds of things and links) | partial | `src/kg_poc/domain/ontology.py` (appliance slice); 8 to 15 class ontology in part 4 |
+| A1-13 | Glossary: entity (one real thing in the documents) | partial | `src/kg_poc/domain/model.py` Entity; Mentions in part 4 |
+| A1-14 | Glossary: ACL | external | Covered in a separate access-control article and POC |
+| A1-15 | Glossary: OCR (a picture of text becomes text) | planned | part 3 |
+| A1-16 | Glossary: Leiden (groups of connected facts become themes) | planned | part 8 |
+| A1-17 | Glossary: text-to-Cypher (model writes a query, we check it first) | planned | part 6 |
+| A1-F01 | FAQ: is the graph worth the cost (start with the knowledge base, add the graph where links matter, router tries the cheaper path) | planned | part 6 |
+| A1-F02 | FAQ: does GraphRAG work on large collections (pilot, measure cost per 1,000 pages) | planned | part 7 (metrics) and part 9 |
+| A1-F03 | FAQ: will the model invent labels (strict ontology, drop unlisted items, checker, test set after every prompt change) | planned | part 4 |
+| A1-F04 | FAQ: duplicates (layered matching, SAME_AS so a merge can be undone, review of unsure ones) | planned | part 4 |
+| A1-F05 | FAQ: can we trust tables and charts (rules for sheets, table parser, vision model with second check, number next to page image) | planned | part 3 |
+| A1-F06 | FAQ: keeping facts fresh (versions with valid dates, re-ingest on change, drop facts with no live evidence) | partial | release versions and rollback in `src/kg_poc/release/manager.py`; valid dates in part 2 |
+| A1-F07 | FAQ: two documents disagree (keep both with date and source, say which is newest) | planned | part 6 |
+| A1-F08 | FAQ: big-picture questions (community summaries with Leiden) | planned | part 8 |
+| A1-F09 | FAQ: is text-to-Cypher safe (read-only, templates for top questions, limits, one retry) | planned | part 6 |
+| A1-F10 | FAQ: how do we test it (golden set, faithfulness, context precision, context recall, answer relevance) | partial | golden-questions gate in `src/kg_poc/release/checks.py`; the four metrics in part 7 |
+| A1-F11 | FAQ: keeping up with Neo4j changes (SEARCH clause, pinned version, one thin database layer) | covered | `docker-compose.yml` digest pin; `src/kg_poc/adapters/`; `docs/operations.md` |
+| A1-F12 | FAQ: long-context models (retrieval still needed for proof, freshness, cost) | doc-only | part 9, `docs/article-coverage.md` |
+| A1-F13 | FAQ: should agents pick their own tools (fixed router first, a few safe tools later, with logs) | planned | part 6 |
+| A1-F14 | FAQ: scanned or handwritten pages (OCR plus vision, quality score, warning on weak scans) | planned | part 3 |
+| A1-F15 | FAQ: a file that tries to give orders (document text is data, no write tools, test before go-live) | partial | `src/kg_poc/adapters/neo4j_passages.py` sanitizes search text; injection test in part 7 |
+| A1-F16 | FAQ: a file is deleted (its chunks, mentions and sole-support facts are removed, audit logged) | planned | part 7 |
+| A1-F17 | FAQ: languages (English only in version 1) | doc-only | part 9 |
+| A1-18 | Things we could not confirm (benchmarks, price lists, access-control options per edition) | doc-only | part 9, noted as unverified |
+| A1-19 | Approach picture: front door and readers, common model of typed blocks, clean chunks, knowledge base and graph in one Neo4j database, retrieval, answer ladder, cross-cutting security, quality, operations | planned | part 9 figure |
+| A1-20 | Choice: every file becomes typed blocks with file, page and box | planned | part 2 |
+| A1-21 | Choice: chunks carry a "where am I" line | planned | part 2 |
+| A1-22 | Choice: vectors and keywords together, merged by rank | planned | part 3 |
+| A1-23 | Choice: a small ontology (8 to 15 kinds of things) written first | planned | part 4 |
+| A1-24 | Choice: mentions first, then careful merging | planned | part 4 |
+| A1-25 | Choice: a router picks the path (search, graph walk, read-only counts, community summaries) | planned | part 6 |
+| A1-26 | Choice: access checked before the model reads anything | external | Covered in a separate access-control article and POC |
+| A1-27 | Choice: a golden question set and four gates decide each phase | partial | six release gates in `src/kg_poc/release/checks.py`; phase gates in part 9 |
+| A1-28 | Promise one: a set fallback message so empty search never becomes an invented answer | covered | `src/kg_poc/answering/service.py`; `tests/unit/test_answering.py` |
+| A1-29 | No answer cause 1: the information is not in our documents (closest related items labeled as related) | partial | `no_extracted_assertion`, `unknown_name`; related items in part 6 |
+| A1-30 | No answer cause 2: it is there but search missed it (retry once with a rewritten question) | planned | part 6 |
+| A1-31 | No answer cause 3: the documents disagree (show both with source, date, version) | planned | part 6 |
+| A1-32 | No answer cause 4: the question is unclear (ask one short question back with two or three choices) | partial | `needs_context`, `ambiguous_name`; choices in part 6 |
+| A1-33 | No answer cause 5: the person is not allowed to see it (same "could not find" reply) | external | Covered in a separate access-control article and POC |
+| A1-34 | Answer ladder rung 1: answer (strong evidence, every claim cited) | covered | `answered` status; `tests/unit/test_answering.py` |
+| A1-35 | Answer ladder rung 2: answer with a warning (thin, old or low-quality evidence) | planned | part 6 |
+| A1-36 | Answer ladder rung 3: partial answer (say which part is missing) | partial | `needs_context` shows conditional entries and the missing context; part 6 maps it to a rung |
+| A1-37 | Answer ladder rung 4: decline (say what was searched, offer a next step) | partial | `unsupported_question`, `no_extracted_assertion`; next step in part 6 |
+| A1-38 | Decide with checks outside the model: score and agreeing chunks, support check, evidence age, intake quality marks | partial | support check in `src/kg_poc/answering/support.py`; the rest in part 6 |
+| A1-39 | Thresholds set with a golden set that includes no-answer questions | partial | `data/datasets/v1/golden.json`; no-answer cases in part 6 |
+| A1-40 | Every "I don't know" goes to a gap log with a reason (six reasons) and a weekly review | planned | part 7 |
+| A1-41 | Unknown stays unknown in the graph: low confidence mark or leave it out | planned | part 4 |
+| A1-42 | Company questions answered from company documents; general knowledge labeled as such | planned | part 6 |
+| A1-43 | Promise two rule: a fact is visible only if the person can see a document that proves it | external | Covered in a separate access-control article and POC |
+| A1-44 | ACLs copied at intake onto Document, Chunk, Table, Mention; filter first; deny by default; keep ACLs fresh; check every hop | external | Covered in a separate access-control article and POC |
+| A1-45 | Community summaries built per access level and never mixed | external | Covered in a separate access-control article and POC |
+| A1-46 | Treat document text as data (prompt injection), no tool that changes anything, tested | planned | part 7 |
+| A1-47 | Protect personal data: mask in indexes, audit log, deletion removes facts only it supported | planned | part 7; encryption and access are deployment notes in part 9 |
+| A1-48 | OWASP LLM list mapping and a red-team test before go-live | planned | part 7 and part 9 |
+| A1-49 | Success test 1: most questions get a correct answer with the right source | covered | golden-questions gate; `./run.sh verify` |
+| A1-50 | Success test 2: when we do not know, the system says so | covered | no-answer statuses in `src/kg_poc/domain/answers.py`; golden no-answer cases in part 6 |
+| A1-51 | Success test 3: nobody sees an answer built from a file they cannot open | external | Covered in a separate access-control article and POC |
+| A1-52 | Key takeaways and sources | doc-only | part 9 |
+
+## Article 2
+
+| ID | Point in the article | Status | Proof (file, command, test) |
+|---|---|---|---|
+| A2-01 | Step 1 front door: find the true file type, not only the extension | planned | part 3 |
+| A2-02 | Step 1 front door: scan for malware | planned | part 3 (local signature check and size limits; a real scanner is a deployment choice) |
+| A2-03 | Step 1 front door: check for password protection | planned | part 3 |
+| A2-04 | Step 1 front door: remove duplicates | planned | part 3 |
+| A2-05 | Step 1 front door: copy the file's access rights | external | Covered in a separate access-control article and POC |
+| A2-06 | File type table: PPT/PPTX, PDF, DOCX/DOC, XLS/XLSX, plain text (text, tables, charts, images, main challenge) | planned | part 3, docs/document-types.md |
+| A2-07 | Rule: digital or scanned is decided per page, not per file | planned | part 3 |
+| A2-08 | Rule: tables are data, not pictures (rows, columns, merged cells, headers; cross-page tables joined) | partial | `src/kg_poc/ingest/extract/consolidate.py` joins tables across pages; merged cells in part 3 |
+| A2-09 | Rule: charts become numbers (data points, a short caption, keep the image) | planned | part 3 |
+| A2-10 | Rule: keep hidden things, labeled (comments, tracked changes, speaker notes, hidden sheets, metadata) | planned | part 3 |
+| A2-11 | Rule: remove noise (headers, footers, page numbers, watermarks) but keep as metadata | planned | part 3 |
+| A2-12 | Rule: open ZIP and embedded files, each inner file goes back through the front door as a child | planned | part 3 |
+| A2-13 | Rule: never trust a file (parse with time and memory limits so one bad file fails alone) | planned | part 3 |
+| A2-14 | Rule: a failing reader sends the file to a review queue with the reason, never silently dropped | covered | `./run.sh ingest-report`; `tests/unit/test_pipeline.py` |
+| A2-15 | Tools to try first: Docling for layout and tables, ColPali for page images | doc-only | docs/document-types.md names them as optional adapters; the POC uses local stdlib and pypdf readers |
+| A2-16 | Step 2: every file becomes typed blocks (paragraph, heading, table, figure, form field, comment, equation, code) with file, page, box, parser version | planned | part 2 and part 3 |
+| A2-17 | Step 2: chunking in levels (Document, Section, Chunk, Table, Figure), never cut a table or list | planned | part 2 |
+| A2-18 | Step 2: each chunk remembers its section and its previous and next neighbors | planned | part 2 |
+| A2-19 | Step 2: a "where am I" line in front of each chunk | planned | part 2 |
+| A2-20 | Step 2: Contextual Retrieval claim (context line plus keyword plus re-rank), confirmed on our own files | planned | part 3, measured on the sample corpus |
+| A2-21 | Step 2: PII redaction before the search indexes, original kept in the source store | planned | part 7 |
+| A2-22 | Step 2: versioning with valid_from and valid_to, "what did the policy say in March" | planned | part 2 |
+| A2-23 | Step 3: vector search and keyword search together | planned | part 3 |
+| A2-24 | Step 3: Neo4j vector index (1 to 4,096 dimensions, cosine or euclidean) with the SEARCH clause and filtering properties | planned | part 3 |
+| A2-25 | Step 3: old vector procedure avoided, built on SEARCH from day one | partial | full-text already uses SEARCH in `src/kg_poc/adapters/neo4j_passages.py`; vector in part 3 |
+| A2-26 | Step 3: vector compression (binary quantization default from 2026.08), tested on our data | planned | part 3 (noted, version-dependent) |
+| A2-27 | Step 3: full-text (Lucene) index called directly by our code | covered | `src/kg_poc/adapters/neo4j_passages.py`; `tests/integration/test_neo4j_adapters.py` |
+| A2-28 | Step 3: never add raw scores; merge ranked lists with reciprocal rank fusion, then re-rank | planned | part 3 |
+| A2-29 | Step 3: plan B, vectors in an outside store linked by id | partial | `file-vector` passage store in `src/kg_poc/composition.py`; part 3 shows the swap |
+| A2-30 | Step 3: embedding model name and version saved on every chunk; changing it re-embeds everything | planned | part 3 |
+| A2-31 | Step 4: ontology of 8 to 15 classes and a short list of relations, each with a one-line description | planned | part 4 |
+| A2-32 | Step 4: extraction per chunk with confidence and the exact sentence, structured output | planned | part 4 |
+| A2-33 | Step 4: a checker removes unknown labels, missing endpoints, wrong direction, empty names | planned | part 4 |
+| A2-34 | Step 4: survivors stored as Mention with run id and confidence, not written straight to the entity | planned | part 4 |
+| A2-35 | Step 4: library lessons (schema is guidance, stop on error for important batches, builder is experimental) | planned | part 4 |
+| A2-36 | Step 4: tables by rules (a column mapping per template), the model only helps with messy text columns | covered | `src/kg_poc/ingest/extract/tables.py`; `tests/unit/test_extraction.py`; sheets in part 3 |
+| A2-37 | Step 4: cost control (cheap model first, cache keyed by chunk text plus prompt version) | planned | part 4 (cache), the model split is a deployment note |
+| A2-38 | Step 5: layer 1 exact match after cleaning, merged automatically | planned | part 4 |
+| A2-39 | Step 5: layer 2 strong id match (tax number, email domain, contract number, employee id) | planned | part 4 |
+| A2-40 | Step 5: layer 3 candidate pairs (fuzzy name, embedding similarity, shared neighbors) | planned | part 4 |
+| A2-41 | Step 5: layer 4 judge says same, different or not sure | planned | part 4 (rule-based judge standing in for a model) |
+| A2-42 | Step 5: layer 5 not sure goes to a review queue with two records side by side | planned | part 4 |
+| A2-43 | Step 5: never destroy information: SAME_AS link plus an alias list, a wrong merge is undone in one step | planned | part 4 |
+| A2-44 | Step 5: references like "as per Policy 4.2" or "see Annex B" become REFERS_TO links | planned | part 4 |
+| A2-45 | Step 5: conflicts keep both facts with source and valid dates; the answer picks the newest or shows both | planned | part 6 |
+| A2-46 | Step 6: lexical graph (Document, Section, Chunk, Table, Figure, form) and entity graph (Entity, Mention, Community) | planned | part 2 and part 4 |
+| A2-47 | Step 6: node properties (Document id, path, type, version, valid_from, valid_to, hash; Chunk text, embedding, embedding_model, page, box; Entity name, aliases, type, confidence; Mention run_id, confidence, evidence_text; Community level, summary) | planned | part 2 to part 8 |
+| A2-48 | Step 6: relationships HAS_SECTION, HAS_CHUNK, NEXT, HAS_MENTION, OF, RELATED_TO, SAME_AS, REFERS_TO, IN_COMMUNITY | planned | part 2 to part 8 |
+| A2-49 | Step 6: constraints doc_id, chunk_id, entity_id (uniqueness works in Community) | planned | part 2 |
+| A2-50 | Step 6: vector index chunk_vec, full-text indexes chunk_text and entity_names | planned | part 2 and part 3 |
+| A2-51 | Step 6: edition note (existence constraints are Enterprise only) | planned | part 2 enforces the same rule with a gate on Community; note in part 9 |
+| A2-52 | Habit: facts are relationships with evidence, a fact with no source is not allowed in | covered | graph-integrity gate in `src/kg_poc/release/checks.py`; part 4 for the new graph |
+| A2-53 | Habit: keep big text out of entity nodes | planned | part 4 |
+| A2-54 | Habit: avoid super nodes (limit when walking) | planned | part 6 |
+| A2-55 | Habit: one RELATED_TO with a type property, real relationship types only for the core ones | planned | part 4 |
+| A2-56 | Habit: MERGE on the id so a re-run never duplicates | covered | `src/kg_poc/adapters/neo4j_graph.py`; `tests/integration/test_neo4j_adapters.py` |
+| A2-57 | Step 7 router path: simple fact, hybrid search then re-rank | planned | part 6 |
+| A2-58 | Step 7 router path: needs links, hybrid search then a short graph walk | planned | part 6 |
+| A2-59 | Step 7 router path: counting, listing, filtering, text-to-Cypher on a read-only view | planned | part 6 |
+| A2-60 | Step 7 router path: big picture, community summaries | planned | part 8 |
+| A2-61 | Step 7 router path: numbers in a sheet, query the table directly | planned | part 6 |
+| A2-62 | Recipe 1 to 3: turn the question into a search with filters, vector plus keyword with fusion, walk the graph one or two steps | planned | part 3 and part 6 |
+| A2-63 | Recipe 4: remove anything the user cannot see before the model reads | external | Covered in a separate access-control article and POC |
+| A2-64 | Recipe 5 to 6: re-rank, small clean evidence set with ids, the model cites ids, claims without support removed or flagged | partial | `src/kg_poc/answering/support.py`; rerank and flagging in part 6 |
+| A2-65 | GraphRAG library notes: the retriever kinds (vector, vector plus graph, hybrid, hybrid plus graph, text-to-Cypher, tool-choosing) | planned | part 6 |
+| A2-66 | Text-to-Cypher guard: read-only user, time limit, row limit, allow-list, retry once with the error | planned | part 6 |
+| A2-67 | Fixed fallback message and filter fields planned up front | partial | fallback in `src/kg_poc/answering/service.py`; filter fields in part 3 |
+| A2-68 | Big-picture questions with communities (Leiden), refreshed on a schedule | planned | part 8 |
+| A2-69 | Light options (LazyGraphRAG, LightRAG, HippoRAG) and answer checks (Self-RAG, CRAG), Lost in the Middle | doc-only | part 9, `docs/article-coverage.md` maps each to a POC behavior or marks it a pilot test |
+| A2-70 | Answer screen: answer first with a rung label | planned | part 6 |
+| A2-71 | Answer screen: every claim carries a citation that opens the page, with the highlighted box and page image | partial | `docs/walkthrough.md` highlights the evidence lines; boxes in part 2 |
+| A2-72 | Answer screen: related items labeled as related | planned | part 6 |
+| A2-73 | Answer screen: one tap reports a wrong or missing answer into the gap log | planned | part 7 |
+| A2-74 | Answer screen: ask an owner and request access, never revealing a restricted file | partial | `./run.sh ask` shows the missing context today; ask an owner in part 7; request access is covered in a separate access-control article and POC |
+| A2-75 | Testing level 1: reading, a set of real files across all types with hand-checked output | planned | part 3 |
+| A2-76 | Testing level 2: building the graph, sample 200 extracted facts and mark right or wrong, precision per class | planned | part 4 |
+| A2-77 | Testing level 3: answering, a golden set with no-answer questions, faithfulness, context precision, context recall, answer relevance | partial | golden-questions gate in `src/kg_poc/release/checks.py`; metrics in part 7 |
+| A2-78 | Rule: no change to prompt, model, chunk size or embedding goes live without a golden-set run, compared with the last good run | partial | release gates and rollback in `src/kg_poc/release/manager.py`; compare-with-last-good in part 7 |
+| A2-79 | Rule: security tests are pass or fail | external | Covered in a separate access-control article and POC |
+| A2-80 | Rule: a daily canary set in production | planned | part 7 |
+| A2-81 | Watch: parse failures by file type and files stuck in review | planned | part 7 |
+| A2-82 | Watch: freshness (time from change to answer) | planned | part 7 |
+| A2-83 | Watch: share answered, partial, declined, thumbs-up rate | planned | part 7 |
+| A2-84 | Watch: cost per 1,000 pages and per question | planned | part 7 |
+| A2-85 | Watch: 95th percentile answer time | planned | part 7 |
+| A2-86 | Watch: graph health (duplicate-looking entities, super nodes, entities with no evidence) | planned | part 7 |
+| A2-87 | Infrastructure: graph, vector and keyword in one Neo4j; Enterprise features | doc-only | part 9, `docs/article-coverage.md` records what the POC proves on Community |
+| A2-88 | Infrastructure: source file store with versioning, job queue and workers, run records database, model gateway, workflow tool that can retry and resume | doc-only | part 9 deployment note mapped to the POC equivalents |
+| A2-89 | Scaling: ingest is bulk (add workers), answering is small (add replicas), batch writes with MERGE, rebuild communities nightly | doc-only | part 9 |
+| A2-90 | Cost: where the money goes, ways to cut it, no price lists available | doc-only | part 9, marked unverified |
+| A2-91 | Backups and recovery: database backups and kept extraction results so a rebuild needs no new model calls | partial | `./run.sh backup`; extraction cache in part 4 |
+| A2-92 | Rollout phase 0 to 4 with Gate 1 to Gate 4, distinct from the six release gates | planned | part 9 |
+| A2-D01 | Open decision 1: Neo4j edition and hosting | doc-only | part 9, decision register |
+| A2-D02 | Open decision 2: may document text go to an outside model provider | doc-only | part 9 |
+| A2-D03 | Open decision 3: pilot scope | doc-only | part 9 |
+| A2-D04 | Open decision 4: where files and permissions live today | doc-only | part 9 |
+| A2-D05 | Open decision 5: who owns the ontology | doc-only | part 9 |
+| A2-D06 | Open decision 6: who reviews the merge queue and gap log weekly | doc-only | part 9 |
+| A2-D07 | Open decision 7: golden question set owner | doc-only | part 9 |
+| A2-D08 | Open decision 8: how people ask (chat, API, both) | doc-only | part 9 |
+| A2-D09 | Open decision 9: languages | doc-only | part 9 |
+| A2-D10 | Open decision 10: personal data rules | doc-only | part 9 |
+| A2-D11 | Open decision 11: success targets and sign-off | doc-only | part 9 |
+| A2-D12 | Open decision 12: budget and dates | doc-only | part 9 |
+| A2-D13 | Open decision 13: first users and numbers | doc-only | part 9 |
+| A2-D14 | Open decision 14: what stays out of version 1 | doc-only | part 9 |
+| A2-D15 | Open decision 15: keeping and deleting rules | doc-only | part 9 |
+| A2-D16 | Open decision 16: who answers "ask an owner" | doc-only | part 9 |
+| A2-D17 | Open decision 17: what we can reuse | doc-only | part 9 |
+
+## Document type support (target)
+
+Part 3 turns this into the full matrix in docs/document-types.md, with the method, library, node and test for each
+cell. Until then every cell below is a target, not a claim.
+
+| Element | PDF | DOCX | HTML | PPTX | XLSX | CSV | Images and scans |
+|---|---|---|---|---|---|---|---|
+| Plain text | planned | planned | planned | planned | planned | planned | planned (OCR) |
+| Headings and layout | planned | planned | planned | planned | n/a | n/a | n/a |
+| Multi-column layout | planned | n/a | n/a | n/a | n/a | n/a | planned (OCR) |
+| Tables | planned | planned | planned | planned | planned | planned | planned (OCR) |
+| Embedded images | planned | planned | planned | planned | planned | n/a | n/a |
+| Charts and graphs | planned | planned | n/a | planned | planned | n/a | planned |
+| Diagrams | planned | planned | planned | planned | n/a | n/a | planned |
+| Scanned pages | planned | n/a | n/a | n/a | n/a | n/a | planned |
+| Headers and footers | planned | planned | planned | planned | n/a | n/a | n/a |
+| Forms | planned | planned | planned | n/a | n/a | n/a | n/a |
+| Comments, notes, tracked changes | planned | planned | planned | planned | planned | n/a | n/a |
+
+## Scope notes
+
+- English only in version 1. Other languages, writing changes back to source systems and live web data are not in
+  version 1, as the first article says.
+- Costs, price lists and Neo4j's access-control options per edition could not be confirmed in the articles and are not
+  claimed here.
+- The POC runs on Neo4j Community, so existence constraints (Enterprise only) are replaced by a check that runs at
+  release time; part 2 adds it.
