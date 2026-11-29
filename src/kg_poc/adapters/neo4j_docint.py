@@ -98,6 +98,11 @@ _DOCUMENTS: Final[LiteralString] = (
 )
 _CHUNKS: Final[LiteralString] = "MATCH (c:Chunk {doc_id: $id}) RETURN properties(c) AS p ORDER BY c.order"
 _SECTIONS: Final[LiteralString] = "MATCH (s:Section {doc_id: $id}) RETURN properties(s) AS p ORDER BY s.order"
+_ARTIFACTS: Final[LiteralString] = (
+    "MATCH (a) WHERE (a:Table OR a:Figure OR a:Form) AND a.doc_id = $id "
+    "OPTIONAL MATCH (s:Section)-[:HAS_TABLE|HAS_FIGURE|HAS_FORM]->(a) OPTIONAL MATCH (c:Chunk)-[:SUMMARIZES]->(a) "
+    "RETURN labels(a)[0] AS kind, properties(a) AS p, s.id AS section_id, c.id AS chunk_id ORDER BY a.id"
+)
 _MARK_EMBEDDED: Final[LiteralString] = "MATCH (c:Chunk) WHERE c.id IN $ids SET c.embedding_model = $model"
 _NEXT_COUNT: Final[LiteralString] = "MATCH (:Chunk)-[r:NEXT]->(:Chunk) RETURN count(r) AS n"
 _PROBLEMS: Final[tuple[tuple[str, LiteralString], ...]] = (
@@ -279,6 +284,27 @@ class Neo4jDocStore:
             )
             for r in self._run(_SECTIONS, id=doc_id)
         ]
+
+    def artifacts(self, doc_id: str) -> list[Artifact]:
+        out = []
+        for r in self._run(_ARTIFACTS, id=doc_id):
+            p = r["p"]
+            box = p.get("box")
+            out.append(
+                Artifact(
+                    id=p["id"],
+                    kind=r["kind"],
+                    doc_id=p["doc_id"],
+                    section_id=r["section_id"] or "",
+                    page=int(p["page"]),
+                    box=(float(box[0]), float(box[1]), float(box[2]), float(box[3])) if box else None,
+                    summary=p["summary"],
+                    data=json.loads(p["data_json"]),
+                    chunk_id=r["chunk_id"] or "",
+                    quality=p.get("quality"),
+                )
+            )
+        return out
 
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         self._run(_MARK_EMBEDDED, ids=list(chunk_ids), model=model)

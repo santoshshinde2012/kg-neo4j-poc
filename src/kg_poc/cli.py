@@ -15,7 +15,7 @@ from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
 from kg_poc import presenters
 from kg_poc.answering.composer import answer_to_json
-from kg_poc.composition import App, GraphServices, build_app, build_pipeline
+from kg_poc.composition import App, DocIntServices, GraphServices, build_app, build_pipeline
 from kg_poc.config import LOG_LEVELS, ConfigError, Settings
 from kg_poc.demo import run_demo
 from kg_poc.docint import report as docint_report
@@ -23,6 +23,8 @@ from kg_poc.docint.graph import report as graph_report
 from kg_poc.docint.graph.evaluation import evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
 from kg_poc.docint.pipeline import entries_from_folder
+from kg_poc.docint.qa import evaluation as qa_eval
+from kg_poc.docint.qa import render as qa_render
 from kg_poc.docint.search import report as search_report
 from kg_poc.docint.search.evaluation import compare_context, load_questions
 from kg_poc.docint.search.evaluation import render as render_search_eval
@@ -148,6 +150,12 @@ def _add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -
     sch.add_argument("--as-of", dest="as_of", help="only document versions valid on this date (YYYY-MM-DD)")
     sev = ds.add_parser("search-eval", help="the same questions with and without the where-am-I line, in every mode")
     sev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
+    ask = ds.add_parser("ask", help="answer a question from the stored corpus, with sources and a rung label")
+    ask.add_argument("question")
+    ask.add_argument("--as-of", dest="as_of", help="answer from document versions valid on this date (YYYY-MM-DD)")
+    ask.add_argument("--json", action="store_true", help="print the answer as JSON")
+    aev = ds.add_parser("ask-eval", help="run the golden questions (including ones with no answer) and score them")
+    aev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
     graph = ds.add_parser("graph", help="entities, mentions and links found in the stored corpus")
     gs = graph.add_subparsers(dest="graph_action", required=True)
     gs.add_parser("build", help="extract, check and resolve entities, link references, store the graph")
@@ -203,6 +211,34 @@ def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) ->
     return 0
 
 
+def _docs_find(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    match args.docs_action:
+        case "index":
+            print(search_report.index_summary(services.search.indexer.index_all()))
+        case "search":
+            hits = services.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of)
+            print(search_report.hits_table(args.query, args.mode, hits))
+        case "search-eval":
+            path = Path(args.questions) if args.questions else data_dir / "docint" / "gold" / "search.json"
+            questions, k = load_questions(path)
+            rows = compare_context(services.search.variants, services.search.docs, questions, k)
+            print(render_search_eval(rows, len(questions), k))
+        case _:
+            return _docs_ask(args, services, data_dir)
+    return 0
+
+
+def _docs_ask(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    if args.docs_action == "ask":
+        answer = services.qa.answerer.ask(args.question, as_of=args.as_of)
+        print(qa_render.to_json(answer) if args.json else qa_render.render(answer))
+        return 0
+    path = Path(args.questions) if args.questions else data_dir / "docint" / "gold" / "answers.json"
+    results = qa_eval.run(services.qa.answerer, qa_eval.load(path))
+    print(qa_eval.render(results))
+    return 0 if all(r.passed for r in results) else 1
+
+
 def _docs(args: argparse.Namespace, app: App) -> int:
     services = app.docint
     if services is None:  # pragma: no cover - build_app always wires it
@@ -235,16 +271,8 @@ def _docs(args: argparse.Namespace, app: App) -> int:
             return 1 if problems else 0
         case "graph":
             return _docs_graph(args, services.graph, app.settings.data_dir)
-        case "index":
-            print(search_report.index_summary(services.search.indexer.index_all()))
-        case "search":
-            hits = services.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of)
-            print(search_report.hits_table(args.query, args.mode, hits))
-        case "search-eval":
-            path = Path(args.questions) if args.questions else app.settings.data_dir / "docint" / "gold" / "search.json"
-            questions, k = load_questions(path)
-            rows = compare_context(services.search.variants, services.search.docs, questions, k)
-            print(render_search_eval(rows, len(questions), k))
+        case "index" | "search" | "search-eval" | "ask" | "ask-eval":
+            return _docs_find(args, services, app.settings.data_dir)
     return 0
 
 

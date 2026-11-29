@@ -55,6 +55,7 @@ class Settings:
     ollama_url: str = "http://localhost:11434"
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
+    answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
@@ -80,6 +81,7 @@ class Settings:
             ollama_url=e.get("KG_OLLAMA_URL", d.ollama_url),
             embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
+            answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),

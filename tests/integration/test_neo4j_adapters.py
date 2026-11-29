@@ -164,3 +164,22 @@ def test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema(driv
     store.reset_all()
     names = {r["name"] for r in driver.execute_query("SHOW CONSTRAINTS YIELD name RETURN name").records}
     assert "chunk_id" not in names
+
+
+def test_neo4j_read_only_runner_reads_counts_and_refuses_a_write(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+    from kg_poc.adapters.neo4j_readonly import Neo4jReadOnlyRunner
+    from kg_poc.docint.qa.ports import CypherError
+    from tests.contracts.docstore_contract import sample_build
+
+    store = Neo4jDocStore(driver)
+    store.reset_all()
+    store.ensure_schema()
+    store.write(sample_build())
+    runner = Neo4jReadOnlyRunner(driver)
+    rows = runner.run("MATCH (d:Document) RETURN count(d) AS n LIMIT 1", {}, timeout_s=5, max_rows=10)
+    assert rows == [{"n": 8}]
+    assert len(runner.run("MATCH (d:Document) RETURN d.id AS id LIMIT 100", {}, timeout_s=5, max_rows=3)) == 3
+    with pytest.raises(CypherError, match="read access mode"):
+        runner.run("CREATE (:Intruder) RETURN 1 AS x", {}, timeout_s=5, max_rows=1)
+    store.reset_all()

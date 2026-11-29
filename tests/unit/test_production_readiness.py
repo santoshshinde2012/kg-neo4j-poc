@@ -334,6 +334,8 @@ def test_no_query_is_built_from_strings() -> None:
     f-string, a concatenation, a format call or a variable computed at run time."""
     offenders: list[str] = []
     for path in sorted((SRC / "adapters").glob("neo4j_*.py")):
+        if path.name == "neo4j_readonly.py":
+            continue  # runs text-to-Cypher only after CypherGuard has checked it; tested in test_docint_qa.py
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
