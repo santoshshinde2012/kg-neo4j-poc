@@ -41,6 +41,7 @@ class CorpusEntry:
     valid_from: str | None = None
     valid_to: str | None = None
     parent_id: str | None = None
+    archive_sha: str | None = None  # the sha256 of the archive this file came out of
     acl: tuple[str, ...] = ()  # the source's access rules, as the manifest states them (stored, not enforced)
 
 
@@ -173,6 +174,7 @@ class DocIntPipeline:
                 key=f"{entry.key}/{_KEY.sub('-', inner.stem).strip('-').upper()}",
                 title=inner.name,
                 parent_id=parent,
+                archive_sha=sha,
             )
             self._one(child, run, depth + 1)
 
@@ -211,6 +213,7 @@ class DocIntPipeline:
             metadata=(
                 *(("acl", a) for a in self._acl.read(entry)),
                 *((f"pii_masked:{kind}", str(n)) for kind, n in sorted(masked.items())),
+                *([("archive_sha256", entry.archive_sha)] if entry.archive_sha else []),
             ),
         )
         taken = next((d for d in run.out.documents if d.id == record.id), None)

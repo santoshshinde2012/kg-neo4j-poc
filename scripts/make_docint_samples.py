@@ -26,6 +26,24 @@ HTML = """<!DOCTYPE html>
 <footer>Updated by procurement</footer></body></html>
 """
 
+JSON = (
+    '{"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Priya"}]},'
+    ' {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}\n'
+)
+XML = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<feed><vendor id="V1"><name>ABC Ltd</name><status>approved</status></vendor>'
+    '<vendor id="V2"><name>Orion</name><status>review</status></vendor></feed>\n'
+)
+RTF = (
+    "{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\f0\\fs24 Vendor policy memo\\par "
+    "Orders above USD 5,000 need two signatures.\\par Exceptions go to the procurement lead.\\par}\n"
+)
+MARKDOWN = (
+    "# Risk scoring\n\nEach vendor gets a score from spend and incidents.\n\n"
+    "$$\nscore = 0.6 * spend + 0.4 * incidents\n$$\n\n"
+    "A score above 7 means a review.\n"
+)
 CSV = "Vendor,Region,Spend,Risk\nABC Ltd,EU,4.5,Low\nGlobex,US,3.0,Medium\nOrion,APAC,1.2,High\n"
 
 
@@ -45,6 +63,10 @@ def main(out: Path = OUT) -> None:
     office.build_epub(out / "vendor-handbook.epub")
     (out / "vendor-onboarding.html").write_text(HTML)
     (out / "spend-export.csv").write_text(CSV)
+    (out / "vendor-catalog.json").write_text(JSON)
+    (out / "vendor-feed.xml").write_text(XML)
+    (out / "vendor-memo.rtf").write_text(RTF)
+    (out / "risk-scoring.md").write_text(MARKDOWN)
     (out / "notes.txt").write_text(
         "1. VENDOR NOTES\n\nOrion is a single source for sensors.\n\n- renew in March\n- review spend\n"
     )

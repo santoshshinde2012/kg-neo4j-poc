@@ -96,6 +96,8 @@ class _Slide:
                 self.frame(shape)
 
     def text_shape(self, shape: ET.Element) -> None:
+        for math in (e for e in shape.iter() if local(e.tag) == "oMath"):
+            self._add(BlockKind.EQUATION, "".join(x.text or "" for x in find_all(math, "t")), shape)
         ph = first(shape, "ph")
         paragraphs = _paragraphs(shape)
         if not paragraphs:
