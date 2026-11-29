@@ -39,6 +39,7 @@ def app() -> App:
     app.docint.store.write(sample_build())
     app.docint.search.indexer.index_all()
     app.docint.graph.service.build()
+    app.docint.graph.communities.refresh()
     return app
 
 
