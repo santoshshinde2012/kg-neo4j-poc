@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from kg_poc.docint.archive import ArchiveError, ZipExpander
 from kg_poc.docint.chunking import MAX_CHARS, DocumentParts, build_parts
 from kg_poc.docint.frontdoor import FrontDoor
+from kg_poc.docint.guards import DirectGuard
 from kg_poc.docint.model import (
     Artifact,
     Block,
@@ -18,9 +21,10 @@ from kg_poc.docint.model import (
     CorpusBuild,
     DocumentRecord,
     Rejected,
+    ReviewItem,
     Section,
 )
-from kg_poc.docint.ports import BlockReader
+from kg_poc.docint.ports import BlockReader, ReadGuard
 
 _KEY = re.compile(r"[^A-Za-z0-9]+")
 
@@ -40,27 +44,38 @@ class UnsupportedFormatError(Exception):
     """No reader is registered for this file type."""
 
 
-class BlockReaderRegistry:
-    def __init__(self, readers: Iterable[BlockReader]) -> None:
-        self._by_suffix: dict[str, BlockReader] = {}
-        for reader in readers:
-            for suffix in reader.suffixes:
-                if suffix in self._by_suffix:
-                    raise ValueError(f"two readers claim '{suffix}'")
-                self._by_suffix[suffix] = reader
+_HINTS = {
+    "doc": "legacy .doc needs conversion to .docx first; no converter is registered",
+    "xls": "legacy .xls needs conversion to .xlsx first; no converter is registered",
+    "ppt": "legacy .ppt needs conversion to .pptx first; no converter is registered",
+    "ole": "legacy Office file needs conversion first; no converter is registered",
+    "unknown": "the content is not a recognized document type",
+}
 
-    def reader_for(self, path: Path) -> BlockReader:
-        reader = self._by_suffix.get(path.suffix.lower())
+
+class BlockReaderRegistry:
+    """Readers by detected file type. Adding a type means registering a reader; this class does not change."""
+
+    def __init__(self, readers: Iterable[BlockReader]) -> None:
+        self._by_type: dict[str, BlockReader] = {}
+        for reader in readers:
+            for file_type in sorted(reader.file_types):
+                if file_type in self._by_type:
+                    raise ValueError(f"two readers claim '{file_type}'")
+                self._by_type[file_type] = reader
+
+    def reader_for(self, doc_type: str) -> BlockReader:
+        reader = self._by_type.get(doc_type)
         if reader is None:
-            raise UnsupportedFormatError(f"no reader registered for '{path.suffix or path.name}'")
+            raise UnsupportedFormatError(_HINTS.get(doc_type, f"no reader registered for '{doc_type}'"))
         return reader
 
     @property
-    def suffixes(self) -> frozenset[str]:
-        return frozenset(self._by_suffix)
+    def file_types(self) -> frozenset[str]:
+        return frozenset(self._by_type)
 
 
-def entries_from_folder(folder: Path, suffixes: frozenset[str] | None = None) -> list[CorpusEntry]:
+def entries_from_folder(folder: Path) -> list[CorpusEntry]:
     """Entries from ``manifest.json`` when present; files the manifest does not name get a default entry."""
     manifest = folder / "manifest.json"
     declared: dict[str, dict[str, str]] = {}
@@ -69,8 +84,6 @@ def entries_from_folder(folder: Path, suffixes: frozenset[str] | None = None) ->
     entries: list[CorpusEntry] = []
     for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "manifest.json"):
         rel = path.relative_to(folder).as_posix()
-        if suffixes is not None and path.suffix.lower() not in suffixes and rel not in declared:
-            continue
         d = declared.get(rel, {})
         entries.append(
             CorpusEntry(
@@ -85,43 +98,87 @@ def entries_from_folder(folder: Path, suffixes: frozenset[str] | None = None) ->
     return entries
 
 
+MAX_ARCHIVE_DEPTH = 3
+
+
 class DocIntPipeline:
+    """Front door, reader, then sections, chunks and artifacts. It depends on ports only."""
+
     def __init__(
-        self, readers: BlockReaderRegistry, front_door: FrontDoor | None = None, max_chars: int = MAX_CHARS
+        self,
+        readers: BlockReaderRegistry,
+        front_door: FrontDoor | None = None,
+        guard: ReadGuard | None = None,
+        expander: ZipExpander | None = None,
+        max_chars: int = MAX_CHARS,
     ) -> None:
         self._readers = readers
         self._front_door = front_door or FrontDoor()
+        self._guard = guard or DirectGuard()
+        self._expander = expander or ZipExpander()
         self._max_chars = max_chars
 
     def build(self, entries: Sequence[CorpusEntry]) -> CorpusBuild:
-        out = _Accumulator()
-        seen: dict[str, str] = {}
-        for entry in entries:
-            self._one(entry, seen, out)
-        return out.result()
+        with tempfile.TemporaryDirectory(prefix="kgdoc-") as scratch:
+            run = _Run(_Accumulator(), Path(scratch))
+            for entry in entries:
+                self._one(entry, run, 0)
+        return run.out.result()
 
-    def _one(self, entry: CorpusEntry, seen: dict[str, str], out: _Accumulator) -> None:
+    def _one(self, entry: CorpusEntry, run: _Run, depth: int) -> None:
         try:
             intake = self._front_door.inspect(entry.path)
         except OSError as exc:
-            out.rejected.append(
-                Rejected(str(entry.path), f"cannot open the file: {exc.__class__.__name__}", "front-door")
-            )
+            run.out.reject(entry.path, f"cannot open the file: {exc.__class__.__name__}", "front-door")
             return
-        if intake.sha256 in seen:
-            out.rejected.append(Rejected(str(entry.path), f"duplicate of {seen[intake.sha256]}", "front-door"))
+        run.out.notes.extend(f"{entry.path.name}: {n}" for n in intake.notes)
+        if intake.stop_reason:
+            run.out.reject(entry.path, intake.stop_reason, "front-door")
+        elif intake.sha256 in run.seen:
+            run.out.reject(entry.path, f"duplicate of {run.seen[intake.sha256]}", "front-door")
+        elif intake.doc_type == "zip":
+            self._archive(entry, intake.sha256, run, depth)
+        else:
+            self._read(entry, intake.sha256, intake.doc_type, run)
+
+    def _archive(self, entry: CorpusEntry, sha: str, run: _Run, depth: int) -> None:
+        if depth >= MAX_ARCHIVE_DEPTH:
+            run.out.reject(entry.path, f"archives nested more than {MAX_ARCHIVE_DEPTH} deep", "front-door")
             return
+        target = run.scratch / f"a{len(run.seen)}-{depth}-{len(run.out.notes)}"
+        target.mkdir()
         try:
-            reader = self._readers.reader_for(entry.path)
-            blocks = reader.read(entry.path)
+            files = self._expander.expand(entry.path, target)
+        except ArchiveError as exc:
+            run.out.reject(entry.path, str(exc), "front-door")
+            return
+        run.seen[sha] = f"{entry.key}@{entry.version}"
+        run.out.notes.append(f"{entry.path.name}: archive opened, {len(files)} inner file(s) go through the front door")
+        parent = f"{entry.key}@{entry.version}"
+        for inner in files:
+            child = replace(
+                entry,
+                path=inner,
+                key=f"{entry.key}/{_KEY.sub('-', inner.stem).strip('-').upper()}",
+                title=inner.name,
+                parent_id=parent,
+            )
+            self._one(child, run, depth + 1)
+
+    def _read(self, entry: CorpusEntry, sha: str, doc_type: str, run: _Run) -> None:
+        try:
+            reader = self._readers.reader_for(doc_type)
+            result = self._guard.run(reader, entry.path)
         except UnsupportedFormatError as exc:
-            out.rejected.append(Rejected(str(entry.path), str(exc), "reader"))
+            run.out.reject(entry.path, str(exc), "reader")
             return
         except Exception as exc:
-            out.rejected.append(Rejected(str(entry.path), f"reader failed: {exc.__class__.__name__}: {exc}", "reader"))
+            run.out.reject(entry.path, f"reader failed: {exc.__class__.__name__}: {exc}", "reader")
             return
-        if not any(b.text.strip() or b.rows for b in blocks):
-            out.rejected.append(Rejected(str(entry.path), "no readable content", "reader"))
+        blocks = list(result.blocks)
+        if not any(b.text.strip() or b.rows or b.points for b in blocks):
+            reason = "; ".join(result.warnings) or "no readable content"
+            run.out.reject(entry.path, reason, "reader")
             return
         title = entry.title or next((b.text for b in blocks if b.kind is BlockKind.HEADING), entry.key)
         record = DocumentRecord(
@@ -129,17 +186,17 @@ class DocIntPipeline:
             key=entry.key,
             title=title,
             path=str(entry.path),
-            doc_type=intake.doc_type,
+            doc_type=doc_type,
             version=entry.version,
-            sha256=intake.sha256,
+            sha256=sha,
             parser=reader.name,
             valid_from=entry.valid_from,
             valid_to=entry.valid_to,
             parent_id=entry.parent_id,
         )
         parts = build_parts(record, _drop_title_heading(blocks, title), self._max_chars)
-        seen[intake.sha256] = record.id
-        out.add(record, parts)
+        run.seen[sha] = record.id
+        run.out.add(record, parts, result.warnings)
 
 
 def _drop_title_heading(blocks: list[Block], title: str) -> list[Block]:
@@ -149,6 +206,15 @@ def _drop_title_heading(blocks: list[Block], title: str) -> list[Block]:
     return blocks
 
 
+@dataclass
+class _Run:
+    """State of one build: what was seen (for duplicates), what was found, and the scratch folder for archives."""
+
+    out: _Accumulator
+    scratch: Path
+    seen: dict[str, str] = field(default_factory=dict)
+
+
 class _Accumulator:
     def __init__(self) -> None:
         self.documents: list[DocumentRecord] = []
@@ -156,12 +222,18 @@ class _Accumulator:
         self.chunks: list[Chunk] = []
         self.artifacts: list[Artifact] = []
         self.rejected: list[Rejected] = []
+        self.review: list[ReviewItem] = []
+        self.notes: list[str] = []
 
-    def add(self, record: DocumentRecord, parts: DocumentParts) -> None:
+    def reject(self, path: Path, reason: str, stage: str) -> None:
+        self.rejected.append(Rejected(str(path), reason, stage))
+
+    def add(self, record: DocumentRecord, parts: DocumentParts, warnings: Sequence[str]) -> None:
         self.documents.append(replace(record, metadata=parts.metadata))
         self.sections.extend(parts.sections)
         self.chunks.extend(parts.chunks)
         self.artifacts.extend(parts.artifacts)
+        self.review.extend(ReviewItem(record.id, w) for w in warnings)
 
     def result(self) -> CorpusBuild:
         return CorpusBuild(
@@ -170,4 +242,6 @@ class _Accumulator:
             tuple(self.chunks),
             tuple(self.artifacts),
             tuple(self.rejected),
+            tuple(self.review),
+            tuple(self.notes),
         )

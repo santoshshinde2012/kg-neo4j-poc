@@ -10,7 +10,7 @@ import pytest
 from kg_poc.cli import main
 from kg_poc.composition import build_docint_pipeline
 from kg_poc.docint.memory_store import InMemoryDocStore
-from kg_poc.docint.model import Block, BlockKind
+from kg_poc.docint.model import BlockKind, ReadResult
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline, entries_from_folder
 from kg_poc.docint.readers.markdown import MarkdownBlockReader, parse_markdown
 from tests.contracts.docstore_contract import CORPUS, sample_build
@@ -37,28 +37,28 @@ def test_the_sample_corpus_builds_with_versions_comments_and_tables() -> None:
 def test_a_duplicate_a_missing_reader_and_a_broken_reader_go_to_the_review_queue(tmp_path: Path) -> None:
     (tmp_path / "a.md").write_text("# A\n\nSame text.")
     (tmp_path / "b.md").write_text("# A\n\nSame text.")
-    (tmp_path / "c.xyz").write_text("whatever")
+    (tmp_path / "c.xyz").write_bytes(b"\x00\x01" * 40)
     (tmp_path / "empty.md").write_text("\n\n")
 
     class Boom:
         name = "boom"
-        suffixes = frozenset({".boom"})
+        file_types = frozenset({"text"})
 
-        def read(self, path: Path) -> list[Block]:  # noqa: ARG002
+        def read(self, path: Path) -> ReadResult:  # noqa: ARG002
             raise RuntimeError("corrupt")
 
-    (tmp_path / "d.boom").write_text("x")
+    (tmp_path / "d.txt").write_text("x")
     pipeline = DocIntPipeline(BlockReaderRegistry([MarkdownBlockReader(), Boom()]))
     build = pipeline.build(entries_from_folder(tmp_path))
     assert [d.key for d in build.documents] == ["A"]
     reasons = {Path(r.path).name: (r.stage, r.reason) for r in build.rejected}
     assert reasons["b.md"] == ("front-door", "duplicate of A@1")
-    assert reasons["c.xyz"] == ("reader", "no reader registered for '.xyz'")
-    assert reasons["d.boom"][1].startswith("reader failed: RuntimeError")
+    assert reasons["c.xyz"] == ("reader", "the content is not a recognized document type")
+    assert reasons["d.txt"][1].startswith("reader failed: RuntimeError")
     assert reasons["empty.md"] == ("reader", "no readable content")
 
 
-def test_two_readers_cannot_claim_the_same_suffix() -> None:
+def test_two_readers_cannot_claim_the_same_file_type() -> None:
     with pytest.raises(ValueError, match="two readers claim"):
         BlockReaderRegistry([MarkdownBlockReader(), MarkdownBlockReader()])
 
