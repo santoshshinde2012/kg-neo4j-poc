@@ -1,64 +1,29 @@
-"""Render the README result images from the real files in results/.
+"""Render the README terminal snapshots and findings tables from the real files in results/.
 
-Nothing is typed in by hand: every number comes from results/sample-demo-output.txt,
-results/full-run-output.txt or results/walkthrough/.
+Nothing is typed in by hand: every number comes from results/sample-demo-output.txt, results/full-run-output.txt or
+results/walkthrough/. Terminals are drawn as SVG (text outlined from JetBrains Mono, so no font is needed) in one
+window frame with one theme, plus a 2x PNG. The findings tables are written to results/findings.md, and a unit test
+checks that the README contains them verbatim.
 
-    uv run --with pillow python scripts/render_snapshots.py
-
-Fonts: DejaVu Sans and DejaVu Sans Mono by default. Point FONT_SANS, FONT_SANS_BOLD and FONT_MONO at other
-TTF files if they are not installed in the usual Linux or macOS places.
+    uv run --with fonttools python scripts/render_snapshots.py
 """
 
 from __future__ import annotations
 
 import ast
 import json
-import os
 import re
 from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from visuals import fonts, output
+from visuals.canvas import Canvas
+from visuals.theme import DARK
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 WALK = RESULTS / "walkthrough"
 OUT = ROOT / "docs" / "images"
-
-SANS = [
-    os.environ.get("FONT_SANS"),
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/System/Library/Fonts/Supplemental/Arial.ttf",
-]
-SANS_BOLD = [
-    os.environ.get("FONT_SANS_BOLD"),
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-]
-MONO = [
-    os.environ.get("FONT_MONO"),
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-    "/System/Library/Fonts/Menlo.ttc",
-]
-
-CANVAS = (1100, 600)
-
-INK = (31, 41, 55)
-MUTED = (75, 85, 99)
-RULE = (209, 213, 219)
-GREEN = (21, 128, 61)
-RED = (185, 28, 28)
-BLUE = (29, 78, 216)
-AMBER = (180, 83, 9)
-WHITE = (255, 255, 255)
-
-TERM_BG = (22, 27, 34)
-TERM_FG = (230, 237, 243)
-TERM_DIM = (139, 148, 158)
-TERM_GREEN = (86, 211, 100)
-TERM_CYAN = (121, 192, 255)
-TERM_RED = (255, 123, 114)
-TERM_AMBER = (227, 179, 65)
 
 GATES = (
     "document-coverage",
@@ -69,12 +34,21 @@ GATES = (
     "golden-questions",
 )
 
-
-def font(candidates: list[str | None], size: int) -> ImageFont.FreeTypeFont:
-    for path in candidates:
-        if path and Path(path).exists():
-            return ImageFont.truetype(path, size)
-    raise SystemExit(f"no usable font among {candidates}; set FONT_SANS, FONT_SANS_BOLD or FONT_MONO")
+# One terminal theme (GitHub dark) for every snapshot, readable on both GitHub themes.
+BG = "#0D1117"
+BAR = "#161B22"
+BORDER = "#30363D"
+FG = "#E6EDF3"
+DIM = "#8D96A0"
+GREEN = "#3FB950"
+RED = "#F85149"
+BLUE = "#79C0FF"
+FONT_SIZE = 13
+LINE_H = 20
+PAD_X = 24
+PAD_TOP = 16
+PAD_BOTTOM = 20
+BAR_H = 40
 
 
 def wrap_term(lines: list[str], width: int) -> list[str]:
@@ -97,76 +71,52 @@ def wrap_term(lines: list[str], width: int) -> list[str]:
     return out
 
 
-def terminal(lines: list[str], dest: Path, width_chars: int | None = None) -> None:
-    f = font(MONO, 17)
-    line_h, pad = 26, 32
-    width_chars = width_chars or max(len(x) for x in lines)
+def line_style(text: str) -> tuple[str, int]:
+    """Color and font weight for one output line."""
+    if text.startswith("$ "):
+        return FG, 600
+    if text.startswith("[FAIL]") or "NOT activated" in text:
+        return RED, 400
+    if (
+        "PASSED" in text
+        or "passed" in text
+        or "Success" in text
+        or text.startswith("[PASS]")
+        or "activated:" in text
+        or (text.startswith("====") and "failed" not in text.lower())
+    ):
+        return GREEN, 400
+    if text.startswith(("-- Q", "==>", "Unchecked:", "Note:", "shape:")):
+        return DIM, 400
+    return FG, 400
+
+
+def terminal(lines: list[str], name: str, title: str, width_chars: int) -> list[Path]:
+    """A dark terminal window: traffic lights, a centered title, JetBrains Mono output."""
+    mono = fonts.face(fonts.MONO, 400)
     lines = wrap_term(lines, width_chars)
-    char_w = f.getlength("M")
-    w = int(char_w * width_chars + pad * 2)
-    h = line_h * len(lines) + pad * 2 + 24
-    img = Image.new("RGB", (w, h), TERM_BG)
-    d = ImageDraw.Draw(img)
-    for i, color in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
-        d.ellipse((pad + i * 26, 16, pad + i * 26 + 12, 28), fill=color)
-    y = pad + 16
+    char_w = mono.advance("M", FONT_SIZE)
+    width = round(char_w * width_chars + PAD_X * 2)
+    height = BAR_H + PAD_TOP + LINE_H * len(lines) + PAD_BOTTOM
+    c = Canvas(width, height, DARK, margin=1, label=f"Terminal output: {title}")
+    c.add(f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{BG}" stroke="{BORDER}"/>')
+    c.add(
+        f'<path d="M0.5 {BAR_H}V12.5A12 12 0 0 1 12.5 0.5H{width - 12.5}A12 12 0 0 1 {width - 0.5} 12.5V{BAR_H}Z" '
+        f'fill="{BAR}"/><path d="M0.5 {BAR_H - 0.5}H{width - 0.5}" stroke="{BORDER}"/>'
+    )
+    for i, color in enumerate(("#FF5F56", "#FFBD2E", "#27C93F")):
+        c.add(f'<circle cx="{20 + i * 20}" cy="{BAR_H / 2:g}" r="6" fill="{color}"/>')
+    c.text(title, width / 2, BAR_H / 2 + 4, 12, DIM, 500, anchor="middle")
+    y = BAR_H + PAD_TOP + 14
     for text in lines:
-        color = TERM_FG
+        color, weight = line_style(text)
         if text.startswith("$ "):
-            color = TERM_CYAN
-        elif text.startswith("[FAIL]") or "NOT activated" in text:
-            color = TERM_RED
-        elif (
-            "PASSED" in text
-            or "passed" in text
-            or "Success" in text
-            or text.startswith("[PASS]")
-            or "activated:" in text
-            or (text.startswith("====") and "failed" not in text.lower())
-        ):
-            color = TERM_GREEN
-        elif text.startswith(("-- Q", "==>", "Unchecked:", "Note:", "shape:")):
-            color = TERM_DIM
-        d.text((pad, y), text, font=f, fill=color)
-        y += line_h
-    img.save(dest, optimize=True)
-
-
-def title(d: ImageDraw.ImageDraw, text: str, sub: str, _w: int) -> None:
-    d.text((40, 30), text, font=font(SANS_BOLD, 28), fill=INK)
-    d.text((40, 72), sub, font=font(SANS, 17), fill=MUTED)
-
-
-def bar_chart(
-    dest: Path,
-    heading: str,
-    sub: str,
-    bars: list[tuple[str, float, str, tuple[int, int, int]]],
-    note: str,
-) -> None:
-    label_f, val_f = font(SANS, 18), font(SANS_BOLD, 18)
-    w, h = CANVAS
-    label_w = 400
-    val_w = 200
-    plot_w = w - 40 - label_w - val_w - 40
-    top = 130
-    row_h = min(90, (h - top - 90) // len(bars))
-    img = Image.new("RGB", (w, h), WHITE)
-    d = ImageDraw.Draw(img)
-    title(d, heading, sub, w)
-    mx = max(v for _, v, _, _ in bars) or 1
-    x0 = 40 + label_w
-    d.line((x0, top - 12, x0, top + row_h * len(bars)), fill=RULE, width=2)
-    for i, (label, value, text, color) in enumerate(bars):
-        y = top + i * row_h
-        pad_y = (row_h - 36) // 2
-        d.text((40, y + pad_y + 6), label, font=label_f, fill=INK)
-        bw = max(int(plot_w * value / mx), 0)
-        if bw:
-            d.rectangle((x0 + 2, y + pad_y, x0 + 2 + bw, y + pad_y + 36), fill=color)
-        d.text((x0 + 2 + bw + 16, y + pad_y + 6), text, font=val_f, fill=INK)
-    d.text((40, h - 52), note, font=font(SANS, 16), fill=MUTED)
-    img.save(dest, optimize=True)
+            c.text("$", PAD_X, y, FONT_SIZE, DIM, 400, fonts.MONO)
+            c.text(text[2:], PAD_X + char_w * 2, y, FONT_SIZE, color, weight, fonts.MONO)
+        elif text.strip():
+            c.text(text, PAD_X, y, FONT_SIZE, color, weight, fonts.MONO)
+        y += LINE_H
+    return output.write_single(name, c, OUT)
 
 
 def _summarize_coverage(raw: list[str]) -> list[str]:
@@ -327,45 +277,22 @@ def build_summary() -> dict[str, object]:
     return summary
 
 
-def gate_table(summary: dict[str, object]) -> None:
+def findings_markdown(summary: dict[str, object]) -> str:
+    """The three findings tables the README shows, as plain Markdown (native, searchable, dark-mode safe)."""
     releases = summary["releases"]
-    assert isinstance(releases, list)
-    f, fb = font(SANS, 17), font(SANS_BOLD, 17)
-    # wide enough for 3 releases + gate names
-    w, h = 1100, 600
-    img = Image.new("RGB", (w, h), WHITE)
-    d = ImageDraw.Draw(img)
-    title(
-        d,
-        "Release gates on the sample walk-through",
-        "Source: results/sample-demo-output.txt. Review-queue is recorded, not blocking.",
-        w,
-    )
-    cols = [40, 400, 620, 840]
-    headers = ["Gate", "R0001 (v1)", "R0002 (fault)", "R0003 (v2)"]
-    top = 140
-    row_h = 52
-    for x, head in zip(cols, headers, strict=True):
-        d.text((x, top - 34), head, font=fb, fill=MUTED)
-    d.line((40, top - 4, w - 40, top - 4), fill=RULE, width=2)
-    by_id = {r["id"]: r for r in releases}
-    for i, name in enumerate(GATES):
-        y = top + i * row_h
-        d.text((cols[0], y + 14), name, font=f, fill=INK)
-        for col, rid in zip(cols[1:], ("R0001", "R0002", "R0003"), strict=True):
-            gate = by_id[rid]["gates"][name]
-            ok = gate["result"] == "PASS"
-            d.text((col, y + 14), "pass" if ok else "FAIL", font=fb, fill=GREEN if ok else RED)
-        d.line((40, y + row_h - 2, w - 40, y + row_h - 2), fill=RULE, width=1)
-    img.save(OUT / "findings-release-gates.png", optimize=True)
-
-
-def question_table(summary: dict[str, object]) -> None:
-    # First pass through the seven sample questions (the ones asked against R0001
-    # in demo step 3), not the later inspection / rollback repeats.
     questions = summary["questions"]
+    assert isinstance(releases, list)
     assert isinstance(questions, list)
-    first_seven = questions[:7]
+    by_id = {r["id"]: r for r in releases}
+    rows = ["| Gate | R0001 (v1) | R0002 (stale fault) | R0003 (v2) |", "|---|:---:|:---:|:---:|"]
+    for name in GATES:
+        cells = []
+        for rid in ("R0001", "R0002", "R0003"):
+            ok = by_id[rid]["gates"][name]["result"] == "PASS"
+            cells.append("pass" if ok else "**FAIL**")
+        rows.append(f"| `{name}` | {' | '.join(cells)} |")
+    gates = "\n".join(rows)
+
     labels = [
         "Which, no rate",
         "Rate, no context",
@@ -375,53 +302,26 @@ def question_table(summary: dict[str, object]) -> None:
         "Empty graph result",
         "Ambiguous name",
     ]
-    f, fb = font(SANS, 17), font(SANS_BOLD, 17)
-    w, h = CANVAS
-    img = Image.new("RGB", (w, h), WHITE)
-    d = ImageDraw.Draw(img)
-    title(
-        d,
-        "Sample questions against the active release",
-        "Asked against R0001 in demo step 3. Source: results/sample-demo-output.txt",
-        w,
-    )
-    cols = [40, 360, 700]
-    top = 140
-    row_h = 52
-    for x, head in zip(cols, ["Case", "Status", "Release"], strict=True):
-        d.text((x, top - 34), head, font=fb, fill=MUTED)
-    d.line((40, top - 4, w - 40, top - 4), fill=RULE, width=2)
-    for i, (label, item) in enumerate(zip(labels, first_seven, strict=True)):
-        y = top + i * row_h
-        status_full = str(item["status"])
-        status, _, rel = status_full.partition(" (release ")
-        rel = rel.rstrip(")")
-        color = GREEN if status == "answered" else AMBER if status in {"needs_context", "ambiguous_name"} else INK
-        if status == "no_extracted_assertion":
-            color = BLUE
-        d.text((cols[0], y + 14), label, font=f, fill=INK)
-        d.text((cols[1], y + 14), status, font=fb, fill=color)
-        d.text((cols[2], y + 14), rel, font=f, fill=INK)
-        d.line((40, y + row_h - 2, w - 40, y + row_h - 2), fill=RULE, width=1)
-    img.save(OUT / "findings-demo-questions.png", optimize=True)
+    qrows = ["| Question | Status |", "|---|---|"]
+    for label, item in zip(labels, questions[:7], strict=True):
+        status = str(item["status"]).partition(" (release ")[0]
+        qrows.append(f"| {label} | `{status}` |")
+    asked = "\n".join(qrows)
 
-
-def ingest_bars(summary: dict[str, object]) -> None:
-    releases = summary["releases"]
-    assert isinstance(releases, list)
     counts = releases[0]["counts"]
-    bars = [
-        ("Published use instructions", counts["instructions"], f"{counts['instructions']} published", GREEN),
-        ("Passages in the index", counts["passages"], f"{counts['passages']} passages", BLUE),
-        ("Rows held for review", counts["held_for_review"], f"{counts['held_for_review']} held", AMBER),
-        ("Unsupported files (reported)", counts["unsupported"], f"{counts['unsupported']} file", AMBER),
+    crows = [
+        "| What dataset v1 produced | Count |",
+        "|---|---:|",
+        f"| Use instructions published | {counts['instructions']} |",
+        f"| Passages indexed | {counts['passages']} |",
+        f"| Rows held for review | {counts['held_for_review']} |",
+        f"| Unsupported files reported | {counts['unsupported']} |",
     ]
-    bar_chart(
-        OUT / "findings-ingest.png",
-        "What dataset v1 published, held and reported",
-        "Source: results/sample-demo-output.txt, release R0001 counts.",
-        [(label, v, text, color) for label, v, text, color in bars],
-        "Held rows and the unsupported scan never reach answers. The name warning is kept as evidence.",
+    ingest = "\n".join(crows)
+    return (
+        "<!-- generated by scripts/render_snapshots.py from results/sample-demo-output.txt; do not edit -->\n\n"
+        f"### Release gates\n\n{gates}\n\n### Seven questions against R0001\n\n{asked}\n\n"
+        f"### Dataset v1\n\n{ingest}\n"
     )
 
 
@@ -446,12 +346,15 @@ def main() -> None:
     elapsed_s = summary["elapsed_s"]
     if not isinstance(elapsed_s, int):
         raise TypeError("elapsed_s must be an int")
-    terminal(test_summary_lines(elapsed_s), OUT / "test-summary.png", 88)
-    terminal(release_terminal(), OUT / "ask-output.png", 110)
-    gate_table(summary)
-    question_table(summary)
-    ingest_bars(summary)
-    print("wrote", *sorted(p.name for p in OUT.glob("*.png")))
+    tests = [
+        re.sub(r"=+", "", line).strip() if line.startswith("=") else line
+        for line in test_summary_lines(elapsed_s)
+        if " PASSED" not in line and "test session starts" not in line and line.strip()
+    ]
+    written = terminal(tests, "test-summary", "./run.sh test", 76)
+    written += terminal(release_terminal(), "ask-output", "./run.sh ask", 112)
+    (RESULTS / "findings.md").write_text(findings_markdown(summary), encoding="utf-8")
+    print("wrote", " ".join(p.name for p in written), "and results/findings.md")
 
 
 if __name__ == "__main__":

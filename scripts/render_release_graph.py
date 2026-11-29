@@ -1,10 +1,11 @@
 """Draw the R0001 Chicken wings / Convection subgraph from a live Neo4j query.
 
-The figure has no title in the image. Labels sit next to nodes. Arrows have no
-text on them. Relationship names sit beside the strokes, not on them.
+The figure has no title and no text on connectors. The box around the use instructions says they all belong to
+Chicken wings in Convection mode; the arrows go from each instruction to its appliance and manual.
+Written as light and dark SVG plus 2x PNG (see render_diagrams.py for the shared icon and font kit).
 
-    uv run python scripts/render_release_graph.py
-    uv run python scripts/render_release_graph.py --from-json results/r0001-convection-graph.json
+    uv run --with fonttools python scripts/render_release_graph.py
+    uv run --with fonttools python scripts/render_release_graph.py --from-json results/r0001-convection-graph.json
 """
 
 from __future__ import annotations
@@ -12,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,10 +20,11 @@ from zoneinfo import ZoneInfo
 
 from neo4j import GraphDatabase
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SCRIPT_DIR))
-from render_diagrams import Fig, bottom, left, right, top  # type: ignore[import-not-found]  # noqa: E402
+from visuals import output
+from visuals.canvas import Box, Canvas
+from visuals.theme import CARD_H, Theme
 
+SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 OUT = ROOT / "docs" / "images"
 RESULTS = ROOT / "results"
@@ -142,153 +143,94 @@ def fetch_subgraph(uri: str, user: str, password: str, release_id: str) -> dict[
     }
 
 
-def _cx(box: tuple[float, float, float, float]) -> float:
-    return box[0] + box[2] / 2
+CARD_W = 200
+ROW = 80
+COL_FEATURE, W_FEATURE = 0, 168
+COL_APPLIANCE, W_APPLIANCE = 208, 188
+COL_CLUSTER, W_CLUSTER = 436, 232
+COL_MANUAL, W_MANUAL = 708, 152
 
 
-def _cy(box: tuple[float, float, float, float]) -> float:
-    return box[1] + box[3] / 2
+def _build(data: dict[str, Any], t: Theme) -> Canvas:
+    nodes: dict[str, dict[str, Any]] = {n["id"]: n for n in data["nodes"]}
+    links: dict[str, dict[str, list[str]]] = {}
+    for e in data["edges"]:
+        links.setdefault(e["start"], {}).setdefault(e["type"], []).append(e["end"])
 
+    def one(label: str) -> dict[str, Any]:
+        found = [n for n in nodes.values() if n["label"] == label]
+        if len(found) != 1:
+            raise SystemExit(f"expected one {label} node, found {len(found)}")
+        return found[0]
 
-def _positions() -> dict[str, tuple[float, float, float, float]]:
-    return {
-        "FEAT-FAN": (80, 80, 220, 64),
-        "FOOD-CHICKEN-WINGS": (640, 80, 240, 64),
-        "FEAT-GRILL": (1280, 80, 220, 64),
-        "HO-600": (80, 280, 220, 64),
-        "UI-bceeb5ee203b5653": (360, 280, 240, 64),
-        "UI-08c99a6325457bd0": (980, 220, 240, 64),
-        "UI-849d589a2ed3546d": (980, 360, 240, 64),
-        "CO-450": (1280, 280, 220, 64),
-        "MAN-600@2": (80, 500, 220, 64),
-        "MAN-450@1": (1280, 500, 220, 64),
-        "MODE-CONVECTION": (640, 620, 240, 64),
-    }
-
-
-def _draw_nodes(
-    fig: Fig, data: dict[str, Any], pos: dict[str, tuple[float, float, float, float]]
-) -> dict[str, tuple[float, float, float, float]]:
-    by_id = {n["id"]: n for n in data["nodes"]}
-    boxes: dict[str, tuple[float, float, float, float]] = {}
-    for nid, (x, y, w, h) in pos.items():
-        node = by_id[nid]
-        boxes[nid] = fig.box(
-            x,
-            y,
-            w,
-            h,
-            icon=ICON[str(node["label"])],
-            label=str(node["name"]),
-            accent=node["label"] == "UseInstruction",
-        )
-    return boxes
-
-
-def _draw_edges(fig: Fig, boxes: dict[str, tuple[float, float, float, float]]) -> None:
-    def east(start: str, end: str) -> None:
-        fig.arrow(*right(boxes[start]), *left(boxes[end]))
-
-    def west(start: str, end: str) -> None:
-        fig.arrow(*left(boxes[start]), *right(boxes[end]))
-
-    def south(start: str, end: str) -> None:
-        fig.arrow(*bottom(boxes[start]), *top(boxes[end]))
-
-    def north(start: str, end: str) -> None:
-        fig.arrow(*top(boxes[start]), *bottom(boxes[end]))
-
-    north("HO-600", "FEAT-FAN")
-    fig.midlabel(210, 200, "HAS_FEATURE")
-    north("CO-450", "FEAT-GRILL")
-    fig.midlabel(1410, 200, "HAS_FEATURE")
-
-    south("HO-600", "MAN-600@2")
-    fig.midlabel(210, 430, "HAS_MANUAL")
-    south("CO-450", "MAN-450@1")
-    fig.midlabel(1410, 430, "HAS_MANUAL")
-
-    west("UI-bceeb5ee203b5653", "HO-600")
-    fig.midlabel(330, 268, "FOR_APPLIANCE")
-    east("UI-08c99a6325457bd0", "CO-450")
-    east("UI-849d589a2ed3546d", "CO-450")
-    fig.midlabel(1250, 268, "FOR_APPLIANCE")
-
-    ho_use = boxes["UI-bceeb5ee203b5653"]
-    ho_man = boxes["MAN-600@2"]
-    ho_stated_x = _cx(ho_use) + HO_STATED_DX
-    fig.polyline(
-        [
-            (ho_stated_x, ho_use[1] + ho_use[3]),
-            (ho_stated_x, _cy(ho_man)),
-            right(ho_man),
-        ]
+    instructions = [n for n in nodes.values() if n["label"] == "UseInstruction"]
+    instructions.sort(key=lambda n: (nodes[links[n["id"]]["FOR_APPLIANCE"][0]]["name"], str(n["name"])[::-1]))
+    count = len(instructions)
+    height = 60 + ROW * (count - 1) + CARD_H + 20
+    width = COL_MANUAL + W_MANUAL
+    c = Canvas(
+        width,
+        height,
+        t,
+        label=(
+            "In release R0001, every use instruction in the box is for Chicken wings in Convection mode. Each "
+            "instruction points to its appliance and to the manual that states it. Appliances point to their features."
+        ),
     )
-    fig.midlabel(ho_stated_x, 430, "STATED_IN")
+    cluster = Box(COL_CLUSTER, 0, W_CLUSTER, height)
+    c.cluster(cluster, "")
+    x = cluster.x + 16
+    x += c.pill(x, 16, one("Food")["name"], "chef-hat") + 8
+    c.pill(x, 16, one("Mode")["name"], "wind")
 
-    co_hi = boxes["UI-08c99a6325457bd0"]
-    co_lo = boxes["UI-849d589a2ed3546d"]
-    man_co = boxes["MAN-450@1"]
-    # Upper Compact Oven use: down into the gap, left, then along the manual mid-line.
-    fig.polyline(
-        [
-            bottom(co_hi),
-            (_cx(co_hi), co_hi[1] + co_hi[3] + 44),
-            (CO_STATED_X, co_hi[1] + co_hi[3] + 44),
-            (CO_STATED_X, _cy(man_co)),
-            left(man_co),
-        ]
-    )
-    # Lower Compact Oven use: clear space below the box.
-    fig.polyline([bottom(co_lo), (_cx(co_lo), _cy(man_co)), left(man_co)])
-    fig.midlabel(1100, 548, "STATED_IN")
+    rows = {n["id"]: Box(cluster.x + 16, 60 + i * ROW, CARD_W, CARD_H) for i, n in enumerate(instructions)}
+    for n in instructions:
+        c.card(rows[n["id"]], n["name"], "table", "accent")
 
-    food = boxes["FOOD-CHICKEN-WINGS"]
-    stem = (_cx(food), FOOD_RAIL_Y)
-    fig.polyline([top(ho_use), (_cx(ho_use), FOOD_RAIL_Y), stem], arrow=False)
-    fig.polyline([top(co_hi), (_cx(co_hi), FOOD_RAIL_Y), stem], arrow=False)
-    # Lower use would otherwise climb through the upper box; detour left.
-    fig.polyline(
-        [
-            top(co_lo),
-            (_cx(co_lo), co_lo[1] - 12),
-            (CO_FOOD_X, co_lo[1] - 12),
-            (CO_FOOD_X, FOOD_RAIL_Y),
-            stem,
-        ],
-        arrow=False,
-    )
-    fig.arrow(*stem, *bottom(food))
-    fig.midlabel(800, 168, "FOR_FOOD")
+    def groups(kind: str) -> list[tuple[str, list[str]]]:
+        out: list[tuple[str, list[str]]] = []
+        for n in instructions:
+            target = links[n["id"]][kind][0]
+            if out and out[-1][0] == target:
+                out[-1][1].append(n["id"])
+            else:
+                out.append((target, [n["id"]]))
+        return out
 
-    mode = boxes["MODE-CONVECTION"]
-    mode_stem = (_cx(mode), MODE_RAIL_Y)
-    fig.polyline([bottom(ho_use), (_cx(ho_use), MODE_RAIL_Y), mode_stem], arrow=False)
-    # Upper use: down into the gap, left, then down to the shared rail.
-    fig.polyline(
-        [
-            bottom(co_hi),
-            (_cx(co_hi), co_hi[1] + co_hi[3] + 16),
-            (CO_MODE_X, co_hi[1] + co_hi[3] + 16),
-            (CO_MODE_X, MODE_RAIL_Y),
-            mode_stem,
-        ],
-        arrow=False,
-    )
-    fig.polyline([bottom(co_lo), (_cx(co_lo), MODE_RAIL_Y), mode_stem], arrow=False)
-    fig.arrow(*mode_stem, *top(mode))
-    fig.midlabel(800, 568, "IN_MODE")
+    def place(kind: str, col: float, w: float, icon: str, side: str) -> dict[str, Box]:
+        boxes: dict[str, Box] = {}
+        mid = (col + w + COL_CLUSTER) / 2 if side == "left" else (COL_CLUSTER + W_CLUSTER + col) / 2
+        for target, members in groups(kind):
+            cy = sum(rows[m].cy for m in members) / len(members)
+            box = Box(col, cy - CARD_H / 2, w, CARD_H)
+            boxes[target] = box
+            c.card(box, nodes[target]["name"], icon, "neutral")
+            for m in members:
+                src = rows[m]
+                edge = src.x if side == "left" else src.right
+                end = box.right if side == "left" else box.x
+                if abs(src.cy - box.cy) < 1:
+                    pts = [(edge, src.cy), (end, box.cy)]
+                else:
+                    pts = [(edge, src.cy), (mid, src.cy), (mid, box.cy), (end, box.cy)]
+                c.arrow(pts)
+        return boxes
+
+    appliances = place("FOR_APPLIANCE", COL_APPLIANCE, W_APPLIANCE, "cooker", "left")
+    place("STATED_IN", COL_MANUAL, W_MANUAL, "file-text", "right")
+    for appliance, box in appliances.items():
+        feats = links.get(appliance, {}).get("HAS_FEATURE", [])
+        if len(feats) > 1:
+            raise SystemExit(f"{appliance} has {len(feats)} features; the layout draws one")
+        for feat in feats:
+            fbox = Box(COL_FEATURE, box.y, W_FEATURE, CARD_H)
+            c.card(fbox, nodes[feat]["name"], "bolt", "neutral")
+            c.arrow([(box.x, box.cy), (fbox.right, fbox.cy)])
+    return c
 
 
-def draw(data: dict[str, Any]) -> None:
-    pos = _positions()
-    missing = [n["id"] for n in data["nodes"] if n["id"] not in pos]
-    if missing:
-        raise SystemExit(f"no layout position for nodes: {missing}")
-    fig = Fig(1600, 780)
-    boxes = _draw_nodes(fig, data, pos)
-    _draw_edges(fig, boxes)
-    fig.write("release-graph.svg")
+def draw(data: dict[str, Any]) -> list[Path]:
+    return output.write_themed("release-graph", lambda t: _build(data, t), OUT)
 
 
 def main() -> None:
@@ -314,8 +256,8 @@ def main() -> None:
             print(f"live query failed ({exc}); using {DEFAULT_JSON}")
             data = json.loads(DEFAULT_JSON.read_text(encoding="utf-8"))
 
-    draw(data)
-    print("wrote", OUT / "release-graph.svg", OUT / "release-graph.png")
+    written = draw(data)
+    print("wrote", " ".join(str(p) for p in written))
 
 
 if __name__ == "__main__":
