@@ -35,6 +35,13 @@ The correct answer is rarely one number, because it depends on context:
 - **Version.** Manuals are revised. If a new version changes 200 °C to 190 °C, the old number must stop being served,
   and if the new version turns out to be wrong, the old one must come back quickly.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/question-context-dark.svg">
+    <img src="images/question-context-light.svg" alt="One question can have several answers, because the model, region, accessory, mode, footnote and manual version each change it. The result is one cited answer." width="900">
+  </picture>
+</p>
+
 Three failure modes follow, and each one is dangerous because it looks like a normal answer:
 
 1. **A confident answer without proof.** A system returns a number and a passage that merely sounds related.
@@ -53,6 +60,13 @@ Two kinds of question hide inside one sentence.
 | **Which** things are connected | Which appliances list Chicken wings in Convection mode? | A **graph**: appliance, food, mode, manual and version are nodes, and the links between them are explicit and checkable |
 | **What does it say** | What does the Home Oven 600 manual say about cleaning? | **Passages**: the exact text, page and section of the manual |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/graph-plus-documents-dark.svg">
+    <img src="images/graph-plus-documents-light.svg" alt="Which things are connected is answered by the graph. What does it say is answered by manual passages. A support check compares both before one cited answer is given." width="900">
+  </picture>
+</p>
+
 The graph says what is connected. The passages say what the manual states. Neither is enough alone:
 
 - Search over passages alone can return a paragraph that sounds relevant without proving that this appliance lists this
@@ -68,6 +82,13 @@ not state its temperature is withheld, not shown.
 
 Everything is made up. No real brand or product is used, and nothing here is cooking advice. Dataset `v1` holds four
 appliances, each chosen to show one situation.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/sample-data-dark.svg">
+    <img src="images/sample-data-light.svg" alt="Four invented appliances, each chosen to show one situation. Home Oven 600: a Markdown manual with footnotes and versions. Compact Oven 450: a PDF whose table continues across pages. Air Fryer 300: three rows held for review. Steam Oven 700: a scanned image that is reported as unsupported." width="900">
+  </picture>
+</p>
 
 | Appliance | Manual | Format | What is special in it |
 |---|---|---|---|
@@ -94,6 +115,13 @@ Convection changes from 200 °C to **190 °C**. That one line drives the release
 | 6 | Which appliances can cook Whole chicken in Rotisserie mode? | `no_extracted_assertion`, with the "Recipes in testing" passage as a lead | **Missing evidence is not a "no".** The graph has nothing, so the system says so and offers the text that mentions it, labeled as a lead for review |
 | 7 | Which appliances can cook Chicken in Convection mode? | `ambiguous_name`: "Chicken" matches Chicken wings and Whole chicken | **An ambiguous name stays visible** instead of being guessed |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/answer-statuses-dark.svg">
+    <img src="images/answer-statuses-light.svg" alt="The eight answer statuses. Answered is the only one that states a finding. Needs context, ambiguous name and unknown name ask for more. No extracted assertion, withheld and evidence unavailable say there is nothing to prove an answer. Unsupported question is out of scope." width="900">
+  </picture>
+</p>
+
 Every answer ends with an `Unchecked:` line that says which documents were out of scope, so a reader never mistakes
 silence for a clean bill of health. A question that is not one of the two supported forms returns
 `unsupported_question`.
@@ -103,6 +131,13 @@ silence for a clean bill of health. A question that is not one of the two suppor
 New manual versions must not break answers that already work. The unit of change is a **release**: a numbered, immutable
 set of graph facts and passages, built beside the live one, checked, and only then made live by moving one pointer.
 Run the steps yourself with `./run.sh reset`, `./run.sh up`, then:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/release-story-dark.svg">
+    <img src="images/release-story-light.svg" alt="Release story in four steps. The first release passes all six gates and goes live. A bad build fails the evidence alignment and golden questions gates and is kept out. A fixed build passes and goes live with the new value. A rollback makes the first release live again." width="900">
+  </picture>
+</p>
 
 | Step | Command | What happens |
 |---|---|---|

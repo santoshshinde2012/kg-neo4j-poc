@@ -1,0 +1,147 @@
+{
+  "captured_on": "2026-11-29 15:04 IST",
+  "edges": [
+    {
+      "end": "FEAT-TIMER",
+      "start": "TO-100",
+      "type": "HAS_FEATURE"
+    },
+    {
+      "end": "MAN-100@1",
+      "start": "TO-100",
+      "type": "HAS_MANUAL"
+    },
+    {
+      "end": "TO-100",
+      "start": "UI-f5f44eba55d6a356",
+      "type": "FOR_APPLIANCE"
+    },
+    {
+      "end": "FOOD-BAGEL",
+      "start": "UI-f5f44eba55d6a356",
+      "type": "FOR_FOOD"
+    },
+    {
+      "end": "MODE-TOAST",
+      "start": "UI-f5f44eba55d6a356",
+      "type": "IN_MODE"
+    },
+    {
+      "end": "MAN-100@1",
+      "start": "UI-f5f44eba55d6a356",
+      "type": "STATED_IN"
+    },
+    {
+      "end": "TO-100",
+      "start": "UI-ff78d72ed11a6d95",
+      "type": "FOR_APPLIANCE"
+    },
+    {
+      "end": "FOOD-BAGEL",
+      "start": "UI-ff78d72ed11a6d95",
+      "type": "FOR_FOOD"
+    },
+    {
+      "end": "MODE-TOAST",
+      "start": "UI-ff78d72ed11a6d95",
+      "type": "IN_MODE"
+    },
+    {
+      "end": "MAN-100@1",
+      "start": "UI-ff78d72ed11a6d95",
+      "type": "STATED_IN"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "TO-100",
+      "label": "Appliance",
+      "name": "Toaster Oven 100",
+      "props": {
+        "id": "TO-100",
+        "name": "Toaster Oven 100",
+        "region": "EU"
+      }
+    },
+    {
+      "id": "FEAT-TIMER",
+      "label": "Feature",
+      "name": "Toast timer",
+      "props": {
+        "id": "FEAT-TIMER",
+        "name": "Toast timer"
+      }
+    },
+    {
+      "id": "FOOD-BAGEL",
+      "label": "Food",
+      "name": "Bagel",
+      "props": {
+        "id": "FOOD-BAGEL",
+        "name": "Bagel"
+      }
+    },
+    {
+      "id": "MAN-100@1",
+      "label": "Manual",
+      "name": "MAN-100@1",
+      "props": {
+        "appliance_id": "TO-100",
+        "region": "EU",
+        "version_id": "MAN-100@1"
+      }
+    },
+    {
+      "id": "MODE-TOAST",
+      "label": "Mode",
+      "name": "Toast",
+      "props": {
+        "id": "MODE-TOAST",
+        "name": "Toast"
+      }
+    },
+    {
+      "id": "UI-f5f44eba55d6a356",
+      "label": "UseInstruction",
+      "name": "190 \u00b0C, Crumb tray",
+      "props": {
+        "accessory": "Crumb tray",
+        "appliance_id": "TO-100",
+        "assertion_id": "UI-f5f44eba55d6a356",
+        "cook_time": "4 to 5 minutes",
+        "region": "EU",
+        "temperature_text": "190",
+        "unit": "\u00b0C"
+      }
+    },
+    {
+      "id": "UI-ff78d72ed11a6d95",
+      "label": "UseInstruction",
+      "name": "200 \u00b0C, Wire rack",
+      "props": {
+        "accessory": "Wire rack",
+        "appliance_id": "TO-100",
+        "assertion_id": "UI-ff78d72ed11a6d95",
+        "cook_time": "3 to 4 minutes",
+        "region": "EU",
+        "temperature_text": "200",
+        "unit": "\u00b0C"
+      }
+    }
+  ],
+  "release_id": "R0001",
+  "unlinked": [
+    {
+      "label": "Food",
+      "name": "Frozen pizza"
+    },
+    {
+      "label": "Food",
+      "name": "Waffle"
+    },
+    {
+      "label": "Mode",
+      "name": "Bake"
+    }
+  ]
+}

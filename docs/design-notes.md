@@ -63,6 +63,13 @@ nothing here is cooking advice.
 
 ## Covered in this slice
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/ingest-pipeline-dark.svg">
+    <img src="images/ingest-pipeline-light.svg" alt="Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and build the graph and the passages. Not covered yet: permissions, time validity, OCR and images, and hosted models." width="900">
+  </picture>
+</p>
+
 - Discover and acquire (catalog, SHA-256, safe paths), read pages (Markdown and PDF text layer), parse the cooking
   guide table, consolidate fragments across pages, resolve names, validate against the contract, and build two
   outputs: graph facts and passages.

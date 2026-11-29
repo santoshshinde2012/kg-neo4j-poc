@@ -10,7 +10,7 @@ import math
 from dataclasses import dataclass
 from xml.sax.saxutils import escape
 
-from . import fonts, icons, theme
+from . import concepts, fonts, icons, theme
 from .theme import Theme
 
 ARROW_LEN = 8
@@ -78,8 +78,8 @@ class Canvas:
         left = {"start": x, "middle": x - width / 2, "end": x - width}[anchor]
         self.add(f'<path d="{f.path(value, left, baseline, size)}" fill="{color}"/>', front=True)
 
-    def icon(self, name: str, x: float, y: float, size: float, color: str, stroke: float = 2.0) -> None:
-        self.add(icons.glyph(name, x, y, size, color, stroke), front=True)
+    def icon(self, concept: str, x: float, y: float, size: float, color: str, stroke: float = 2.0) -> None:
+        self.add(icons.glyph(concepts.icon_name(concept), x, y, size, color, stroke), front=True)
 
     # ------------------------------------------------------------------ shapes
 
@@ -143,6 +143,67 @@ class Canvas:
         if width > room:
             raise ValueError(f"label {label!r} is {width:.0f}px, card has {room:.0f}px")
         self.text(label, text_x, box.cy + 4.5, theme.LABEL_SIZE, self.t.text, 600)
+
+    def vcard(
+        self,
+        box: Box,
+        label: str,
+        icon: str,
+        tone: str = "neutral",
+        dashed: bool = False,
+        emphasis: bool | None = None,
+        sub: str | None = None,
+    ) -> None:
+        """A tall card: icon tile on top, one or two centered label lines below."""
+        tn = self.t.tones[tone]
+        strong = tone != "neutral" if emphasis is None else emphasis
+        stroke = tn.stroke if strong else self.t.card_stroke
+        dash = ' stroke-dasharray="5 4"' if dashed else ""
+        self.add(
+            f'<rect x="{box.x + 0.5:g}" y="{box.y + 0.5:g}" width="{box.w - 1:g}" height="{box.h - 1:g}" '
+            f'rx="{theme.CARD_R}" fill="{self.t.card}" stroke="{stroke}" stroke-width="1"{dash}/>',
+            front=True,
+        )
+        tx = box.cx - theme.TILE / 2
+        ty = box.y + theme.PAD
+        self.add(
+            f'<rect x="{tx:g}" y="{ty:g}" width="{theme.TILE}" height="{theme.TILE}" rx="{theme.TILE_R}" '
+            f'fill="{tn.tile}"/>',
+            front=True,
+        )
+        off = (theme.TILE - theme.ICON) / 2
+        self.icon(icon, tx + off, ty + off, theme.ICON, tn.fg, 2)
+        lines = self._wrap(label, box.w - 2 * theme.PAD)
+        top = ty + theme.TILE + 12
+        for i, line in enumerate(lines):
+            self.text(line, box.cx, top + 12 + i * 17, theme.LABEL_SIZE, self.t.text, 600, anchor="middle")
+        if sub:
+            self.text(sub, box.cx, top + 12 + len(lines) * 17 + 1, 12, self.t.muted, 500, anchor="middle")
+
+    def _wrap(self, label: str, room: float) -> list[str]:
+        face = fonts.face(fonts.SANS, 600)
+        if face.width(label, theme.LABEL_SIZE) <= room:
+            return [label]
+        words = label.split(" ")
+        for cut in range(1, len(words)):
+            first, second = " ".join(words[:cut]), " ".join(words[cut:])
+            if face.width(first, theme.LABEL_SIZE) <= room and face.width(second, theme.LABEL_SIZE) <= room:
+                return [first, second]
+        raise ValueError(f"label {label!r} does not fit in {room:.0f}px on two lines")
+
+    def tile(self, x: float, y: float, icon: str, tone: str = "neutral", size: float = theme.TILE) -> None:
+        """A bare icon tile (no card), for dense strips such as six gates in a row."""
+        tn = self.t.tones[tone]
+        self.add(
+            f'<rect x="{x:g}" y="{y:g}" width="{size:g}" height="{size:g}" rx="{theme.TILE_R}" fill="{tn.tile}"/>',
+            front=True,
+        )
+        off = (size - theme.ICON) / 2
+        self.icon(icon, x + off, y + off, theme.ICON, tn.fg, 2)
+
+    def caption(self, value: str, x: float, y: float, anchor: str = "middle") -> None:
+        """Small muted text under or beside an element (a label, never on a connector)."""
+        self.text(value, x, y, 12, self.t.muted, 500, anchor=anchor)
 
     # ------------------------------------------------------------------ connectors
 
