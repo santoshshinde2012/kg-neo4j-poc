@@ -1,4 +1,4 @@
-"""Ports: the narrow interfaces the core depends on (dependency inversion).
+"""Ports: the narrow interfaces the core depends on.
 
 Each Protocol has one reason to change. Core services receive implementations through the composition root and
 never import an adapter. Neo4j, file and in-memory adapters all satisfy the same contracts, and the shared contract
@@ -23,7 +23,7 @@ from kg_poc.domain.release import CheckResult, ReleaseEvent, ReleaseManifest, Re
 
 
 class DocumentReader(Protocol):
-    """Turns one file into pages of text. One reader per format family (open/closed: register a new one)."""
+    """Turns one file into pages of text. One reader per format family; register a new one to add a format."""
 
     @property
     def name(self) -> str: ...
@@ -200,7 +200,7 @@ class ReleaseCheck(Protocol):
 
 
 class ReleaseReader(Protocol):
-    """The read-only slice of the registry the answerer needs (interface segregation)."""
+    """The read-only slice of the registry the answerer needs."""
 
     def active(self) -> ReleaseRecord | None: ...
 

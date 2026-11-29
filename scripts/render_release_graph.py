@@ -4,8 +4,8 @@ The figure has no title and no text on connectors. The box around the use instru
 Chicken wings in Convection mode; the arrows go from each instruction to its appliance and manual.
 Written as light and dark SVG plus 2x PNG (see render_diagrams.py for the shared icon and font kit).
 
-    uv run --with fonttools python scripts/render_release_graph.py
-    uv run --with fonttools python scripts/render_release_graph.py --from-json results/r0001-convection-graph.json
+    uv run python scripts/render_release_graph.py
+    uv run python scripts/render_release_graph.py --from-json results/r0001-convection-graph.json
 """
 
 from __future__ import annotations
@@ -63,16 +63,6 @@ KEEP_PROPS = {
     "region",
     "appliance_id",
 }
-
-# Shared rails. The two Compact Oven uses are stacked, so their downward and
-# upward edges detour through the open column to their left instead of crossing
-# a box.
-FOOD_RAIL_Y = 180.0
-MODE_RAIL_Y = 580.0
-CO_FOOD_X = 950.0
-CO_MODE_X = 880.0
-CO_STATED_X = 920.0
-HO_STATED_DX = -40.0
 
 
 def _env(name: str, default: str) -> str:

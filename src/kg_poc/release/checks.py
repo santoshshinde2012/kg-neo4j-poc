@@ -1,4 +1,4 @@
-"""Release gates. Each check is a small class; new gates are added by registering a factory (open/closed)."""
+"""Release gates. Each check is a small class; new gates are added by registering a factory."""
 
 from __future__ import annotations
 
