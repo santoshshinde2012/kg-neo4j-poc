@@ -8,7 +8,7 @@ $ ruff format --check
 $ mypy (strict)
 Success: no issues found in 301 source files
 coverage (unit)               94%
-592 passed in 26.97s
+593 passed in 19.49s
 ============================= test session starts ==============================
 
 test_neo4j_answers_match_in_memory_answers PASSED [  3%]
@@ -42,4 +42,4 @@ test_settings_used_by_integration_are_local PASSED [100%]
 
 coverage (unit + integration) 97%
 ============================= 28 passed in 45.49s ==============================
-total elapsed: 170 s
+total elapsed: 162 s
