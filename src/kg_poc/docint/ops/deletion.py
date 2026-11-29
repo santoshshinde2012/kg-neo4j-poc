@@ -35,11 +35,20 @@ class DeletionService:
         self._integrity = integrity
         self._auditor = auditor
 
+    def _targets(self, doc_id: str) -> list[str]:
+        """The document itself, or, for an archive (stored as the files inside it), every file that came from it."""
+        documents = self._docs.documents()
+        if doc_id in {d.id for d in documents}:
+            return [doc_id]
+        return [d.id for d in documents if d.parent_id == doc_id]
+
     def delete(self, doc_id: str, actor: str = "user") -> DeletionReport:
-        if doc_id not in {d.id for d in self._docs.documents()}:
+        targets = self._targets(doc_id)
+        if not targets:
             raise DocumentNotFoundError(f"no document '{doc_id}'")
         before = self._counts()
-        self._docs.delete_document(doc_id)
+        for target in targets:
+            self._docs.delete_document(target)
         self._integrity.prune()
         if self._communities is not None:
             self._communities.refresh()  # a report must not keep describing facts that were deleted
