@@ -1,6 +1,6 @@
 [project]
 name = "kg-neo4j-poc"
-version = "1.0.0"
+version = "1.1.0"
 description = "Local proof of concept: a Neo4j graph plus manual passages answering appliance-manual questions with checked evidence."
 readme = "README.md"
 license = "MIT"
