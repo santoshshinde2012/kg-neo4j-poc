@@ -97,12 +97,12 @@ usage: ./run.sh <command> [args]
 
 Start and explore
   up                      start Neo4j, wait for the health check, create constraints and indexes
-  seed [v1|v2]            build, validate and activate a dataset (default v1)
+  seed [v1|v2|FOLDER]     build, validate and activate a dataset (default v1; a folder works too)
   demo                    reset the POC data, then run the full walkthrough (questions, a bad release, a good one, rollback)
   ask "<question>"        answer one question; options: --region EU --accessory "Wire rack" --cook-time TEXT
                           --release R0001 --json
-  release <action>        build DATASET [--fault KIND] [--switch] | list | active | history | switch ID | rollback | discard ID
-  ingest-report [v1|v2]   dry run: what would be published, held for review, or reported unsupported (no Docker)
+  release <action>        build DATASET|FOLDER [--fault KIND] [--switch] | list | active | history | switch ID | rollback | discard ID
+  ingest-report [DATASET] dry run: what would be published, held for review, or reported unsupported (no Docker)
   offline-demo            the same walkthrough on in-memory adapters (no Docker)
   health [--json]         readiness: server, database, schema, active release (exit 1 if not ready)
 

@@ -1,0 +1,10 @@
+Q: Which appliances can cook Bagel in Toast mode, and at what temperature?
+Status: needs_context (release R0001)
+Conditional manual entries (no temperature is stated until the missing context is given):
+  - Toaster Oven 100: 190 °C, Crumb tray, cook time '4 to 5 minutes', region EU  <MAN-100@1 p.2 (Cooking guide, row 2)>
+  - Toaster Oven 100: 200 °C, Wire rack, cook time '3 to 4 minutes', region EU [F1: Put the bagel halves in with the cut side up.]  <MAN-100@1 p.2 (Cooking guide, row 1)>
+Missing context:
+  - region: manuals are written per region (power supply, accessories, safety rules), so a temperature needs the region
+  - accessory: Toaster Oven 100 has separate entries for Crumb tray and Wire rack
+Note: Showing conditional manual entries only. No temperature is stated for a specific setup.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.

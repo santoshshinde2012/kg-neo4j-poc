@@ -1,0 +1,7 @@
+Q: Which appliances can cook Waffle in Toast mode?
+Status: no_extracted_assertion (release R0001)
+Passages:
+  - <MAN-100@1 p.2 (Recipes in testing)> Recipes in testing. Waffle in Toast mode is still being tested. This manual gives no setting for Waffle yet.
+Note: No matching extracted assertion was found in this release. That is not evidence that the manual has no such instruction.
+Note: Document search found 1 passage(s) naming both; they are leads for review, not a supported answer.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.

@@ -1,0 +1,7 @@
+from_label, relationship, to_label, count
+"UseInstruction", "FOR_APPLIANCE", "Appliance", 2
+"UseInstruction", "FOR_FOOD", "Food", 2
+"Appliance", "HAS_FEATURE", "Feature", 1
+"Appliance", "HAS_MANUAL", "Manual", 1
+"UseInstruction", "IN_MODE", "Mode", 2
+"UseInstruction", "STATED_IN", "Manual", 2
