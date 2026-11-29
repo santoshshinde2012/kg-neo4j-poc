@@ -45,6 +45,8 @@ step 07-release-active ./run.sh release active
 step 08-cypher-counts cypher "$Q/nodes-by-label.cypher"
 step 09-cypher-facts cypher "$Q/use-instructions.cypher"
 step 10-cypher-relationships cypher "$Q/relationships.cypher"
+# The graph figure in step 6 is drawn from the same release (R0001 is the toaster release right now).
+uv run python scripts/render_release_graph.py --sample >/dev/null
 step 11-ask-which ./run.sh ask "Which appliances can cook Bagel in Toast mode?"
 step 12-ask-needs-context ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?"
 step 13-ask-answered ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"

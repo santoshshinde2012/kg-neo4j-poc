@@ -27,18 +27,12 @@ hand: every output below was saved from a real run on a Mac and is embedded as i
 
 </details>
 
-```mermaid
-flowchart LR
-    S1["1 Sample files"] --> S2["2 Dry run"]
-    S2 --> S3["3 Build and check<br/>six gates"]
-    S3 --> S4["4 Release R0001<br/>goes live"]
-    S4 --> S5["5 Ask<br/>graph, passage,<br/>evidence check"]
-    S5 --> S6["6 New manual<br/>R0002 fails,<br/>R0003 goes live"]
-    S6 --> S7["7 Roll back<br/>to R0001"]
-
-    classDef live fill:#ddf4ff,stroke:#0969da,color:#1f2328
-    class S4 live
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough-flow-dark.svg">
+    <img src="images/walkthrough-flow-light.svg" alt="The walkthrough in seven steps: sample files, a dry run, build with six gates, release R0001 goes live, ask a question, a new manual where R0002 fails and R0003 goes live, then roll back." width="900">
+  </picture>
+</p>
 
 ## 1. The sample set
 
@@ -312,6 +306,13 @@ release R0001  dataset=toaster-v1  schema=manual-slice/1
   activated: readers now use R0001 (previous: none)
 ```
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/extraction-dark.svg">
+    <img src="images/extraction-light.svg" alt="One manual becomes release content. The cooking guide table gives two use instructions for the graph, one held row, and passages. The cleaning and recipes sections become passages." width="672">
+  </picture>
+</p>
+
 What happened, in order:
 
 1. **Read.** The Markdown manual was split into pages and sections.
@@ -361,39 +362,23 @@ The dataset column shows the folder name. Times are UTC.
 
 ## 6. Look at the graph
 
-This is the graph that `seed` wrote for release R0001, drawn from the queries below: ten nodes and ten relationships.
-Round nodes are the two use instructions: each holds the temperature, accessory, cook time, region and footnote of one
-table row, so a temperature can never be mixed with a food from another row.
+This is the graph that `seed` wrote for release R0001, drawn from the queries below by
+`scripts/render_release_graph.py --sample`: ten nodes and ten relationships. The box holds the two use instructions.
+Each one holds the temperature, accessory, cook time, region and footnote of one table row, so a temperature can never
+be mixed with a food from another row. Everything in the box is for Bagel in Toast mode (the `FOR_FOOD` and `IN_MODE`
+links), each instruction points to its appliance and to the manual that states it, and the appliance has its feature.
+The appliance also links to its manual (`HAS_MANUAL`); that one link is not drawn, to keep the picture readable.
 
-```mermaid
-%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": 50, "rankSpacing": 150}}}%%
-flowchart LR
-    U1(["<b>UseInstruction</b><br/>row 1: 200 °C<br/>Wire rack, F1"])
-    U2(["<b>UseInstruction</b><br/>row 2: 190 °C<br/>Crumb tray"])
-    BA["<b>Food</b><br/>Bagel"]
-    TS["<b>Mode</b><br/>Toast"]
-    TO["<b>Appliance</b><br/>Toaster Oven 100"]
-    MN["<b>Manual</b><br/>MAN-100@1"]
-    FT["<b>Feature</b><br/>Toast timer"]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/sample-graph-dark.svg">
+    <img src="images/sample-graph-light.svg" alt="In release R0001, every use instruction in the box is for Bagel in Toast mode. Each instruction points to its appliance and to the manual that states it. Appliances point to their features. Below the graph, the vocabulary nodes no instruction points to: Frozen pizza, Waffle, Bake." width="864">
+  </picture>
+</p>
 
-    U1 -->|FOR_FOOD| BA
-    U2 -->|FOR_FOOD| BA
-    U1 -->|IN_MODE| TS
-    U2 -->|IN_MODE| TS
-    U1 -->|FOR_APPLIANCE| TO
-    U2 -->|FOR_APPLIANCE| TO
-    U1 -->|STATED_IN| MN
-    U2 -->|STATED_IN| MN
-    TO -->|HAS_MANUAL| MN
-    TO -->|HAS_FEATURE| FT
-
-    classDef core fill:#ddf4ff,stroke:#0969da,color:#1f2328
-    class U1,U2 core
-```
-
-Three more nodes exist but are not drawn, because nothing points to them: the foods Frozen pizza and Waffle, and the
-mode Bake. They come from the vocabulary and have no instruction, so no question about them can be answered from the
-graph. Step 8 shows exactly that. The `Alias` lookup nodes and the release bookkeeping nodes are also left out.
+The three nodes at the bottom of the figure, the foods Frozen pizza and Waffle and the mode Bake, come from the
+vocabulary and have no instruction, so no question about them can be answered from the graph. Step 8 shows exactly
+that. The `Alias` lookup nodes and the release bookkeeping nodes are left out.
 
 Every node carries a `release_id`, and all releases share one database, so each query names the release it wants.
 The three queries are in `examples/walkthrough/queries/`. Run them through `cypher-shell` in the container.
@@ -640,6 +625,15 @@ Unchecked: Separate documents a manual can refer readers to (for example accesso
 
 Both of these have text in the manual, but neither has a published fact. The system says so instead of guessing.
 
+Every answer carries one of eight statuses. Both answers below are in the red group, `no_extracted_assertion`.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/answer-statuses-dark.svg">
+    <img src="images/answer-statuses-light.svg" alt="The eight answer statuses. Answered is the only one that states a finding. Needs context, ambiguous name and unknown name ask for more. No extracted assertion, withheld and evidence unavailable say there is nothing to prove an answer. Unsupported question is out of scope." width="900">
+  </picture>
+</p>
+
 **No fact in the graph.** The manual says the waffle recipe is still being tested. The status is
 `no_extracted_assertion`, the passage is shown only as a lead, and the note says that a missing fact is not proof that
 the manual has no instruction.
@@ -681,6 +675,13 @@ Unchecked: Separate documents a manual can refer readers to (for example accesso
 
 Manual version 2 changes the bagel setting on the wire rack from 200 °C to 180 °C. A new release is built beside the
 live one, so the people asking keep getting R0001 answers while it is checked.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough-releases-dark.svg">
+    <img src="images/walkthrough-releases-light.svg" alt="Release story in four steps. The first release passes all six gates and goes live. A bad build fails the evidence alignment and golden questions gates and is kept out. A fixed build passes and goes live with the new value. A rollback makes the first release live again." width="900">
+  </picture>
+</p>
 
 First, a realistic mistake. `--fault` rebuilds the graph with the **old** 200 °C value, as if an index or a sync had
 gone stale, while the manual passage says 180. This is the failure the evidence check exists to catch.

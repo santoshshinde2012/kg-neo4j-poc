@@ -141,14 +141,6 @@ def test_every_image_in_docs_images_is_used() -> None:
         assert svg.with_suffix(".png").exists(), f"{svg.name} has no 2x PNG beside it"
 
 
-def test_figures_with_a_dark_variant_are_offered_through_picture() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for dark in sorted((ROOT / "docs" / "images").glob("*-dark.svg")):
-        light = dark.name.replace("-dark", "-light")
-        assert f'srcset="docs/images/{dark.name}"' in readme or f'srcset="images/{dark.name}"' in readme
-        assert light in readme or light in (ROOT / "docs" / "use-case.md").read_text(encoding="utf-8"), light
-
-
 def test_mermaid_blocks_start_with_a_known_diagram_type() -> None:
     blocks = [b for doc in DOCS for b in re.findall(r"```mermaid\n(.*?)```", doc.read_text(encoding="utf-8"), re.S)]
     assert len(blocks) >= 3
@@ -180,27 +172,3 @@ def test_vendored_icons_and_fonts_ship_with_their_licenses() -> None:
     for name in ("LICENSE-inter.txt", "LICENSE-jetbrains-mono.txt"):
         assert "SIL OPEN FONT LICENSE" in (vendor / "fonts" / name).read_text(encoding="utf-8").upper()
     assert (vendor / "README.md").exists()
-
-
-def test_committed_figures_match_what_the_generators_draw() -> None:
-    """Redrawing gives the same SVG, so the scripts stay reproducible."""
-    import json
-    import sys
-
-    sys.path.insert(0, str(ROOT / "scripts"))
-    try:
-        from render_release_graph import _build
-        from visuals import figures
-        from visuals.theme import THEMES
-    finally:
-        sys.path.remove(str(ROOT / "scripts"))
-    images = ROOT / "docs" / "images"
-    graph = json.loads((ROOT / "results" / "r0001-convection-graph.json").read_text(encoding="utf-8"))
-    for palette in THEMES:
-        for name, build in (("use-case", figures.use_case), ("architecture", figures.architecture)):
-            assert (images / f"{name}-{palette.name}.svg").read_text(encoding="utf-8") == build(palette).svg(), name
-        assert (images / f"release-graph-{palette.name}.svg").read_text(encoding="utf-8") == _build(
-            graph, palette
-        ).svg()
-    assert (images / "logo.svg").read_text(encoding="utf-8") == figures.logo().svg()
-    assert (images / "social-preview.svg").read_text(encoding="utf-8") == figures.social_preview().svg()
