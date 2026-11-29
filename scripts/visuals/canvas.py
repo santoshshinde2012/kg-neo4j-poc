@@ -140,9 +140,12 @@ class Canvas:
         text_x = tx + theme.TILE + theme.GAP
         room = box.right - theme.PAD - text_x
         width = fonts.face(fonts.SANS, 600).width(label, theme.LABEL_SIZE)
-        if width > room:
-            raise ValueError(f"label {label!r} is {width:.0f}px, card has {room:.0f}px")
-        self.text(label, text_x, box.cy + 4.5, theme.LABEL_SIZE, self.t.text, 600)
+        if width <= room:
+            self.text(label, text_x, box.cy + 4.5, theme.LABEL_SIZE, self.t.text, 600)
+            return
+        first, second = self._wrap(label, room)  # a long label takes two lines
+        self.text(first, text_x, box.cy - 2, theme.LABEL_SIZE, self.t.text, 600)
+        self.text(second, text_x, box.cy + 15, theme.LABEL_SIZE, self.t.text, 600)
 
     def vcard(
         self,

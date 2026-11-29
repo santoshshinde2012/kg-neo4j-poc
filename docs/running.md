@@ -52,6 +52,21 @@ Document text is data. At intake `InstructionScreen` flags passages that read li
 
 `docs delete DOC_ID [--by NAME]` removes the document with its sections, chunks, tables, figures and forms, then `prune` removes the mentions, entities, facts and links that only it supported. The command prints what went and the audit trail records who did it. Other documents and the facts they support stay.
 
+## Re-ingest: read again only what changed
+
+```bash
+./run.sh docs reingest data/docint/corpus --dry-run
+./run.sh docs reingest data/docint/corpus
+./run.sh docs reingest data/docint/corpus --prune
+```
+
+The plan compares each file's hash (`sha256`) with the one stored for its document id. A file is `new`, `changed`,
+`unchanged` or `missing`; a ZIP is compared through the hash saved on each of its members. `--dry-run` prints the plan
+and stops. A real run reads only the new and changed files, then rebuilds the entity graph, refreshes the communities
+and re-indexes the chunks, and writes a `reingest` audit event. Documents whose file is gone are only reported, and
+removed (with what only they supported) when you add `--prune`. The code is `ReingestService` in
+`src/kg_poc/docint/ops/reingest.py`.
+
 ## Limits
 
 - Cost uses compute time only; no model tokens are priced because the answer path here is local and rule based.

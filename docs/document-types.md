@@ -27,7 +27,7 @@ and a scanned page):
 | Isolation | Each read runs in a child process with a wall-clock limit (`KG_READ_GUARD=process`, the default), so one hostile or broken file fails alone. | `src/kg_poc/docint/guards.py` |
 
 Anything the door or a reader cannot handle goes to the review queue with the reason; the rest of the batch carries on.
-Legacy `.doc`, `.xls` and `.ppt` are not read: convert them to the current formats first (the reason says so).
+Legacy `.doc`, `.xls` and `.ppt` are converted to the current format first when a converter is installed: `textutil` on macOS handles `.doc`, LibreOffice handles all three. The result carries a "converted from .doc" warning because formatting may differ. With no converter the file goes to review and the reason says which one to install (`src/kg_poc/docint/readers/legacy.py`).
 
 ## Support matrix
 
@@ -92,10 +92,10 @@ queue; nothing is guessed.
 - No OCR engine or vision model ships with the project. On a Mac, `apple-vision` works with the Xcode tools installed;
   elsewhere install `tesseract`. The numbers in a chart picture are read only when they are printed on it.
 - Tables drawn only with ruled lines and no aligned text, cells that wrap onto a second line, charts drawn as vector
-  graphics (their labels come out as plain text), equations in PDF, handwriting and stamps are not read.
+  graphics (their labels come out as plain text), equations in PDF (DOCX, PPTX, HTML and Markdown equations are read), handwriting and stamps are not read.
 - Layout models such as Docling and page-image retrieval such as ColPali are good first tools to try when the support
   matrix is not enough; the reader list is open, so one can be added as another reader without touching the others.
-- Legacy Office formats are not read; convert them first.
+- Legacy Office formats need `textutil` (macOS, `.doc` only) or LibreOffice; `.xls` and `.ppt` conversion is not exercised here because LibreOffice is not installed (the fake-runner test covers the call).
 
 ## Add a type
 

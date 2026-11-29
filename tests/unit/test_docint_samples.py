@@ -36,12 +36,16 @@ def test_every_sample_type_is_read_with_nothing_sent_to_review() -> None:
         "docx",
         "epub",
         "html",
+        "json",
+        "markdown",
         "odt",
         "pdf",
         "png",
         "pptx",
+        "rtf",
         "text",
         "xlsx",
+        "xml",
     }
     assert any(d.parent_id for d in build.documents)
     assert {"Table", "Figure", "Form"} <= {a.kind for a in build.artifacts}

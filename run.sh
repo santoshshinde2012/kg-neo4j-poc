@@ -107,7 +107,7 @@ Start and explore
   health [--json]         readiness: server, database, schema, active release (exit 1 if not ready)
   docs <action>           the article-shaped corpus: ingest [FOLDER] | show [--as-of DATE] [--doc ID] | check | graph | index |
                           search | ask | ask-eval | redact | audit | gaps | report | feedback | metrics | quality |
-                          canary | compare [--accept] | delete DOC_ID
+                          canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run] [--prune]
 
 Verify
   check                   ruff lint, ruff format check, mypy --strict

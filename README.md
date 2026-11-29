@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 444 unit and 28 integration passing" src="https://img.shields.io/badge/tests-444_unit_%2B_28_integration-2EA44F?style=flat-square">
+<img alt="Tests: 458 unit and 28 integration passing" src="https://img.shields.io/badge/tests-458_unit_%2B_28_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -166,6 +166,19 @@ then answered only against that pinned release.
 
 Each card is a small class behind a port in `src/kg_poc/ports.py`. `src/kg_poc/composition.py` is the only module that
 names concrete classes, so a store is swapped by changing one line there.
+
+### The seven stages
+
+The document-intelligence layer follows the target architecture: business sources, intake, content extraction,
+understanding, graph building, knowledge stores, and use and operate. The stage checklist in
+[docs/article-coverage.md](docs/article-coverage.md) lists every box below with its code, command and test.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/stage-map-dark.svg">
+    <img src="docs/images/stage-map-light.svg" alt="The seven stages of the architecture, left to right: business sources, intake, content extraction, understanding, graph building, knowledge stores, and use and operate, with every box in each stage." width="900">
+  </picture>
+</p>
 
 ### Asking a question
 
@@ -490,6 +503,7 @@ total            PASS      123s  Neo4j is still up with the demo data loaded
 | `./run.sh docs index`, `docs search QUERY [--mode keyword\|vector\|hybrid\|rerank] [--as-of DATE]`, `docs search-eval` | embed the chunks into the vector index, search them by keyword, vector, rank fusion or re-rank, and measure what the where-am-I line adds; see [docs/search.md](docs/search.md) |
 | `./run.sh docs ask QUESTION [--as-of DATE] [--json]`, `docs ask-eval` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); see [docs/answers.md](docs/answers.md) |
 | `./run.sh docs redact TEXT` | show what personal-data masking does to a text; ingest masks personal data before any index, captures the source's access rules as metadata and scans files for malware; see [docs/protection.md](docs/protection.md) |
+| `./run.sh docs reingest [<folder>] [--dry-run] [--prune]` | compare the folder with what is stored (by file hash, archives by their members), re-read only what changed, then rebuild the entity graph, communities and search index and write an audit event; `--prune` also removes documents whose file is gone; see [docs/running.md](docs/running.md) |
 | `./run.sh docs audit`, `gaps`, `gap-close`, `report`, `feedback`, `metrics`, `quality`, `canary`, `compare`, `delete` | the audit trail, the gap log with a weekly review, one-tap reports, metrics, answer quality, canary questions, compare with the last good run, and a delete that removes what only that file supported; see [docs/running.md](docs/running.md) |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
 | `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](docs/running.md)) |
@@ -875,7 +889,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    444 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    458 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)

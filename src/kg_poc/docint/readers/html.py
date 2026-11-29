@@ -76,6 +76,9 @@ class _Page(HTMLParser):
         self._fields: list[tuple[str, str]] = []
         self._labels: dict[str, str] = {}
         self._label_for = ""
+        self._math: list[str] | None = None
+        self._tex: list[str] = []
+        self._in_tex = False
 
     # -- helpers
     def _emit(self, kind: BlockKind, text: str, **kw: object) -> None:
@@ -100,11 +103,29 @@ class _Page(HTMLParser):
         else:
             self._emit(BlockKind.PARAGRAPH, text)
 
+    def _math_start(self, tag: str) -> bool:
+        if tag == "math":
+            self._flush_text()
+            self._math, self._tex = [], []
+        elif tag == "annotation" and self._math is not None:
+            self._in_tex = True
+        return tag in {"math", "annotation"}
+
+    def _math_end(self, tag: str) -> bool:
+        if tag == "annotation":
+            self._in_tex = False
+        elif tag == "math" and self._math is not None:
+            self._emit(BlockKind.EQUATION, " ".join(self._tex) if self._tex else " ".join(self._math))
+            self._math = None
+        return tag in {"math", "annotation"}
+
     # -- parser events
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:  # noqa: PLR0912
         a = {k: v or "" for k, v in attrs}
         if tag in _SKIP:
             self._skip += 1
+            return
+        if self._math_start(tag):
             return
         if "hidden" in a or _HIDDEN_STYLE.search(a.get("style", "")):
             self._hidden += 1
@@ -157,6 +178,8 @@ class _Page(HTMLParser):
         if tag in _SKIP:
             self._skip = max(0, self._skip - 1)
             return
+        if self._math_end(tag):
+            return
         if tag in _NOISE:
             self._flush_text()
             self._noise.pop() if self._noise else None
@@ -206,6 +229,9 @@ class _Page(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if self._skip:
+            return
+        if self._math is not None:
+            (self._tex if self._in_tex else self._math).append(data.strip())
             return
         if self._figure_caption is not None and not self._text:
             self._figure_caption.append(data)

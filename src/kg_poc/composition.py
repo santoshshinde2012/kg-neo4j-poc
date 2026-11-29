@@ -94,6 +94,7 @@ from kg_poc.docint.ops.gaps import GapLog, InMemoryGapLog, JsonlGapLog
 from kg_poc.docint.ops.metrics import OpsMetrics
 from kg_poc.docint.ops.observers import AuditingObserver, CompositeObserver, GapObserver
 from kg_poc.docint.ops.regression import InMemoryLastGood, JsonLastGood, LastGoodStore
+from kg_poc.docint.ops.reingest import Refresh, ReingestService
 from kg_poc.docint.pdf.forms import FormExtractor
 from kg_poc.docint.pdf.furniture import FurnitureExtractor
 from kg_poc.docint.pdf.pictures import PictureExtractor, ScanExtractor
@@ -131,6 +132,7 @@ from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.epub import EpubReader
 from kg_poc.docint.readers.html import HtmlReader
 from kg_poc.docint.readers.image import ImageReader
+from kg_poc.docint.readers.legacy import Converter, LibreOfficeConverter, TextutilConverter, legacy_readers
 from kg_poc.docint.readers.markdown import MarkdownBlockReader
 from kg_poc.docint.readers.odt import OdtReader
 from kg_poc.docint.readers.pptx import PptxReader
@@ -138,6 +140,7 @@ from kg_poc.docint.readers.rtf import RtfReader
 from kg_poc.docint.readers.structured import JsonReader, XmlReader
 from kg_poc.docint.readers.text import TextBlockReader
 from kg_poc.docint.readers.xlsx import XlsxReader
+from kg_poc.docint.search import report as search_report
 from kg_poc.docint.search.embedding import HashingChunkEmbedder, OllamaChunkEmbedder
 from kg_poc.docint.search.evaluation import Variants
 from kg_poc.docint.search.indexing import ChunkIndexer
@@ -286,6 +289,7 @@ class OpsServices:
     deletion: DeletionService
     last_good: LastGoodStore
     clock: Clock
+    reingest: ReingestService
     evaluator: Asker  # answers golden questions without writing to the audit trail or the gap log
 
 
@@ -392,23 +396,45 @@ def build_ops_sinks(settings: Settings, clock: Clock) -> tuple[Auditor, GapLog, 
     )
 
 
+def refresh_steps(graph: GraphServices, search: SearchServices) -> list[Refresh]:
+    """What is rebuilt on top of the corpus after it changes: the entity graph, its communities, the search index."""
+
+    def rebuild_graph() -> str:
+        graph.writer.ensure_schema()
+        counts = graph.service.build().counts()
+        return f"entity graph rebuilt: {counts['Entity']} entities, {counts['Fact']} facts"
+
+    def refresh_communities() -> str:
+        return f"communities rebuilt: {len(graph.communities.refresh())}"
+
+    def reindex() -> str:
+        return "search index: " + search_report.index_summary(search.indexer.index_all())
+
+    return [rebuild_graph, refresh_communities, reindex]
+
+
 def build_ops_services(
     clock: Clock,
     parts: tuple[Auditor, GapLog, LastGoodStore],
     docs: DocStore,
     graph: GraphServices,
     evaluator: Asker,
+    *,
+    pipeline: DocIntPipeline,
+    search: SearchServices,
 ) -> OpsServices:
     auditor, gaps, last_good = parts
+    deletion = DeletionService(docs, graph.reader, graph.integrity, auditor, graph.communities)
     return OpsServices(
         auditor,
         gaps,
         FeedbackService(auditor, gaps, clock),
         OpsMetrics(docs, graph.reader, graph.integrity),
         CanaryRunner(evaluator, auditor),
-        DeletionService(docs, graph.reader, graph.integrity, auditor, graph.communities),
+        deletion,
         last_good,
         clock,
+        ReingestService(docs, pipeline, auditor, refresh_steps(graph, search), remove=deletion.delete),
         evaluator,
     )
 
@@ -531,12 +557,17 @@ def build_docint_pipeline(
     charts: Iterable[ChartInterpreter] | None = None,
     scanner: MalwareScanner | None = None,
     redactor: BlockRedactor | None = None,
+    converters: Iterable[Converter] | None = None,
 ) -> DocIntPipeline:
     """The default corpus pipeline. Pass readers, front-door checks, a guard, an OCR engine or chart readers to swap
     a part; the rest stays."""
     pictures = PictureReader(ocr or NoOcr(), ChartChain(charts if charts is not None else [OcrPairedChart()]))
     if readers is None:
-        readers = [r() for r in DEFAULT_BLOCK_READERS] + picture_readers(pictures)
+        modern = [r() for r in DEFAULT_BLOCK_READERS]
+        found: Iterable[Converter] = (
+            converters if converters is not None else [TextutilConverter(), LibreOfficeConverter()]
+        )
+        readers = [*modern, *picture_readers(pictures), *legacy_readers(modern, list(found))]
     return DocIntPipeline(
         BlockReaderRegistry(readers),
         FrontDoor(
@@ -701,6 +732,13 @@ def _wire(
     lookup = StoredCommunities(community_store)
     search_services = build_search_services(settings, docs, chunk_search)
     redactor = redactor_for(settings)
+    docint_pipeline = build_docint_pipeline(
+        guard=read_guard_for(settings),
+        ocr=ocr_for(settings),
+        charts=chart_interpreters_for(settings),
+        scanner=scanner_for(settings),
+        redactor=redactor,
+    )
     sinks = build_ops_sinks(settings, clock)
     observer = CompositeObserver([AuditingObserver(sinks[0], redactor), GapObserver(sinks[1], clock, redactor)])
     qa = build_qa_services(
@@ -732,17 +770,13 @@ def _wire(
         closers,
         DocIntServices(
             docs,
-            build_docint_pipeline(
-                guard=read_guard_for(settings),
-                ocr=ocr_for(settings),
-                charts=chart_interpreters_for(settings),
-                scanner=scanner_for(settings),
-                redactor=redactor_for(settings),
-            ),
+            docint_pipeline,
             graph_services,
             search_services,
             qa,
             redactor,
-            build_ops_services(clock, sinks, docs, graph_services, evaluator),
+            build_ops_services(
+                clock, sinks, docs, graph_services, evaluator, pipeline=docint_pipeline, search=search_services
+            ),
         ),
     )
