@@ -41,6 +41,6 @@ Red-team test before go-live: `tests/unit/test_red_team.py` runs a document that
 
 ## Limits
 
-- ClamAV is not installed on the machine this was built on, so the adapter is tested with a fake program only.
+- ClamAV is tested with the real `clamscan` and a one-line signature database (`tests/unit/test_real_tools.py`, skipped when it is missing). Without signatures `clamscan` exits with an error and the file is held, which is the intended behavior; the official database comes from `freshclam`.
 - Detectors are patterns with checksums. They do not find names in free text; a model-based detector would be another `PiiDetector`.
 - The national id shape is the US social security number; other countries add a detector.

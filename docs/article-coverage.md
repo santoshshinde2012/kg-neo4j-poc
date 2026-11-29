@@ -52,7 +52,7 @@ box in [flow/README.md](flow/README.md).
 
 | Stage | Box | Status | Code | Command | Test | Note |
 |---|---|---|---|---|---|---|
-| 1 Business sources | PPT | covered | `src/kg_poc/docint/readers/pptx.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_office_readers.py` | Legacy .ppt needs LibreOffice (absent here, fake-runner test only) |
+| 1 Business sources | PPT | covered | `src/kg_poc/docint/readers/pptx.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_office_readers.py` | Legacy .ppt needs LibreOffice; converted for real in `tests/unit/test_real_tools.py` |
 | 1 Business sources | PDF | covered | `src/kg_poc/docint/pdf/reader.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | - |
 | 1 Business sources | DOCX, DOC | covered | `src/kg_poc/docint/readers/docx.py`, `src/kg_poc/docint/readers/legacy.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_stages.py` | DOC converts with textutil (macOS) or LibreOffice |
 | 1 Business sources | Excel | covered | `src/kg_poc/docint/readers/xlsx.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_office_readers.py` | Legacy .xls needs LibreOffice |
@@ -60,7 +60,7 @@ box in [flow/README.md](flow/README.md).
 | 1 Business sources | CSV, JSON, XML | covered | `src/kg_poc/docint/readers/csv_reader.py`, `src/kg_poc/docint/readers/structured.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_text_readers.py` | - |
 | 1 Business sources | HTML, MD | covered | `src/kg_poc/docint/readers/html.py`, `src/kg_poc/docint/readers/markdown.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_text_readers.py` | - |
 | 2 Intake | Detect type | covered | `src/kg_poc/docint/frontdoor/types.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_protect.py` | - |
-| 2 Intake | Malware scan | covered | `src/kg_poc/docint/frontdoor/scanners.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_protect.py` | ClamAV adapter tested with a fake program |
+| 2 Intake | Malware scan | covered | `src/kg_poc/docint/frontdoor/scanners.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_protect.py` | ClamAV adapter tested with a fake program and with the real `clamscan` (`tests/unit/test_real_tools.py`) |
 | 2 Intake | Capture ACL | covered | `src/kg_poc/docint/acl.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_protect.py` | Kept as metadata only; enforcement is in the separate access-control article |
 | 3 Content extraction | Text and layout | covered | `src/kg_poc/docint/pdf/text.py`, `src/kg_poc/docint/pdf/furniture.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | - |
 | 3 Content extraction | Equations | partial | `src/kg_poc/docint/readers/docx.py`, `src/kg_poc/docint/readers/html.py`, `src/kg_poc/docint/readers/pptx.py`, `src/kg_poc/docint/readers/markdown.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_stages.py` | PDF equations are not extracted |
