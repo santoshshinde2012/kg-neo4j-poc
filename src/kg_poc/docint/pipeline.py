@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import json
-import re
 import tempfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Protocol
 
-from kg_poc.docint.acl import AclReader, ManifestAcl
-from kg_poc.docint.archive import ArchiveError, ZipExpander
+from kg_poc.docint.acl import AclReader
+from kg_poc.docint.archive import ArchiveError
 from kg_poc.docint.chunking import MAX_CHARS, DocumentParts, build_parts
-from kg_poc.docint.frontdoor import FrontDoor, Intake
-from kg_poc.docint.guards import DirectGuard
+from kg_poc.docint.corpus import CorpusEntry, key_from
+from kg_poc.docint.frontdoor import Intake
 from kg_poc.docint.model import (
     Artifact,
     Block,
@@ -26,110 +25,55 @@ from kg_poc.docint.model import (
     ReviewItem,
     Section,
 )
-from kg_poc.docint.ports import BlockReader, ReadGuard
-from kg_poc.docint.privacy.redaction import BlockRedactor, NoRedaction
-from kg_poc.docint.safety.injection import InstructionScreen
-
-_KEY = re.compile(r"[^A-Za-z0-9]+")
-
-
-@dataclass(frozen=True, slots=True)
-class CorpusEntry:
-    path: Path
-    key: str
-    title: str
-    version: str = "1"
-    valid_from: str | None = None
-    valid_to: str | None = None
-    parent_id: str | None = None
-    archive_sha: str | None = None  # the sha256 of the archive this file came out of
-    acl: tuple[str, ...] = ()  # the source's access rules, as the manifest states them (stored, not enforced)
-
-
-class UnsupportedFormatError(Exception):
-    """No reader is registered for this file type."""
-
-
-_HINTS = {
-    "doc": "legacy .doc needs conversion to .docx first; no converter is registered",
-    "xls": "legacy .xls needs conversion to .xlsx first; no converter is registered",
-    "ppt": "legacy .ppt needs conversion to .pptx first; no converter is registered",
-    "ole": "legacy Office file needs conversion first; no converter is registered",
-    "unknown": "the content is not a recognized document type",
-}
-
-
-class BlockReaderRegistry:
-    """Readers by detected file type. Adding a type means registering a reader; this class does not change."""
-
-    def __init__(self, readers: Iterable[BlockReader]) -> None:
-        self._by_type: dict[str, BlockReader] = {}
-        for reader in readers:
-            for file_type in sorted(reader.file_types):
-                if file_type in self._by_type:
-                    raise ValueError(f"two readers claim '{file_type}'")
-                self._by_type[file_type] = reader
-
-    def reader_for(self, doc_type: str) -> BlockReader:
-        reader = self._by_type.get(doc_type)
-        if reader is None:
-            raise UnsupportedFormatError(_HINTS.get(doc_type, f"no reader registered for '{doc_type}'"))
-        return reader
-
-    @property
-    def file_types(self) -> frozenset[str]:
-        return frozenset(self._by_type)
-
-
-def entries_from_folder(folder: Path) -> list[CorpusEntry]:
-    """Entries from ``manifest.json`` when present; files the manifest does not name get a default entry."""
-    manifest = folder / "manifest.json"
-    declared: dict[str, dict[str, str]] = {}
-    if manifest.is_file():
-        declared = {d["file"]: d for d in json.loads(manifest.read_text(encoding="utf-8"))["documents"]}
-    entries: list[CorpusEntry] = []
-    for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "manifest.json"):
-        rel = path.relative_to(folder).as_posix()
-        d = declared.get(rel, {})
-        entries.append(
-            CorpusEntry(
-                path=path,
-                key=d.get("key", _KEY.sub("-", path.stem).strip("-").upper()),
-                title=d.get("title", path.stem.replace("-", " ").replace("_", " ").title()),
-                version=str(d.get("version", "1")),
-                valid_from=d.get("valid_from"),
-                valid_to=d.get("valid_to"),
-                acl=tuple(d.get("acl", ())),
-            )
-        )
-    return entries
-
+from kg_poc.docint.ports import ReadGuard
+from kg_poc.docint.privacy.redaction import BlockRedactor
+from kg_poc.docint.records import RecordFactory
+from kg_poc.docint.registry import BlockReaderRegistry, UnsupportedFormatError
+from kg_poc.docint.safety.injection import Suspect
 
 MAX_ARCHIVE_DEPTH = 3
 
 
+class FrontDoorPort(Protocol):
+    """What the pipeline needs from the front door: look at one file and say whether it may go on."""
+
+    def inspect(self, path: Path) -> Intake: ...
+
+
+class ArchiveExpander(Protocol):
+    def expand(self, archive: Path, target: Path) -> list[Path]: ...
+
+
+class InstructionScan(Protocol):
+    """Finds text that reads like an order to a system; such text is kept as data and flagged for review."""
+
+    def scan(self, blocks: Sequence[Block]) -> list[Suspect]: ...
+
+
 class DocIntPipeline:
-    """Front door, reader, then sections, chunks and artifacts. It depends on ports only."""
+    """Front door, reader, then sections, chunks and artifacts. Every collaborator is passed in: this class only
+    sequences them and keeps the books (what was read, what was rejected and why)."""
 
     def __init__(
         self,
         readers: BlockReaderRegistry,
-        front_door: FrontDoor | None = None,
-        guard: ReadGuard | None = None,
-        expander: ZipExpander | None = None,
         *,
+        front_door: FrontDoorPort,
+        guard: ReadGuard,
+        expander: ArchiveExpander,
+        screen: InstructionScan,
+        redactor: BlockRedactor,
+        acl: AclReader,
         max_chars: int = MAX_CHARS,
-        redactor: BlockRedactor | None = None,
-        acl: AclReader | None = None,
     ) -> None:
         self._readers = readers
-        self._front_door = front_door or FrontDoor()
-        self._guard = guard or DirectGuard()
-        self._expander = expander or ZipExpander()
+        self._front_door = front_door
+        self._guard = guard
+        self._expander = expander
+        self._screen = screen
+        self._redactor = redactor
+        self._records = RecordFactory(acl)
         self._max_chars = max_chars
-        self._redactor: BlockRedactor = redactor or NoRedaction()
-        self._acl: AclReader = acl or ManifestAcl()
-        self._screen = InstructionScreen()
 
     def inspect(self, path: Path) -> Intake:
         """What the front door says about one file (hash, true type, notes, and why it would be stopped)."""
@@ -184,7 +128,7 @@ class DocIntPipeline:
             child = replace(
                 entry,
                 path=inner,
-                key=f"{entry.key}/{_KEY.sub('-', inner.stem).strip('-').upper()}",
+                key=f"{entry.key}/{key_from(inner.stem)}",
                 title=inner.name,
                 parent_id=parent,
                 archive_sha=sha,
@@ -211,24 +155,7 @@ class DocIntPipeline:
             found = ", ".join(f"{n} {kind}" for kind, n in sorted(masked.items()))
             run.out.notes.append(f"{entry.path.name}: masked {found} before indexing (the source file is unchanged)")
         title = entry.title or next((b.text for b in blocks if b.kind is BlockKind.HEADING), entry.key)
-        record = DocumentRecord(
-            id=f"{entry.key}@{entry.version}",
-            key=entry.key,
-            title=title,
-            path=str(entry.path),
-            doc_type=doc_type,
-            version=entry.version,
-            sha256=sha,
-            parser=reader.name,
-            valid_from=entry.valid_from,
-            valid_to=entry.valid_to,
-            parent_id=entry.parent_id,
-            metadata=(
-                *(("acl", a) for a in self._acl.read(entry)),
-                *((f"pii_masked:{kind}", str(n)) for kind, n in sorted(masked.items())),
-                *([("archive_sha256", entry.archive_sha)] if entry.archive_sha else []),
-            ),
-        )
+        record = self._records.create(entry, sha=sha, doc_type=doc_type, parser=reader.name, title=title, masked=masked)
         taken = next((d for d in run.out.documents if d.id == record.id), None)
         if taken is not None:
             reason = f"the id {record.id} is already used by {Path(taken.path).name}; rename the file or set a version"

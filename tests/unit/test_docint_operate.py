@@ -11,6 +11,7 @@ import pytest
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
+from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.model import Block, BlockKind
 from kg_poc.docint.ops.audit import InMemoryAuditSink, JsonlAuditSink
 from kg_poc.docint.ops.deletion import DocumentNotFoundError
@@ -19,7 +20,6 @@ from kg_poc.docint.ops.gaps import GapEntry, GapReason, InMemoryGapLog, JsonlGap
 from kg_poc.docint.ops.metrics import p95
 from kg_poc.docint.ops.quality import measure
 from kg_poc.docint.ops.regression import InMemoryLastGood, JsonLastGood, compare, snapshot
-from kg_poc.docint.pipeline import entries_from_folder
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa.model import Cause, Claim, DocAnswer, Evidence, EvidenceItem, Route, Rung
 from kg_poc.docint.qa.writer import ClaimChecker, OllamaWriter
