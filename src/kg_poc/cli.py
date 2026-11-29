@@ -15,10 +15,13 @@ from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
 from kg_poc import presenters
 from kg_poc.answering.composer import answer_to_json
-from kg_poc.composition import App, build_app, build_pipeline
+from kg_poc.composition import App, GraphServices, build_app, build_pipeline
 from kg_poc.config import LOG_LEVELS, ConfigError, Settings
 from kg_poc.demo import run_demo
 from kg_poc.docint import report as docint_report
+from kg_poc.docint.graph import report as graph_report
+from kg_poc.docint.graph.evaluation import evaluate, load_gold
+from kg_poc.docint.graph.evaluation import render as render_evaluation
 from kg_poc.docint.pipeline import entries_from_folder
 from kg_poc.domain.health import is_ready
 from kg_poc.domain.questions import UseContext
@@ -115,6 +118,13 @@ def _parser() -> argparse.ArgumentParser:
     health = sub.add_parser("health", help="readiness: server, database, schema, active release (exit 1 if not ready)")
     health.add_argument("--json", action="store_true")
 
+    _add_docs_parser(sub)
+
+    sub.add_parser("demo", help="reset, seed v1, ask the sample questions, then exercise the release protocol")
+    return p
+
+
+def _add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     docs = sub.add_parser(
         "docs", help="the article-shaped corpus: contracts, vendors and policies as sections and chunks"
     )
@@ -127,9 +137,25 @@ def _parser() -> argparse.ArgumentParser:
     show.add_argument("--as-of", dest="as_of", help="only versions valid on this date (YYYY-MM-DD)")
     show.add_argument("--doc", help="a document id such as ACME-SUPPLY@1")
     ds.add_parser("check", help="integrity rules for the stored corpus (exit 1 if one is broken)")
-
-    sub.add_parser("demo", help="reset, seed v1, ask the sample questions, then exercise the release protocol")
-    return p
+    graph = ds.add_parser("graph", help="entities, mentions and links found in the stored corpus")
+    gs = graph.add_subparsers(dest="graph_action", required=True)
+    gs.add_parser("build", help="extract, check and resolve entities, link references, store the graph")
+    gshow = gs.add_parser("show", help="entity counts, merges and open questions; or one entity with its facts")
+    gshow.add_argument("--name", help="an entity name or alias, such as 'ABC Limited'")
+    gs.add_parser("review", help="entity pairs the judge could not decide")
+    gdecide = gs.add_parser("decide", help="answer a review question; the answer is kept across rebuilds")
+    gdecide.add_argument("pair", help="a pair id from 'docs graph review' (two entity ids joined by ~)")
+    gdecide.add_argument("verdict", choices=("same", "different"))
+    gundo = gs.add_parser("undo", help="take back a merge (neither entity was ever deleted)")
+    gundo.add_argument("same_as", help="a SAME_AS id from 'docs graph show'")
+    gs.add_parser("check", help="integrity rules for the entity graph; --prune is 'docs graph prune'")
+    geval = gs.add_parser(
+        "eval", help="precision and recall per class against the marked sample (exit 1 below the floor)"
+    )
+    geval.add_argument(
+        "gold", nargs="?", help="a JSON file of marked mentions (default: data/docint/gold/entities.json)"
+    )
+    gs.add_parser("prune", help="remove mentions, entities and facts whose evidence chunk is gone")
 
 
 def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) -> int:
@@ -196,6 +222,57 @@ def _docs(args: argparse.Namespace, app: App) -> int:
                 "integrity: ok" if not problems else "\n".join(["integrity: problems", *(f"  - {p}" for p in problems)])
             )
             return 1 if problems else 0
+        case "graph":
+            return _docs_graph(args, services.graph, app.settings.data_dir)
+    return 0
+
+
+def _docs_graph(args: argparse.Namespace, graph: GraphServices, data_dir: Path | None = None) -> int:
+    match args.graph_action:
+        case "build":
+            graph.writer.ensure_schema()
+            build = graph.service.build()
+            problems = graph.integrity.problems()
+            print(graph_report.build_summary(build, problems))
+            return 1 if problems else 0
+        case "show":
+            build = graph.reader.load()
+            if not args.name:
+                print(graph_report.entity_table(build.entities))
+                return 0
+            found = graph.reader.find(args.name)
+            if not found:
+                raise ValueError(f"no entity named '{args.name}' (run ./run.sh docs graph build first)")
+            canonical = [e for e in found if not e.merged_into] or [
+                next(x for x in build.entities if x.id == found[0].merged_into)
+            ]
+            print("\n\n".join(graph_report.entity_detail(build, e) for e in canonical))
+        case "review":
+            print(graph_report.review_table(graph.reader.load()))
+        case "decide":
+            first, _, second = args.pair.partition("~")
+            if not second:
+                raise ValueError("a pair is two entity ids joined by ~, as shown by 'docs graph review'")
+            build = graph.service.decide(first, second, args.verdict)
+            print(graph_report.build_summary(build, graph.integrity.problems()))
+        case "undo":
+            print(graph_report.build_summary(graph.service.undo(args.same_as), graph.integrity.problems()))
+        case "check":
+            problems = graph.integrity.problems()
+            print(
+                "graph integrity: ok"
+                if not problems
+                else "\n".join(["graph integrity: problems", *(f"  - {p}" for p in problems)])
+            )
+            return 1 if problems else 0
+        case "eval":
+            path = Path(args.gold) if args.gold else (data_dir or Path("data")) / "docint" / "gold" / "entities.json"
+            gold, floor = load_gold(path)
+            result = evaluate(graph.reader.load(), gold, floor)
+            print(render_evaluation(result))
+            return 0 if result.passed else 1
+        case "prune":
+            print(f"removed {graph.integrity.prune()} items that lost their evidence")
     return 0
 
 
