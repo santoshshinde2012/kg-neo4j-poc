@@ -80,14 +80,16 @@ DEFAULT_INTAKE_CHECKS: tuple[Callable[[], IntakeCheck], ...] = (
 )
 
 
+# In the order auto tries them: Apple Vision first (it kept the decimal points in the sample chart where Tesseract
+# read "4.5" as "45"), then Tesseract, which also runs on Linux.
 OCR_ENGINES: dict[str, Callable[[], OcrEngine]] = {
-    "tesseract": TesseractOcr,
     "apple-vision": AppleVisionOcr,
+    "tesseract": TesseractOcr,
 }
 
 
 def ocr_for(settings: Settings) -> OcrEngine:
-    """The engine named by KG_OCR; auto takes the first one that can run here, or none."""
+    """The engine named by KG_OCR; auto takes the first one that can run here (Apple Vision, Tesseract), or none."""
     if settings.ocr_engine in OCR_ENGINES:
         return OCR_ENGINES[settings.ocr_engine]()
     if settings.ocr_engine == "auto":

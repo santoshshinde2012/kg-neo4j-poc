@@ -213,6 +213,8 @@ def test_the_ocr_engine_follows_the_setting(monkeypatch: pytest.MonkeyPatch) -> 
     assert ocr_for(Settings(ocr_engine="auto")).name == "none"
     monkeypatch.setattr("kg_poc.docint.ocr.apple_vision.AppleVisionOcr.available", lambda *_: True)
     assert ocr_for(Settings(ocr_engine="auto")).name == "apple-vision"
+    monkeypatch.setattr("kg_poc.docint.ocr.tesseract.TesseractOcr.available", lambda *_: True)
+    assert ocr_for(Settings(ocr_engine="auto")).name == "apple-vision"  # both present: Apple Vision reads charts better
     assert [c.name for c in chart_interpreters_for(Settings())] == ["ocr-paired"]
     assert [c.name for c in chart_interpreters_for(Settings(vision_model="llava"))] == ["ollama-vision", "ocr-paired"]
 
