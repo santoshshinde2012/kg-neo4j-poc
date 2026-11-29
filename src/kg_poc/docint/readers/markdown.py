@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from kg_poc.docint.model import Block, BlockKind
+from kg_poc.docint.model import Block, BlockKind, ReadResult
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 _LIST = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
@@ -24,10 +24,10 @@ def _cells(line: str) -> tuple[str, ...]:
 
 class MarkdownBlockReader:
     name = "markdown"
-    suffixes = frozenset({".md", ".markdown"})
+    file_types = frozenset({"markdown"})
 
-    def read(self, path: Path) -> list[Block]:
-        return parse_markdown(path.read_text(encoding="utf-8-sig"), self.name)
+    def read(self, path: Path) -> ReadResult:
+        return ReadResult(tuple(parse_markdown(path.read_text(encoding="utf-8-sig"), self.name)))
 
 
 def parse_markdown(text: str, parser: str = "markdown") -> list[Block]:  # noqa: PLR0912 - one line-by-line scan
