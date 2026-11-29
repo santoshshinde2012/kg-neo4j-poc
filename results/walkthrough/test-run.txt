@@ -4,35 +4,42 @@ Resolved 22 packages in 4ms
 $ ruff check
 All checks passed!
 $ ruff format --check
-300 files already formatted
+301 files already formatted
 $ mypy (strict)
-Success: no issues found in 300 source files
-coverage (unit)               91%
-585 passed in 27.31s
+Success: no issues found in 301 source files
+coverage (unit)               94%
+592 passed in 26.97s
 ============================= test session starts ==============================
 
-test_neo4j_answers_match_in_memory_answers PASSED [  4%]
-test_full_flow_and_release_protocol_on_neo4j PASSED [  9%]
-test_graph_in_neo4j_with_a_separate_file_passage_store PASSED [ 14%]
-test_cli_demo_against_neo4j PASSED [ 19%]
-test_neo4j_graph_store_meets_the_graph_contract PASSED [ 23%]
-test_neo4j_fulltext_store_meets_the_passage_contract PASSED [ 28%]
-test_neo4j_registry_meets_the_registry_contract PASSED [ 33%]
-test_schema_has_constraints_and_an_online_fulltext_index PASSED [ 38%]
-test_hostile_input_is_data_not_query PASSED [ 42%]
-test_failed_write_leaves_no_partial_release PASSED [ 47%]
-test_integrity_gate_catches_an_assertion_with_a_missing_endpoint PASSED [ 52%]
-test_reset_removes_nodes_left_by_an_older_schema PASSED [ 57%]
-test_schema_creation_is_idempotent PASSED [ 61%]
-test_health_is_not_ready_before_a_release_and_ready_after PASSED [ 66%]
-test_repeating_a_graph_write_does_not_duplicate_anything PASSED [ 71%]
-test_seeding_twice_creates_two_immutable_releases PASSED [ 76%]
-test_a_failing_passage_write_leaves_a_failed_release_and_no_graph PASSED [ 80%]
-test_closing_a_driver_twice_is_harmless PASSED [ 85%]
-test_a_wrong_password_fails_at_once_without_retries PASSED [ 90%]
-test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 95%]
+test_neo4j_answers_match_in_memory_answers PASSED [  3%]
+test_full_flow_and_release_protocol_on_neo4j PASSED [  7%]
+test_graph_in_neo4j_with_a_separate_file_passage_store PASSED [ 10%]
+test_cli_demo_against_neo4j PASSED [ 14%]
+test_neo4j_graph_store_meets_the_graph_contract PASSED [ 17%]
+test_neo4j_fulltext_store_meets_the_passage_contract PASSED [ 21%]
+test_neo4j_registry_meets_the_registry_contract PASSED [ 25%]
+test_schema_has_constraints_and_an_online_fulltext_index PASSED [ 28%]
+test_hostile_input_is_data_not_query PASSED [ 32%]
+test_failed_write_leaves_no_partial_release PASSED [ 35%]
+test_integrity_gate_catches_an_assertion_with_a_missing_endpoint PASSED [ 39%]
+test_reset_removes_nodes_left_by_an_older_schema PASSED [ 42%]
+test_neo4j_doc_store_meets_the_corpus_contract PASSED [ 46%]
+test_neo4j_entity_store_meets_the_entity_contract PASSED [ 50%]
+test_neo4j_chunk_search_meets_the_chunk_search_contract PASSED [ 53%]
+test_neo4j_vector_index_is_rebuilt_when_the_dimension_changes PASSED [ 57%]
+test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema PASSED [ 60%]
+test_neo4j_read_only_runner_reads_counts_and_refuses_a_write PASSED [ 64%]
+test_neo4j_community_store_meets_the_community_contract PASSED [ 67%]
+test_schema_creation_is_idempotent PASSED [ 71%]
+test_health_is_not_ready_before_a_release_and_ready_after PASSED [ 75%]
+test_repeating_a_graph_write_does_not_duplicate_anything PASSED [ 78%]
+test_seeding_twice_creates_two_immutable_releases PASSED [ 82%]
+test_a_failing_passage_write_leaves_a_failed_release_and_no_graph PASSED [ 85%]
+test_closing_a_driver_twice_is_harmless PASSED [ 89%]
+test_a_wrong_password_fails_at_once_without_retries PASSED [ 92%]
+test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 96%]
 test_settings_used_by_integration_are_local PASSED [100%]
 
-coverage (unit + integration) 96%
-============================= 28 passed in 93.67s ==============================
-total elapsed: 81 s
+coverage (unit + integration) 97%
+============================= 28 passed in 45.49s ==============================
+total elapsed: 170 s
