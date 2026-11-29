@@ -10,7 +10,7 @@
 <img alt="neo4j driver 6.4" src="https://img.shields.io/badge/neo4j%20driver-6.4-4581C3">
 <img alt="Lint: ruff" src="https://img.shields.io/badge/lint-ruff-261230">
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-2A6DB2">
-<img alt="Tests: 139 unit and 21 integration passing" src="https://img.shields.io/badge/tests-139%20unit%20%2B%2021%20integration%20passing-2EA44F">
+<img alt="Tests: 151 unit and 21 integration passing" src="https://img.shields.io/badge/tests-151%20unit%20%2B%2021%20integration%20passing-2EA44F">
 <img alt="Offline: no API keys" src="https://img.shields.io/badge/offline-no%20API%20keys-555">
 <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
@@ -24,23 +24,59 @@
 
 ## Contents
 
-1. [Why this exists](#why-this-exists)
-2. [Architecture](#architecture)
-3. [What it proves](#what-it-proves)
-4. [Results at a glance](#results-at-a-glance)
-5. [Quick start](#quick-start)
-6. [Commands](#commands)
-7. [Configuration](#configuration)
-8. [Test suite](#test-suite)
-9. [Design (SOLID)](#design-solid)
-10. [Project layout](#project-layout)
-11. [Troubleshooting](#troubleshooting)
-12. [Production readiness](#production-readiness)
-13. [Limits](#limits)
-14. [Cleanup](#cleanup)
-15. [Related reading](#related-reading)
-16. [Cite or reference](#cite-or-reference)
-17. [License and support](#license-and-support)
+1. [The use case](#the-use-case)
+2. [Why this exists](#why-this-exists)
+3. [Architecture](#architecture)
+4. [What it proves](#what-it-proves)
+5. [Results at a glance](#results-at-a-glance)
+6. [Quick start](#quick-start)
+7. [Commands](#commands)
+8. [Configuration](#configuration)
+9. [Test suite](#test-suite)
+10. [Design (SOLID)](#design-solid)
+11. [Project layout](#project-layout)
+12. [Troubleshooting](#troubleshooting)
+13. [Production readiness](#production-readiness)
+14. [Limits](#limits)
+15. [Cleanup](#cleanup)
+16. [Related reading](#related-reading)
+17. [Cite or reference](#cite-or-reference)
+18. [License and support](#license-and-support)
+
+More documents: [the use case in full](docs/use-case.md), [design notes](docs/design-notes.md),
+[operations guide](docs/operations.md), [contributing](CONTRIBUTING.md).
+
+## The use case
+
+**The problem.** Many products have many manuals, and one question rarely has one answer. "At what temperature can I
+cook chicken wings in convection mode?" depends on the model, the region the manual was written for, the accessory
+in use, the mode, and the footnote on that table row. Manuals are also revised, so yesterday's correct number can
+become today's wrong one. A system that answers confidently without proof, guesses missing context, or serves a stale
+number is worse than no system.
+
+<p align="center">
+  <img src="docs/images/use-case.png" alt="A question goes to graph facts, manual text, an evidence check and a cited answer, with side exits for missing context, an ambiguous name and nothing found; a new manual becomes a candidate, passes six gates, goes live and can be rolled back" width="900">
+</p>
+
+**The approach.** The graph says what is connected (which appliance lists which food in which mode, in which manual
+version). The passages say what the manual states (the exact text, page and footnote). An answer is shown only when
+its passage supports it. Otherwise the system asks for the missing context, shows an ambiguous name instead of
+guessing, or says there is no evidence. New manual versions become a numbered release that is validated beside the
+live one, switched on in one step, and rolled back in one step.
+
+**The example.** Four made-up appliances, each chosen to show one situation:
+
+| Appliance | What it shows |
+|---|---|
+| Home Oven 600 | footnotes tied to a row; a revised manual that changes 200 °C to 190 °C |
+| Compact Oven 450 | a PDF table that continues on the next page; two accessories with two temperatures |
+| Air Fryer 300 | rows that fail the rules and are held for review; a recipe "still being tested" with no setting |
+| Steam Oven 700 | a scanned image that is reported as unsupported, never silently skipped |
+
+The seven demo questions show a graph answer, missing context, a cited temperature, a document answer, a table across
+pages, missing evidence and an ambiguous name. The release story shows R0001 (200 °C), a stale R0002 that fails its
+checks and never goes live, R0003 (190 °C), and a rollback. The full walkthrough, with every question and result, is in
+[docs/use-case.md](docs/use-case.md), including how the same pattern maps to regulated product labels.
 
 ## Why this exists
 
@@ -79,7 +115,7 @@ and a support check decides what can be stated.
 </p>
 
 Each box is a small class behind a port in `src/kg_poc/ports.py`. `src/kg_poc/composition.py` is the only module that
-names concrete classes. The figure is drawn by `scripts/render_diagrams.py` (SVG plus PNG).
+names concrete classes. The figure is drawn by `scripts/render_diagrams.py` (SVG plus PNG), which also draws the use-case figure above.
 
 ### Graph model
 
@@ -166,7 +202,7 @@ a request whose pinned release becomes unreadable returns `evidence_unavailable`
 
 ## Results at a glance
 
-Numbers are from a clean run on 2026-11-28 (IST), saved in `results/sample-demo-output.txt` and
+Numbers are from a clean run on 2026-11-29 (IST), saved in `results/sample-demo-output.txt` and
 `results/walkthrough/`. The pass or fail outcome is stable across reruns. Created-at timestamps in the
 command output are in UTC.
 
@@ -194,7 +230,7 @@ command output are in UTC.
         <li>R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C</li>
         <li>Rollback restored R0001 (was R0003) and the 200 °C answer</li>
         <li>Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning</li>
-        <li>Tests: 139 unit in 5.62 s and 21 integration in 27.47 s, 82 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 88 files</li>
+        <li>Tests: 151 unit in 5.29 s and 21 integration in 25.32 s, 80 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 89 files</li>
       </ul>
     </td>
   </tr>
@@ -218,7 +254,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 88 files already formatted; `mypy --strict` no issues in 88 source files; 139 unit passed in 5.62 s; 21 integration passed in 27.47 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 82 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 89 files already formatted; `mypy --strict` no issues in 89 source files; 151 unit passed in 5.29 s; 21 integration passed in 25.32 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 80 s |
 
 </details>
 
@@ -250,7 +286,7 @@ The default password `kgpoc-local-only` is for this local container only.
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 139 unit tests with a coverage report, a few seconds
+./run.sh unit           # 151 unit tests with a coverage report, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -296,14 +332,14 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29
 
 ```text
 stage            result    time  detail
-check            PASS        5s  mypy strict: 88 source files
-unit             PASS       17s  139 passed, coverage 91%
+check            PASS        4s  mypy strict: 89 source files
+unit             PASS       18s  151 passed, coverage 91%
 reset+up         PASS       19s
-seed             PASS        9s
+seed             PASS        8s
 demo             PASS        3s
-health           PASS        1s  ready
-offline-demo     PASS        1s
-integration      PASS       64s  21 passed, coverage 96%
+health           PASS        2s  ready
+offline-demo     PASS        0s
+integration      PASS       65s  21 passed, coverage 96%
 total            PASS      119s  Neo4j is still up with the demo data loaded
 ```
 
@@ -323,7 +359,8 @@ total            PASS      119s  Neo4j is still up with the demo data loaded
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table and timings; resets the demo data |
 | `./run.sh health [--json]` | readiness: server, database, schema, active release; exit 1 when not ready |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
-| `./run.sh backup [file]` / `restore <file> --yes` | save or replace the demo volume ([operations guide](docs/operations.md)) |
+| `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](docs/operations.md)) |
+| `./run.sh restore <file> --yes` | replace the demo volume with a backup; refuses to run without `--yes` |
 | `./run.sh help` | every command with a one-line description, the exit status convention and where settings come from |
 
 Supported question forms:
@@ -479,9 +516,9 @@ active release: R0001 (was R0003)
 
 ==> 7/7 release list
 release  status     created_at                 dataset
-R0001    active     2026-11-28T14:47:25+00:00  v1
-R0002    failed     2026-11-28T14:47:26+00:00  v2 (faults: stale-temperature:HO-600:200)
-R0003    retired    2026-11-28T14:47:26+00:00  v2
+R0001    active     2026-11-29T07:13:21+00:00  v1
+R0002    failed     2026-11-29T07:13:25+00:00  v2 (faults: stale-temperature:HO-600:200)
+R0003    retired    2026-11-29T07:13:25+00:00  v2
 ```
 
 </details>
@@ -514,7 +551,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `NEO4J_BOLT_PORT` / `NEO4J_HTTP_PORT` | `17687` / `17474` | host ports, bound to 127.0.0.1 |
 | `NEO4J_TEST_URI` / `NEO4J_TEST_BOLT_PORT` / `NEO4J_TEST_HTTP_PORT` | `bolt://localhost:17688` / `17688` / `17475` | throwaway test database |
 | `NEO4J_TEST_PASSWORD` | `NEO4J_PASSWORD` | only if the integration tests must use a different password than the container |
-| `KG_PASSAGE_STORE` | `neo4j-fulltext` | `neo4j-fulltext`, `file-keyword`, `file-vector` (hashing embedder), `memory-keyword`, `memory-vector` |
+| `KG_PASSAGE_STORE` | `neo4j-fulltext` | `neo4j-fulltext`, `file-keyword`, `file-vector` (hashing embedder), `memory-keyword`, `memory-vector` (the two `memory-*` stores need `KG_BACKEND=memory`, because they vanish when the process ends) |
 | `KG_BACKEND` | `neo4j` | `neo4j` or `memory` (the memory backend lives for one process, so use `./run.sh offline-demo` for it) |
 | `KG_STATE_DIR` | `.state/` | where file passage stores write one JSON file per release |
 | `KG_DATA_DIR` | `data/` | folder that holds `datasets/v1` and `datasets/v2` |
@@ -531,12 +568,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 139 unit tests and 21 integration tests" width="900">
+  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 151 unit tests and 21 integration tests" width="900">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 139 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 151 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 21 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -552,11 +589,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   88 files already formatted
-$ mypy (strict)         Success: no issues found in 88 source files
-unit                    139 passed in 5.62s, coverage 91%
-integration             21 passed in 27.47s, coverage 96% with the unit data
-total elapsed           82 s
+$ ruff format --check   89 files already formatted
+$ mypy (strict)         Success: no issues found in 89 source files
+unit                    151 passed in 5.29s, coverage 91%
+integration             21 passed in 25.32s, coverage 96% with the unit data
+total elapsed           80 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -638,16 +675,17 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    139 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py)
+    unit/                    151 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py and test_docs.py)
     integration/             21 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      README terminal and findings images from saved results
-    render_diagrams.py       architecture and graph-model SVG/PNG
+    render_diagrams.py       architecture, graph-model and use-case SVG/PNG
     render_release_graph.py  R0001 subgraph from a live Neo4j query (SVG plus PNG)
     capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
   docs/
+    use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
     operations.md            configuration, logging, health, backup and restore, upgrades, security notes
     images/                  README snapshots committed in this repository

@@ -1,7 +1,8 @@
 # Operations guide
 
 How to run, watch, back up and upgrade this proof of concept on one machine. It is written for the local setup that
-`./run.sh` manages. The last section lists what a real deployment still has to add.
+`./run.sh` manages. For what the project is for, see [the use case](use-case.md); for the design,
+[design-notes.md](design-notes.md). The last section lists what a real deployment still has to add.
 
 ## Configuration and secrets
 

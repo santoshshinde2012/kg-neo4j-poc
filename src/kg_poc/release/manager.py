@@ -146,6 +146,9 @@ class ReleaseManager:
         target = self._registry.previous()
         if target is None:
             raise ReleaseError("there is no previous release to roll back to")
+        record = self._registry.get(target)
+        if record is not None and record.status is ReleaseStatus.DISCARDED:
+            raise ReleaseError(f"cannot roll back: release {target} was discarded, so there is nothing to return to")
         return target, self.switch(target)
 
     def discard(self, release_id: str) -> None:

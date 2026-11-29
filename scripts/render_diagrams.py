@@ -1,4 +1,4 @@
-"""Draw the architecture and graph-model figures as SVG, plus PNG when a converter is present.
+"""Draw the architecture, graph-model and use-case figures as SVG, plus PNG when a converter is present.
 
 The figures have no title in the image. Labels sit next to elements. Arrows have no text on them.
 
@@ -15,7 +15,7 @@ from typing import Any
 cairosvg: Any = None
 try:
     import cairosvg as _cairosvg
-except ImportError:
+except (ImportError, OSError):  # cairosvg missing, or its native cairo library is not installed
     pass
 else:
     cairosvg = _cairosvg
@@ -65,6 +65,7 @@ ICONS: dict[str, str] = {
     ),
     "spark": "M9 3l-1 7h4L9 21l7-9h-4z",
     "alias": "M7 8a5 5 0 1 1 0 8 M17 8a5 5 0 1 0 0 8",
+    "undo": "M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3",
 }
 
 
@@ -302,9 +303,55 @@ def graph_model() -> None:
     fig.write("graph-model.svg")
 
 
+def use_case() -> None:
+    """The use case on one page: ask a question (top), keep the answers current as manuals change (bottom)."""
+    fig = Fig(1600, 770)
+    bw, bh = 190, 64
+    xs = [72 + i * 316 for i in range(5)]
+
+    fig.cluster(40, 28, 1520, 350, "Ask a question")
+    y = 130
+    question = fig.box(xs[0], y, bw, bh, icon="question", label="Question")
+    graph = fig.box(xs[1], y, bw, bh, icon="graph", label="Graph facts")
+    passages = fig.box(xs[2], y, bw, bh, icon="pages", label="Manual text")
+    check = fig.box(xs[3], y, bw, bh, icon="link", label="Evidence check")
+    answer = fig.box(xs[4], y, bw, bh, icon="answer", label="Cited answer", accent=True)
+    fig.arrow(*right(question), *left(graph))
+    fig.arrow(*right(graph), *left(passages))
+    fig.arrow(*right(passages), *left(check))
+    fig.arrow(*right(check), *left(answer))
+
+    y2 = 270
+    context = fig.box(xs[1] - 220, y2, bw, bh, icon="hold", label="Needs context", warn=True)
+    ambiguous = fig.box(xs[1], y2, bw, bh, icon="tags", label="Ambiguous name", warn=True)
+    missing = fig.box(xs[2], y2, bw, bh, icon="search", label="Not found", warn=True)
+    gx, gy = bottom(graph)
+    fig.polyline([(gx, gy), (gx, 232), (top(context)[0], 232), top(context)], dashed=True)
+    fig.arrow(gx, gy, *top(ambiguous), dashed=True)
+    fig.arrow(*bottom(passages), *top(missing), dashed=True)
+
+    fig.cluster(40, 410, 1520, 330, "Keep answers current")
+    y3 = 520
+    manual = fig.box(xs[0], y3, bw, bh, icon="file", label="New manual")
+    candidate = fig.box(xs[1], y3, bw, bh, icon="box", label="Candidate")
+    gates = fig.box(xs[2], y3, bw, bh, icon="shield", label="Six gates", accent=True)
+    live = fig.box(xs[3], y3, bw, bh, icon="pin", label="Live release", accent=True)
+    back = fig.box(xs[4], y3, bw, bh, icon="undo", label="Roll back")
+    failed = fig.box(xs[2], 640, bw, bh, icon="hold", label="Kept out", warn=True)
+    fig.arrow(*right(manual), *left(candidate))
+    fig.arrow(*right(candidate), *left(gates))
+    fig.arrow(*right(gates), *left(live))
+    fig.arrow(*right(live), *left(back))
+    fig.arrow(*bottom(gates), *top(failed), dashed=True)
+    # The live release is the one every question reads from.
+    fig.arrow(*top(live), *bottom(check), dashed=True)
+    fig.write("use-case.svg")
+
+
 def main() -> None:
     architecture()
     graph_model()
+    use_case()
     written = sorted(p.name for p in OUT.iterdir() if p.suffix in {".svg", ".png"})
     print("wrote", *written)
 
