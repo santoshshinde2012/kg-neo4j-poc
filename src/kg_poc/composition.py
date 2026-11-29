@@ -20,6 +20,7 @@ from kg_poc.adapters.memory_graph import InMemoryGraphStore
 from kg_poc.adapters.memory_health import InMemoryHealthProbe
 from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
 from kg_poc.adapters.neo4j_common import Neo4jSettings, open_driver
+from kg_poc.adapters.neo4j_communities import Neo4jCommunityStore
 from kg_poc.adapters.neo4j_docint import Neo4jDocStore
 from kg_poc.adapters.neo4j_entities import Neo4jEntityStore
 from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
@@ -56,6 +57,11 @@ from kg_poc.docint.frontdoor.scanners import (
 )
 from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache
 from kg_poc.docint.graph.checker import OntologyChecker
+from kg_poc.docint.graph.communities.detect import LouvainDetector
+from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
+from kg_poc.docint.graph.communities.ports import CommunityStore
+from kg_poc.docint.graph.communities.service import CommunityService, StoredCommunities
+from kg_poc.docint.graph.communities.summarize import RuleSummarizer
 from kg_poc.docint.graph.extractors.llm import OllamaExtractor
 from kg_poc.docint.graph.extractors.rules import RuleExtractor
 from kg_poc.docint.graph.integrity import StoreIntegrity
@@ -247,6 +253,7 @@ class GraphServices:
     reader: GraphReader
     writer: GraphWriter
     integrity: GraphIntegrity
+    communities: CommunityService
 
 
 @dataclass
@@ -316,7 +323,11 @@ def default_resolution_layers() -> list[ResolutionLayer]:
 
 
 def build_graph_services(
-    settings: Settings, docs: DocStore, store: Neo4jEntityStore | InMemoryEntityStore
+    settings: Settings,
+    docs: DocStore,
+    store: Neo4jEntityStore | InMemoryEntityStore,
+    community_store: CommunityStore,
+    clock: Clock,
 ) -> GraphServices:
     service = GraphService(
         docs,
@@ -327,7 +338,8 @@ def build_graph_services(
         resolver=LayeredResolver(default_resolution_layers()),
         linker=RegexReferenceLinker(),
     )
-    return GraphServices(service, store, store, StoreIntegrity(docs, store, store))
+    communities = CommunityService(store, docs, LouvainDetector(), RuleSummarizer(), store=community_store, clock=clock)
+    return GraphServices(service, store, store, StoreIntegrity(docs, store, store), communities)
 
 
 def embedder_for(settings: Settings) -> ChunkEmbedder:
@@ -394,7 +406,7 @@ def build_ops_services(
         FeedbackService(auditor, gaps, clock),
         OpsMetrics(docs, graph.reader, graph.integrity),
         CanaryRunner(evaluator, auditor),
-        DeletionService(docs, graph.reader, graph.integrity, auditor),
+        DeletionService(docs, graph.reader, graph.integrity, auditor, graph.communities),
         last_good,
         clock,
         evaluator,
@@ -682,7 +694,11 @@ def _wire(
         graph_store_name=graph_name,
         passage_store_name=settings.passage_store,
     )
-    graph_services = build_graph_services(settings, docs, entities)
+    community_store: CommunityStore = (
+        Neo4jCommunityStore(driver, settings.neo4j_database) if driver is not None else InMemoryCommunityStore()
+    )
+    graph_services = build_graph_services(settings, docs, entities, community_store, clock)
+    lookup = StoredCommunities(community_store)
     search_services = build_search_services(settings, docs, chunk_search)
     redactor = redactor_for(settings)
     sinks = build_ops_sinks(settings, clock)
@@ -693,6 +709,7 @@ def _wire(
         graph_services,
         search_services,
         runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
+        communities=lookup,
         observer=observer,
     )
     evaluator = build_qa_services(
@@ -701,6 +718,7 @@ def _wire(
         graph_services,
         search_services,
         runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
+        communities=lookup,
     ).answerer
     return App(
         settings,

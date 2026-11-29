@@ -165,6 +165,9 @@ def _add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -
     gs.add_parser("build", help="extract, check and resolve entities, link references, store the graph")
     gshow = gs.add_parser("show", help="entity counts, merges and open questions; or one entity with its facts")
     gshow.add_argument("--name", help="an entity name or alias, such as 'ABC Limited'")
+    gcomm = gs.add_parser("communities", help="the communities and their reports (what whole-collection questions use)")
+    gcomm.add_argument("--refresh", action="store_true", help="rebuild them from the current entity graph first")
+    gcomm.add_argument("--full", action="store_true", help="print each report in full")
     gs.add_parser("review", help="entity pairs the judge could not decide")
     gdecide = gs.add_parser("decide", help="answer a review question; the answer is kept across rebuilds")
     gdecide.add_argument("pair", help="a pair id from 'docs graph review' (two entity ids joined by ~)")
@@ -296,7 +299,11 @@ def _docs_graph(args: argparse.Namespace, graph: GraphServices, data_dir: Path |
             build = graph.service.build()
             problems = graph.integrity.problems()
             print(graph_report.build_summary(build, problems))
+            print(graph_report.communities_line(graph.communities.refresh()))
             return 1 if problems else 0
+        case "communities":
+            groups = graph.communities.refresh() if args.refresh else graph.communities.communities()
+            print(graph_report.communities_table(groups, full=args.full))
         case "show":
             build = graph.reader.load()
             if not args.name:
@@ -317,8 +324,10 @@ def _docs_graph(args: argparse.Namespace, graph: GraphServices, data_dir: Path |
                 raise ValueError("a pair is two entity ids joined by ~, as shown by 'docs graph review'")
             build = graph.service.decide(first, second, args.verdict)
             print(graph_report.build_summary(build, graph.integrity.problems()))
+            print(graph_report.communities_line(graph.communities.refresh()))
         case "undo":
             print(graph_report.build_summary(graph.service.undo(args.same_as), graph.integrity.problems()))
+            print(graph_report.communities_line(graph.communities.refresh()))
         case "check":
             problems = graph.integrity.problems()
             print(
