@@ -15,6 +15,10 @@ The figure is drawn by `scripts/render_diagrams.py`. Top row: how a question is 
 reach the people asking. The dashed line from the live release to the evidence check means every answer is read from
 the one release that is live when the question starts.
 
+> [!TIP]
+> For the same story at the smallest size, one appliance and one short manual followed through every command, see the
+> [walkthrough](walkthrough.md).
+
 ## 1. The problem
 
 A company sells many products. Each product has manuals, and people ask questions such as:
@@ -146,6 +150,7 @@ scope decisions.
 
 ## Where to go next
 
+- One small example, every step with real output: [walkthrough.md](walkthrough.md)
 - Run it: [README quick start](../README.md#quick-start)
 - Why this example and what it covers: [design-notes.md](design-notes.md)
 - Running it day to day: [operations.md](operations.md)

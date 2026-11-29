@@ -1,0 +1,6 @@
+documents read: 1 ['MAN-100@1']
+  reader markdown-text   MAN-100@1
+unsupported (reported, not extracted): 0
+held for review (not published to the graph): 1
+  - MAN-100@1 p.2 (Cooking guide, row 3) [Frozen pizza / Bake / 425 °F]: unit '°F' is not in the contract ['°C']
+warnings: 0

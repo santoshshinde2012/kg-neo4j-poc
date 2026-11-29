@@ -1,0 +1,39 @@
+{
+  "_note": "Made-up vocabulary for a proof of concept. No real brands, models or manuals.",
+  "foods": [
+    {
+      "id": "FOOD-BAGEL",
+      "name": "Bagel",
+      "aliases": []
+    },
+    {
+      "id": "FOOD-FROZEN-PIZZA",
+      "name": "Frozen pizza",
+      "aliases": []
+    },
+    {
+      "id": "FOOD-WAFFLE",
+      "name": "Waffle",
+      "aliases": []
+    }
+  ],
+  "modes": [
+    {
+      "id": "MODE-TOAST",
+      "name": "Toast",
+      "aliases": []
+    },
+    {
+      "id": "MODE-BAKE",
+      "name": "Bake",
+      "aliases": []
+    }
+  ],
+  "features": [
+    {
+      "id": "FEAT-TIMER",
+      "name": "Toast timer",
+      "aliases": []
+    }
+  ]
+}

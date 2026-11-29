@@ -1,0 +1,6 @@
+ Container kg-neo4j-poc-neo4j-1 Stopping 
+ Container kg-neo4j-poc-neo4j-1 Stopped 
+ Container kg-neo4j-poc-neo4j-1 Removing 
+ Container kg-neo4j-poc-neo4j-1 Removed 
+ Network kg-neo4j-poc_default Removing 
+ Network kg-neo4j-poc_default Removed 
