@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 272 unit and 23 integration passing" src="https://img.shields.io/badge/tests-272_unit_%2B_23_integration-2EA44F?style=flat-square">
+<img alt="Tests: 284 unit and 23 integration passing" src="https://img.shields.io/badge/tests-284_unit_%2B_23_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -712,6 +712,9 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers). At least 8 characters; the default is refused for any Neo4j that is not on this machine |
 | `NEO4J_CONNECT_TIMEOUT` / `NEO4J_CONNECT_RETRIES` / `NEO4J_RETRY_SECONDS` | `10` / `3` / `15` | seconds to open a connection, start-up attempts with backoff, seconds a transaction is retried after a transient error |
 | `KG_LOG_LEVEL` / `KG_LOG_FORMAT` | `WARNING` / `text` | stderr logs: `DEBUG`, `INFO`, `WARNING`, `ERROR`; `text` or `json` (the CLI also takes `--log-level`) |
+| `KG_READ_GUARD` | `process` | how document readers run: `process` (a child process with a time and CPU limit, so one bad file fails alone) or `direct` |
+| `KG_OCR` | `auto` | text from scans and pictures: `auto` picks the first engine found, or `tesseract`, `apple-vision` (macOS), `none` |
+| `KG_VISION_MODEL` / `KG_OLLAMA_URL` | empty / `http://localhost:11434` | an Ollama vision model that reads charts in pictures; empty means off |
 | `NEO4J_BOLT_PORT` / `NEO4J_HTTP_PORT` | `17687` / `17474` | host ports, bound to 127.0.0.1 |
 | `NEO4J_TEST_URI` / `NEO4J_TEST_BOLT_PORT` / `NEO4J_TEST_HTTP_PORT` | `bolt://localhost:17688` / `17688` / `17475` | throwaway test database |
 | `NEO4J_TEST_PASSWORD` | `NEO4J_PASSWORD` | only if the integration tests must use a different password than the container |
@@ -862,7 +865,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    272 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    284 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             23 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)

@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 22 covered, 32 partial, 28 doc-only, 11 external, 85 planned.
+**178 points:** 25 covered, 33 partial, 28 doc-only, 11 external, 81 planned.
 
 ## Parts of the extension
 
@@ -44,7 +44,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 |---|---|---|---|
 | A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | partial | Passages plus graph over the same manuals: `docs/design-notes.md`; document-intelligence layer in part 2 |
 | A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | planned | part 6, contract and vendor sample |
-| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | partial | Markdown and digital PDF today (`src/kg_poc/ingest/readers/markdown.py`, `src/kg_poc/ingest/readers/pdf.py`); the rest in part 3 |
+| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | partial | text-family types done in `src/kg_poc/docint/readers/` (text, Markdown, CSV/TSV, JSON, XML, HTML, RTF, ZIP); Office, PDF and images follow in part 3 |
 | A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | planned | part 3 (support matrix below) |
 | A1-05 | Question answering with sources | covered | `./run.sh ask`; `tests/unit/test_answering.py` |
 | A1-06 | Safe behavior when the answer is not there | covered | answer statuses in `src/kg_poc/domain/answers.py`; `tests/unit/test_answering.py` |
@@ -116,9 +116,9 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 
 | ID | Point in the article | Status | Proof (file, command, test) |
 |---|---|---|---|
-| A2-01 | Step 1 front door: find the true file type, not only the extension | planned | part 3 |
-| A2-02 | Step 1 front door: scan for malware | planned | part 3 (local signature check and size limits; a real scanner is a deployment choice) |
-| A2-03 | Step 1 front door: check for password protection | planned | part 3 |
+| A2-01 | Step 1 front door: find the true file type, not only the extension | covered | `src/kg_poc/docint/frontdoor/types.py` (type from content, extension mismatch noted); `tests/unit/test_docint_text_readers.py` |
+| A2-02 | Step 1 front door: scan for malware | partial | `src/kg_poc/docint/frontdoor/checks.py` (size limits, EICAR and executable signatures, PDF active content, Office macros, program files in archives); a real scanner is a deployment choice |
+| A2-03 | Step 1 front door: check for password protection | covered | `src/kg_poc/docint/frontdoor/checks.py` (encrypted PDF, Office and ZIP stop at the door with a clear reason); `tests/unit/test_docint_text_readers.py` |
 | A2-04 | Step 1 front door: remove duplicates | covered | `src/kg_poc/docint/pipeline.py` (same hash is a duplicate, sent to review); `tests/unit/test_docint_pipeline.py` |
 | A2-05 | Step 1 front door: copy the file's access rights | external | Covered in a separate access-control article and POC |
 | A2-06 | File type table: PPT/PPTX, PDF, DOCX/DOC, XLS/XLSX, plain text (text, tables, charts, images, main challenge) | planned | part 3, docs/document-types.md |
@@ -127,7 +127,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-09 | Rule: charts become numbers (data points, a short caption, keep the image) | planned | part 3 |
 | A2-10 | Rule: keep hidden things, labeled (comments, tracked changes, speaker notes, hidden sheets, metadata) | planned | part 3 |
 | A2-11 | Rule: remove noise (headers, footers, page numbers, watermarks) but keep as metadata | partial | noise blocks become document metadata in `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py`; readers that find headers and footers in part 3 |
-| A2-12 | Rule: open ZIP and embedded files, each inner file goes back through the front door as a child | planned | part 3 |
+| A2-12 | Rule: open ZIP and embedded files, each inner file goes back through the front door as a child | covered | `src/kg_poc/docint/archive.py` (zip slip, file count, size and ratio limits; children get a parent_id and re-enter the front door, depth 3); `tests/unit/test_docint_text_readers.py` |
 | A2-13 | Rule: never trust a file (parse with time and memory limits so one bad file fails alone) | planned | part 3 |
 | A2-14 | Rule: a failing reader sends the file to a review queue with the reason, never silently dropped | covered | `./run.sh ingest-report`; `tests/unit/test_pipeline.py` |
 | A2-15 | Tools to try first: Docling for layout and tables, ColPali for page images | doc-only | docs/document-types.md names them as optional adapters; the POC uses local stdlib and pypdf readers |

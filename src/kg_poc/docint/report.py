@@ -22,6 +22,8 @@ def ingest_summary(build: CorpusBuild, counts: dict[str, int], next_links: int, 
             f"  {d.id:<22} {d.doc_type:<5} {_valid(d):<34} {sections} sections, {chunks} chunks, {arts} artifacts"
         )
     lines.extend(f"  review: {r.path} [{r.stage}]: {r.reason}" for r in build.rejected)
+    lines.extend(f"  review: {r.doc_id}: {r.reason}" for r in build.review)
+    lines.extend(f"  note: {n}" for n in build.notes)
     lines.append("store: " + ", ".join(f"{label} {n}" for label, n in counts.items()) + f", NEXT {next_links}")
     lines.append(f"integrity: ok ({len(RULES)} rules)" if not problems else f"integrity: {len(problems)} problem(s)")
     lines.extend(f"  - {p}" for p in problems)
