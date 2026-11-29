@@ -1,0 +1,5 @@
+passage, score, kind
+"MAN-100@1:p2:s1", 0.807, "section"
+"MAN-100@1:p2:t1:r1", 0.721, "table_row"
+"MAN-100@1:p2:t1:r2", 0.682, "table_row"
+"MAN-100@1:p2:s2", 0.314, "section"

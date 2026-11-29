@@ -1,3 +1,0 @@
-release  status     created_at                 dataset
-R0001    active     2026-11-29T09:00:02+00:00  toaster-v1
-R0002    failed     2026-11-29T09:00:24+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)

@@ -74,13 +74,14 @@ def line_style(text: str) -> tuple[str, int]:
     """Color and font weight for one output line."""
     if text.startswith("$ "):
         return FG, 600
-    if text.startswith("[FAIL]") or "NOT activated" in text:
+    head = text.lstrip()  # gate lines are indented under "validation:"
+    if head.startswith("[FAIL]") or "NOT activated" in text:
         return RED, 400
     if (
         "PASSED" in text
         or "passed" in text
         or "Success" in text
-        or text.startswith("[PASS]")
+        or head.startswith("[PASS]")
         or "activated:" in text
         or (text.startswith("====") and "failed" not in text.lower())
     ):
@@ -90,7 +91,7 @@ def line_style(text: str) -> tuple[str, int]:
     return FG, 400
 
 
-def terminal(lines: list[str], name: str, title: str, width_chars: int) -> list[Path]:
+def terminal(lines: list[str], name: str, title: str, width_chars: int, out: Path = OUT) -> list[Path]:
     """A dark terminal window: traffic lights, a centered title, JetBrains Mono output."""
     mono = fonts.face(fonts.MONO, 400)
     lines = wrap_term(lines, width_chars)
@@ -115,7 +116,7 @@ def terminal(lines: list[str], name: str, title: str, width_chars: int) -> list[
         elif text.strip():
             c.text(text, PAD_X, y, FONT_SIZE, color, weight, fonts.MONO)
         y += LINE_H
-    return output.write_single(name, c, OUT)
+    return output.write_single(name, c, out)
 
 
 def _summarize_coverage(raw: list[str]) -> list[str]:

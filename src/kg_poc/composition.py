@@ -11,7 +11,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import TracebackType
-from typing import Protocol
+from typing import Protocol, cast
 
 from neo4j import Driver
 
@@ -24,6 +24,7 @@ from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
 from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
+from kg_poc.adapters.neo4j_trace import TracingDriver
 from kg_poc.answering.composer import TemplateAnswerComposer
 from kg_poc.answering.evidence import EvidenceJoiner
 from kg_poc.answering.router import PatternRouter
@@ -31,6 +32,7 @@ from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
 from kg_poc.domain.model import Entity
+from kg_poc.domain.trace import QueryTrace
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
 from kg_poc.ingest.extract.tables import MarkdownTableExtractor
 from kg_poc.ingest.interpret import RowInterpreter
@@ -166,8 +168,10 @@ def build_app(
     *,
     pipeline: IngestionPipeline | None = None,
     extra_checks: Sequence[CheckFactory] = (),
+    trace: QueryTrace | None = None,
 ) -> App:
-    """Wire the app. ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates.
+    """Wire the app. ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates. ``trace`` records
+    every Neo4j query the app runs (``ask --trace``).
 
     Settings are validated first (``ConfigError``). If wiring fails after the Neo4j driver was opened, the driver is
     closed before the error propagates, so a failed start never leaks a connection pool.
@@ -189,7 +193,8 @@ def build_app(
                     settings.neo4j_retry_seconds,
                 )
             )
-        return _wire(settings, driver, clock or SystemClock(), pipeline, extra_checks)
+        used = cast("Driver", TracingDriver(driver, trace)) if driver is not None and trace is not None else driver
+        return _wire(settings, used, clock or SystemClock(), pipeline, extra_checks)
     except BaseException:
         if driver is not None:
             driver.close()
