@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDES = ROOT / "docs" / "flow"
+WALKTHROUGH = ROOT / "docs" / "document-walkthrough.md"
 OUTPUT = ROOT / "examples" / "flow" / "output"
 
 FENCE = re.compile(r"(<!-- output: ([\w-]+) -->\n```\w*\n)(.*?)(\n```)", re.DOTALL)
@@ -31,7 +32,7 @@ def render(text: str) -> str:
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     stale = []
-    for guide in sorted(GUIDES.glob("*.md")):
+    for guide in [*sorted(GUIDES.glob("*.md")), WALKTHROUGH]:
         text = guide.read_text(encoding="utf-8")
         fresh = render(text)
         if fresh != text:
