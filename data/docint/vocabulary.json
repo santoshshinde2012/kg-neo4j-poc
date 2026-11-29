@@ -1,0 +1,4 @@
+{
+  "about": "Names the organization already knows, by ontology class. The rule extractor reads vendors written without a legal suffix from here. Edit it like vendor master data.",
+  "Organization": ["Globex", "Orion", "Delta Logistics"]
+}

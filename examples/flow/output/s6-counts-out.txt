@@ -2,8 +2,8 @@ label, nodes
 "Chunk", 13
 "Community", 1
 "Document", 2
-"Entity", 17
+"Entity", 19
 "Figure", 1
-"Mention", 26
+"Mention", 31
 "Section", 9
 "Table", 2

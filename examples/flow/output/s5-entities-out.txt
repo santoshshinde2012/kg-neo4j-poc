@@ -10,8 +10,10 @@ type, name, mentions
 "Obligation", "90 days written notice", 1
 "Organization", "ABC Ltd", 3
 "Organization", "Acme Corp", 1
+"Organization", "Globex", 2
+"Organization", "Orion", 3
 "Product", "Sensor-Y", 2
 "Product", "Widget-X", 2
-"Risk", "ABC Ltd supplies bearings", 1
-"Risk", "Globex supplies seals", 1
-"Risk", "Orion supplies sensors", 1
+"Product", "bearings", 1
+"Product", "seals", 1
+"Product", "sensors", 1
