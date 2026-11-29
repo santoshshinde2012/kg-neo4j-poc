@@ -210,7 +210,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
 <!-- output: s7-users-out -->
 ```text
 {
-  "answer_id": "A0001-766000",
+  "answer_id": "A0001-512000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -219,7 +219,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 124.1,
+  "elapsed_ms": 58.81,
   "evidence": [
     {
       "id": "E1",
@@ -231,9 +231,9 @@ The answer's fields, a thumbs-up, and a report on the decline:
   ]
 }
 
-$ ./run.sh docs feedback A0001-766000 up
-recorded a thumbs up for A0001-766000
-$ ./run.sh docs report A0001-359000 "the contract should say"
+$ ./run.sh docs feedback A0001-512000 up
+recorded a thumbs up for A0001-512000
+$ ./run.sh docs report A0001-182000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```
 
@@ -279,9 +279,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         629.3 ms
-  cost per 1,000 pages    $0.047733 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00002387 (ingest compute spread over the questions asked)
+  p95 answer time         163.1 ms
+  cost per 1,000 pages    $0.020000 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00001000 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
