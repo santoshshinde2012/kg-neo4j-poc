@@ -104,6 +104,20 @@ _COUNTS: Final[tuple[tuple[str, LiteralString], ...]] = (
     ("REFERS_TO", "MATCH (:Chunk)-[r:REFERS_TO]->(:Section) RETURN count(r) AS n"),
     ("Review", "MATCH (p:ReviewPair {status: 'open'}) RETURN count(p) AS n"),
 )
+_LOAD_MENTIONS: Final[LiteralString] = "MATCH (m:Mention) RETURN properties(m) AS p ORDER BY m.id"
+_LOAD_ENTITIES: Final[LiteralString] = "MATCH (e:Entity) RETURN properties(e) AS p ORDER BY e.id"
+_LOAD_SAME_AS: Final[LiteralString] = (
+    "MATCH (a:Entity)-[r:SAME_AS]->(b:Entity) RETURN a.id AS s, b.id AS t, properties(r) AS p ORDER BY r.id"
+)
+_LOAD_REVIEW: Final[LiteralString] = "MATCH (p:ReviewPair) RETURN properties(p) AS p ORDER BY p.id"
+_LOAD_DECISIONS: Final[LiteralString] = "MATCH (d:Decision) RETURN properties(d) AS p ORDER BY d.id"
+_LOAD_FACTS: Final[LiteralString] = (
+    "MATCH (a:Entity)-[r]->(b:Entity) WHERE type(r) IN $types "
+    "RETURN a.id AS s, b.id AS t, type(r) AS ty, properties(r) AS p ORDER BY r.id"
+)
+_LOAD_REFS: Final[LiteralString] = (
+    "MATCH (c:Chunk)-[r:REFERS_TO]->(s:Section) RETURN c.id AS cid, s.id AS sid, r.text AS text ORDER BY cid, sid, text"
+)
 _FIND: Final[LiteralString] = (
     "MATCH (e:Entity) WHERE any(n IN e.clean_names WHERE n CONTAINS $text) RETURN properties(e) AS p ORDER BY e.id"
 )
@@ -144,6 +158,116 @@ def _mention(p: dict[str, Any]) -> Mention:
     )
 
 
+def _entity_row(e: Entity) -> dict[str, Any]:
+    return {
+        "id": e.id,
+        "name": e.name,
+        "type": e.label,
+        "aliases": list(e.aliases),
+        "confidence": e.confidence,
+        "mention_count": e.mention_count,
+        "low_confidence": e.low_confidence,
+        "ids_json": json.dumps([list(i) for i in e.ids]),
+        "merged_into": e.merged_into,
+        "clean_names": [clean_name(n) for n in (e.name, *e.aliases)],
+    }
+
+
+def _mention_row(m: Mention) -> dict[str, Any]:
+    return {
+        "id": m.id,
+        "chunk_id": m.chunk_id,
+        "doc_id": m.doc_id,
+        "name": m.name,
+        "type": m.label,
+        "confidence": m.confidence,
+        "sentence": m.sentence,
+        "run_id": m.run_id,
+        "extractor": m.extractor,
+        "low_confidence": m.low_confidence,
+        "ids_json": json.dumps([list(i) for i in m.ids]),
+        "entity_id": m.entity_id,
+    }
+
+
+def _same_as_row(s: SameAs) -> dict[str, Any]:
+    return {
+        "id": s.id,
+        "source_id": s.source_id,
+        "target_id": s.target_id,
+        "layer": s.layer,
+        "method": s.method,
+        "confidence": s.confidence,
+        "decided_by": s.decided_by,
+        "status": s.status,
+    }
+
+
+def _fact_row(f: Fact) -> dict[str, Any]:
+    return {
+        "id": f.id,
+        "source_id": f.source_id,
+        "target_id": f.target_id,
+        "related_kind": f.related_kind,
+        "confidence": f.confidence,
+        "sentence": f.sentence,
+        "chunk_id": f.chunk_id,
+        "doc_id": f.doc_id,
+        "run_id": f.run_id,
+        "low_confidence": f.low_confidence,
+    }
+
+
+def _ref_row(r: RefLink) -> dict[str, Any]:
+    return {"chunk_id": r.chunk_id, "section_id": r.section_id, "text": r.text}
+
+
+def _review_row(r: ReviewPair) -> dict[str, Any]:
+    return {"id": r.id, "a_id": r.a_id, "b_id": r.b_id, "reason": r.reason, "score": r.score, "status": r.status}
+
+
+def _decision_row(d: Decision) -> dict[str, Any]:
+    return {"id": f"{d.a_id}~{d.b_id}", "a_id": d.a_id, "b_id": d.b_id, "verdict": d.verdict}
+
+
+def _run_params(build: GraphBuild) -> dict[str, Any]:
+    return {
+        "id": build.run_id,
+        "extractor": build.extractor,
+        "cache_hits": build.cache_hits,
+        "dropped_json": json.dumps([[d.what, d.reason, d.chunk_id] for d in build.dropped]),
+        "unresolved_json": json.dumps(list(build.unresolved)),
+    }
+
+
+def _same_as(r: dict[str, Any]) -> SameAs:
+    p = r["p"]
+    return SameAs(
+        p["id"], r["s"], r["t"], int(p["layer"]), p["method"], float(p["confidence"]), p["decided_by"], p["status"]
+    )
+
+
+def _review(p: dict[str, Any]) -> ReviewPair:
+    return ReviewPair(p["id"], p["a_id"], p["b_id"], p["reason"], float(p["score"]), p["status"])
+
+
+def _fact(r: dict[str, Any]) -> Fact:
+    p = r["p"]
+    return Fact(
+        id=p["id"],
+        source_id=r["s"],
+        target_id=r["t"],
+        type=r["ty"],
+        related_kind=p.get("related_kind") or "",
+        confidence=float(p["confidence"]),
+        sentence=p["sentence"],
+        chunk_id=p["chunk_id"],
+        doc_id=p["doc_id"],
+        run_id=p["run_id"],
+        low_confidence=bool(p["low_confidence"]),
+    )
+
+
 class Neo4jEntityStore:
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
         self._driver = driver
@@ -164,175 +288,30 @@ class Neo4jEntityStore:
     def write(self, build: GraphBuild) -> None:
         self._implicit(_CLEAR)
         self._run(_CLEAR_REFS)
-        self._run(
-            _WRITE_ENTITIES,
-            rows=[
-                {
-                    "id": e.id,
-                    "name": e.name,
-                    "type": e.label,
-                    "aliases": list(e.aliases),
-                    "confidence": e.confidence,
-                    "mention_count": e.mention_count,
-                    "low_confidence": e.low_confidence,
-                    "ids_json": json.dumps([list(i) for i in e.ids]),
-                    "merged_into": e.merged_into,
-                    "clean_names": [clean_name(n) for n in (e.name, *e.aliases)],
-                }
-                for e in build.entities
-            ],
-        )
-        self._run(
-            _WRITE_MENTIONS,
-            rows=[
-                {
-                    "id": m.id,
-                    "chunk_id": m.chunk_id,
-                    "doc_id": m.doc_id,
-                    "name": m.name,
-                    "type": m.label,
-                    "confidence": m.confidence,
-                    "sentence": m.sentence,
-                    "run_id": m.run_id,
-                    "extractor": m.extractor,
-                    "low_confidence": m.low_confidence,
-                    "ids_json": json.dumps([list(i) for i in m.ids]),
-                    "entity_id": m.entity_id,
-                }
-                for m in build.mentions
-            ],
-        )
-        self._run(
-            _WRITE_SAME_AS,
-            rows=[
-                {
-                    "id": s.id,
-                    "source_id": s.source_id,
-                    "target_id": s.target_id,
-                    "layer": s.layer,
-                    "method": s.method,
-                    "confidence": s.confidence,
-                    "decided_by": s.decided_by,
-                    "status": s.status,
-                }
-                for s in build.same_as
-            ],
-        )
+        self._run(_WRITE_ENTITIES, rows=[_entity_row(e) for e in build.entities])
+        self._run(_WRITE_MENTIONS, rows=[_mention_row(m) for m in build.mentions])
+        self._run(_WRITE_SAME_AS, rows=[_same_as_row(s) for s in build.same_as])
         for kind, query in _WRITE_FACTS.items():
-            self._run(
-                query,
-                rows=[
-                    {
-                        "id": f.id,
-                        "source_id": f.source_id,
-                        "target_id": f.target_id,
-                        "related_kind": f.related_kind,
-                        "confidence": f.confidence,
-                        "sentence": f.sentence,
-                        "chunk_id": f.chunk_id,
-                        "doc_id": f.doc_id,
-                        "run_id": f.run_id,
-                        "low_confidence": f.low_confidence,
-                    }
-                    for f in build.facts
-                    if f.type == kind
-                ],
-            )
-        self._run(
-            _WRITE_REFS,
-            rows=[{"chunk_id": r.chunk_id, "section_id": r.section_id, "text": r.text} for r in build.refs],
-        )
-        self._run(
-            _WRITE_REVIEW,
-            rows=[
-                {"id": r.id, "a_id": r.a_id, "b_id": r.b_id, "reason": r.reason, "score": r.score, "status": r.status}
-                for r in build.review
-            ],
-        )
-        self._run(
-            _WRITE_DECISIONS,
-            rows=[
-                {"id": f"{d.a_id}~{d.b_id}", "a_id": d.a_id, "b_id": d.b_id, "verdict": d.verdict}
-                for d in build.decisions
-            ],
-        )
-        self._run(
-            _WRITE_RUN,
-            id=build.run_id,
-            extractor=build.extractor,
-            cache_hits=build.cache_hits,
-            dropped_json=json.dumps([[d.what, d.reason, d.chunk_id] for d in build.dropped]),
-            unresolved_json=json.dumps(list(build.unresolved)),
-        )
+            self._run(query, rows=[_fact_row(f) for f in build.facts if f.type == kind])
+        self._run(_WRITE_REFS, rows=[_ref_row(r) for r in build.refs])
+        self._run(_WRITE_REVIEW, rows=[_review_row(r) for r in build.review])
+        self._run(_WRITE_DECISIONS, rows=[_decision_row(d) for d in build.decisions])
+        self._run(_WRITE_RUN, **_run_params(build))
 
     def load(self) -> GraphBuild:
         run = self._run("MATCH (g:GraphRun) RETURN properties(g) AS p LIMIT 1")
         info = run[0]["p"] if run else {}
-        facts = self._run(
-            "MATCH (a:Entity)-[r]->(b:Entity) WHERE type(r) IN $types "
-            "RETURN a.id AS s, b.id AS t, type(r) AS ty, properties(r) AS p ORDER BY r.id",
-            types=list(FACT_TYPES),
-        )
-        links = self._run(
-            "MATCH (a:Entity)-[r:SAME_AS]->(b:Entity) RETURN a.id AS s, b.id AS t, properties(r) AS p ORDER BY r.id"
-        )
-        refs = self._run(
-            "MATCH (c:Chunk)-[r:REFERS_TO]->(s:Section) "
-            "RETURN c.id AS cid, s.id AS sid, r.text AS text ORDER BY cid, sid, text"
-        )
         return GraphBuild(
             run_id=info.get("id", ""),
-            mentions=tuple(
-                _mention(r["p"]) for r in self._run("MATCH (m:Mention) RETURN properties(m) AS p ORDER BY m.id")
-            ),
-            entities=tuple(
-                _entity(r["p"]) for r in self._run("MATCH (e:Entity) RETURN properties(e) AS p ORDER BY e.id")
-            ),
-            same_as=tuple(
-                SameAs(
-                    r["p"]["id"],
-                    r["s"],
-                    r["t"],
-                    int(r["p"]["layer"]),
-                    r["p"]["method"],
-                    float(r["p"]["confidence"]),
-                    r["p"]["decided_by"],
-                    r["p"]["status"],
-                )
-                for r in links
-            ),
-            review=tuple(
-                ReviewPair(
-                    r["p"]["id"],
-                    r["p"]["a_id"],
-                    r["p"]["b_id"],
-                    r["p"]["reason"],
-                    float(r["p"]["score"]),
-                    r["p"]["status"],
-                )
-                for r in self._run("MATCH (p:ReviewPair) RETURN properties(p) AS p ORDER BY p.id")
-            ),
+            mentions=tuple(_mention(r["p"]) for r in self._run(_LOAD_MENTIONS)),
+            entities=tuple(_entity(r["p"]) for r in self._run(_LOAD_ENTITIES)),
+            same_as=tuple(_same_as(r) for r in self._run(_LOAD_SAME_AS)),
+            review=tuple(_review(r["p"]) for r in self._run(_LOAD_REVIEW)),
             decisions=tuple(
-                Decision(r["p"]["a_id"], r["p"]["b_id"], r["p"]["verdict"])
-                for r in self._run("MATCH (d:Decision) RETURN properties(d) AS p ORDER BY d.id")
+                Decision(r["p"]["a_id"], r["p"]["b_id"], r["p"]["verdict"]) for r in self._run(_LOAD_DECISIONS)
             ),
-            facts=tuple(
-                Fact(
-                    id=r["p"]["id"],
-                    source_id=r["s"],
-                    target_id=r["t"],
-                    type=r["ty"],
-                    related_kind=r["p"].get("related_kind") or "",
-                    confidence=float(r["p"]["confidence"]),
-                    sentence=r["p"]["sentence"],
-                    chunk_id=r["p"]["chunk_id"],
-                    doc_id=r["p"]["doc_id"],
-                    run_id=r["p"]["run_id"],
-                    low_confidence=bool(r["p"]["low_confidence"]),
-                )
-                for r in facts
-            ),
-            refs=tuple(RefLink(r["cid"], r["sid"], r["text"]) for r in refs),
+            facts=tuple(_fact(r) for r in self._run(_LOAD_FACTS, types=list(FACT_TYPES))),
+            refs=tuple(RefLink(r["cid"], r["sid"], r["text"]) for r in self._run(_LOAD_REFS)),
             dropped=tuple(Dropped(w, why, c) for w, why, c in json.loads(info.get("dropped_json") or "[]")),
             unresolved=tuple(json.loads(info.get("unresolved_json") or "[]")),
             extractor=info.get("extractor", ""),

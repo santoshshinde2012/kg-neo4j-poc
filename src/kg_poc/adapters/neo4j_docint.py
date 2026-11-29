@@ -184,6 +184,51 @@ def _artifact_row(a: Artifact) -> dict[str, Any]:
     }
 
 
+def _document_row(d: DocumentRecord) -> dict[str, Any]:
+    return {
+        "id": d.id,
+        "key": d.key,
+        "title": d.title,
+        "path": d.path,
+        "type": d.doc_type,
+        "version": d.version,
+        "sha256": d.sha256,
+        "parser": d.parser,
+        "valid_from": d.valid_from,
+        "valid_to": d.valid_to,
+        "parent_id": d.parent_id,
+        "metadata_json": json.dumps([list(m) for m in d.metadata]),
+    }
+
+
+def _section_row(s: Section) -> dict[str, Any]:
+    return {
+        "id": s.id,
+        "doc_id": s.doc_id,
+        "title": s.title,
+        "level": s.level,
+        "page_start": s.page_start,
+        "order": s.order,
+    }
+
+
+def _chunk_row(c: Chunk) -> dict[str, Any]:
+    return {
+        "id": c.id,
+        "doc_id": c.doc_id,
+        "section_id": c.section_id,
+        "text": c.text,
+        "context_line": c.context_line,
+        "page": c.page,
+        "box": list(c.box) if c.box else None,
+        "order": c.order,
+        "kind": c.kind,
+        "hidden": c.hidden,
+        "quality": c.quality,
+        "embedding_model": c.embedding_model,
+    }
+
+
 class Neo4jDocStore:
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
         self._driver = driver
@@ -206,60 +251,9 @@ class Neo4jDocStore:
         ids = [d.id for d in build.documents]
         self._implicit(_DELETE_DOCS, ids=ids)
         self._run(_DELETE_DOC_NODES, ids=ids)
-        self._run(
-            _WRITE_DOCS,
-            rows=[
-                {
-                    "id": d.id,
-                    "key": d.key,
-                    "title": d.title,
-                    "path": d.path,
-                    "type": d.doc_type,
-                    "version": d.version,
-                    "sha256": d.sha256,
-                    "parser": d.parser,
-                    "valid_from": d.valid_from,
-                    "valid_to": d.valid_to,
-                    "parent_id": d.parent_id,
-                    "metadata_json": json.dumps([list(m) for m in d.metadata]),
-                }
-                for d in build.documents
-            ],
-        )
-        self._run(
-            _WRITE_SECTIONS,
-            rows=[
-                {
-                    "id": s.id,
-                    "doc_id": s.doc_id,
-                    "title": s.title,
-                    "level": s.level,
-                    "page_start": s.page_start,
-                    "order": s.order,
-                }
-                for s in build.sections
-            ],
-        )
-        self._run(
-            _WRITE_CHUNKS,
-            rows=[
-                {
-                    "id": c.id,
-                    "doc_id": c.doc_id,
-                    "section_id": c.section_id,
-                    "text": c.text,
-                    "context_line": c.context_line,
-                    "page": c.page,
-                    "box": list(c.box) if c.box else None,
-                    "order": c.order,
-                    "kind": c.kind,
-                    "hidden": c.hidden,
-                    "quality": c.quality,
-                    "embedding_model": c.embedding_model,
-                }
-                for c in build.chunks
-            ],
-        )
+        self._run(_WRITE_DOCS, rows=[_document_row(d) for d in build.documents])
+        self._run(_WRITE_SECTIONS, rows=[_section_row(sec) for sec in build.sections])
+        self._run(_WRITE_CHUNKS, rows=[_chunk_row(c) for c in build.chunks])
         ordered = sorted(build.chunks, key=lambda c: (c.doc_id, c.order))
         pairs = [{"a": a.id, "b": b.id} for a, b in itertools.pairwise(ordered) if a.doc_id == b.doc_id]
         self._run(_WRITE_NEXT, pairs=pairs)
