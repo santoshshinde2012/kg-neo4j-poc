@@ -12,7 +12,7 @@ from typing import Any, Final, LiteralString
 
 from neo4j import Driver
 
-from kg_poc.docint.model import Artifact, Chunk, CorpusBuild, DocumentRecord
+from kg_poc.docint.model import Artifact, Chunk, CorpusBuild, DocumentRecord, Section
 
 SCHEMA: Final[tuple[LiteralString, ...]] = (
     "CREATE CONSTRAINT doc_id IF NOT EXISTS FOR (n:Document) REQUIRE n.id IS UNIQUE",
@@ -96,6 +96,7 @@ _DOCUMENTS: Final[LiteralString] = (
     "AND (d.valid_to IS NULL OR d.valid_to >= $day)) RETURN properties(d) AS p ORDER BY d.id"
 )
 _CHUNKS: Final[LiteralString] = "MATCH (c:Chunk {doc_id: $id}) RETURN properties(c) AS p ORDER BY c.order"
+_SECTIONS: Final[LiteralString] = "MATCH (s:Section {doc_id: $id}) RETURN properties(s) AS p ORDER BY s.order"
 _NEXT_COUNT: Final[LiteralString] = "MATCH (:Chunk)-[r:NEXT]->(:Chunk) RETURN count(r) AS n"
 _PROBLEMS: Final[tuple[tuple[str, LiteralString], ...]] = (
     ("chunk {} has no page", "MATCH (c:Chunk) WHERE c.page IS NULL OR c.page < 1 RETURN c.id AS id"),
@@ -263,6 +264,19 @@ class Neo4jDocStore:
 
     def chunks(self, doc_id: str) -> list[Chunk]:
         return [_chunk_from(r["p"]) for r in self._run(_CHUNKS, id=doc_id)]
+
+    def sections(self, doc_id: str) -> list[Section]:
+        return [
+            Section(
+                id=r["p"]["id"],
+                doc_id=r["p"]["doc_id"],
+                title=r["p"]["title"],
+                level=int(r["p"]["level"]),
+                page_start=int(r["p"]["page_start"]),
+                order=int(r["p"]["order"]),
+            )
+            for r in self._run(_SECTIONS, id=doc_id)
+        ]
 
     def counts(self) -> dict[str, int]:
         return {label: int(self._run(query)[0]["n"]) for label, query in _COUNTS}

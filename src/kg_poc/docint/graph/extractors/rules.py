@@ -1,0 +1,184 @@
+"""A rule-based extractor for contracts, policies and vendor records. It runs with no model and gives the same answer
+every time; a model-based extractor can be used instead through the same interface. Each rule gives its own confidence:
+a company name with a legal suffix is near certain, an inferred party role is not."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from kg_poc.docint.graph.model import ExtractedEntity as E
+from kg_poc.docint.graph.model import ExtractedRelation as R
+from kg_poc.docint.graph.model import ExtractionResult, IdPair
+
+_SUFFIX = r"(?:Ltd\.?|Limited|Inc\.?|Incorporated|Corp\.?|Corporation|GmbH|LLC|PLC)"
+_ORG = re.compile(rf"(?<![\w.])((?:[A-Z][\w&.\-]*\s+){{0,3}}?[A-Z][\w&.\-]*?)\s+({_SUFFIX})(?!\w)")
+_LEADING = {"The", "This", "Every", "Either", "Orders", "Late", "Price", "Prices", "Notice", "Contact", "Both", "Each"}
+_TAX = re.compile(r"\b([A-Z]{2}[\dA-Z]{2,}-?[\dA-Z]{5,})\b")
+_EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+_PRODUCT = re.compile(r"\b([A-Z][a-z]+-[A-Z0-9])\b")
+_PROJECT = re.compile(r"\bProject ([A-Z][a-z]+)\b")
+_AMOUNT = re.compile(r"\b((?:USD|EUR|GBP)\s?\d[\d,]*(?:\.\d+)?)")
+_REGULATION = re.compile(r"\b(GDPR|SOX|ISO\s?\d{4,5})\b")
+_REGION = re.compile(r"\bin the ([A-Z]{2,5}) region\b")
+_SITE = re.compile(r"\b(?:at|for) the ([A-Z][a-z]+) site\b")
+_PERSON = re.compile(r"\b(?:Contact|Signed by):?\s+([A-Z][a-z]+ [A-Z][a-z]+)\b")
+_BETWEEN = re.compile(r"\bbetween ([^.]*?)(?: \(|,| and )")
+_NOTICE = re.compile(r"\b(\d+) days? written notice\b")
+_PAYMENT = re.compile(r"\bpays? [^.]*?within (\d+) days\b")
+_SUPPLIES = re.compile(r"\bsupplies ([A-Z][a-z]+-[A-Z0-9])\b")
+_PROVIDES = re.compile(r"\bThe Supplier (?:provides|delivers|supplies) ([A-Z][a-z]+-[A-Z0-9])\b")
+_PRICE_MOVE = re.compile(r"\b([A-Z][a-z]+-[A-Z0-9]) from ((?:USD|EUR|GBP)\s?[\d,.]+) to ((?:USD|EUR|GBP)\s?[\d,.]+)")
+_DEPARTMENTS = ("Procurement", "Legal", "Finance", "IT")
+_SPLIT = re.compile(r"\n|(?<=[a-z0-9)])[.!?]\s+(?=[A-Z])")
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in _SPLIT.split(text) if s.strip()]
+
+
+def _org_name(match: re.Match[str]) -> str:
+    words = match.group(1).split()
+    while len(words) > 1 and words[0] in _LEADING:
+        words = words[1:]
+    return f"{' '.join(words)} {match.group(2).rstrip('.')}"
+
+
+def _orgs(sentence: str) -> list[str]:
+    return [_org_name(m) for m in _ORG.finditer(sentence)]
+
+
+def _ids_for(sentence: str) -> tuple[IdPair, ...]:
+    found: list[IdPair] = [("tax_id", m) for m in _TAX.findall(sentence) if any(ch.isdigit() for ch in m)]
+    found += [("domain", d) for d in _EMAIL.findall(sentence)]
+    return tuple(found)
+
+
+@dataclass
+class _Scan:
+    """What is known about one chunk while its sentences are read."""
+
+    title: str
+    anchor: str = ""  # Contract or Policy when the chunk belongs to one
+    parties: list[str] = field(default_factory=list)
+    entities: list[E] = field(default_factory=list)
+    relations: list[R] = field(default_factory=list)
+
+    def clause(self) -> str:
+        return next((e.name for e in self.entities if e.label == "Clause"), "")
+
+
+class RuleExtractor:
+    name = "rules"
+    prompt_version = "rules-3"
+
+    def extract(self, text: str, context: str) -> ExtractionResult:
+        parts = [p.strip() for p in context.split(">")]
+        scan = _Scan(parts[0])
+        section = re.sub(r"\s*\(page \d+\)$", "", parts[-1]) if len(parts) > 1 else ""
+        self._anchor(scan, section, text)
+        for sentence in _sentences(text):
+            self._sentence(sentence, scan)
+        if "risk" in scan.title.lower():
+            for line in text.splitlines():
+                if line.startswith("- "):
+                    scan.entities.append(E(_risk_name(line[2:]), "Risk", 0.8, line[2:].strip()))
+        return ExtractionResult(tuple(scan.entities), tuple(scan.relations))
+
+    @staticmethod
+    def _anchor(scan: _Scan, section: str, text: str) -> None:
+        """The contract or policy this chunk belongs to, and its clause."""
+        lowered = scan.title.lower()
+        label = (
+            "Contract" if ("contract" in lowered or "agreement" in lowered) else "Policy" if "policy" in lowered else ""
+        )
+        if not label:
+            return
+        scan.anchor = label
+        first = _sentences(text)[0] if text.strip() else scan.title
+        scan.entities.append(E(scan.title, label, 0.95, first))
+        clause = re.sub(r"^[\d.]+\s*", "", section).strip()
+        if clause and clause != scan.title:
+            name = f"{scan.title}: {clause}"
+            scan.entities.append(E(name, "Clause", 0.9, first))
+            scan.relations.append(R(scan.title, label, "HAS_CLAUSE", name, "Clause", 0.9, first))
+
+    def _sentence(self, s: str, scan: _Scan) -> None:
+        orgs = _orgs(s)
+        ids = _ids_for(s)
+        for org in orgs:
+            scan.entities.append(E(org, "Organization", 0.9, s, ids if len(orgs) == 1 else ()))
+        self._things(s, scan)
+        self._places(s, scan)
+        self._parties(s, orgs, scan)
+        self._obligations(s, scan)
+
+    @staticmethod
+    def _things(s: str, scan: _Scan) -> None:
+        out = scan.entities
+        out += [E(m.group(1), "Person", 0.8, s) for m in _PERSON.finditer(s)]
+        out += [E(m.group(1), "Product", 0.85, s) for m in _PRODUCT.finditer(s)]
+        out += [E(f"Project {m.group(1)}", "Project", 0.9, s) for m in _PROJECT.finditer(s)]
+        out += [E(re.sub(r"\s+", " ", m.group(1)), "Amount", 0.9, s) for m in _AMOUNT.finditer(s)]
+        for m in _REGULATION.finditer(s):
+            out.append(E(m.group(1), "Regulation", 0.9, s))
+            if scan.anchor == "Contract":
+                scan.relations.append(R(scan.title, "Contract", "GOVERNED_BY", m.group(1), "Regulation", 0.8, s))
+        out += [E(d, "Department", 0.8, s) for d in _DEPARTMENTS if "|" in s and re.search(rf"\|\s*{d}\s*\|", s)]
+
+    @staticmethod
+    def _places(s: str, scan: _Scan) -> None:
+        region = _REGION.search(s)
+        site = _SITE.search(s)
+        if region:
+            scan.entities.append(E(region.group(1), "Location", 0.8, s))
+        if site:
+            name = f"{site.group(1)} site"
+            scan.entities.append(E(name, "Location", 0.7, s))
+            if region:
+                scan.relations.append(
+                    R(name, "Location", "RELATED_TO", region.group(1), "Location", 0.7, s, "located_in")
+                )
+
+    @staticmethod
+    def _parties(s: str, orgs: list[str], scan: _Scan) -> None:
+        if scan.anchor == "Contract" and len(orgs) >= 2 and _BETWEEN.search(s):
+            scan.parties[:] = orgs[:2]  # the first is the buyer, the second the supplier
+            scan.relations += [R(o, "Organization", "PARTY_TO", scan.title, "Contract", 0.9, s) for o in orgs[:2]]
+        for m in _SUPPLIES.finditer(s):
+            if orgs:
+                scan.relations.append(R(orgs[0], "Organization", "SUPPLIES", m.group(1), "Product", 0.9, s))
+        provides = _PROVIDES.search(s)
+        if provides and len(scan.parties) >= 2:
+            # the role is inferred from the order of the parties, so the confidence is lower
+            scan.relations.append(R(scan.parties[1], "Organization", "SUPPLIES", provides.group(1), "Product", 0.65, s))
+        move = _PRICE_MOVE.search(s)
+        if move:
+            scan.relations.append(R(move.group(1), "Product", "RELATED_TO", move.group(3), "Amount", 0.75, s, "costs"))
+
+    @staticmethod
+    def _obligations(s: str, scan: _Scan) -> None:
+        found = []
+        if m := _NOTICE.search(s):
+            found.append((f"{m.group(1)} days written notice", 0.85))
+        if m := _PAYMENT.search(s):
+            found.append((f"payment within {m.group(1)} days", 0.85))
+        clause = scan.clause()
+        for name, confidence in found:
+            scan.entities.append(E(name, "Obligation", confidence, s))
+            if clause and scan.anchor:
+                scan.relations.append(R(clause, "Clause", "HAS_OBLIGATION", name, "Obligation", confidence, s))
+
+
+_VERBS = {"is", "are", "leave", "leaves", "comes", "carries", "moved", "reported"}
+
+
+def _risk_name(line: str) -> str:
+    if ":" in line[:50]:
+        return line.split(":", 1)[0].strip()
+    words: list[str] = []
+    for word in line.split():
+        if word in _VERBS or word.startswith("("):
+            break
+        words.append(word)
+    return " ".join(words[:5]).rstrip(".")

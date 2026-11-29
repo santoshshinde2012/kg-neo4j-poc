@@ -38,3 +38,11 @@ def test_in_memory_doc_store_meets_the_corpus_contract() -> None:
     from tests.contracts.docstore_contract import check_docstore_contract
 
     check_docstore_contract(InMemoryDocStore())
+
+
+def test_in_memory_entity_store_meets_the_entity_contract() -> None:
+    from kg_poc.docint.graph.memory_store import InMemoryEntityStore
+    from kg_poc.docint.memory_store import InMemoryDocStore
+    from tests.contracts.entity_store_contract import check_entity_store_contract
+
+    check_entity_store_contract(InMemoryEntityStore(), InMemoryDocStore())

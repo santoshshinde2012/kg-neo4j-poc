@@ -6,6 +6,7 @@
     {"file": "globex-orion-contract.md", "key": "GLOBEX-ORION", "title": "Globex Services Contract for Project Orion", "version": "1", "valid_from": "2026-03-01"},
     {"file": "procurement-policy-v1.md", "key": "PROCUREMENT-POLICY", "title": "Procurement Policy", "version": "1", "valid_from": "2026-01-01", "valid_to": "2026-03-31"},
     {"file": "procurement-policy-v2.md", "key": "PROCUREMENT-POLICY", "title": "Procurement Policy", "version": "2", "valid_from": "2026-04-01"},
-    {"file": "vendor-risk-register.md", "key": "VENDOR-RISKS", "title": "Vendor Risk Register", "version": "1", "valid_from": "2026-11-01"}
+    {"file": "vendor-risk-register.md", "key": "VENDOR-RISKS", "title": "Vendor Risk Register", "version": "1", "valid_from": "2026-11-01"},
+    {"file": "vendor-master-data.md", "key": "VENDOR-MASTER", "title": "Vendor Master Data", "version": "1", "valid_from": "2026-10-01"}
   ]
 }

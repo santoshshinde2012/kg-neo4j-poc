@@ -37,6 +37,9 @@ class InMemoryDocStore:
     def chunks(self, doc_id: str) -> list[Chunk]:
         return sorted((c for c in self._chunks.values() if c.doc_id == doc_id), key=lambda c: c.order)
 
+    def sections(self, doc_id: str) -> list[Section]:
+        return sorted((s for s in self._sections.values() if s.doc_id == doc_id), key=lambda s: s.order)
+
     def counts(self) -> dict[str, int]:
         return {
             "Document": len(self._docs),
