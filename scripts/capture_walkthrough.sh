@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Run the walkthrough in docs/walkthrough.md from a clean database and save the real output of every step to
-# examples/walkthrough/output/. The doc embeds those files verbatim and a test checks that it still does.
+# Run the walkthrough in docs/walkthrough.md from a clean database and save everything it shows:
+#   - the real output of every step, in examples/walkthrough/output/
+#   - Neo4j Browser screenshots of the live graph, in docs/images/walkthrough/browser-*.png (needs Google Chrome and
+#     Playwright, which `uv run --with` installs on demand; a failed screenshot is a warning, not a stop)
+#   - terminal snapshots drawn from the saved output, in docs/images/walkthrough/term-*.svg and .png
+#   - the sample graph figure, drawn from the saved Cypher result
+# Then it copies the outputs into docs/walkthrough.md (scripts/sync_walkthrough.py). A test keeps the page identical
+# to the saved files.
 #
-# It deletes the demo data first (./run.sh reset) and leaves Neo4j stopped, so run ./run.sh up and ./run.sh demo
-# afterwards if you want the normal demo state back.
+# It deletes the demo data first (./run.sh reset) and ends with the data deleted and Neo4j stopped, so run ./run.sh up
+# and ./run.sh demo afterwards if you want the normal demo state back.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -35,6 +41,17 @@ cypher() {
 }
 
 : >"$OUT/exit-codes.tsv"
+
+# Neo4j Browser screenshots (docs/images/walkthrough/browser-*.png) are taken at the database state they show:
+# seeded (R0001 only), switched (R0003 active, R0001 retired, R0002 failed) and rolled (R0001 active again). They need
+# Google Chrome and a network connection the first time uv fetches Playwright and Pillow; if that is not possible the
+# committed screenshots stay as they are and a warning is printed.
+browser_shots() {
+  echo "==> neo4j browser screenshots ($1)"
+  uv run --with playwright --with pillow python scripts/capture_walkthrough_browser.py --state "$1" ||
+    echo "warning: could not capture the $1 screenshots; the committed ones were left in place" >&2
+}
+
 step 01-reset ./run.sh reset
 step 02-up ./run.sh up
 step 03-health-before ./run.sh health
@@ -45,25 +62,39 @@ step 07-release-active ./run.sh release active
 step 08-cypher-counts cypher "$Q/nodes-by-label.cypher"
 step 09-cypher-facts cypher "$Q/use-instructions.cypher"
 step 10-cypher-relationships cypher "$Q/relationships.cypher"
+step 11-cypher-indexes cypher "$Q/show-indexes.cypher"
+step 12-cypher-constraints cypher "$Q/show-constraints.cypher"
+step 13-cypher-pointer-before cypher "$Q/release-pointer.cypher"
+step 14-cypher-search cypher "$Q/fulltext-search.cypher"
 # The graph figure in step 6 is drawn from the same release (R0001 is the toaster release right now).
 uv run python scripts/render_release_graph.py --sample >/dev/null
-step 11-ask-which ./run.sh ask "Which appliances can cook Bagel in Toast mode?"
-step 12-ask-needs-context ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?"
-step 13-ask-answered ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
-step 14-ask-json ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack" --json
-step 15-ask-cleaning ./run.sh ask "What does the Toaster Oven 100 manual say about cleaning?"
-step 16-ask-no-evidence ./run.sh ask "Which appliances can cook Waffle in Toast mode?"
-step 17-ask-held-row ./run.sh ask "Which appliances can cook Frozen pizza in Bake mode?"
-step 18-release-build-bad ./run.sh release build "$V2" --fault stale-temperature:TO-100:200
-step 19-release-list-after-bad ./run.sh release list
-step 20-release-build-switch ./run.sh release build "$V2" --switch
-step 21-ask-after-switch ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
-step 22-release-rollback ./run.sh release rollback
-step 23-ask-after-rollback ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
-step 24-release-list ./run.sh release list
-step 25-release-history ./run.sh release history
-step 26-release-discard ./run.sh release discard R0002
-step 27-status ./run.sh status
-step 28-down ./run.sh down
-step 29-reset ./run.sh reset
+browser_shots seeded
+step 15-ask-which ./run.sh ask "Which appliances can cook Bagel in Toast mode?"
+step 16-ask-needs-context ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?"
+step 17-ask-answered ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
+step 18-ask-json ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack" --json
+step 19-ask-trace ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack" --trace
+step 20-ask-cleaning ./run.sh ask "What does the Toaster Oven 100 manual say about cleaning?"
+step 21-ask-no-evidence ./run.sh ask "Which appliances can cook Waffle in Toast mode?"
+step 22-ask-held-row ./run.sh ask "Which appliances can cook Frozen pizza in Bake mode?"
+step 23-release-build-bad ./run.sh release build "$V2" --fault stale-temperature:TO-100:200
+step 24-release-list-after-bad ./run.sh release list
+step 25-release-build-switch ./run.sh release build "$V2" --switch
+step 26-cypher-pointer-after-switch cypher "$Q/release-pointer.cypher"
+browser_shots switched
+step 27-ask-after-switch ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
+step 28-release-rollback ./run.sh release rollback
+step 29-cypher-pointer-after-rollback cypher "$Q/release-pointer.cypher"
+browser_shots rolled
+step 30-ask-after-rollback ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
+step 31-release-list ./run.sh release list
+step 32-release-history ./run.sh release history
+step 33-release-discard ./run.sh release discard R0002
+step 34-status ./run.sh status
+step 35-down ./run.sh down
+step 36-reset ./run.sh reset
+# The terminal images are drawn from the saved output above.
+uv run --with pillow python scripts/render_walkthrough_terminals.py
+# The page shows the saved files, so refresh the copies in it.
+uv run python scripts/sync_walkthrough.py
 echo "saved $(ls "$OUT" | wc -l | tr -d ' ') files in $OUT"

@@ -1,0 +1,4 @@
+release, dataset, status, readers_use_it
+"R0001", "toaster-v1", "active", TRUE
+active_release, previous_release
+"R0001", NULL

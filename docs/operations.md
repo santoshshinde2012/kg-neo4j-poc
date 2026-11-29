@@ -86,18 +86,12 @@ could not be reached or rejected the password. The container also has its own Do
 - The release id is allocated from the count of releases. Two writers publishing at the same moment would collide on
   the unique constraint, and the second one fails cleanly instead of overwriting.
 
-```mermaid
-flowchart LR
-    A([Command starts]) --> B{Neo4j answers?}
-    B -- yes --> D[Managed transaction]
-    B -- still booting --> C[Retry up to 3 times<br/>with backoff]
-    C --> B
-    B -- wrong password --> X([Stop, exit 2])
-    C -- retries used up --> X
-    D -- transient error --> E[Retry for up to 15 s]
-    E --> D
-    D -- committed --> F([Done])
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/connection-retries-dark.svg">
+    <img src="images/connection-retries-light.svg" alt="How a command reaches Neo4j. The command connects. If Neo4j is still booting it retries up to three times with backoff. A wrong password stops it at once with exit status 2, and so does running out of retries. Once connected, a managed transaction runs. A transient error is retried for up to fifteen seconds. A commit finishes the command." width="776">
+  </picture>
+</p>
 
 ## Backup and restore
 
@@ -119,18 +113,12 @@ The release history, the active pointer and every artifact live in that one volu
 consistent state. The datasets in `data/` rebuild everything else: if the volume is lost, `./run.sh up` then
 `./run.sh seed v1` recreates it.
 
-```mermaid
-flowchart TB
-    subgraph Backup
-        direction LR
-        A1["./run.sh backup"] --> A2[Stop the container] --> A3[Archive the data volume] --> A4[Start the container]
-    end
-    subgraph Restore
-        direction LR
-        B1["./run.sh restore FILE --yes"] --> B2[Replace the volume with the archive] --> B3[Start Neo4j and apply the schema] --> B4["release list and health"]
-    end
-    Backup ~~~ Restore
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/backup-restore-dark.svg">
+    <img src="images/backup-restore-light.svg" alt="Backup and restore. Backup runs the backup command, stops the container, archives the data volume and starts the container again. Restore runs the restore command with the yes flag, replaces the volume with the archive, starts Neo4j and applies the schema, then checks the release list and health." width="816">
+  </picture>
+</p>
 
 ## Upgrade path
 
@@ -152,11 +140,12 @@ flowchart TB
 **Data model.** `SCHEMA_VERSION` in `src/kg_poc/domain/ontology.py` is stored in every release manifest. A change to the
 model builds a new release beside the old one; nothing is migrated in place.
 
-```mermaid
-flowchart LR
-    U1["./run.sh backup"] --> U2[Read the release notes,<br/>pin the new image digest] --> U3["./run.sh up, health, verify"]
-    U3 -- a problem --> U4["down, restore the backup,<br/>put the old image line back"]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/upgrade-path-dark.svg">
+    <img src="images/upgrade-path-light.svg" alt="Upgrading the Neo4j image. Back up, read the release notes and pin the new image digest, then run up, health and verify. If there is a problem, stop Neo4j, restore the backup and put the old image line back." width="572">
+  </picture>
+</p>
 
 ## Resource limits and container hardening
 

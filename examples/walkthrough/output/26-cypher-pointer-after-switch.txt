@@ -1,0 +1,6 @@
+release, dataset, status, readers_use_it
+"R0001", "toaster-v1", "retired", FALSE
+"R0002", "toaster-v2 (faults: stale-temperature:TO-100:200)", "failed", FALSE
+"R0003", "toaster-v2", "active", TRUE
+active_release, previous_release
+"R0003", "R0001"
