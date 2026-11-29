@@ -80,6 +80,14 @@ from kg_poc.docint.ocr.apple_vision import AppleVisionOcr
 from kg_poc.docint.ocr.none import NoOcr
 from kg_poc.docint.ocr.ports import OcrEngine
 from kg_poc.docint.ocr.tesseract import TesseractOcr
+from kg_poc.docint.ops.audit import Auditor, InMemoryAuditSink, JsonlAuditSink
+from kg_poc.docint.ops.canary import CanaryRunner
+from kg_poc.docint.ops.deletion import DeletionService
+from kg_poc.docint.ops.feedback import FeedbackService
+from kg_poc.docint.ops.gaps import GapLog, InMemoryGapLog, JsonlGapLog
+from kg_poc.docint.ops.metrics import OpsMetrics
+from kg_poc.docint.ops.observers import AuditingObserver, CompositeObserver, GapObserver
+from kg_poc.docint.ops.regression import InMemoryLastGood, JsonLastGood, LastGoodStore
 from kg_poc.docint.pdf.forms import FormExtractor
 from kg_poc.docint.pdf.furniture import FurnitureExtractor
 from kg_poc.docint.pdf.pictures import PictureExtractor, ScanExtractor
@@ -94,6 +102,7 @@ from kg_poc.docint.privacy.redaction import DEFAULT_PII_DETECTORS, BlockRedactor
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
 from kg_poc.docint.qa.cypher import CountingHandler, RuleCypherPlanner
+from kg_poc.docint.qa.evaluation import Asker
 from kg_poc.docint.qa.focus import TitleFocus
 from kg_poc.docint.qa.general import NoGeneral, OllamaGeneral
 from kg_poc.docint.qa.handlers import BigPictureHandler, LinkedHandler, SheetHandler, SimpleFactHandler
@@ -259,6 +268,21 @@ class QaServices:
 
 
 @dataclass
+class OpsServices:
+    """Running it: the audit trail, the gap log, feedback, metrics, canary questions, deletes, the last good run."""
+
+    auditor: Auditor
+    gaps: GapLog
+    feedback: FeedbackService
+    metrics: OpsMetrics
+    canary: CanaryRunner
+    deletion: DeletionService
+    last_good: LastGoodStore
+    clock: Clock
+    evaluator: Asker  # answers golden questions without writing to the audit trail or the gap log
+
+
+@dataclass
 class DocIntServices:
     """The document layer: a pipeline that builds a corpus, a store that keeps it, the entity graph, search."""
 
@@ -268,6 +292,7 @@ class DocIntServices:
     search: SearchServices
     qa: QaServices
     redactor: BlockRedactor
+    ops: OpsServices
 
 
 def extractor_for(settings: Settings) -> Extractor:
@@ -340,6 +365,39 @@ def build_search_services(settings: Settings, docs: DocStore, backend: ChunkBack
         SearchService(docs, retrievers_for(backend, embedder)),
         variants,
         docs,
+    )
+
+
+def build_ops_sinks(settings: Settings, clock: Clock) -> tuple[Auditor, GapLog, LastGoodStore]:
+    """Files under the state folder when the data lives in Neo4j; memory otherwise, so tests leave nothing behind."""
+    if settings.backend == "memory":
+        return Auditor(InMemoryAuditSink(), clock), InMemoryGapLog(), InMemoryLastGood()
+    folder = settings.state_dir / "ops"
+    return (
+        Auditor(JsonlAuditSink(folder / "audit.jsonl"), clock),
+        JsonlGapLog(folder / "gaps.jsonl"),
+        JsonLastGood(folder / "last-good.json"),
+    )
+
+
+def build_ops_services(
+    clock: Clock,
+    parts: tuple[Auditor, GapLog, LastGoodStore],
+    docs: DocStore,
+    graph: GraphServices,
+    evaluator: Asker,
+) -> OpsServices:
+    auditor, gaps, last_good = parts
+    return OpsServices(
+        auditor,
+        gaps,
+        FeedbackService(auditor, gaps, clock),
+        OpsMetrics(docs, graph.reader, graph.integrity),
+        CanaryRunner(evaluator, auditor),
+        DeletionService(docs, graph.reader, graph.integrity, auditor),
+        last_good,
+        clock,
+        evaluator,
     )
 
 
@@ -626,6 +684,24 @@ def _wire(
     )
     graph_services = build_graph_services(settings, docs, entities)
     search_services = build_search_services(settings, docs, chunk_search)
+    redactor = redactor_for(settings)
+    sinks = build_ops_sinks(settings, clock)
+    observer = CompositeObserver([AuditingObserver(sinks[0], redactor), GapObserver(sinks[1], clock, redactor)])
+    qa = build_qa_services(
+        settings,
+        docs,
+        graph_services,
+        search_services,
+        runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
+        observer=observer,
+    )
+    evaluator = build_qa_services(
+        settings,
+        docs,
+        graph_services,
+        search_services,
+        runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
+    ).answerer
     return App(
         settings,
         pipeline,
@@ -647,13 +723,8 @@ def _wire(
             ),
             graph_services,
             search_services,
-            build_qa_services(
-                settings,
-                docs,
-                graph_services,
-                search_services,
-                runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
-            ),
-            redactor_for(settings),
+            qa,
+            redactor,
+            build_ops_services(clock, sinks, docs, graph_services, evaluator),
         ),
     )

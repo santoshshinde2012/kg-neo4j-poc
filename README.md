@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 408 unit and 27 integration passing" src="https://img.shields.io/badge/tests-408_unit_%2B_27_integration-2EA44F?style=flat-square">
+<img alt="Tests: 430 unit and 27 integration passing" src="https://img.shields.io/badge/tests-430_unit_%2B_27_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -28,7 +28,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="docs/use-case.md">Use case in full</a> ·
 <a href="docs/walkthrough.md">Walkthrough</a> ·
 <a href="docs/design-notes.md">Design notes</a> ·
-<a href="docs/operations.md">Operations</a> ·
+<a href="docs/running.md">Operations</a> ·
 <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -61,7 +61,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 18. [License, credits and support](#license-credits-and-support)
 
 More documents: [the walkthrough](docs/walkthrough.md), [the use case in full](docs/use-case.md),
-[design notes](docs/design-notes.md), [operations guide](docs/operations.md), [contributing](CONTRIBUTING.md),
+[design notes](docs/design-notes.md), [operations guide](docs/running.md), [contributing](CONTRIBUTING.md),
 [security policy](SECURITY.md).
 
 </details>
@@ -490,8 +490,9 @@ total            PASS      123s  Neo4j is still up with the demo data loaded
 | `./run.sh docs index`, `docs search QUERY [--mode keyword\|vector\|hybrid\|rerank] [--as-of DATE]`, `docs search-eval` | embed the chunks into the vector index, search them by keyword, vector, rank fusion or re-rank, and measure what the where-am-I line adds; see [docs/search.md](docs/search.md) |
 | `./run.sh docs ask QUESTION [--as-of DATE] [--json]`, `docs ask-eval` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); see [docs/answers.md](docs/answers.md) |
 | `./run.sh docs redact TEXT` | show what personal-data masking does to a text; ingest masks personal data before any index, captures the source's access rules as metadata and scans files for malware; see [docs/protection.md](docs/protection.md) |
+| `./run.sh docs audit`, `gaps`, `gap-close`, `report`, `feedback`, `metrics`, `quality`, `canary`, `compare`, `delete` | the audit trail, the gap log with a weekly review, one-tap reports, metrics, answer quality, canary questions, compare with the last good run, and a delete that removes what only that file supported; see [docs/running.md](docs/running.md) |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
-| `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](docs/operations.md)) |
+| `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](docs/running.md)) |
 | `./run.sh restore <file> --yes` | replace the demo volume with a backup; refuses to run without `--yes` |
 | `./run.sh help` | every command with a one-line description, the exit status convention and where settings come from |
 
@@ -874,7 +875,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    408 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    430 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             27 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -929,7 +930,7 @@ kg-neo4j-poc/
 
 This is a local proof of concept. It is built so that the parts that cost the most to retrofit (configuration, failure
 handling, idempotent writes, reproducible builds) are already right, and so that the gaps are listed instead of
-hidden. The details of each "does" cell are in the [operations guide](docs/operations.md).
+hidden. The details of each "does" cell are in the [operations guide](docs/running.md).
 
 <p align="center">
   <picture>

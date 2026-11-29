@@ -1,0 +1,130 @@
+"""Compare with the last good run. A change to a prompt, model, chunk size or embedding goes live only when a golden
+run on the new setup is no worse than the run that was accepted before."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from kg_poc.docint.qa.evaluation import Result
+from kg_poc.docint.qa.terms import terms
+
+
+@dataclass(frozen=True, slots=True)
+class Snapshot:
+    question: str
+    as_of: str
+    passed: bool
+    rung: str
+    path: str
+    sources: tuple[str, ...]
+    words: tuple[str, ...]  # the meaningful words of the answer text, so a changed answer is noticed
+
+    @property
+    def key(self) -> str:
+        return f"{self.question}|{self.as_of}"
+
+
+class LastGoodStore(Protocol):
+    def load(self) -> list[Snapshot] | None: ...
+
+    def save(self, snapshots: Sequence[Snapshot]) -> None: ...
+
+
+class InMemoryLastGood:
+    def __init__(self) -> None:
+        self._saved: list[Snapshot] | None = None
+
+    def load(self) -> list[Snapshot] | None:
+        return None if self._saved is None else list(self._saved)
+
+    def save(self, snapshots: Sequence[Snapshot]) -> None:
+        self._saved = list(snapshots)
+
+
+class JsonLastGood:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def load(self) -> list[Snapshot] | None:
+        if not self._path.is_file():
+            return None
+        rows = json.loads(self._path.read_text(encoding="utf-8"))
+        return [Snapshot(**{**r, "sources": tuple(r["sources"]), "words": tuple(r["words"])}) for r in rows]
+
+    def save(self, snapshots: Sequence[Snapshot]) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [
+            {
+                "question": s.question,
+                "as_of": s.as_of,
+                "passed": s.passed,
+                "rung": s.rung,
+                "path": s.path,
+                "sources": list(s.sources),
+                "words": list(s.words),
+            }
+            for s in snapshots
+        ]
+        self._path.write_text(json.dumps(rows, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def snapshot(results: Sequence[Result]) -> list[Snapshot]:
+    return [
+        Snapshot(
+            r.gold.question,
+            r.gold.as_of or "",
+            r.passed,
+            r.answer.rung.name,
+            r.answer.route.path,
+            tuple(sorted({i.doc_id for i in r.answer.evidence if i.doc_id})),
+            tuple(sorted(terms(r.answer.text))),
+        )
+        for r in results
+    ]
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    regressions: tuple[str, ...]
+    changes: tuple[str, ...]  # differences that are not failures, for a person to look at
+    fixed: tuple[str, ...]
+    baseline: bool  # True when there was no last good run to compare with
+
+
+def compare(last: Sequence[Snapshot] | None, now: Sequence[Snapshot]) -> Comparison:
+    failing = tuple(f"fails now: {s.question}" for s in now if not s.passed)
+    if last is None:
+        return Comparison(failing, (), (), baseline=True)
+    before = {s.key: s for s in last}
+    regressions = list(failing)
+    changes: list[str] = []
+    fixed: list[str] = []
+    for s in now:
+        old = before.get(s.key)
+        if old is None:
+            changes.append(f"new question: {s.question}")
+            continue
+        if old.passed and not s.passed:
+            continue
+        if not old.passed and s.passed:
+            fixed.append(s.question)
+        if (old.rung, old.path) != (s.rung, s.path):
+            changes.append(f"{s.question}: {old.rung}/{old.path} became {s.rung}/{s.path}")
+        elif old.sources != s.sources:
+            changes.append(f"{s.question}: sources changed from {', '.join(old.sources)} to {', '.join(s.sources)}")
+        elif old.words != s.words:
+            changes.append(f"{s.question}: the answer text changed")
+    regressions += [f"missing now: {q}" for q in before if q not in {s.key for s in now}]
+    return Comparison(tuple(regressions), tuple(changes), tuple(fixed), baseline=False)
+
+
+def render(c: Comparison) -> str:
+    lines = ["Compare with the last good run" + (" (none yet: this run is the baseline)" if c.baseline else ""), ""]
+    lines += [f"  REGRESSION  {r}" for r in c.regressions] or ["  no regressions"]
+    lines += [f"  changed     {x}" for x in c.changes]
+    lines += [f"  fixed       {x}" for x in c.fixed]
+    return "\n".join(lines)
