@@ -18,6 +18,8 @@ from kg_poc.answering.composer import answer_to_json
 from kg_poc.composition import App, build_app, build_pipeline
 from kg_poc.config import LOG_LEVELS, ConfigError, Settings
 from kg_poc.demo import run_demo
+from kg_poc.docint import report as docint_report
+from kg_poc.docint.pipeline import entries_from_folder
 from kg_poc.domain.health import is_ready
 from kg_poc.domain.questions import UseContext
 from kg_poc.domain.trace import QueryTrace
@@ -113,6 +115,19 @@ def _parser() -> argparse.ArgumentParser:
     health = sub.add_parser("health", help="readiness: server, database, schema, active release (exit 1 if not ready)")
     health.add_argument("--json", action="store_true")
 
+    docs = sub.add_parser(
+        "docs", help="the article-shaped corpus: contracts, vendors and policies as sections and chunks"
+    )
+    ds = docs.add_subparsers(dest="docs_action", required=True)
+    ing = ds.add_parser(
+        "ingest", help="read a folder (default: data/docint/corpus), build sections and chunks, store them"
+    )
+    ing.add_argument("folder", nargs="?", help="a folder with an optional manifest.json")
+    show = ds.add_parser("show", help="list documents, or one document's chunks with their where-am-I lines")
+    show.add_argument("--as-of", dest="as_of", help="only versions valid on this date (YYYY-MM-DD)")
+    show.add_argument("--doc", help="a document id such as ACME-SUPPLY@1")
+    ds.add_parser("check", help="integrity rules for the stored corpus (exit 1 if one is broken)")
+
     sub.add_parser("demo", help="reset, seed v1, ask the sample questions, then exercise the release protocol")
     return p
 
@@ -146,6 +161,41 @@ def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) ->
             return _health(args, app)
         case "demo":
             return run_demo(app, s.data_dir / "datasets")
+        case "docs":
+            return _docs(args, app)
+    return 0
+
+
+def _docs(args: argparse.Namespace, app: App) -> int:
+    services = app.docint
+    if services is None:  # pragma: no cover - build_app always wires it
+        raise ValueError("the document-intelligence services are not wired")
+    store = services.store
+    match args.docs_action:
+        case "ingest":
+            folder = Path(args.folder) if args.folder else app.settings.data_dir / "docint" / "corpus"
+            if not folder.is_dir():
+                raise ValueError(f"'{folder}' is not a folder")
+            store.ensure_schema()
+            build = services.pipeline.build(entries_from_folder(folder))
+            store.write(build)
+            problems = store.problems()
+            print(docint_report.ingest_summary(build, store.counts(), store.next_links(), problems))
+            return 0 if build.documents and not problems else 1
+        case "show":
+            if args.doc:
+                found = [d for d in store.documents() if d.id == args.doc]
+                if not found:
+                    raise ValueError(f"no document '{args.doc}' (run ./run.sh docs ingest first)")
+                print(docint_report.document_detail(found[0], store.chunks(found[0].id)))
+            else:
+                print(docint_report.documents_table(store.documents(args.as_of), args.as_of))
+        case "check":
+            problems = store.problems()
+            print(
+                "integrity: ok" if not problems else "\n".join(["integrity: problems", *(f"  - {p}" for p in problems)])
+            )
+            return 1 if problems else 0
     return 0
 
 

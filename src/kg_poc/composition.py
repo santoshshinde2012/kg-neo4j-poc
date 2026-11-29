@@ -20,6 +20,7 @@ from kg_poc.adapters.memory_graph import InMemoryGraphStore
 from kg_poc.adapters.memory_health import InMemoryHealthProbe
 from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
 from kg_poc.adapters.neo4j_common import Neo4jSettings, open_driver
+from kg_poc.adapters.neo4j_docint import Neo4jDocStore
 from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
@@ -31,6 +32,10 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.memory_store import InMemoryDocStore
+from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
+from kg_poc.docint.ports import BlockReader, DocStore
+from kg_poc.docint.readers.markdown import MarkdownBlockReader
 from kg_poc.domain.model import Entity
 from kg_poc.domain.trace import QueryTrace
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
@@ -114,6 +119,22 @@ def default_check_factories(
     ]
 
 
+DEFAULT_BLOCK_READERS: tuple[Callable[[], BlockReader], ...] = (MarkdownBlockReader,)
+
+
+@dataclass
+class DocIntServices:
+    """The article-shaped layer: a pipeline that builds a corpus and a store that keeps it."""
+
+    store: DocStore
+    pipeline: DocIntPipeline
+
+
+def build_docint_pipeline(readers: Iterable[BlockReader] | None = None) -> DocIntPipeline:
+    """The default corpus pipeline. Pass readers to swap or add a file type; the rest stays the same."""
+    return DocIntPipeline(BlockReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_BLOCK_READERS]))
+
+
 @dataclass
 class App(AbstractContextManager["App"]):
     settings: Settings
@@ -125,6 +146,7 @@ class App(AbstractContextManager["App"]):
     resettables: Sequence[Resettable]
     health: HealthProbe
     _closers: list[Callable[[], None]] = field(default_factory=list)
+    docint: DocIntServices | None = None
 
     def reset(self) -> None:
         for r in self.resettables:
@@ -217,11 +239,13 @@ def _wire(
             driver, clock, settings.neo4j_database
         )
         graph_name = "neo4j-graph"
+        docs: DocStore = Neo4jDocStore(driver, settings.neo4j_database)
         health = Neo4jHealthProbe(driver, registry, settings.neo4j_database)
     else:
         graph = InMemoryGraphStore()
         registry = InMemoryReleaseRegistry(clock)
         graph_name = "memory-graph"
+        docs = InMemoryDocStore()
         health = InMemoryHealthProbe(registry)
 
     factory = PASSAGE_STORES.get(settings.passage_store)
@@ -253,7 +277,8 @@ def _wire(
         registry,
         answerer,
         TemplateAnswerComposer(),
-        (graph, passages, registry),
+        (graph, passages, registry, docs),
         health,
         closers,
+        DocIntServices(docs, build_docint_pipeline()),
     )
