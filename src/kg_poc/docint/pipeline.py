@@ -27,6 +27,7 @@ from kg_poc.docint.model import (
 )
 from kg_poc.docint.ports import BlockReader, ReadGuard
 from kg_poc.docint.privacy.redaction import BlockRedactor, NoRedaction
+from kg_poc.docint.safety.injection import InstructionScreen
 
 _KEY = re.compile(r"[^A-Za-z0-9]+")
 
@@ -126,6 +127,7 @@ class DocIntPipeline:
         self._max_chars = max_chars
         self._redactor: BlockRedactor = redactor or NoRedaction()
         self._acl: AclReader = acl or ManifestAcl()
+        self._screen = InstructionScreen()
 
     def build(self, entries: Sequence[CorpusEntry]) -> CorpusBuild:
         with tempfile.TemporaryDirectory(prefix="kgdoc-") as scratch:
@@ -218,7 +220,11 @@ class DocIntPipeline:
             return
         parts = build_parts(record, _drop_title_heading(blocks, title), self._max_chars)
         run.seen[sha] = record.id
-        run.out.add(record, parts, result.warnings)
+        suspects = [
+            f"page {s.page} reads like an order to a system (kept as data): '{s.excerpt}'"
+            for s in self._screen.scan(blocks)
+        ]
+        run.out.add(record, parts, [*result.warnings, *suspects])
 
 
 def _drop_title_heading(blocks: list[Block], title: str) -> list[Block]:

@@ -46,6 +46,9 @@ class InMemoryDocStore:
     def artifacts(self, doc_id: str) -> list[Artifact]:
         return sorted((a for a in self._artifacts.values() if a.doc_id == doc_id), key=lambda a: a.id)
 
+    def delete_document(self, doc_id: str) -> None:
+        self._drop(doc_id)
+
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         for cid in chunk_ids:
             if cid in self._chunks:
