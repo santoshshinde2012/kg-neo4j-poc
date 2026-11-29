@@ -10,7 +10,7 @@
 <img alt="neo4j driver 6.4" src="https://img.shields.io/badge/neo4j%20driver-6.4-4581C3">
 <img alt="Lint: ruff" src="https://img.shields.io/badge/lint-ruff-261230">
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-2A6DB2">
-<img alt="Tests: 87 unit and 12 integration passing" src="https://img.shields.io/badge/tests-87%20unit%20%2B%2012%20integration%20passing-2EA44F">
+<img alt="Tests: 92 unit and 12 integration passing" src="https://img.shields.io/badge/tests-92%20unit%20%2B%2012%20integration%20passing-2EA44F">
 <img alt="Offline: no API keys" src="https://img.shields.io/badge/offline-no%20API%20keys-555">
 <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
@@ -193,7 +193,7 @@ command output are in UTC.
         <li>R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C</li>
         <li>Rollback restored R0001 (was R0003) and the 200 °C answer</li>
         <li>Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning</li>
-        <li>Tests: 87 unit in 1.20 s and 12 integration in 13.67 s, 36 s end to end; ruff and mypy strict clean on 82 files</li>
+        <li>Tests: 92 unit in 2.72 s and 12 integration in 16.03 s, 40 s end to end; ruff and mypy strict clean on 82 files</li>
       </ul>
     </td>
   </tr>
@@ -217,7 +217,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 82 files already formatted; `mypy --strict` no issues in 82 source files; 87 unit passed in 1.20 s; 12 integration passed in 13.67 s; total elapsed 36 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 82 files already formatted; `mypy --strict` no issues in 82 source files; 92 unit passed in 2.72 s; 12 integration passed in 16.03 s; total elapsed 40 s |
 
 </details>
 
@@ -249,7 +249,7 @@ The default password `kgpoc-local-only` is for this local container only.
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 87 unit tests, a few seconds
+./run.sh unit           # 92 unit tests, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -283,7 +283,26 @@ R0001, R0002, R0003 numbering shown in this README.
 ### Run everything in one go
 
 ```bash
-./run.sh test    # ruff, mypy --strict, 87 unit tests, 12 integration tests on a throwaway Neo4j
+./run.sh verify   # clean slate: check, unit, reset+up, seed, demo, offline-demo, integration, then a PASS/FAIL table
+```
+
+`verify` resets the demo data, runs every stage, keeps one log per stage in `results/verify/`, and exits non-zero if
+any stage fails. It leaves Neo4j running with the demo data loaded. `./run.sh test` is the shorter loop (check, unit and
+integration without touching the demo data).
+
+Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29 (IST); the full table is saved in
+`results/verify-summary.txt`:
+
+```text
+stage            result    time  detail
+check            PASS        5s  mypy strict: 82 source files
+unit             PASS        4s  92 passed in 2.92s
+reset+up         PASS       18s
+seed             PASS        9s
+demo             PASS        3s
+offline-demo     PASS        0s
+integration      PASS       40s  12 passed in 17.47s
+total            PASS       79s  Neo4j is still up with the demo data loaded
 ```
 
 ## Commands
@@ -299,7 +318,9 @@ R0001, R0002, R0003 numbering shown in this README.
 | `./run.sh ingest-report [v1\|v2]` | dry run: what would be published, held or reported unsupported |
 | `./run.sh offline-demo` | the demo on in-memory adapters |
 | `./run.sh check` / `unit` / `integration` / `test` | quality gates (output in `results/`) |
+| `./run.sh verify` | everything from a clean slate with a PASS/FAIL table and timings; resets the demo data |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
+| `./run.sh help` | every command with a one-line description, the exit status convention and where settings come from |
 
 Supported question forms:
 
@@ -503,33 +524,31 @@ file. Use plain `KEY=value` lines.
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 87 unit tests and 12 integration tests" width="900">
+  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 92 unit tests and 12 integration tests" width="900">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 87 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), and `run.sh` behavior (usage first, compose project guard) with stand-in `docker` and `uv` |
+| Unit | 92 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), and `run.sh` behavior (usage first, compose project guard, help, exit codes, the verify table) with stand-in `docker` and `uv` |
 | Integration | 12 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Static checks: `ruff check` (rule sets E, F, W, I, B, UP, SIM, RUF, N, ANN, PT, RET, C4, PL, S, T20, ARG),
 `ruff format --check`, and `mypy --strict` over `src`, `tests` and `scripts`.
 
 Integration tests run against a separate `neo4j-test` container on tmpfs, so `./run.sh test` never touches the demo
-database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11-28 (IST):
+database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11-29 (IST):
 
 ```text
 $ ruff check            All checks passed!
 $ ruff format --check   82 files already formatted
 $ mypy (strict)         Success: no issues found in 82 source files
-unit                    87 passed in 1.20s
-integration             12 passed in 13.67s
-total elapsed           36 s
+unit                    92 passed in 2.72s
+integration             12 passed in 16.03s
+total elapsed           40 s
 ```
 
-**CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same checks on GitHub Actions with Neo4j as a
-service container. It runs only on pull requests (documentation-only changes are skipped) and on manual dispatch,
-which keeps Actions minutes low. Optional local hooks are in [`.pre-commit-config.yaml`](.pre-commit-config.yaml);
-see [CONTRIBUTING.md](CONTRIBUTING.md).
+Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
+tests on push) are in [`.pre-commit-config.yaml`](.pre-commit-config.yaml); see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Unit tests (no Docker)
 
@@ -587,7 +606,7 @@ kg-neo4j-poc/
   run.sh                     entry point for every command
   docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test")
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
-  .github/                   CI workflow (pull requests and manual dispatch) and FUNDING.yml
+  .github/FUNDING.yml        the Sponsor button
   .pre-commit-config.yaml    optional local hooks
   data/datasets/
     v1/  catalog.csv, vocabulary.json, golden.json, manuals/ (2 Markdown, 1 PDF, 1 PNG)
@@ -604,7 +623,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    87 tests, no Docker (includes test_extension_points.py, test_architecture.py and test_run_script.py)
+    unit/                    92 tests, no Docker (includes test_extension_points.py, test_architecture.py and test_run_script.py)
     integration/             12 tests against neo4j-test
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -633,6 +652,7 @@ kg-neo4j-poc/
 | `neo4j is not running. Run ./run.sh up first.` | start the container, or use `./run.sh offline-demo` |
 | `error: cannot reach Neo4j at ...` | the CLI could not connect; check `./run.sh status` and `NEO4J_URI` |
 | `cannot reach Neo4j at ... (AuthError)` | the password in your shell or `.env` does not match the one the container was first created with; `./run.sh reset` recreates it |
+| `./run.sh verify` ends with FAIL | open the log named in the detail column (`results/verify/<n>-<stage>.log`); a stage after a failed `reset+up` shows SKIP |
 | `evidence_unavailable` on every question | no release is active yet: `./run.sh seed` |
 | ports or password changed in `.env` but commands still use the old ones | `run.sh` reads `.env`; check the file has plain `KEY=value` lines and no variable is exported in your shell |
 | integration tests fail to connect | `./run.sh integration` starts `neo4j-test` itself; check port 17688 is free |
@@ -661,7 +681,7 @@ kg-neo4j-poc/
 
 ```bash
 ./run.sh down     # stop containers, keep the demo volume
-./run.sh reset    # stop containers, delete the demo volume and .state/
+./run.sh reset    # stop containers, delete the demo volume and .state/ (`./run.sh verify` also does this first)
 docker image rm neo4j:2026.10.2-community-trixie   # optional, frees about 670 MB
 ```
 

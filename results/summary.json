@@ -1,8 +1,8 @@
 {
-  "captured_on": "2026-11-28 (IST)",
-  "unit": "87 passed in 1.20s",
-  "integration": "12 passed in 13.67s",
-  "elapsed_s": 36,
+  "captured_on": "2026-11-29 (IST)",
+  "unit": "92 passed in 2.72s",
+  "integration": "12 passed in 16.03s",
+  "elapsed_s": 40,
   "ruff_format": "82 files already formatted",
   "mypy": "Success: no issues found in 82 source files",
   "releases": [
