@@ -10,9 +10,10 @@ download a browser.
 from __future__ import annotations
 
 import argparse
-import os
 from pathlib import Path
 from typing import Any
+
+from localenv import env
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images"
@@ -24,10 +25,6 @@ QUERY = (
     "WHERE (u)-[:FOR_FOOD]->(food) AND (u)-[:IN_MODE]->(mode)\n"
     "RETURN p"
 )
-
-
-def _env(name: str, default: str) -> str:
-    return os.environ.get(name, default)
 
 
 def _dismiss(page: Any) -> None:
@@ -97,12 +94,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--http-url",
-        default=f"http://127.0.0.1:{_env('NEO4J_HTTP_PORT', '17474')}/browser/",
+        default=f"http://127.0.0.1:{env('NEO4J_HTTP_PORT', '17474')}/browser/",
         help="Neo4j Browser URL",
     )
-    parser.add_argument("--host", default=f"127.0.0.1:{_env('NEO4J_BOLT_PORT', '17687')}")
-    parser.add_argument("--user", default=_env("NEO4J_USER", "neo4j"))
-    parser.add_argument("--password", default=_env("NEO4J_PASSWORD", "kgpoc-local-only"))
+    parser.add_argument("--host", default=f"127.0.0.1:{env('NEO4J_BOLT_PORT', '17687')}")
+    parser.add_argument("--user", default=env("NEO4J_USER", "neo4j"))
+    parser.add_argument("--password", default=env("NEO4J_PASSWORD", "kgpoc-local-only"))
     parser.add_argument("--out", type=Path, default=OUT / "neo4j-browser.png")
     parser.add_argument("--debug", action="store_true", help="also write a *-debug.png of the raw page")
     args = parser.parse_args()
