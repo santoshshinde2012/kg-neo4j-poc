@@ -530,6 +530,7 @@ total            PASS      170s  Neo4j is still up with the demo data loaded
 | size the hosting and the cost | [docs/infrastructure.md](docs/infrastructure.md) |
 | understand scanning, personal data and the red-team test | [docs/protection.md](docs/protection.md) |
 | see where every point of the two articles lives in code, command and test | [docs/article-coverage.md](docs/article-coverage.md) |
+| see what changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 
 ## Commands
 

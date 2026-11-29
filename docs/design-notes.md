@@ -66,7 +66,7 @@ nothing here is cooking advice.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/ingest-pipeline-dark.svg">
-    <img src="images/ingest-pipeline-light.svg" alt="Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and build the graph and the passages. Not covered yet: permissions, time validity, OCR and images, and hosted models." width="900">
+    <img src="images/ingest-pipeline-light.svg" alt="Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and build the graph and the passages. Not in this first slice: permissions, time validity, OCR and images, and hosted models; the document layer adds the middle two and permissions are a separate article." width="900">
   </picture>
 </p>
 

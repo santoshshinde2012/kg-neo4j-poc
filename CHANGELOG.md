@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
+and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.1.0] - 2026-11-30
+
+The document-intelligence layer: the same Neo4j now also answers questions about business documents (contracts, vendor
+reviews, PDFs with tables, charts and scanned pages), with every claim cited and every unsupported question declined.
+
+### Added
+
+- **Seven-stage architecture**: business sources, intake, content extraction, understanding, graph building,
+  knowledge stores, and use and operate, with a stage checklist that a test keeps in step with the code
+  ([#25](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/25)).
+- **File types and readers**: text, Markdown, CSV, TSV, JSON, XML, HTML, RTF, DOCX, PPTX, XLSX, ODT, EPUB, PDF (text,
+  tables, forms, pictures, scanned pages), images and ZIP archives. Legacy DOC, XLS and PPT are converted with
+  LibreOffice (or textutil for DOC) ([#16](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/16),
+  [#17](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/17), [#18](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/18)).
+- **OCR and vision**: Apple Vision and Tesseract behind one port, an optional local vision model for charts, and chart
+  data read from Office files and from pictures.
+- **Intake protection**: true-type detection, a malware scanner port (ClamAV when it can scan), password checks, source
+  access rules captured as metadata, and personal-data masking before any index ([#22](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/22)).
+- **Chunking and search**: chunks with a where-am-I line, a vector index, a keyword index, rank fusion and re-ranking
+  ([#20](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/20)).
+- **Entity graph**: a small ontology, checked extraction, mentions, five-layer entity resolution with undoable SAME_AS
+  links, a review queue and REFERS_TO links ([#19](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/19)).
+- **Communities** with reports for big-picture questions ([#24](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/24)).
+- **Answering**: a router with five paths, guarded read-only text-to-Cypher, conflict and ambiguity handling, and the
+  answer ladder (ANSWER, ANSWER WITH A WARNING, PARTIAL ANSWER, COULD NOT ANSWER) ([#21](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/21)).
+- **Operations**: audit trail, gap log, feedback, metrics, canary questions, golden-set comparison, document deletion,
+  prompt-injection flags and re-ingest of only what changed ([#23](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/23)).
+- **Documentation**: seven flow guides, the document walkthrough, a generated CLI reference, rollout phases and gates,
+  the 17-decision register, infrastructure and cost notes, an OWASP mapping and a red-team test
+  ([#26](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/26), [#32](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/32)).
+- Real-tool tests for Tesseract, ClamAV and LibreOffice that skip when a tool is missing.
+
+### Changed
+
+- The whole code base was split by responsibility: answering, ingest, release, composition, CLI, document intake and the
+  graph service each have small collaborators behind ports ([#28](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/28),
+  [#29](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/29), [#30](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/30),
+  [#31](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/31)).
+- Extractor quality: a vocabulary gazetteer, a supplier cue, a risk-register rule and attribute questions
+  ([#27](https://github.com/santoshshinde2012/kg-neo4j-poc/pull/27)).
+- OCR `auto` prefers Apple Vision, then Tesseract. Tests no longer depend on which tools are installed.
+- `KG_OLLAMA_URL` must be an http or https address.
+
+### Fixed
+
+- `reingest --prune` now removes a vanished archive, and does not rebuild the graph when nothing is left.
+- `TesseractOcr(binary="")` no longer falls back to the PATH.
+- `KG_MALWARE_SCANNER=auto` falls back to the signature check when ClamAV has no signature database.
+- Figures that still said vector search was unused and listed OCR and time validity as missing.
+
+### Known limits
+
+- Access control is out of scope here (a separate article and proof of concept).
+- Leiden needs the Graph Data Science library, so communities use Louvain.
+- The official ClamAV signatures are not bundled; run `freshclam`. Detection is tested with a one-line signature database.
+- Handwriting, vector charts and equations in PDF files are not read.
+- Rollout thresholds and the decision register are proposals, not measurements on real company data.
+
+## [1.0.0] - 2026-11-29
+
+First release: a Neo4j graph plus manual passages answering appliance-manual questions with checked evidence, released
+like software with six gates, a one-transaction switch and a one-command rollback.

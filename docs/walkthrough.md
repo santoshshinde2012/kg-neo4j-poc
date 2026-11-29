@@ -18,6 +18,38 @@ By the end you will know:
 > **Made-up data only.** The Toaster Oven 100 and its manual are invented. The larger demo (four appliances, seven
 > questions) is explained in [the use case](use-case.md). This page uses a smaller set on purpose.
 
+## The whole system on one page
+
+This page follows the first slice of the system: appliance manuals, a checked release and a rollback. The system has a
+second layer for business documents (contracts, vendor reviews, PDFs with tables, charts and scanned pages). Both layers
+share one Neo4j database and one `./run.sh verify`. The picture shows the seven stages every file passes through in the
+document layer. Each stage has its own guide with the real input and output of every box.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/stage-map-dark.svg">
+    <img src="images/stage-map-light.svg" alt="The seven stages from files to answers: business sources, intake, content extraction, understanding, graph building, knowledge stores, and use and operate, with every box in each stage." width="900">
+  </picture>
+</p>
+
+| Stage | Guide | What happens |
+|---|---|---|
+| 1 Business sources | [flow guide 1](flow/01-business-sources.md) | PDF, Office, text, data, web and archive files are the input |
+| 2 Intake | [flow guide 2](flow/02-intake.md) | detect the true type, scan for malware, capture the source's access rules |
+| 3 Content extraction | [flow guide 3](flow/03-content-extraction.md) | text, layout, tables, forms, equations, images, charts and OCR become typed blocks |
+| 4 Understanding | [flow guide 4](flow/04-understanding.md) | a vision model, one document model, chunking and personal-data masking |
+| 5 Graph building | [flow guide 5](flow/05-graph-building.md) | ontology, entities and relations, entity resolution, communities |
+| 6 Knowledge stores | [flow guide 6](flow/06-knowledge-stores.md) | graph, vector index, keyword index, provenance and versions in one Neo4j |
+| 7 Use and operate | [flow guide 7](flow/07-use-and-operate.md) | hybrid retrieval, cited answers, feedback, monitoring and re-ingest |
+
+An answer always ends on one rung of the answer ladder: ANSWER, ANSWER WITH A WARNING, PARTIAL ANSWER or COULD NOT
+ANSWER. [The documents walkthrough](document-walkthrough.md) runs the mixed PDF and the contract through all seven
+stages, shows all four rungs with real output, and finishes with the advantages, limits and next steps. It also covers
+re-ingest: after a file changes, `./run.sh docs reingest FOLDER` reads only what is new or changed and rebuilds the
+graph, the indexes and the community reports on top. The [CLI reference](cli.md) lists every command, and
+[the rollout notes](rollout.md) and [infrastructure notes](infrastructure.md) cover what comes after the proof of
+concept.
+
 ## How to read this page
 
 - **Read it top to bottom once.** Each step builds on the one before. After that, use the contents list to jump around.
@@ -36,6 +68,7 @@ By the end you will know:
 <details>
 <summary><b>Contents</b></summary>
 
+- [The whole system on one page](#the-whole-system-on-one-page)
 - [The document we follow](#the-document-we-follow)
 - [The idea in two minutes](#the-idea-in-two-minutes)
 - [The parts of the system](#the-parts-of-the-system)
@@ -191,7 +224,7 @@ version readers see.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/neo4j-roles-dark.svg">
-    <img src="images/neo4j-roles-light.svg" alt="What Neo4j does here. The application talks to one Neo4j Community database over Bolt. Neo4j stores nodes and relationships, enforces uniqueness constraints, keeps range indexes, runs full-text search over passages, holds the release registry, and switches the active release in one transaction. Vector search, graph algorithms and clustering are not used." width="900">
+    <img src="images/neo4j-roles-light.svg" alt="What Neo4j does here. The application talks to one Neo4j Community database over Bolt. Neo4j stores nodes and relationships, enforces uniqueness constraints, keeps range indexes, runs full-text search over passages, holds the release registry, and switches the active release in one transaction. The document layer adds a vector index. Graph Data Science, clustering and role-based access are not used." width="900">
   </picture>
 </p>
 
@@ -1850,22 +1883,24 @@ stopped, a rollback. This section says what that proves, and just as important, 
 
 ### 13.2 Limits, stated plainly
 
-This is a proof of concept. The limits below are real, and each one is something to decide before a production use.
+This is a proof of concept. The table describes the first slice that this page follows; the document layer lifts several of
+these limits (OCR, a vector index, valid dates, a larger router), and [its own limits](document-walkthrough.md#limits-stated-plainly)
+are listed on the documents walkthrough. The limits below are real, and each one is something to decide before a production use.
 
 | Limit | What it means | What would change it |
 |---|---|---|
 | **A very small sample** | One appliance, two published facts. The page shows the mechanism, not scale or speed. No benchmarks are claimed. | Load a real manual set, then measure query time, build time and gate time. |
 | **Rule-based extraction** | The extractor reads only pipe tables whose header matches the contract. A table laid out another way is not read. There is no language model in the extraction. | Add readers for more layouts. Keep the contract and the gates, so any new extractor is checked the same way. |
-| **PDFs use the text layer only** | A scanned page with no text layer yields nothing. There is no OCR. | Add an OCR step and treat its output as lower trust. |
+| **PDFs use the text layer only** | A scanned page with no text layer yields nothing. The first slice has no OCR; the document layer reads scans with OCR (see [flow guide 3](flow/03-content-extraction.md)). | Use the document layer's OCR and treat its output as lower trust. |
 | **Two question forms** | The router understands "which appliances can cook X in Y mode" and "what does the manual say about Z". Anything else returns `unsupported_question`. | A richer router, still ending in the same support check. |
-| **Keyword search, not meaning** | Passages are found by words (Lucene). "Crispy" will not find "toast". Units can become weak terms: `°C` became the term `c` in step 7.2. | Add a real embedding model and a Neo4j vector index. The page does not claim this today. The optional `file-vector` store is a toy hashing embedder, kept to show the swap point. |
+| **Keyword search, not meaning** | Passages are found by words (Lucene). "Crispy" will not find "toast". Units can become weak terms: `°C` became the term `c` in step 7.2. | Add a real embedding model and a Neo4j vector index. The document layer adds a `chunk_vec` vector index in Neo4j; the optional `file-vector` store here is a toy hashing embedder, kept to show the swap point. |
 | **Units are held, not converted** | A row in °F is held for review, not turned into °C. | Add a conversion rule and a gate for it. |
 | **The evidence link is a property** | A fact points at its passage by `passage_id`, not by a relationship, so you cannot walk from a fact to its text in Cypher alone (see the lone yellow node in 6.2). | Store the passage text on a node and add a relationship from the instruction to it, at the cost of moving text into the graph. |
 | **Releases share one database** | Isolation depends on `release_id` being in every query. A query that forgets it would mix releases. Full-text search filters the release after the index returns up to 10,000 hits. | A test already checks that every statement is release scoped. At scale, use one database or one index per release (Enterprise edition). |
 | **Neo4j Community edition** | One user database, one user with no roles, no online backup (the backup command stops the container), no cluster. Property existence and node key constraints are Enterprise only, so the contract is enforced in code, not by the database. | Move to Enterprise or AuraDB for roles, clustering, online backup and stronger constraints. |
 | **One node, plain Bolt** | A single server on the loopback address with a development password. No TLS, no secrets manager. | See the production steps below. |
 | **Release ids come from a count** | Two publishers working at the same moment could pick the same id. Rollback goes back one step only. | A single publisher service, or ids from a sequence. |
-| **Not modeled yet** | Permissions applied before retrieval, validity over time, withdrawal and correction of published answers, answer caches, and separate documents that a manual refers to. The last one is said out loud in `unchecked_sources`. | See the design notes. |
+| **Not modeled yet** | Permissions applied before retrieval (a separate article), validity over time (the document layer adds valid dates), withdrawal and correction of published answers, answer caches, and separate documents that a manual refers to. The last one is said out loud in `unchecked_sources`. | See the design notes. |
 
 ### 13.3 When to use this approach, and when not to
 
@@ -1888,3 +1923,6 @@ what else a real deployment needs:
 - [Not covered yet](design-notes.md#not-covered-yet): what the design leaves out and why.
 - [Production readiness](../README.md#production-readiness) and [limits](../README.md#limits) in the README.
 - [Operations guide](operations.md) for day-to-day running, and [the use case](use-case.md) for the larger demo.
+- [Rollout phases, gates and the 17 open decisions](rollout.md), and [infrastructure, scaling and cost](infrastructure.md).
+- [The documents walkthrough](document-walkthrough.md) and [the seven flow guides](flow/README.md) for the document layer.
+- [The CLI reference](cli.md) for every command and option.
