@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from kg_poc.domain.health import HealthItem, is_ready
 from kg_poc.domain.model import IngestReport
 from kg_poc.domain.release import ReleaseEvent, ReleaseRecord
 from kg_poc.release.manager import CandidateResult
@@ -58,3 +59,9 @@ def releases(records: Sequence[ReleaseRecord]) -> str:
 
 def history(events: Sequence[ReleaseEvent]) -> str:
     return "\n".join(f"{e.at}  {e.action:<17} {e.release_id}  {e.detail}" for e in events) or "no events"
+
+
+def health(items: Sequence[HealthItem]) -> str:
+    lines = [f"{'[OK]' if i.ok else '[FAIL]':<6} {i.name:<15} {i.detail}" for i in items]
+    lines.append("ready" if is_ready(items) else "NOT ready")
+    return "\n".join(lines)

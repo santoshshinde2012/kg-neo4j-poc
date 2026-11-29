@@ -38,7 +38,7 @@ if [ -n "$FAKE_UV_FAIL" ]; then
   case "$*" in *"$FAKE_UV_FAIL"*) echo "simulated failure" ; exit 1 ;; esac
 fi
 case "$*" in
-  *pytest*) echo "7 passed in 0.10s" ;;
+  *pytest*) echo "TOTAL   100   5   20   2   91%"; echo "7 passed in 0.10s" ;;
   *mypy*) echo "Success: no issues found in 9 source files" ;;
 esac
 exit 0
@@ -61,8 +61,11 @@ class Sandbox:
         self.log = self.root / "calls.log"
         self.log.write_text("")
 
-    def run(self, *args: str, owner: str = "", uv_fail: str = "") -> subprocess.CompletedProcess[str]:
+    def run(
+        self, *args: str, owner: str = "", uv_fail: str = "", extra_env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
         env = {
+            **(extra_env or {}),
             "FAKE_UV_FAIL": uv_fail,
             "PATH": f"{self.root / 'bin'}:/usr/bin:/bin",
             "HOME": str(self.root),
@@ -167,13 +170,13 @@ def test_unknown_command_and_no_command_exit_with_usage_status(sandbox: Sandbox)
 def test_verify_runs_every_stage_in_order_and_prints_a_pass_table(sandbox: Sandbox) -> None:
     result = sandbox.run("verify")
     assert result.returncode == 0, result.stdout + result.stderr
-    stages = ["check", "unit", "reset+up", "seed", "demo", "offline-demo", "integration"]
+    stages = ["check", "unit", "reset+up", "seed", "demo", "health", "offline-demo", "integration"]
     positions = [result.stdout.index(f"\n{name} ") for name in stages]
     assert positions == sorted(positions)
     assert "total" in result.stdout
     assert result.stdout.count(" PASS ") == len(stages) + 1
     assert "FAIL" not in result.stdout
-    assert "7 passed in 0.10s" in result.stdout
+    assert "7 passed, coverage 91%" in result.stdout
     assert (sandbox.project / "results" / "verify" / "0-check.log").is_file()
 
 
@@ -196,3 +199,66 @@ def test_verify_skips_docker_stages_when_neo4j_does_not_start(sandbox: Sandbox) 
 
 def test_run_script_is_executable_in_the_repository() -> None:
     assert os.access(ROOT / "run.sh", os.X_OK)
+
+
+def test_verify_reports_the_coverage_percent(sandbox: Sandbox) -> None:
+    result = sandbox.run("verify")
+    assert re.search(r"^unit +PASS +\d+s +7 passed, coverage 91%$", result.stdout, flags=re.MULTILINE), result.stdout
+
+
+@pytest.mark.parametrize(
+    ("env", "fragment"),
+    [
+        ({"NEO4J_BOLT_PORT": "abc"}, "NEO4J_BOLT_PORT='abc' must be a port number"),
+        ({"NEO4J_HTTP_PORT": "80"}, "NEO4J_HTTP_PORT='80' must be a port number between 1024 and 65535"),
+        ({"NEO4J_HTTP_PORT": "17687"}, "must all differ"),
+        ({"NEO4J_PASSWORD": "short"}, "NEO4J_PASSWORD must be at least 8 characters"),
+        ({"NEO4J_PASSWORD": '"quoted-secret"'}, "starts with a quote"),
+        ({"COMPOSE_PROJECT_NAME": "My Clone"}, "COMPOSE_PROJECT_NAME='My Clone' must start with"),
+    ],
+)
+def test_a_bad_environment_is_reported_clearly_and_exits_2(
+    sandbox: Sandbox, env: dict[str, str], fragment: str
+) -> None:
+    result = sandbox.run("up", extra_env=env)
+    assert result.returncode == 2
+    assert "invalid settings" in result.stderr
+    assert fragment in result.stderr
+    assert sandbox.calls() == "", "nothing is started when the settings are invalid"
+
+
+def test_every_bad_setting_is_listed_in_one_message(sandbox: Sandbox) -> None:
+    result = sandbox.run("up", extra_env={"NEO4J_BOLT_PORT": "abc", "NEO4J_PASSWORD": "short"})
+    assert result.stderr.count("\n  - ") == 2
+
+
+def test_restore_needs_a_file_and_an_explicit_yes(sandbox: Sandbox) -> None:
+    missing = sandbox.run("restore")
+    assert missing.returncode != 0
+    assert "restore needs a backup file" in missing.stderr
+    absent = sandbox.run("restore", "nope.tar.gz", "--yes")
+    assert "backup file not found" in absent.stderr
+    archive = sandbox.root / "b.tar.gz"
+    shutil.make_archive(str(archive.with_suffix("").with_suffix("")), "gztar", root_dir=sandbox.root / "bin")
+    unconfirmed = sandbox.run("restore", str(archive))
+    assert unconfirmed.returncode != 0
+    assert "--yes" in unconfirmed.stderr
+    assert "stop" not in sandbox.calls(), "nothing is stopped or replaced without --yes"
+
+
+def test_backup_stops_copies_and_restarts_neo4j(sandbox: Sandbox) -> None:
+    sandbox.run("up")  # the fake docker now reports neo4j as running
+    sandbox.log.write_text("")
+    dest = sandbox.root / "out" / "snap.tar.gz"
+    result = sandbox.run("backup", str(dest))
+    assert result.returncode == 0, result.stderr
+    calls = sandbox.calls()
+    assert calls.index("compose stop") < calls.index("compose run") < calls.index("compose up")
+    assert "--entrypoint tar neo4j czf /backup/snap.tar.gz" in calls
+
+
+def test_the_lock_file_is_enforced_for_every_uv_call(sandbox: Sandbox) -> None:
+    sandbox.run("up")
+    calls = sandbox.calls()
+    assert "uv sync --quiet --locked" in calls
+    assert "uv run --locked kgpoc" in calls
