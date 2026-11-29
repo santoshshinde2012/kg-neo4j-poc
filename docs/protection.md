@@ -10,7 +10,7 @@ Three things happen before a file's text reaches an index.
 
 ## Malware scan at the front door
 
-The front door runs a chain of checks, in order (size, local signatures, password protection) and then, when one is configured, a scanner. `ClamAvScanner` runs `clamscan` with a fixed argument list. Exit 0 lets the file through, exit 1 rejects it with the signature name, and any other result (the program is missing, it timed out, it failed) holds the file: a file that could not be scanned is not treated as clean. `KG_MALWARE_SCANNER` chooses: `auto` uses ClamAV when `clamscan` is installed and otherwise keeps only the local signature check, `clamav` requires it, `signature` never calls it, and `stub` (`StubScanner`) scans nothing and exists for tests. Another engine is another class with the same two members.
+The front door runs a chain of checks, in order (size, local signatures, password protection) and then, when one is configured, a scanner. `ClamAvScanner` runs `clamscan` with a fixed argument list. Exit 0 lets the file through, exit 1 rejects it with the signature name, and any other result (the program is missing, it timed out, it failed) holds the file: a file that could not be scanned is not treated as clean. `KG_MALWARE_SCANNER` chooses: `auto` uses ClamAV when `clamscan` is installed and can scan (a probe scan of a small file exits 0; without a signature database it exits 2, so `auto` falls back to the local signature check until you run `freshclam`), `clamav` requires it, `signature` never calls it, and `stub` (`StubScanner`) scans nothing and exists for tests. Another engine is another class with the same two members.
 
 ## Source access rules are captured, not enforced
 
