@@ -87,7 +87,7 @@ def sandbox(tmp_path: Path) -> Sandbox:
 
 def test_ask_without_a_question_prints_usage_before_anything_else(sandbox: Sandbox) -> None:
     result = sandbox.run("ask")
-    assert result.returncode != 0
+    assert result.returncode == 2
     assert result.stderr.index("usage: ./run.sh") < result.stderr.index("ask needs a question")
     assert "not running" not in result.stderr
     assert sandbox.calls() == "", "no Docker or uv call is made for a missing question"
@@ -95,7 +95,7 @@ def test_ask_without_a_question_prints_usage_before_anything_else(sandbox: Sandb
 
 def test_release_without_an_action_prints_usage(sandbox: Sandbox) -> None:
     result = sandbox.run("release")
-    assert result.returncode != 0
+    assert result.returncode == 2
     assert "usage: ./run.sh" in result.stderr
     assert "release needs an action" in result.stderr
 
@@ -234,14 +234,14 @@ def test_every_bad_setting_is_listed_in_one_message(sandbox: Sandbox) -> None:
 
 def test_restore_needs_a_file_and_an_explicit_yes(sandbox: Sandbox) -> None:
     missing = sandbox.run("restore")
-    assert missing.returncode != 0
+    assert missing.returncode == 2
     assert "restore needs a backup file" in missing.stderr
     absent = sandbox.run("restore", "nope.tar.gz", "--yes")
     assert "backup file not found" in absent.stderr
     archive = sandbox.root / "b.tar.gz"
     shutil.make_archive(str(archive.with_suffix("").with_suffix("")), "gztar", root_dir=sandbox.root / "bin")
     unconfirmed = sandbox.run("restore", str(archive))
-    assert unconfirmed.returncode != 0
+    assert unconfirmed.returncode == 2
     assert "--yes" in unconfirmed.stderr
     assert "stop" not in sandbox.calls(), "nothing is stopped or replaced without --yes"
 

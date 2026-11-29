@@ -1,5 +1,7 @@
 # Design notes
 
+See also: [the use case](use-case.md), [operations guide](operations.md) and the [README](../README.md).
+
 This file records why the example looks the way it does, what the first slice covers, what it leaves out, and the
 technical findings that came up while building it.
 
