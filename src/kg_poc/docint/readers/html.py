@@ -224,12 +224,15 @@ class _Page(HTMLParser):
         return self.blocks
 
 
+def parse_html(text: str) -> list[Block]:
+    page = _Page()
+    page.feed(text)
+    return page.close_page()
+
+
 class HtmlReader:
     name = "html"
     file_types = frozenset({"html"})
 
     def read(self, path: Path) -> ReadResult:
-        page = _Page()
-        page._stack_hidden = []
-        page.feed(read_text(path))
-        return ReadResult(tuple(page.close_page()))
+        return ReadResult(tuple(parse_html(read_text(path))))

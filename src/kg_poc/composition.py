@@ -44,11 +44,16 @@ from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
 from kg_poc.docint.ports import BlockReader, DocStore, ReadGuard
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
+from kg_poc.docint.readers.docx import DocxReader
+from kg_poc.docint.readers.epub import EpubReader
 from kg_poc.docint.readers.html import HtmlReader
 from kg_poc.docint.readers.markdown import MarkdownBlockReader
+from kg_poc.docint.readers.odt import OdtReader
+from kg_poc.docint.readers.pptx import PptxReader
 from kg_poc.docint.readers.rtf import RtfReader
 from kg_poc.docint.readers.structured import JsonReader, XmlReader
 from kg_poc.docint.readers.text import TextBlockReader
+from kg_poc.docint.readers.xlsx import XlsxReader
 from kg_poc.domain.model import Entity
 from kg_poc.domain.trace import QueryTrace
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
@@ -140,6 +145,11 @@ DEFAULT_BLOCK_READERS: tuple[Callable[[], BlockReader], ...] = (
     XmlReader,
     HtmlReader,
     RtfReader,
+    DocxReader,
+    PptxReader,
+    XlsxReader,
+    OdtReader,
+    EpubReader,
 )
 
 
