@@ -1,0 +1,79 @@
+"""Wiring for document question answering: router, handlers, policy and observers."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from kg_poc.config import Settings
+from kg_poc.docint.ports import DocStore
+from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
+from kg_poc.docint.qa.conflicts import VersionConflicts
+from kg_poc.docint.qa.cypher import CountingHandler, RuleCypherPlanner
+from kg_poc.docint.qa.focus import TitleFocus
+from kg_poc.docint.qa.general import NoGeneral, OllamaGeneral
+from kg_poc.docint.qa.handlers import BigPictureHandler, LinkedHandler, SheetHandler, SimpleFactHandler
+from kg_poc.docint.qa.policy import LadderPolicy
+from kg_poc.docint.qa.ports import (
+    AnswerObserver,
+    AnswerWriter,
+    CommunityLookup,
+    CypherRunner,
+    GeneralKnowledge,
+    PathHandler,
+)
+from kg_poc.docint.qa.rewriter import RuleRewriter
+from kg_poc.docint.qa.router import RuleRouter
+from kg_poc.docint.qa.service import DocQuestionAnswerer
+from kg_poc.docint.qa.statistics import CorpusStatistics
+from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter, OllamaWriter
+from kg_poc.wiring.docint_graph import GraphServices
+from kg_poc.wiring.docint_search import SearchServices
+
+
+@dataclass
+class QaServices:
+    """Questions over the stored corpus: the answerer and what its router can reach."""
+
+    answerer: DocQuestionAnswerer
+    docs: DocStore
+
+
+def build_qa_services(
+    settings: Settings,
+    docs: DocStore,
+    graph: GraphServices,
+    search: SearchServices,
+    *,
+    runner: CypherRunner | None,
+    communities: CommunityLookup | None = None,
+    observer: AnswerObserver | None = None,
+) -> QaServices:
+    """Every step of an answer is chosen here: router, one handler per path, writer, checker, policy."""
+    writer: AnswerWriter = (
+        OllamaWriter(settings.answer_model, settings.ollama_url) if settings.answer_model else ExtractiveWriter()
+    )
+    general: GeneralKnowledge = (
+        OllamaGeneral(settings.answer_model, settings.ollama_url) if settings.answer_model else NoGeneral()
+    )
+    handlers: tuple[PathHandler, ...] = (
+        SimpleFactHandler(docs, search.service),
+        LinkedHandler(docs, search.service, graph.reader),
+        CountingHandler(docs, RuleCypherPlanner(graph.reader), runner),
+        SheetHandler(docs),
+        BigPictureHandler(communities),
+    )
+    answerer = DocQuestionAnswerer(
+        router=RuleRouter(),
+        handlers=handlers,
+        writer=writer,
+        checker=ClaimChecker(),
+        policy=LadderPolicy(),
+        conflicts=VersionConflicts(),
+        ambiguity=DocumentAmbiguity(),
+        statistics=CorpusStatistics(docs),
+        focus=TitleFocus(),
+        rewriter=RuleRewriter(),
+        general=general,
+        observer=observer,
+    )
+    return QaServices(answerer, docs)

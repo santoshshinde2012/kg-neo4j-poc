@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from kg_poc.adapters.clock import FixedClock
-from kg_poc.composition import PASSAGE_STORES, App, build_app, build_pipeline
+from kg_poc.composition import PASSAGE_STORES, App, build_app
 from kg_poc.config import Settings
 from kg_poc.domain.answers import AnswerStatus
 from kg_poc.domain.extraction import InstructionDraft, TableFragment
@@ -23,6 +23,7 @@ from kg_poc.ingest.validate import DEFAULT_RULES, ContractValidator
 from kg_poc.ports import DocumentReader
 from kg_poc.retrieval.memory_store import FilePassageStore, InMemoryPassageStore
 from kg_poc.retrieval.scoring import EmbeddingScorer, HashingEmbedder, KeywordScorer
+from kg_poc.wiring.v1 import build_pipeline
 from tests.helpers import V1
 
 WHICH = "Which appliances can cook Chicken wings in Convection mode?"

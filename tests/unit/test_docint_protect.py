@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from kg_poc.cli import _parser, _run
-from kg_poc.composition import build_app, build_docint_pipeline, redactor_for, scanner_for
+from kg_poc.composition import build_app
 from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.acl import ChainedAcl, FileSystemAcl, ManifestAcl
 from kg_poc.docint.frontdoor.scanners import ClamAvScanner, ScannerCheck, ScanVerdict, StubScanner, clamav_available
@@ -26,6 +26,7 @@ from kg_poc.docint.privacy.redaction import (
     iban_ok,
     luhn_ok,
 )
+from kg_poc.wiring.docint_ingest import build_docint_pipeline, redactor_for, scanner_for
 from tests.contracts.docstore_contract import CORPUS
 
 

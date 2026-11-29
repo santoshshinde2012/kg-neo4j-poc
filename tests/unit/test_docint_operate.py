@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from kg_poc.cli import _parser, _run
-from kg_poc.composition import App, DocIntServices, build_app, build_docint_pipeline, build_ops_sinks
+from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.model import Block, BlockKind
 from kg_poc.docint.ops.audit import InMemoryAuditSink, JsonlAuditSink
@@ -24,6 +24,9 @@ from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa.model import Cause, Claim, DocAnswer, Evidence, EvidenceItem, Route, Rung
 from kg_poc.docint.qa.writer import ClaimChecker, OllamaWriter
 from kg_poc.docint.safety.injection import InstructionScreen
+from kg_poc.wiring.docint import DocIntServices
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
+from kg_poc.wiring.docint_ops import build_ops_sinks
 from tests.contracts.docstore_contract import sample_build
 
 GOLD = Path(__file__).resolve().parents[2] / "data" / "docint" / "gold" / "answers.json"

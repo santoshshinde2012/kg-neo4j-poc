@@ -8,7 +8,6 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from kg_poc.composition import DocIntServices, OpsServices
 from kg_poc.docint.model import CorpusBuild
 from kg_poc.docint.ops import canary as canary_report
 from kg_poc.docint.ops import quality as quality_report
@@ -18,6 +17,8 @@ from kg_poc.docint.ops.metrics import render_report
 from kg_poc.docint.ops.reingest import render_plan
 from kg_poc.docint.pipeline import entries_from_folder
 from kg_poc.docint.qa import evaluation as qa_eval
+from kg_poc.wiring.docint import DocIntServices
+from kg_poc.wiring.docint_ops import OpsServices
 
 OPS_ACTIONS = (
     "audit",

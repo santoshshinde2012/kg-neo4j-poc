@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from kg_poc.composition import build_pipeline
 from kg_poc.ingest.catalog import CatalogError, load_catalog, load_vocabulary
+from kg_poc.wiring.v1 import build_pipeline
 from tests.helpers import V1, V2
 
 
