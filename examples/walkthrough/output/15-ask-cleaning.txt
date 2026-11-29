@@ -1,0 +1,6 @@
+Q: What does the Toaster Oven 100 manual say about cleaning?
+Status: answered (release R0001)
+Passages:
+  - <MAN-100@1 p.1 (Cleaning)> Cleaning. Unplug the oven and let it cool. Empty the crumb tray after every use. Wipe the inside with a damp cloth.
+Note: Passages are quoted from MAN-100@1 only (scoped by the graph).
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.

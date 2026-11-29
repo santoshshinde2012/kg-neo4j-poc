@@ -1,0 +1,8 @@
+Q: Which appliances can cook Frozen pizza in Bake mode?
+Status: no_extracted_assertion (release R0001)
+Passages:
+  - <MAN-100@1 p.2 (Cooking guide, row 3)> Cooking guide table (Cooking guide), manual MAN-100@1. Food: Frozen pizza; Mode: Bake; Temperature: 425; Unit: °F; Cook time: 12 to 15 minutes; Accessory: Wire rack; Notes: .
+  - <MAN-100@1 p.2 (Cooking guide)> Cooking guide. Use the settings in this table. | Food | Mode | Temperature | Unit | Cook time | Accessory | Notes | |---|---|---|---|---|---|---| | Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 | | Bagel | T...
+Note: No matching extracted assertion was found in this release. That is not evidence that the manual has no such instruction.
+Note: Document search found 2 passage(s) naming both; they are leads for review, not a supported answer.
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.

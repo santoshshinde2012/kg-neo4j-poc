@@ -1,0 +1,19 @@
+documents read: 1 ['MAN-100@1']
+  reader markdown-text   MAN-100@1
+unsupported (reported, not extracted): 0
+held for review (not published to the graph): 1
+  - MAN-100@1 p.2 (Cooking guide, row 3) [Frozen pizza / Bake / 425 °F]: unit '°F' is not in the contract ['°C']
+warnings: 0
+release R0001  dataset=toaster-v1  schema=manual-slice/1
+  graph artifact   neo4j-graph:R0001
+  passage artifact neo4j-fulltext:R0001
+  documents        MAN-100@1 sha256:16fecce4a0ca
+  counts           {'instructions': 2, 'passages': 7, 'held_for_review': 1, 'unsupported': 0}
+  validation:
+    [PASS] document-coverage     1 read, 0 unsupported and reported
+    [PASS] review-queue          1 instruction(s) held, 0 file(s) unsupported, 0 warning(s)
+    [PASS] graph-integrity       2 instructions, 7 entities, 1 documents, contract relationships only
+    [PASS] evidence-alignment    2/2 assertions supported
+    [PASS] retrieval-visibility  1/1 documents queryable
+    [PASS] golden-questions      5/5 passed
+  activated: readers now use R0001 (previous: none)

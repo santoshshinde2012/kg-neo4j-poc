@@ -1,0 +1,2 @@
+appliance_id,appliance_name,category,region,feature_ids,manual_id,manual_version,manual_file,supersedes_version
+TO-100,Toaster Oven 100,Toaster oven,EU,FEAT-TIMER,MAN-100,1,manuals/toaster-oven-100-manual-v1.md,

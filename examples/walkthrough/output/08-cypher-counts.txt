@@ -1,0 +1,7 @@
+label, nodes
+"Appliance", 1
+"Feature", 1
+"Food", 3
+"Manual", 1
+"Mode", 2
+"UseInstruction", 2

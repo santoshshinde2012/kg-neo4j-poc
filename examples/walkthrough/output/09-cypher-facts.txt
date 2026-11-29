@@ -1,0 +1,3 @@
+appliance, food, mode, temperature, accessory, manual, page, row
+"Toaster Oven 100", "Bagel", "Toast", "200 °C", "Wire rack", "MAN-100@1", 2, 1
+"Toaster Oven 100", "Bagel", "Toast", "190 °C", "Crumb tray", "MAN-100@1", 2, 2

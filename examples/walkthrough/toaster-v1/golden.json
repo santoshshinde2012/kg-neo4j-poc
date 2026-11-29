@@ -1,0 +1,35 @@
+[
+  {
+    "question": "Which appliances can cook Bagel in Toast mode?",
+    "status": "answered",
+    "appliances": [
+      "TO-100"
+    ]
+  },
+  {
+    "question": "Which appliances can cook Bagel in Toast mode, and at what temperature?",
+    "status": "needs_context"
+  },
+  {
+    "question": "Which appliances can cook Bagel in Toast mode, and at what temperature?",
+    "context": {
+      "region": "EU",
+      "accessory": "Wire rack"
+    },
+    "status": "answered",
+    "appliances": [
+      "TO-100"
+    ],
+    "temperatures": {
+      "TO-100": "200 °C"
+    }
+  },
+  {
+    "question": "Which appliances can cook Waffle in Toast mode?",
+    "status": "no_extracted_assertion"
+  },
+  {
+    "question": "What does the Toaster Oven 100 manual say about cleaning?",
+    "status": "answered"
+  }
+]

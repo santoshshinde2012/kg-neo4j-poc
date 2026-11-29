@@ -155,7 +155,8 @@ def test_mermaid_blocks_start_with_a_known_diagram_type() -> None:
     for block in blocks:
         first = next(line for line in block.splitlines() if line.strip() and not line.startswith("%%"))
         assert first.startswith(MERMAID_TYPES), first
-        assert "%%{init" not in block, "let GitHub theme the diagram for light and dark"
+        init = " ".join(line for line in block.splitlines() if line.startswith("%%{init"))
+        assert "theme" not in init, "let GitHub theme the diagram for light and dark (layout settings are fine)"
 
 
 def test_the_findings_tables_in_the_readme_are_the_generated_ones() -> None:
