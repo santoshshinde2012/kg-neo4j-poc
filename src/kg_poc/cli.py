@@ -23,6 +23,9 @@ from kg_poc.docint.graph import report as graph_report
 from kg_poc.docint.graph.evaluation import evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
 from kg_poc.docint.pipeline import entries_from_folder
+from kg_poc.docint.search import report as search_report
+from kg_poc.docint.search.evaluation import compare_context, load_questions
+from kg_poc.docint.search.evaluation import render as render_search_eval
 from kg_poc.domain.health import is_ready
 from kg_poc.domain.questions import UseContext
 from kg_poc.domain.trace import QueryTrace
@@ -137,6 +140,14 @@ def _add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -
     show.add_argument("--as-of", dest="as_of", help="only versions valid on this date (YYYY-MM-DD)")
     show.add_argument("--doc", help="a document id such as ACME-SUPPLY@1")
     ds.add_parser("check", help="integrity rules for the stored corpus (exit 1 if one is broken)")
+    ds.add_parser("index", help="embed the stored chunks and fill the vector index (saves the model name per chunk)")
+    sch = ds.add_parser("search", help="find chunks: keyword, vector, hybrid (rank fusion) or rerank (default)")
+    sch.add_argument("query")
+    sch.add_argument("--mode", choices=("keyword", "vector", "hybrid", "rerank"), default="rerank")
+    sch.add_argument("--limit", type=int, default=5)
+    sch.add_argument("--as-of", dest="as_of", help="only document versions valid on this date (YYYY-MM-DD)")
+    sev = ds.add_parser("search-eval", help="the same questions with and without the where-am-I line, in every mode")
+    sev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
     graph = ds.add_parser("graph", help="entities, mentions and links found in the stored corpus")
     gs = graph.add_subparsers(dest="graph_action", required=True)
     gs.add_parser("build", help="extract, check and resolve entities, link references, store the graph")
@@ -224,6 +235,16 @@ def _docs(args: argparse.Namespace, app: App) -> int:
             return 1 if problems else 0
         case "graph":
             return _docs_graph(args, services.graph, app.settings.data_dir)
+        case "index":
+            print(search_report.index_summary(services.search.indexer.index_all()))
+        case "search":
+            hits = services.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of)
+            print(search_report.hits_table(args.query, args.mode, hits))
+        case "search-eval":
+            path = Path(args.questions) if args.questions else app.settings.data_dir / "docint" / "gold" / "search.json"
+            questions, k = load_questions(path)
+            rows = compare_context(services.search.variants, services.search.docs, questions, k)
+            print(render_search_eval(rows, len(questions), k))
     return 0
 
 

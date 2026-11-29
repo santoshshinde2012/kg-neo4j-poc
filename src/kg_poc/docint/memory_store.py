@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import replace
+
 from kg_poc.docint.integrity import find_problems
 from kg_poc.docint.model import Artifact, Chunk, CorpusBuild, DocumentRecord, Section
 
@@ -39,6 +42,11 @@ class InMemoryDocStore:
 
     def sections(self, doc_id: str) -> list[Section]:
         return sorted((s for s in self._sections.values() if s.doc_id == doc_id), key=lambda s: s.order)
+
+    def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
+        for cid in chunk_ids:
+            if cid in self._chunks:
+                self._chunks[cid] = replace(self._chunks[cid], embedding_model=model)
 
     def counts(self) -> dict[str, int]:
         return {

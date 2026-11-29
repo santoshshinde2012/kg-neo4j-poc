@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import json
+from collections.abc import Sequence
 from typing import Any, Final, LiteralString
 
 from neo4j import Driver
@@ -97,6 +98,7 @@ _DOCUMENTS: Final[LiteralString] = (
 )
 _CHUNKS: Final[LiteralString] = "MATCH (c:Chunk {doc_id: $id}) RETURN properties(c) AS p ORDER BY c.order"
 _SECTIONS: Final[LiteralString] = "MATCH (s:Section {doc_id: $id}) RETURN properties(s) AS p ORDER BY s.order"
+_MARK_EMBEDDED: Final[LiteralString] = "MATCH (c:Chunk) WHERE c.id IN $ids SET c.embedding_model = $model"
 _NEXT_COUNT: Final[LiteralString] = "MATCH (:Chunk)-[r:NEXT]->(:Chunk) RETURN count(r) AS n"
 _PROBLEMS: Final[tuple[tuple[str, LiteralString], ...]] = (
     ("chunk {} has no page", "MATCH (c:Chunk) WHERE c.page IS NULL OR c.page < 1 RETURN c.id AS id"),
@@ -277,6 +279,9 @@ class Neo4jDocStore:
             )
             for r in self._run(_SECTIONS, id=doc_id)
         ]
+
+    def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
+        self._run(_MARK_EMBEDDED, ids=list(chunk_ids), model=model)
 
     def counts(self) -> dict[str, int]:
         return {label: int(self._run(query)[0]["n"]) for label, query in _COUNTS}
