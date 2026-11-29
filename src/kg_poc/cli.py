@@ -150,6 +150,8 @@ def _add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -
     sch.add_argument("--as-of", dest="as_of", help="only document versions valid on this date (YYYY-MM-DD)")
     sev = ds.add_parser("search-eval", help="the same questions with and without the where-am-I line, in every mode")
     sev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
+    red = ds.add_parser("redact", help="show what personal-data masking does to a text (nothing is stored)")
+    red.add_argument("text")
     ask = ds.add_parser("ask", help="answer a question from the stored corpus, with sources and a rung label")
     ask.add_argument("question")
     ask.add_argument("--as-of", dest="as_of", help="answer from document versions valid on this date (YYYY-MM-DD)")
@@ -213,6 +215,10 @@ def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) ->
 
 def _docs_find(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
     match args.docs_action:
+        case "redact":
+            masked, found = services.redactor.redact(args.text)
+            print(masked)
+            print("masked: " + (", ".join(f"{n} {k}" for k, n in sorted(found.items())) or "nothing"))
         case "index":
             print(search_report.index_summary(services.search.indexer.index_all()))
         case "search":
@@ -271,7 +277,7 @@ def _docs(args: argparse.Namespace, app: App) -> int:
             return 1 if problems else 0
         case "graph":
             return _docs_graph(args, services.graph, app.settings.data_dir)
-        case "index" | "search" | "search-eval" | "ask" | "ask-eval":
+        case "redact" | "index" | "search" | "search-eval" | "ask" | "ask-eval":
             return _docs_find(args, services, app.settings.data_dir)
     return 0
 

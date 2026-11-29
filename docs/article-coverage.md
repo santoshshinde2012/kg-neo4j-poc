@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 97 covered, 21 partial, 28 doc-only, 11 external, 21 planned.
+**178 points:** 99 covered, 20 partial, 28 doc-only, 11 external, 20 planned.
 
 ## Parts of the extension
 
@@ -102,7 +102,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-41 | Unknown stays unknown in the graph: low confidence mark or leave it out | covered | `src/kg_poc/docint/graph/checker.py`: below 0.5 left out, 0.5 to 0.7 kept and marked low confidence; inferred roles get a lower confidence in `src/kg_poc/docint/graph/extractors/rules.py` |
 | A1-42 | Company questions answered from company documents; general knowledge labeled as such | covered | `src/kg_poc/docint/qa/general.py` (labeled, off by default; the model path is unit-tested with a fake server only); `tests/unit/test_docint_qa.py` |
 | A1-43 | Promise two rule: a fact is visible only if the person can see a document that proves it | external | Covered in a separate access-control article and POC |
-| A1-44 | ACLs copied at intake onto Document, Chunk, Table, Mention; filter first; deny by default; keep ACLs fresh; check every hop | external | Covered in a separate access-control article and POC |
+| A1-44 | ACLs copied at intake onto Document, Chunk, Table, Mention; filter first; deny by default; keep ACLs fresh; check every hop | external | Covered in a separate access-control article and POC. Intake captures the source rules as metadata (`src/kg_poc/docint/acl.py`, `tests/unit/test_docint_protect.py`); nothing enforces them here |
 | A1-45 | Community summaries built per access level and never mixed | external | Covered in a separate access-control article and POC |
 | A1-46 | Treat document text as data (prompt injection), no tool that changes anything, tested | planned | part 7 |
 | A1-47 | Protect personal data: mask in indexes, audit log, deletion removes facts only it supported | planned | part 7; encryption and access are deployment notes in part 9 |
@@ -117,7 +117,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | ID | Point in the article | Status | Proof (file, command, test) |
 |---|---|---|---|
 | A2-01 | Step 1 front door: find the true file type, not only the extension | covered | `src/kg_poc/docint/frontdoor/types.py` (type from content, extension mismatch noted); `tests/unit/test_docint_text_readers.py` |
-| A2-02 | Step 1 front door: scan for malware | partial | `src/kg_poc/docint/frontdoor/checks.py` (size limits, EICAR and executable signatures, PDF active content, Office macros, program files in archives); a real scanner is a deployment choice |
+| A2-02 | Step 1 front door: scan for malware | covered | `src/kg_poc/docint/frontdoor/checks.py` (signatures), `src/kg_poc/docint/frontdoor/scanners.py` (ClamAV when installed, held when unscannable, stub for tests); `tests/unit/test_docint_protect.py` |
 | A2-03 | Step 1 front door: check for password protection | covered | `src/kg_poc/docint/frontdoor/checks.py` (encrypted PDF, Office and ZIP stop at the door with a clear reason); `tests/unit/test_docint_text_readers.py` |
 | A2-04 | Step 1 front door: remove duplicates | covered | `src/kg_poc/docint/pipeline.py` (same hash is a duplicate, sent to review); `tests/unit/test_docint_pipeline.py` |
 | A2-05 | Step 1 front door: copy the file's access rights | external | Covered in a separate access-control article and POC |
@@ -136,7 +136,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-18 | Step 2: each chunk remembers its section and its previous and next neighbors | covered | `src/kg_poc/adapters/neo4j_docint.py` (NEXT links); `tests/contracts/docstore_contract.py` |
 | A2-19 | Step 2: a "where am I" line in front of each chunk | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
 | A2-20 | Step 2: Contextual Retrieval claim (context line plus keyword plus re-rank), confirmed on our own files | covered | `./run.sh docs search-eval` (14 questions, with and without the line, every mode); results in `docs/search.md` |
-| A2-21 | Step 2: PII redaction before the search indexes, original kept in the source store | planned | part 7 |
+| A2-21 | Step 2: PII redaction before the search indexes, original kept in the source store | covered | `src/kg_poc/docint/privacy/redaction.py` (masked before sections and chunks are built, original stays in the source file); `./run.sh docs redact`; `tests/unit/test_docint_protect.py` |
 | A2-22 | Step 2: versioning with valid_from and valid_to, "what did the policy say in March" | covered | `src/kg_poc/docint/model.py` (valid dates); `./run.sh docs show --as-of 2026-03-15`; `tests/contracts/docstore_contract.py` |
 | A2-23 | Step 3: vector search and keyword search together | covered | `src/kg_poc/docint/search/retrievers.py` VectorRetriever and KeywordRetriever; `./run.sh docs search` |
 | A2-24 | Step 3: Neo4j vector index (1 to 4,096 dimensions, cosine or euclidean) with the SEARCH clause and filtering properties | covered | `src/kg_poc/adapters/neo4j_search.py`: vector index with cosine, SEARCH clause, doc_id as a filtering property; `tests/integration/test_neo4j_adapters.py` |
