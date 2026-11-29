@@ -5,7 +5,7 @@ $ ruff format --check
 82 files already formatted
 $ mypy (strict)
 Success: no issues found in 82 source files
-87 passed in 1.20s
+92 passed in 2.72s
 ============================= test session starts ==============================
 
 test_neo4j_answers_match_in_memory_answers PASSED [  8%]
@@ -21,5 +21,5 @@ test_failed_write_leaves_no_partial_release PASSED [ 83%]
 test_integrity_gate_catches_an_assertion_with_a_missing_endpoint PASSED [ 91%]
 test_reset_removes_nodes_left_by_an_older_schema PASSED [100%]
 
-============================= 12 passed in 13.67s ==============================
-total elapsed: 36 s
+============================= 12 passed in 16.03s ==============================
+total elapsed: 40 s
