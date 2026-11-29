@@ -8,7 +8,7 @@ import stat
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from kg_poc.docint.pipeline import CorpusEntry
+    from kg_poc.docint.corpus import CorpusEntry
 
 
 class AclReader(Protocol):

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from kg_poc.docint.archive import ArchiveError, ZipExpander
+from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.frontdoor import (
     FrontDoor,
     MagicTypeDetector,
@@ -19,12 +20,12 @@ from kg_poc.docint.frontdoor import (
 from kg_poc.docint.frontdoor.checks import EICAR
 from kg_poc.docint.guards import ProcessGuard, ReadTimeoutError
 from kg_poc.docint.model import BlockKind, ReadResult
-from kg_poc.docint.pipeline import BlockReaderRegistry, CorpusEntry, DocIntPipeline, UnsupportedFormatError
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
 from kg_poc.docint.readers.html import HtmlReader
 from kg_poc.docint.readers.rtf import rtf_to_text
 from kg_poc.docint.readers.structured import JsonReader, XmlReader
 from kg_poc.docint.readers.text import TextBlockReader, parse_text
+from kg_poc.docint.registry import BlockReaderRegistry, UnsupportedFormatError
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 
@@ -269,7 +270,7 @@ def test_unsupported_types_say_why_and_a_nested_archive_stops_at_the_depth_limit
     deep = _zip(tmp_path / "l0.zip", {"x.txt": b"Words."})
     for level in range(1, 5):
         deep = _zip(tmp_path / f"l{level}.zip", {"inner.zip": deep.read_bytes()})
-    build = DocIntPipeline(registry).build([CorpusEntry(deep, "NEST", "Nest")])
+    build = build_docint_pipeline([TextBlockReader()]).build([CorpusEntry(deep, "NEST", "Nest")])
     assert any("nested more than 3 deep" in r.reason for r in build.rejected)
 
 

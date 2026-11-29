@@ -8,10 +8,10 @@ from pathlib import Path
 from kg_poc.cli_ops import OPS_ACTIONS, Stopwatch, add_ops_parser, record_ingest, run_ops
 from kg_poc.composition import App
 from kg_poc.docint import report as docint_report
+from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.graph import report as graph_report
 from kg_poc.docint.graph.evaluation import evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
-from kg_poc.docint.pipeline import entries_from_folder
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa import render as qa_render
 from kg_poc.docint.search import report as search_report

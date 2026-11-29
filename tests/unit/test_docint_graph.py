@@ -494,11 +494,11 @@ def test_an_empty_corpus_and_a_failing_model_are_reported_not_hidden() -> None:
     with pytest.raises(ValueError, match="corpus is empty"):
         app.docint.graph.service.build()
     from kg_poc.docint.graph.resolution.layers import LayeredResolver as Resolver
-    from kg_poc.docint.graph.service import GraphService
+    from kg_poc.wiring.docint_graph import build_graph_service
 
     app.docint.store.write(sample_build())
     broken = OllamaExtractor("http://x", "m", post=FakePost("nope"))
-    service = GraphService(
+    service = build_graph_service(
         app.docint.store,
         app.docint.graph.reader,
         app.docint.graph.writer,

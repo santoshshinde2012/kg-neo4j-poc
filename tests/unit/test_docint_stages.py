@@ -14,8 +14,8 @@ import pytest
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
+from kg_poc.docint.corpus import CorpusEntry, entries_from_folder
 from kg_poc.docint.model import BlockKind
-from kg_poc.docint.pipeline import CorpusEntry, UnsupportedFormatError, entries_from_folder
 from kg_poc.docint.ports import BlockReader
 from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.html import parse_html
@@ -26,6 +26,7 @@ from kg_poc.docint.readers.legacy import (
     legacy_readers,
 )
 from kg_poc.docint.readers.pptx import PptxReader
+from kg_poc.docint.registry import UnsupportedFormatError
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.contracts.docstore_contract import CORPUS
 
