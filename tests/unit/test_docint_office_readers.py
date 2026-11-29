@@ -67,6 +67,7 @@ def test_pptx_reads_slides_notes_charts_and_hidden_slides(tmp_path: Path) -> Non
     assert "Pie chart" in chart.caption
     assert chart.box is not None
     assert any(b.caption == "Picture: Org chart of the procurement team" for b in blocks)
+    assert any(b.caption == "Diagram with the text: Request; Approve; Pay" for b in blocks)
     note = of(blocks, BlockKind.NOTE)[0]
     assert note.text == "Speaker notes: Mention the penalty clause"
     assert note.hidden

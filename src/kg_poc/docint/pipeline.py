@@ -194,6 +194,11 @@ class DocIntPipeline:
             valid_to=entry.valid_to,
             parent_id=entry.parent_id,
         )
+        taken = next((d for d in run.out.documents if d.id == record.id), None)
+        if taken is not None:
+            reason = f"the id {record.id} is already used by {Path(taken.path).name}; rename the file or set a version"
+            run.out.reject(entry.path, reason, "front-door")
+            return
         parts = build_parts(record, _drop_title_heading(blocks, title), self._max_chars)
         run.seen[sha] = record.id
         run.out.add(record, parts, result.warnings)

@@ -1,0 +1,6 @@
+1. VENDOR NOTES
+
+Orion is a single source for sensors.
+
+- renew in March
+- review spend

@@ -293,3 +293,11 @@ def test_the_process_guard_reads_in_a_child_and_stops_a_reader_that_hangs(tmp_pa
     assert result.blocks[0].text == "T"
     with pytest.raises(ReadTimeoutError, match="did not finish"):
         ProcessGuard(timeout_s=1).run(_Sleepy(), path)
+
+
+def test_two_files_with_the_same_name_and_version_do_not_overwrite_each_other(tmp_path: Path) -> None:
+    (tmp_path / "spend.csv").write_text("a,b\n1,2\n")
+    (tmp_path / "spend.json").write_text('[{"a": 3, "b": 4}]')
+    build = build_docint_pipeline().build([CorpusEntry(tmp_path / n, "SPEND", n) for n in ("spend.csv", "spend.json")])
+    assert [d.id for d in build.documents] == ["SPEND@1"]
+    assert "already used by spend.csv" in build.rejected[0].reason
