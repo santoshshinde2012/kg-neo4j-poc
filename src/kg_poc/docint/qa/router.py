@@ -39,6 +39,11 @@ DEFAULT_RULES: tuple[RouteRule, ...] = (
         "numbers in a table are read from the table itself",
     ),
     _rule(
+        "sheet",
+        r"\b(level|rating|score|status|grade|region|owner|spend|due)\b",
+        "a value in a table is read from the table itself",
+    ),
+    _rule(
         "linked",
         r"\b(who|which) .*\b(suppl(y|ies|ier)|part(y|ies)|signed|governed|owns?|approved)\b|"
         r"\b(related to|connected|relationship|mentioned in|refers? to|as per)\b",

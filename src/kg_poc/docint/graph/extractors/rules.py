@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from kg_poc.docint.graph.extractors.gazetteer import Gazetteer
 from kg_poc.docint.graph.model import ExtractedEntity as E
 from kg_poc.docint.graph.model import ExtractedRelation as R
 from kg_poc.docint.graph.model import ExtractionResult, IdPair
@@ -29,6 +30,9 @@ _PAYMENT = re.compile(r"\bpays? [^.]*?within (\d+) days\b")
 _SUPPLIES = re.compile(r"\bsupplies ([A-Z][a-z]+-[A-Z0-9])\b")
 _PROVIDES = re.compile(r"\bThe Supplier (?:provides|delivers|supplies) ([A-Z][a-z]+-[A-Z0-9])\b")
 _PRICE_MOVE = re.compile(r"\b([A-Z][a-z]+-[A-Z0-9]) from ((?:USD|EUR|GBP)\s?[\d,.]+) to ((?:USD|EUR|GBP)\s?[\d,.]+)")
+_ROLES = {"Supplier", "Customer", "Vendor", "Buyer", "Party", "Seller", "Contractor"}
+_CUE = re.compile(r"(?<![\w.])((?:[A-Z][\w&\-]*\s+){0,2}[A-Z][\w&\-]*)\s+supplies\s+([a-z]+)(?=\s|[.,;:)]|$)")
+_NOUN_STOP = {"the", "a", "an", "all", "any", "to", "each", "both", "only", "no"}
 _DEPARTMENTS = ("Procurement", "Legal", "Finance", "IT")
 _SPLIT = re.compile(r"\n|(?<=[a-z0-9)])[.!?]\s+(?=[A-Z])")
 
@@ -70,7 +74,10 @@ class _Scan:
 
 class RuleExtractor:
     name = "rules"
-    prompt_version = "rules-3"
+    prompt_version = "rules-4"
+
+    def __init__(self, gazetteer: Gazetteer | None = None) -> None:
+        self._gazetteer = gazetteer or Gazetteer()
 
     def extract(self, text: str, context: str) -> ExtractionResult:
         parts = [p.strip() for p in context.split(">")]
@@ -79,7 +86,7 @@ class RuleExtractor:
         self._anchor(scan, section, text)
         for sentence in _sentences(text):
             self._sentence(sentence, scan)
-        if "risk" in scan.title.lower():
+        if _is_risk_register(scan.title, section):
             for line in text.splitlines():
                 if line.startswith("- "):
                     scan.entities.append(E(_risk_name(line[2:]), "Risk", 0.8, line[2:].strip()))
@@ -108,10 +115,39 @@ class RuleExtractor:
         ids = _ids_for(s)
         for org in orgs:
             scan.entities.append(E(org, "Organization", 0.9, s, ids if len(orgs) == 1 else ()))
+        known = self._known_names(s, orgs, scan)
+        self._supplier_lines(s, known, scan)
         self._things(s, scan)
         self._places(s, scan)
         self._parties(s, orgs, scan)
         self._obligations(s, scan)
+
+    def _known_names(self, s: str, orgs: list[str], scan: _Scan) -> set[str]:
+        """Organizations written without a legal suffix: names from the vocabulary, then the cue "<Name> supplies"."""
+        taken = [m.span() for m in _ORG.finditer(s)]
+        names: set[str] = set(orgs)
+        for name, label, (a, b) in self._gazetteer.matches(s):
+            if not any(a < y and x < b for x, y in taken):
+                scan.entities.append(E(name, label, 0.85, s))
+                taken.append((a, b))
+                names.add(name)
+        return names
+
+    @staticmethod
+    def _supplier_lines(s: str, known: set[str], scan: _Scan) -> None:
+        """ "<Name> supplies <goods>": the name is an organization (less sure when the vocabulary does not know it)
+        and the goods are a product."""
+        for m in _CUE.finditer(s):
+            words = m.group(1).split()
+            while len(words) > 1 and words[0] in _LEADING:
+                words = words[1:]
+            name, goods = " ".join(words), m.group(2)
+            if words[0] in _LEADING | _ROLES or goods in _NOUN_STOP:
+                continue
+            if name not in known:
+                scan.entities.append(E(name, "Organization", 0.7, s))
+            scan.entities.append(E(goods, "Product", 0.6, s))
+            scan.relations.append(R(name, "Organization", "SUPPLIES", goods, "Product", 0.6, s))
 
     @staticmethod
     def _things(s: str, scan: _Scan) -> None:
@@ -168,6 +204,12 @@ class RuleExtractor:
             scan.entities.append(E(name, "Obligation", confidence, s))
             if clause and scan.anchor:
                 scan.relations.append(R(clause, "Clause", "HAS_OBLIGATION", name, "Obligation", confidence, s))
+
+
+def _is_risk_register(title: str, section: str) -> bool:
+    """A list is a list of risks when the section says so, or the document is a register. A vendor list inside a
+    risk review is a list of vendors."""
+    return "risk" in section.lower() or "register" in title.lower()
 
 
 _VERBS = {"is", "are", "leave", "leaves", "comes", "carries", "moved", "reported"}
