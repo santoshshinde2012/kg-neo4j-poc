@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 67 covered, 30 partial, 28 doc-only, 11 external, 42 planned.
+**178 points:** 97 covered, 21 partial, 28 doc-only, 11 external, 21 planned.
 
 ## Parts of the extension
 
@@ -43,7 +43,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | ID | Point in the article | Status | Proof (file, command, test) |
 |---|---|---|---|
 | A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | partial | Passages plus graph over the same manuals: `docs/design-notes.md`; document-intelligence layer in part 2 |
-| A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | planned | part 6, contract and vendor sample |
+| A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | covered | `src/kg_poc/docint/qa/cypher.py` (`contracts_with_product` template); `./run.sh docs ask "Which contracts with ABC Ltd also mention Widget-X?"`; `tests/unit/test_docint_qa.py` |
 | A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | covered | every listed type has a reader in `src/kg_poc/docint/readers/` and `src/kg_poc/docint/pdf/reader.py`; matrix in `docs/document-types.md`; `tests/unit/test_docint_samples.py` reads one file of each type |
 | A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | partial | text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations and code are read (`docs/document-types.md`); handwriting and stamps are not |
 | A1-05 | Question answering with sources | covered | `./run.sh ask`; `tests/unit/test_answering.py` |
@@ -58,20 +58,20 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-14 | Glossary: ACL | external | Covered in a separate access-control article and POC |
 | A1-15 | Glossary: OCR (a picture of text becomes text) | covered | `src/kg_poc/docint/ocr/ports.py` with Tesseract and Apple Vision engines; `tests/unit/test_docint_pdf.py` |
 | A1-16 | Glossary: Leiden (groups of connected facts become themes) | planned | part 8 |
-| A1-17 | Glossary: text-to-Cypher (model writes a query, we check it first) | planned | part 6 |
-| A1-F01 | FAQ: is the graph worth the cost (start with the knowledge base, add the graph where links matter, router tries the cheaper path) | planned | part 6 |
+| A1-17 | Glossary: text-to-Cypher (model writes a query, we check it first) | covered | `src/kg_poc/docint/qa/cypher.py` (planner writes, guard checks, runner reads); `tests/unit/test_docint_qa.py` |
+| A1-F01 | FAQ: is the graph worth the cost (start with the knowledge base, add the graph where links matter, router tries the cheaper path) | covered | `src/kg_poc/docint/qa/router.py` (plain search first, fallback to the cheaper path); `docs/answers.md`; `tests/unit/test_docint_qa.py` |
 | A1-F02 | FAQ: does GraphRAG work on large collections (pilot, measure cost per 1,000 pages) | planned | part 7 (metrics) and part 9 |
 | A1-F03 | FAQ: will the model invent labels (strict ontology, drop unlisted items, checker, test set after every prompt change) | covered | `src/kg_poc/docint/graph/checker.py` drops anything the ontology does not allow; `./run.sh docs graph eval` is the marked-sample test to run after every prompt change; `tests/unit/test_docint_graph.py` |
 | A1-F04 | FAQ: duplicates (layered matching, SAME_AS so a merge can be undone, review of unsure ones) | covered | `src/kg_poc/docint/graph/resolution/layers.py` (five layers), SAME_AS links and undo in `src/kg_poc/docint/graph/service.py`; `./run.sh docs graph review` |
 | A1-F05 | FAQ: can we trust tables and charts (rules for sheets, table parser, vision model with second check, number next to page image) | partial | tables are data (`src/kg_poc/docint/pdf/tables.py`); chart data from Office files and from pictures with a confidence (`src/kg_poc/docint/charts/ollama.py` checks a vision model against printed numbers); the answer-time number-next-to-page-image check is in part 6 |
 | A1-F06 | FAQ: keeping facts fresh (versions with valid dates, re-ingest on change, drop facts with no live evidence) | covered | valid dates and replace-on-rewrite in `src/kg_poc/docint/memory_store.py`; `./run.sh docs graph prune` drops facts with no live evidence; release rollback in `src/kg_poc/release/manager.py` |
-| A1-F07 | FAQ: two documents disagree (keep both with date and source, say which is newest) | planned | part 6 |
+| A1-F07 | FAQ: two documents disagree (keep both with date and source, say which is newest) | covered | `src/kg_poc/docint/qa/conflicts.py`; `./run.sh docs ask "How many days notice to end the Acme supply agreement?"`; `tests/unit/test_docint_qa.py` |
 | A1-F08 | FAQ: big-picture questions (community summaries with Leiden) | planned | part 8 |
-| A1-F09 | FAQ: is text-to-Cypher safe (read-only, templates for top questions, limits, one retry) | planned | part 6 |
+| A1-F09 | FAQ: is text-to-Cypher safe (read-only, templates for top questions, limits, one retry) | covered | `src/kg_poc/docint/qa/cypher.py` (`CypherGuard`, templates, limits, one retry), `src/kg_poc/adapters/neo4j_readonly.py` (read access); `tests/integration/test_neo4j_adapters.py` (a write is refused) |
 | A1-F10 | FAQ: how do we test it (golden set, faithfulness, context precision, context recall, answer relevance) | partial | golden-questions gate in `src/kg_poc/release/checks.py`; the four metrics in part 7 |
 | A1-F11 | FAQ: keeping up with Neo4j changes (SEARCH clause, pinned version, one thin database layer) | covered | `docker-compose.yml` digest pin; `src/kg_poc/adapters/`; `docs/operations.md` |
 | A1-F12 | FAQ: long-context models (retrieval still needed for proof, freshness, cost) | doc-only | part 9, `docs/article-coverage.md` |
-| A1-F13 | FAQ: should agents pick their own tools (fixed router first, a few safe tools later, with logs) | planned | part 6 |
+| A1-F13 | FAQ: should agents pick their own tools (fixed router first, a few safe tools later, with logs) | covered | `src/kg_poc/docint/qa/router.py` is a fixed rule router with logged reasons; no agent picks tools; `tests/unit/test_docint_qa.py` |
 | A1-F14 | FAQ: scanned or handwritten pages (OCR plus vision, quality score, warning on weak scans) | covered | OCR with a confidence per block, weak scans flagged, no-engine warning (`src/kg_poc/docint/pictures.py`); handwriting not verified; `tests/unit/test_docint_pdf.py` |
 | A1-F15 | FAQ: a file that tries to give orders (document text is data, no write tools, test before go-live) | partial | `src/kg_poc/adapters/neo4j_passages.py` sanitizes search text; injection test in part 7 |
 | A1-F16 | FAQ: a file is deleted (its chunks, mentions and sole-support facts are removed, audit logged) | planned | part 7 |
@@ -83,24 +83,24 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-22 | Choice: vectors and keywords together, merged by rank | covered | `src/kg_poc/docint/search/retrievers.py` FusedRetriever; `./run.sh docs search --mode hybrid` |
 | A1-23 | Choice: a small ontology (8 to 15 kinds of things) written first | covered | `src/kg_poc/docint/graph/ontology.py` is written first and handed to a model extractor as its prompt |
 | A1-24 | Choice: mentions first, then careful merging | covered | `src/kg_poc/docint/graph/service.py` stores Mentions first; `src/kg_poc/docint/graph/resolution/layers.py` merges carefully |
-| A1-25 | Choice: a router picks the path (search, graph walk, read-only counts, community summaries) | planned | part 6 |
+| A1-25 | Choice: a router picks the path (search, graph walk, read-only counts, community summaries) | covered | `src/kg_poc/docint/qa/router.py`, `src/kg_poc/docint/qa/handlers.py`; `./run.sh docs ask`; `tests/unit/test_docint_qa.py` |
 | A1-26 | Choice: access checked before the model reads anything | external | Covered in a separate access-control article and POC |
 | A1-27 | Choice: a golden question set and four gates decide each phase | partial | six release gates in `src/kg_poc/release/checks.py`; phase gates in part 9 |
 | A1-28 | Promise one: a set fallback message so empty search never becomes an invented answer | covered | `src/kg_poc/answering/service.py`; `tests/unit/test_answering.py` |
-| A1-29 | No answer cause 1: the information is not in our documents (closest related items labeled as related) | partial | `no_extracted_assertion`, `unknown_name`; related items in part 6 |
-| A1-30 | No answer cause 2: it is there but search missed it (retry once with a rewritten question) | planned | part 6 |
-| A1-31 | No answer cause 3: the documents disagree (show both with source, date, version) | planned | part 6 |
-| A1-32 | No answer cause 4: the question is unclear (ask one short question back with two or three choices) | partial | `needs_context`, `ambiguous_name`; choices in part 6 |
+| A1-29 | No answer cause 1: the information is not in our documents (closest related items labeled as related) | covered | `src/kg_poc/docint/qa/policy.py` (related items labeled "Related, not an answer"); `tests/unit/test_docint_qa.py` |
+| A1-30 | No answer cause 2: it is there but search missed it (retry once with a rewritten question) | covered | `src/kg_poc/docint/qa/rewriter.py`, `src/kg_poc/docint/qa/service.py` (one retry); `tests/unit/test_docint_qa.py` |
+| A1-31 | No answer cause 3: the documents disagree (show both with source, date, version) | covered | `src/kg_poc/docint/qa/conflicts.py`, `src/kg_poc/docint/qa/policy.py`; `tests/unit/test_docint_qa.py` |
+| A1-32 | No answer cause 4: the question is unclear (ask one short question back with two or three choices) | covered | `src/kg_poc/docint/qa/ambiguity.py` (two or three choices); `./run.sh docs ask "How many days notice?"`; `tests/unit/test_docint_qa.py` |
 | A1-33 | No answer cause 5: the person is not allowed to see it (same "could not find" reply) | external | Covered in a separate access-control article and POC |
 | A1-34 | Answer ladder rung 1: answer (strong evidence, every claim cited) | covered | `answered` status; `tests/unit/test_answering.py` |
-| A1-35 | Answer ladder rung 2: answer with a warning (thin, old or low-quality evidence) | planned | part 6 |
-| A1-36 | Answer ladder rung 3: partial answer (say which part is missing) | partial | `needs_context` shows conditional entries and the missing context; part 6 maps it to a rung |
-| A1-37 | Answer ladder rung 4: decline (say what was searched, offer a next step) | partial | `unsupported_question`, `no_extracted_assertion`; next step in part 6 |
-| A1-38 | Decide with checks outside the model: score and agreeing chunks, support check, evidence age, intake quality marks | partial | support check in `src/kg_poc/answering/support.py`; the rest in part 6 |
-| A1-39 | Thresholds set with a golden set that includes no-answer questions | partial | `data/datasets/v1/golden.json`; no-answer cases in part 6 |
+| A1-35 | Answer ladder rung 2: answer with a warning (thin, old or low-quality evidence) | covered | `src/kg_poc/docint/qa/policy.py` (warning rung); `tests/unit/test_docint_qa.py` |
+| A1-36 | Answer ladder rung 3: partial answer (say which part is missing) | covered | `src/kg_poc/docint/qa/policy.py` (partial rung names the missing part); `tests/unit/test_docint_qa.py` |
+| A1-37 | Answer ladder rung 4: decline (say what was searched, offer a next step) | covered | `src/kg_poc/docint/qa/policy.py` (says what was searched, offers a next step); `tests/unit/test_docint_qa.py` |
+| A1-38 | Decide with checks outside the model: score and agreeing chunks, support check, evidence age, intake quality marks | covered | `src/kg_poc/docint/qa/policy.py` (support, evidence age, intake quality, conflicts, all outside the model); `tests/unit/test_docint_qa.py` |
+| A1-39 | Thresholds set with a golden set that includes no-answer questions | covered | `data/docint/gold/answers.json` with no-answer questions; `./run.sh docs ask-eval`; `tests/unit/test_docint_qa.py` |
 | A1-40 | Every "I don't know" goes to a gap log with a reason (six reasons) and a weekly review | planned | part 7 |
 | A1-41 | Unknown stays unknown in the graph: low confidence mark or leave it out | covered | `src/kg_poc/docint/graph/checker.py`: below 0.5 left out, 0.5 to 0.7 kept and marked low confidence; inferred roles get a lower confidence in `src/kg_poc/docint/graph/extractors/rules.py` |
-| A1-42 | Company questions answered from company documents; general knowledge labeled as such | planned | part 6 |
+| A1-42 | Company questions answered from company documents; general knowledge labeled as such | covered | `src/kg_poc/docint/qa/general.py` (labeled, off by default; the model path is unit-tested with a fake server only); `tests/unit/test_docint_qa.py` |
 | A1-43 | Promise two rule: a fact is visible only if the person can see a document that proves it | external | Covered in a separate access-control article and POC |
 | A1-44 | ACLs copied at intake onto Document, Chunk, Table, Mention; filter first; deny by default; keep ACLs fresh; check every hop | external | Covered in a separate access-control article and POC |
 | A1-45 | Community summaries built per access level and never mixed | external | Covered in a separate access-control article and POC |
@@ -108,7 +108,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-47 | Protect personal data: mask in indexes, audit log, deletion removes facts only it supported | planned | part 7; encryption and access are deployment notes in part 9 |
 | A1-48 | OWASP LLM list mapping and a red-team test before go-live | planned | part 7 and part 9 |
 | A1-49 | Success test 1: most questions get a correct answer with the right source | covered | golden-questions gate; `./run.sh verify` |
-| A1-50 | Success test 2: when we do not know, the system says so | covered | no-answer statuses in `src/kg_poc/domain/answers.py`; golden no-answer cases in part 6 |
+| A1-50 | Success test 2: when we do not know, the system says so | covered | `data/docint/gold/answers.json` (declines are expected results); `./run.sh docs ask-eval`; `src/kg_poc/domain/answers.py` |
 | A1-51 | Success test 3: nobody sees an answer built from a file they cannot open | external | Covered in a separate access-control article and POC |
 | A1-52 | Key takeaways and sources | doc-only | part 9 |
 
@@ -160,7 +160,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-42 | Step 5: layer 5 not sure goes to a review queue with two records side by side | covered | `src/kg_poc/docint/graph/report.py` review_table shows both records side by side; `./run.sh docs graph review`, `graph decide` |
 | A2-43 | Step 5: never destroy information: SAME_AS link plus an alias list, a wrong merge is undone in one step | covered | `src/kg_poc/docint/graph/service.py` decide and undo; no node is ever deleted; `tests/unit/test_docint_graph.py` |
 | A2-44 | Step 5: references like "as per Policy 4.2" or "see Annex B" become REFERS_TO links | covered | `src/kg_poc/docint/graph/refs.py` RegexReferenceLinker; version chosen by the referencing document date; unresolved references reported |
-| A2-45 | Step 5: conflicts keep both facts with source and valid dates; the answer picks the newest or shows both | planned | part 6 |
+| A2-45 | Step 5: conflicts keep both facts with source and valid dates; the answer picks the newest or shows both | covered | `src/kg_poc/docint/qa/conflicts.py` (newest first, with dates), `--as-of` picks the valid version; `tests/unit/test_docint_qa.py` |
 | A2-46 | Step 6: lexical graph (Document, Section, Chunk, Table, Figure, form) and entity graph (Entity, Mention, Community) | partial | lexical graph in `src/kg_poc/adapters/neo4j_docint.py`; entity graph in `src/kg_poc/adapters/neo4j_entities.py`; Community in part 8 |
 | A2-47 | Step 6: node properties (Document id, path, type, version, valid_from, valid_to, hash; Chunk text, embedding, embedding_model, page, box; Entity name, aliases, type, confidence; Mention run_id, confidence, evidence_text; Community level, summary) | partial | Document, Section, Chunk, Table, Figure, Form (with embedding and embedding_model) in `src/kg_poc/adapters/neo4j_docint.py` and `src/kg_poc/adapters/neo4j_search.py`; Entity and Mention in `src/kg_poc/adapters/neo4j_entities.py`; Community in part 8 |
 | A2-48 | Step 6: relationships HAS_SECTION, HAS_CHUNK, NEXT, HAS_MENTION, OF, RELATED_TO, SAME_AS, REFERS_TO, IN_COMMUNITY | partial | HAS_SECTION, HAS_CHUNK, NEXT, SUMMARIZES in `src/kg_poc/adapters/neo4j_docint.py`; the rest in parts 4 and 8 |
@@ -169,25 +169,25 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-51 | Step 6: edition note (existence constraints are Enterprise only) | covered | `src/kg_poc/docint/integrity.py` (existence rules as a check on Community); `tests/integration/test_neo4j_adapters.py` |
 | A2-52 | Habit: facts are relationships with evidence, a fact with no source is not allowed in | covered | graph-integrity gate in `src/kg_poc/release/checks.py`; `src/kg_poc/docint/graph/integrity.py` for the entity graph (`./run.sh docs graph check`) |
 | A2-53 | Habit: keep big text out of entity nodes | covered | `src/kg_poc/docint/graph/checker.py` refuses names over 80 characters; the text stays in the chunk |
-| A2-54 | Habit: avoid super nodes (limit when walking) | planned | part 6 |
+| A2-54 | Habit: avoid super nodes (limit when walking) | covered | `src/kg_poc/docint/qa/graph_walk.py` (fan-out limit of 25, cut reported); `tests/unit/test_docint_qa.py` |
 | A2-55 | Habit: one RELATED_TO with a type property, real relationship types only for the core ones | covered | `src/kg_poc/docint/graph/ontology.py` RELATED_TO with a type from a short list; real types only for the six core relations |
 | A2-56 | Habit: MERGE on the id so a re-run never duplicates | covered | `src/kg_poc/adapters/neo4j_graph.py`; `tests/integration/test_neo4j_adapters.py` |
-| A2-57 | Step 7 router path: simple fact, hybrid search then re-rank | planned | part 6 |
-| A2-58 | Step 7 router path: needs links, hybrid search then a short graph walk | planned | part 6 |
-| A2-59 | Step 7 router path: counting, listing, filtering, text-to-Cypher on a read-only view | planned | part 6 |
+| A2-57 | Step 7 router path: simple fact, hybrid search then re-rank | covered | `src/kg_poc/docint/qa/handlers.py` (`SimpleFactHandler`); `tests/unit/test_docint_qa.py` |
+| A2-58 | Step 7 router path: needs links, hybrid search then a short graph walk | covered | `src/kg_poc/docint/qa/handlers.py` (`LinkedHandler`); `tests/unit/test_docint_qa.py` |
+| A2-59 | Step 7 router path: counting, listing, filtering, text-to-Cypher on a read-only view | covered | `src/kg_poc/docint/qa/cypher.py` (`CountingHandler`); `tests/unit/test_docint_qa.py`, `tests/integration/test_neo4j_adapters.py` |
 | A2-60 | Step 7 router path: big picture, community summaries | planned | part 8 |
-| A2-61 | Step 7 router path: numbers in a sheet, query the table directly | planned | part 6 |
-| A2-62 | Recipe 1 to 3: turn the question into a search with filters, vector plus keyword with fusion, walk the graph one or two steps | partial | filters (`--as-of`), vector plus keyword with fusion in `src/kg_poc/docint/search/service.py`; the graph walk comes with the router in part 6 |
+| A2-61 | Step 7 router path: numbers in a sheet, query the table directly | covered | `src/kg_poc/docint/qa/handlers.py` (`SheetHandler` reads the stored table); `./run.sh docs ask "What is the unit price of Widget-X?"`; `tests/unit/test_docint_qa.py` |
+| A2-62 | Recipe 1 to 3: turn the question into a search with filters, vector plus keyword with fusion, walk the graph one or two steps | covered | `src/kg_poc/docint/qa/handlers.py`, `src/kg_poc/docint/search/service.py` (filters, fusion), `src/kg_poc/docint/qa/graph_walk.py` (one or two steps); `tests/unit/test_docint_qa.py` |
 | A2-63 | Recipe 4: remove anything the user cannot see before the model reads | external | Covered in a separate access-control article and POC |
-| A2-64 | Recipe 5 to 6: re-rank, small clean evidence set with ids, the model cites ids, claims without support removed or flagged | partial | `src/kg_poc/answering/support.py`; rerank and flagging in part 6 |
-| A2-65 | GraphRAG library notes: the retriever kinds (vector, vector plus graph, hybrid, hybrid plus graph, text-to-Cypher, tool-choosing) | planned | part 6 |
-| A2-66 | Text-to-Cypher guard: read-only user, time limit, row limit, allow-list, retry once with the error | planned | part 6 |
-| A2-67 | Fixed fallback message and filter fields planned up front | partial | fallback in `src/kg_poc/answering/service.py`; filter fields in part 3 |
+| A2-64 | Recipe 5 to 6: re-rank, small clean evidence set with ids, the model cites ids, claims without support removed or flagged | covered | `src/kg_poc/docint/qa/writer.py` (ids on every claim, `ClaimChecker` removes unsupported claims), `src/kg_poc/docint/search/rerank.py`; `tests/unit/test_docint_qa.py` |
+| A2-65 | GraphRAG library notes: the retriever kinds (vector, vector plus graph, hybrid, hybrid plus graph, text-to-Cypher, tool-choosing) | covered | `src/kg_poc/docint/qa/handlers.py`, `src/kg_poc/docint/qa/cypher.py`: vector, hybrid, hybrid plus graph, text-to-Cypher, and a rule router instead of a tool-choosing agent; `docs/answers.md` |
+| A2-66 | Text-to-Cypher guard: read-only user, time limit, row limit, allow-list, retry once with the error | covered | `src/kg_poc/docint/qa/cypher.py` (allow-list, limits, one retry), `src/kg_poc/adapters/neo4j_readonly.py` (read access; Community has no read-only user, the read mode is enforced per query); `tests/integration/test_neo4j_adapters.py` |
+| A2-67 | Fixed fallback message and filter fields planned up front | covered | `src/kg_poc/docint/qa/policy.py` (fixed decline text and next step), `src/kg_poc/docint/search/model.py` (`SearchFilter`); `tests/unit/test_docint_qa.py` |
 | A2-68 | Big-picture questions with communities (Leiden), refreshed on a schedule | planned | part 8 |
 | A2-69 | Light options (LazyGraphRAG, LightRAG, HippoRAG) and answer checks (Self-RAG, CRAG), Lost in the Middle | doc-only | part 9, `docs/article-coverage.md` maps each to a POC behavior or marks it a pilot test |
-| A2-70 | Answer screen: answer first with a rung label | planned | part 6 |
+| A2-70 | Answer screen: answer first with a rung label | covered | `src/kg_poc/docint/qa/render.py` (rung label first); `./run.sh docs ask`; `tests/unit/test_docint_qa.py` |
 | A2-71 | Answer screen: every claim carries a citation that opens the page, with the highlighted box and page image | partial | `docs/walkthrough.md` highlights the evidence lines; boxes in part 2 |
-| A2-72 | Answer screen: related items labeled as related | planned | part 6 |
+| A2-72 | Answer screen: related items labeled as related | covered | `src/kg_poc/docint/qa/render.py` ("Related, not an answer"); `tests/unit/test_docint_qa.py` |
 | A2-73 | Answer screen: one tap reports a wrong or missing answer into the gap log | planned | part 7 |
 | A2-74 | Answer screen: ask an owner and request access, never revealing a restricted file | partial | `./run.sh ask` shows the missing context today; ask an owner in part 7; request access is covered in a separate access-control article and POC |
 | A2-75 | Testing level 1: reading, a set of real files across all types with hand-checked output | covered | a set of real file shapes across all types with hand-checked output: `tests/unit/test_docint_samples.py`, `tests/unit/test_docint_office_readers.py`, `tests/unit/test_docint_pdf.py` |
