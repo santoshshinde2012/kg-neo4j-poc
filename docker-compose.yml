@@ -1,7 +1,7 @@
 # Local Neo4j for the knowledge-graph proof of concept. Ports bind to 127.0.0.1 only.
 # neo4j       : the demo database (named volume, survives `down`, removed by `./run.sh reset`)
 # neo4j-test  : a throwaway database for integration tests (profile "test", tmpfs, never touches demo data)
-name: kg-neo4j-poc
+name: ${COMPOSE_PROJECT_NAME:-kg-neo4j-poc}
 
 x-neo4j: &neo4j
   image: neo4j:2026.10.2-community-trixie
