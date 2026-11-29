@@ -1,0 +1,8 @@
+chunk, kind, page, where_am_i
+"VENDOR-RISK-REVIEW@1:c001", "text", 1, "Vendor Risk Review > Vendor risk review (page 1)"
+"VENDOR-RISK-REVIEW@1:c002", "text", 1, "Vendor Risk Review > Vendor risk review > 1. Vendors in scope (page 1)"
+"VENDOR-RISK-REVIEW@1:c003", "table_summary", 1, "Vendor Risk Review > Vendor risk review > 2. Spend by vendor (page 1)"
+"VENDOR-RISK-REVIEW@1:c004", "text", 1, "Vendor Risk Review > Vendor risk review > 2. Spend by vendor (page 1)"
+"VENDOR-RISK-REVIEW@1:c005", "text", 2, "Vendor Risk Review > Vendor risk review > 3. Spend by region (page 2)"
+"VENDOR-RISK-REVIEW@1:c006", "figure_summary", 2, "Vendor Risk Review > Vendor risk review > 3. Spend by region (page 2)"
+"VENDOR-RISK-REVIEW@1:c007", "text", 3, "Vendor Risk Review > Vendor risk review > 3. Spend by region (page 3)"

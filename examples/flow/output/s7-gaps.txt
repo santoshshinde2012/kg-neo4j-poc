@@ -1,0 +1,12 @@
+Gap review for the last 7 days: 3 gap(s), 3 open
+
+    2  not in the documents
+    1  reported by a person
+
+Asked more than once (add or fix a document):
+  3x  what is the penalty for late delivery?
+
+Items:
+  G0001  [not in the documents]  What is the penalty for late delivery?
+  G0002  [not in the documents]  What is the penalty for late delivery?
+  G0003  [reported by a person]  What is the penalty for late delivery?

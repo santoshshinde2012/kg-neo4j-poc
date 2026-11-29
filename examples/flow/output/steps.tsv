@@ -1,0 +1,66 @@
+00-reset	./run.sh	reset
+00-up	./run.sh	up
+s1-ppt-in	P	describe	data/docint/types/vendor-review.pptx
+s1-ppt-out	P	source	data/docint/types/vendor-review.pptx
+s1-pdf-in	P	describe	examples/flow/input/vendor-risk-review.pdf
+s1-pdf-out	P	source	examples/flow/input/vendor-risk-review.pdf
+s1-docx-in	P	describe	data/docint/types/supply-agreement.docx
+s1-docx-out	sources_docx
+s1-excel-in	P	describe	data/docint/types/vendor-spend.xlsx
+s1-excel-out	P	source	data/docint/types/vendor-spend.xlsx
+s1-text-in	P	describe	data/docint/types/notes.txt
+s1-text-out	P	source	data/docint/types/notes.txt
+s1-data-in	sources_data
+s1-data-out	sources_data_out
+s1-md-in	P	describe	examples/flow/input/acme-supply-agreement-v2.md	data/docint/types/vendor-onboarding.html
+s1-md-out	sources_md_out
+s2-detect-out	P	intake-demo	--only	detect
+s2-malware-out	P	intake-demo	--only	malware
+s2-acl-in	cat	examples/flow/input/manifest.json
+s2-acl-out	P	acl	examples/flow/input
+s3-layout-out	P	blocks	examples/flow/input/vendor-risk-review.pdf	--kinds	heading,paragraph,list,header,footer	--page	1
+s3-equations-in	P	describe	data/docint/types/risk-scoring.md
+s3-equations-out	P	blocks	data/docint/types/risk-scoring.md	--kinds	equation
+s3-forms-out	P	blocks	data/docint/types/vendor-form.pdf	--kinds	form_field
+s3-images-out	P	source	data/docint/types/spend-chart.png
+s3-charts-out	P	blocks	examples/flow/input/vendor-risk-review.pdf	--kinds	figure
+s3-ocr-out	P	ocr	examples/flow/input/vendor-risk-review.pdf
+s3-tables-out	P	blocks	examples/flow/input/vendor-risk-review.pdf	--kinds	table
+s4-vision-out	P	vision	examples/flow/input/vendor-risk-review.pdf
+s4-unified-out	P	unified	examples/flow/input
+s4-ingest	./run.sh	docs	ingest	examples/flow/input
+s4-chunking-out	chunking_out
+s4-pii-in	pii_in
+s4-pii-out	pii_out
+s5-ontology-out	P	ontology
+s5-build	./run.sh	docs	graph	build
+s5-entities-out	cypher	examples/flow/queries/entities.cypher
+s5-relations-out	cypher	examples/flow/queries/relations.cypher
+s5-sameas-out	cypher	examples/flow/queries/same-as.cypher
+s5-resolution-out	./run.sh	docs	graph	show	--name	ABC Limited
+s5-communities-out	./run.sh	docs	graph	communities	--full
+s5-communities-cypher	cypher	examples/flow/queries/communities.cypher
+s6-counts-out	cypher	examples/flow/queries/counts.cypher
+s6-index	./run.sh	docs	index
+s6-indexes-out	cypher	examples/flow/queries/indexes.cypher
+s6-vector-cypher	cypher	examples/flow/queries/vector-index.cypher
+s6-vector-search	./run.sh	docs	search	notice period	--mode	vector	--limit	3
+s6-provenance-cypher	cypher	examples/flow/queries/provenance.cypher
+s6-documents-cypher	cypher	examples/flow/queries/documents.cypher
+s6-asof	show_asof
+s6-chunks-cypher	cypher	examples/flow/queries/chunks.cypher
+s6-keyword-cypher	cypher	examples/flow/queries/keyword.cypher
+s6-keyword-search	./run.sh	docs	search	notice period	--mode	keyword	--limit	3
+s7-hybrid-out	./run.sh	docs	search	notice period	--mode	hybrid	--limit	3
+s7-ask-answer	ask	Which vendor carries the highest risk?
+s7-ask-table	ask	What is the unit price of Widget-X?
+s7-ask-scan	ask	How many days notice for renewal in the addendum?
+s7-ask-warning	ask	Which vendors carry high risk?
+s7-ask-partial	ask	What are the unit price of Widget-X and the payment terms?
+s7-ask-decline	ask	What is the penalty for late delivery?
+s7-ask-whole	ask	Summarize the main themes across all documents
+s7-users-out	users_out
+s7-metrics	./run.sh	docs	metrics
+s7-gaps	./run.sh	docs	gaps
+s7-reingest-same	./run.sh	docs	reingest	examples/flow/input	--dry-run
+s7-reingest-changed	reingest_changed

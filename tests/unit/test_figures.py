@@ -20,7 +20,7 @@ from visuals import concepts, diagrams, figures, icons  # noqa: E402
 from visuals.theme import LIGHT, THEMES  # noqa: E402
 
 IMAGES = ROOT / "docs" / "images"
-DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").glob("*.md"))]
+DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]
 PICTURE = re.compile(
     r'<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="(?P<dark>[^"]+)">\s*'
     r'<img src="(?P<light>[^"]+)" alt="(?P<alt>[^"]*)" width="(?P<width>\d+)">\s*</picture>'

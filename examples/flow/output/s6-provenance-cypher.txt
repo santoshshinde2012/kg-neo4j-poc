@@ -1,0 +1,4 @@
+document, valid_from, section, page, box, text
+"VENDOR-RISK-REVIEW@1", "2026-11-01", "3. Spend by region", 3, [0.09, 0.1269, 0.7149, 0.1528], "ADDENDUM 3 TO THE SUPPLY AGREEMENT
+
+Renewal notice must be given 90 days before expiry. Late notice renews the contract for one year."

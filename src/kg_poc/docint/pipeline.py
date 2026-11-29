@@ -12,7 +12,7 @@ from pathlib import Path
 from kg_poc.docint.acl import AclReader, ManifestAcl
 from kg_poc.docint.archive import ArchiveError, ZipExpander
 from kg_poc.docint.chunking import MAX_CHARS, DocumentParts, build_parts
-from kg_poc.docint.frontdoor import FrontDoor
+from kg_poc.docint.frontdoor import FrontDoor, Intake
 from kg_poc.docint.guards import DirectGuard
 from kg_poc.docint.model import (
     Artifact,
@@ -21,6 +21,7 @@ from kg_poc.docint.model import (
     Chunk,
     CorpusBuild,
     DocumentRecord,
+    ReadResult,
     Rejected,
     ReviewItem,
     Section,
@@ -129,6 +130,18 @@ class DocIntPipeline:
         self._redactor: BlockRedactor = redactor or NoRedaction()
         self._acl: AclReader = acl or ManifestAcl()
         self._screen = InstructionScreen()
+
+    def inspect(self, path: Path) -> Intake:
+        """What the front door says about one file (hash, true type, notes, and why it would be stopped)."""
+        return self._front_door.inspect(path)
+
+    def read_blocks(self, path: Path) -> tuple[str, ReadResult]:
+        """Read one file into blocks without storing anything: the reader's name and what it found."""
+        intake = self._front_door.inspect(path)
+        if intake.stop_reason:
+            raise UnsupportedFormatError(intake.stop_reason)
+        reader = self._readers.reader_for(intake.doc_type)
+        return reader.name, self._guard.run(reader, path)
 
     def build(self, entries: Sequence[CorpusEntry]) -> CorpusBuild:
         with tempfile.TemporaryDirectory(prefix="kgdoc-") as scratch:

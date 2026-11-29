@@ -1,0 +1,5 @@
+chunk, score, text
+"ACME-SUPPLY@2:c004", 2.05, "Either party may end this agreement with 90 days written notice. Notic"
+"VENDOR-RISK-REVIEW@1:c007", 1.04, "ADDENDUM 3 TO THE SUPPLY AGREEMENT
+
+Renewal notice must be given 90 da"

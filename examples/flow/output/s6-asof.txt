@@ -1,0 +1,7 @@
+$ ./run.sh docs show --as-of 2026-06-01
+documents valid on 2026-06-01: 0
+
+$ ./run.sh docs show --as-of 2026-12-01
+documents valid on 2026-12-01: 2
+  ACME-SUPPLY@2          Acme Supply Agreement  (valid 2026-07-01 to now)
+  VENDOR-RISK-REVIEW@1   Vendor Risk Review  (valid 2026-11-01 to now)

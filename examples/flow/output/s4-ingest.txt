@@ -1,0 +1,6 @@
+documents read: 2, sent to review: 0
+  ACME-SUPPLY@2          markdown valid 2026-07-01 to now            5 sections, 6 chunks, 1 artifacts
+  VENDOR-RISK-REVIEW@1   pdf   valid 2026-11-01 to now            4 sections, 7 chunks, 2 artifacts
+  note: acme-supply-agreement-v2.md: masked 1 email, 1 phone before indexing (the source file is unchanged)
+store: Document 2, Section 9, Chunk 13, Table 2, Figure 1, Form 0, NEXT 11
+integrity: ok (4 rules)

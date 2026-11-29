@@ -1,0 +1,2 @@
+data/docint/types/vendor-spend.xlsx  (3,145 bytes, sha256 e408a3f759f5)
+  binary file; the next step shows what is read from it

@@ -1,0 +1,10 @@
+data/docint/types/supply-agreement.docx
+  true type: docx   reader: docx   blocks: 16 (comment 1, equation 1, figure 2, footer 1, header 1, heading 2, list 1, paragraph 5, table 1, tracked_change 1)
+
+made supply-agreement.doc from data/docint/types/supply-agreement.docx with textutil; true type: doc
+reader: doc-via-docx
+warning: converted from .doc with textutil; formatting may differ
+{"kind": "paragraph", "page": 1, "text": "Supply agreement", "parser": "docx"}
+{"kind": "paragraph", "page": 1, "text": "1. Payment", "parser": "docx"}
+{"kind": "paragraph", "page": 1, "text": "Invoices are paid within 30 days.", "parser": "docx"}
+{"kind": "paragraph", "page": 1, "text": "• Bullet one", "parser": "docx"}

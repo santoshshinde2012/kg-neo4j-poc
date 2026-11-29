@@ -251,3 +251,17 @@ def test_the_reingest_command(app: App, tmp_path: Path, capsys: pytest.CaptureFi
 
 def test_unused_corpus_entry_type_is_importable() -> None:
     assert CorpusEntry(Path("x"), "K", "T").archive_sha is None
+
+
+def test_the_pipeline_inspects_and_reads_one_file_without_storing(tmp_path: Path) -> None:
+    note = tmp_path / "memo.md"
+    note.write_text("# Memo\n\nPay within 30 days.\n")
+    pipeline = build_docint_pipeline()
+    assert pipeline.inspect(note).doc_type == "markdown"
+    name, result = pipeline.read_blocks(note)
+    assert name == "markdown"
+    assert any("30 days" in b.text for b in result.blocks)
+    bad = tmp_path / "tool.pdf"
+    bad.write_bytes(b"MZ" + b"\x90" * 40)
+    with pytest.raises(UnsupportedFormatError, match="executable"):
+        pipeline.read_blocks(bad)

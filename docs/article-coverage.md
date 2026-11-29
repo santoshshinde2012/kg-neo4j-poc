@@ -42,7 +42,8 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 
 The target architecture has seven stages. This table has one row for every box in the figure below, in the same
 order and with the same names, and a test checks that the two match. Status is `covered` or `partial`; the note says
-what is not verifiable here or not built.
+what is not verifiable here or not built. Each stage has a step-by-step guide with a real input and output for every
+box in [flow/README.md](flow/README.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/stage-map-dark.svg">

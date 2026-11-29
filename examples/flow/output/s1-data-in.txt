@@ -1,0 +1,10 @@
+data/docint/types/spend-export.csv  (85 bytes, sha256 45dc1e73bdb8)
+  | Vendor,Region,Spend,Risk
+  | ABC Ltd,EU,4.5,Low
+  | Globex,US,3.0,Medium
+  | Orion,APAC,1.2,High
+data/docint/types/vendor-catalog.json  (210 bytes, sha256 a5df39037129)
+  | {"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Priya"}]}, {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}
+data/docint/types/vendor-feed.xml  (189 bytes, sha256 19fad3e6585e)
+  | <?xml version="1.0" encoding="UTF-8"?>
+  | <feed><vendor id="V1"><name>ABC Ltd</name><status>approved</status></vendor><vendor id="V2"><name>Orion</name><status>review</status></vendor></feed>

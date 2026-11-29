@@ -1,0 +1,6 @@
+examples/flow/input/acme-supply-agreement-v2.md
+  true type: markdown   reader: markdown   blocks: 12 (heading 6, paragraph 5, table 1)
+data/docint/types/vendor-onboarding.html
+  true type: html   reader: html   blocks: 8 (footer 1, header 1, heading 1, list 1, paragraph 3, table 1)
+data/docint/types/risk-scoring.md
+  true type: markdown   reader: markdown   blocks: 4 (equation 1, heading 1, paragraph 2)

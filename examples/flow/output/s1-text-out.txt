@@ -1,0 +1,2 @@
+data/docint/types/notes.txt
+  true type: text   reader: plain-text   blocks: 3 (heading 1, list 1, paragraph 1)
