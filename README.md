@@ -445,14 +445,14 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29
 ```text
 stage            result    time  detail
 check            PASS        1s  mypy strict: 107 source files
-unit             PASS       19s  235 passed, coverage 91%
-reset+up         PASS       33s
-seed             PASS       12s
-demo             PASS       11s
-health           PASS        3s  ready
-offline-demo     PASS        1s
-integration      PASS       79s  21 passed, coverage 96%
-total            PASS      159s  Neo4j is still up with the demo data loaded
+unit             PASS       17s  235 passed, coverage 91%
+reset+up         PASS       30s
+seed             PASS        8s
+demo             PASS        3s
+health           PASS        1s  ready
+offline-demo     PASS        0s
+integration      PASS       63s  21 passed, coverage 96%
+total            PASS      123s  Neo4j is still up with the demo data loaded
 ```
 
 ## Commands
