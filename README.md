@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 241 unit and 21 integration passing" src="https://img.shields.io/badge/tests-241_unit_%2B_21_integration-2EA44F?style=flat-square">
+<img alt="Tests: 254 unit and 21 integration passing" src="https://img.shields.io/badge/tests-254_unit_%2B_21_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -861,7 +861,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    241 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    254 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             21 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -990,6 +990,8 @@ This project is the local companion to a four-part knowledge graph series, which
 2. "[title removed]"
 3. "[title removed]"
 4. "[title removed]"
+
+A second two-source series, "[title removed]" (Source 1: [title removed], Source 2: [title removed]), describes a wider document system. [docs/stage-checklist.md](docs/stage-checklist.md) lists every point in those two sources and where this project shows it, with a status for each.
 
 Parts 2 to 4 point here. Part 3 uses only the text-layer PDF case, and part 4 uses only the assertion-node and release
 pointer parts. The published source
