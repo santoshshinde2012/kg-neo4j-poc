@@ -11,5 +11,6 @@ is identical on every machine.
 The scripts in `scripts/visuals/` read these files and outline the text into SVG paths, so no font has to be installed
 to view a figure. No company or product logo is used anywhere in the figures.
 
-To add an icon, copy its SVG from the Tabler `icons/outline/` folder into `tabler-icons/` and use its file name (without
-`.svg`) as the icon name.
+To add an icon, copy its SVG from the Tabler `icons/outline/` folder into `tabler-icons/`, then give it a concept key in
+`scripts/visuals/concepts.py`. Figures ask for icons by concept, never by file name, and a test fails if two concepts
+share an icon or if a vendored icon is not used by any concept.

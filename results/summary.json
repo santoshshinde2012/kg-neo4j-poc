@@ -1,10 +1,10 @@
 {
   "captured_on": "2026-11-29 (IST)",
-  "unit": "215 passed in 6.95s",
-  "integration": "21 passed in 33.93s",
-  "elapsed_s": 94,
-  "ruff_format": "98 files already formatted",
-  "mypy": "Success: no issues found in 98 source files",
+  "unit": "226 passed in 8.61s",
+  "integration": "21 passed in 36.21s",
+  "elapsed_s": 100,
+  "ruff_format": "101 files already formatted",
+  "mypy": "Success: no issues found in 101 source files",
   "releases": [
     {
       "id": "R0001",

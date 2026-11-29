@@ -140,14 +140,7 @@ def test_the_questions_in_the_page_return_the_statuses_the_page_shows(
     assert f"Status: {status}" in _doc()
 
 
-def test_the_mermaid_graph_draws_exactly_the_relationships_the_query_returned() -> None:
-    drawn: dict[str, int] = {}
-    for lang, body in FENCE.findall(_doc()):
-        if lang == "mermaid" and "UseInstruction" in body:
-            for rel in re.findall(r"-->\|([A-Z_]+)\|", body):
-                drawn[rel] = drawn.get(rel, 0) + 1
-    returned: dict[str, int] = {}
-    for line in (OUTPUT / "10-cypher-relationships.txt").read_text(encoding="utf-8").splitlines()[1:]:
-        _, rel, _, count = (part.strip().strip('"') for part in line.split(", "))
-        returned[rel] = returned.get(rel, 0) + int(count)
-    assert drawn == returned
+def test_the_graph_figure_is_the_one_drawn_from_the_saved_query_result() -> None:
+    doc = _doc()
+    assert "images/sample-graph-light.svg" in doc
+    assert "```mermaid" not in doc, "the walkthrough diagrams are code-made figures that tests compare with real output"
