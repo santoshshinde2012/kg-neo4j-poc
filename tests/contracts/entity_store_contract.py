@@ -12,9 +12,8 @@ from kg_poc.docint.graph.ontology import ONTOLOGY
 from kg_poc.docint.graph.ports import GraphReader, GraphWriter
 from kg_poc.docint.graph.refs import RegexReferenceLinker
 from kg_poc.docint.graph.resolution.layers import LayeredResolver
-from kg_poc.docint.graph.service import GraphService
 from kg_poc.docint.ports import DocStore
-from kg_poc.wiring.docint_graph import default_resolution_layers
+from kg_poc.wiring.docint_graph import build_graph_service, default_resolution_layers
 from tests.contracts.docstore_contract import sample_build
 
 
@@ -28,7 +27,7 @@ def check_entity_store_contract(store: EntityStoreUnderTest, docs: DocStore) -> 
     docs.ensure_schema()
     store.ensure_schema()
     docs.write(sample_build())
-    service = GraphService(
+    service = build_graph_service(
         docs,
         store,
         store,

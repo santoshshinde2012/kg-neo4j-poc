@@ -12,12 +12,22 @@ from kg_poc.docint.graph.communities.detect import LouvainDetector
 from kg_poc.docint.graph.communities.ports import CommunityStore
 from kg_poc.docint.graph.communities.service import CommunityService
 from kg_poc.docint.graph.communities.summarize import RuleSummarizer
+from kg_poc.docint.graph.curation import MergeCuration
 from kg_poc.docint.graph.extractors.gazetteer import load_gazetteer
 from kg_poc.docint.graph.extractors.llm import OllamaExtractor
 from kg_poc.docint.graph.extractors.rules import RuleExtractor
+from kg_poc.docint.graph.harvest import ChunkHarvester
 from kg_poc.docint.graph.integrity import StoreIntegrity
 from kg_poc.docint.graph.ontology import ONTOLOGY
-from kg_poc.docint.graph.ports import Extractor, GraphIntegrity, GraphReader, GraphWriter, ResolutionLayer
+from kg_poc.docint.graph.ports import (
+    EntityResolver,
+    Extractor,
+    GraphIntegrity,
+    GraphReader,
+    GraphWriter,
+    ReferenceLinker,
+    ResolutionLayer,
+)
 from kg_poc.docint.graph.refs import RegexReferenceLinker
 from kg_poc.docint.graph.resolution.layers import (
     CandidatePairLayer,
@@ -71,6 +81,29 @@ def default_resolution_layers() -> list[ResolutionLayer]:
     ]
 
 
+def build_graph_service(
+    docs: DocStore,
+    reader: GraphReader,
+    writer: GraphWriter,
+    *,
+    extractor: Extractor,
+    checker: OntologyChecker,
+    resolver: EntityResolver,
+    linker: ReferenceLinker,
+) -> GraphService:
+    """The graph service with its two helpers: the harvester that reads chunks and the curation of merges."""
+    return GraphService(
+        docs,
+        reader,
+        writer,
+        extractor=extractor,
+        harvester=ChunkHarvester(extractor, checker),
+        resolver=resolver,
+        linker=linker,
+        curation=MergeCuration(reader, writer, resolver),
+    )
+
+
 def build_graph_services(
     settings: Settings,
     docs: DocStore,
@@ -78,7 +111,7 @@ def build_graph_services(
     community_store: CommunityStore,
     clock: Clock,
 ) -> GraphServices:
-    service = GraphService(
+    service = build_graph_service(
         docs,
         store,
         store,

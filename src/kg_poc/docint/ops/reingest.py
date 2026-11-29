@@ -8,9 +8,10 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.model import CorpusBuild
 from kg_poc.docint.ops.audit import Auditor
-from kg_poc.docint.pipeline import CorpusEntry, DocIntPipeline
+from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import DocStore
 
 Refresh = Callable[[], str]  # one follow-up step; returns a line to print

@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 
 from kg_poc.cli import main
+from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.model import BlockKind, ReadResult
-from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline, entries_from_folder
 from kg_poc.docint.readers.markdown import MarkdownBlockReader, parse_markdown
+from kg_poc.docint.registry import BlockReaderRegistry
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.contracts.docstore_contract import CORPUS, sample_build
 
@@ -49,7 +50,7 @@ def test_a_duplicate_a_missing_reader_and_a_broken_reader_go_to_the_review_queue
             raise RuntimeError("corrupt")
 
     (tmp_path / "d.txt").write_text("x")
-    pipeline = DocIntPipeline(BlockReaderRegistry([MarkdownBlockReader(), Boom()]))
+    pipeline = build_docint_pipeline([MarkdownBlockReader(), Boom()])
     build = pipeline.build(entries_from_folder(tmp_path))
     assert [d.key for d in build.documents] == ["A"]
     reasons = {Path(r.path).name: (r.stage, r.reason) for r in build.rejected}
