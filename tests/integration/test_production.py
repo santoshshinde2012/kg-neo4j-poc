@@ -57,8 +57,8 @@ def test_repeating_a_graph_write_does_not_duplicate_anything(neo4j_app: App, dri
     relationships = "MATCH ({release_id: 'R0001'})-[r]->() RETURN count(r) AS n"
     before = (_count(driver, count), _count(driver, relationships))
     for _ in range(2):  # what a retried transaction would do
-        neo4j_app.releases._graph_writer.write(release_id, result.build.batch)
-        neo4j_app.releases._passage_writer.write(release_id, result.build.passages)
+        neo4j_app.releases._candidates._graph_writer.write(release_id, result.build.batch)
+        neo4j_app.releases._candidates._passage_writer.write(release_id, result.build.passages)
     assert (_count(driver, count), _count(driver, relationships)) == before
 
 
@@ -83,15 +83,16 @@ def test_a_failing_passage_write_leaves_a_failed_release_and_no_graph(neo4j_app:
             return getattr(self._inner, name)
 
     manager = neo4j_app.releases
-    real_passages = manager._passage_writer
-    manager._passage_writer = Broken(real_passages)  # type: ignore[assignment]
+    candidates = manager._candidates
+    real_passages = candidates._passage_writer
+    candidates._passage_writer = Broken(real_passages)  # type: ignore[assignment]
     with pytest.raises(ServiceUnavailable):
         manager.build_candidate(V1)
-    manager._passage_writer = real_passages
+    candidates._passage_writer = real_passages
     record = neo4j_app.registry.get("R0001")
     assert record is not None
     assert record.status is ReleaseStatus.FAILED
-    assert not manager._graph_reader.has_release("R0001")
+    assert not manager._switcher._graph_reader.has_release("R0001")
     assert neo4j_app.registry.active() is None
 
 

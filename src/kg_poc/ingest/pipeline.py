@@ -25,14 +25,18 @@ from kg_poc.domain.model import (
     UnsupportedInput,
     UseInstruction,
 )
-from kg_poc.ingest.acquire import LocalAcquirer
-from kg_poc.ingest.catalog import CatalogEntry, appliance_entities, load_catalog, load_vocabulary
+from kg_poc.ingest.catalog import CatalogEntry, appliance_entities
+from kg_poc.ingest.dataset import DatasetSource
 from kg_poc.ingest.readers.registry import ReaderRegistry, UnsupportedFormatError
 from kg_poc.ports import EntityResolver, PassageBuilder, TableConsolidator, TableExtractor
 
 
 class DraftInterpreter(Protocol):
     def interpret(self, doc: Manual, tables: Sequence[SettingsTable]) -> list[InstructionDraft]: ...
+
+
+class CatalogAgreement(Protocol):
+    def check(self, entry: CatalogEntry, pages: Sequence[Page]) -> list[str]: ...
 
 
 class DraftValidator(Protocol):
@@ -52,6 +56,8 @@ class IngestionPipeline:
     def __init__(
         self,
         *,
+        source: DatasetSource,
+        agreement: CatalogAgreement,
         readers: ReaderRegistry,
         extractor: TableExtractor,
         consolidator: TableConsolidator,
@@ -60,6 +66,8 @@ class IngestionPipeline:
         interpreter_factory: Callable[[EntityResolver], DraftInterpreter],
         validator: DraftValidator,
     ) -> None:
+        self._source = source
+        self._agreement = agreement
         self._readers = readers
         self._extractor = extractor
         self._consolidator = consolidator
@@ -69,11 +77,10 @@ class IngestionPipeline:
         self._validator = validator
 
     def build(self, dataset_dir: Path) -> BuildResult:
-        catalog = load_catalog(dataset_dir / "catalog.csv")
-        vocabulary = load_vocabulary(dataset_dir / "vocabulary.json")
-        entities = [*vocabulary, *appliance_entities(catalog)]
+        catalog = self._source.catalog(dataset_dir)
+        entities = [*self._source.vocabulary(dataset_dir), *appliance_entities(catalog)]
         interpreter = self._interpreter_factory(self._resolver_factory(entities))
-        acquirer = LocalAcquirer(dataset_dir)
+        acquirer = self._source.acquirer(dataset_dir)
 
         documents: list[Manual] = []
         passages: list[Passage] = []
@@ -96,7 +103,7 @@ class IngestionPipeline:
             empty = [p.number for p in pages if not p.text.strip()]
             if empty:
                 warnings.append(f"{doc.version_id}: pages {empty} have no text layer (scan?); not read")
-            warnings.extend(self._catalog_agreement(entry, pages))
+            warnings.extend(self._agreement.check(entry, pages))
             tables, table_warnings = self._consolidator.consolidate(self._extractor.extract(doc, pages))
             warnings.extend(table_warnings)
             accepted, rejected = self._validator.validate(interpreter.interpret(doc, tables))
@@ -121,18 +128,3 @@ class IngestionPipeline:
         )
         expected = tuple(f"{e.manual_id}@{e.manual_version}" for e in catalog)
         return BuildResult(dataset_dir.name, batch, tuple(passages), report, expected)
-
-    @staticmethod
-    def _catalog_agreement(entry: CatalogEntry, pages: Sequence[Page]) -> list[str]:
-        """The catalog and the manual can disagree. Keep both and say so; people decide which source wins."""
-        for page in pages:
-            for line in page.text.splitlines():
-                if line.strip().lower().startswith("appliance:"):
-                    in_manual = line.split(":", 1)[1].strip()
-                    if in_manual != entry.appliance.name:
-                        return [
-                            f"{entry.manual_id}@{entry.manual_version}: manual names '{in_manual}', catalog names "
-                            f"'{entry.appliance.name}'; catalog identity used, manual text kept as evidence"
-                        ]
-                    return []
-        return [f"{entry.manual_id}@{entry.manual_version}: no 'Appliance:' line found to compare with the catalog"]
