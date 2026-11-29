@@ -165,7 +165,8 @@ def _squash(text: str) -> str:
 
 def _trace_queries() -> dict[str, str]:
     text = (OUTPUT / "19-ask-trace.txt").read_text(encoding="utf-8")
-    return {m.group(1): m.group(2) for m in re.finditer(r"^\[(\d+)\]\n(.*?)(?:\n\n|\Z)", text, re.DOTALL | re.MULTILINE)}
+    blocks = re.finditer(r"^\[(\d+)\]\n(.*?)(?:\n\n|\Z)", text, re.DOTALL | re.MULTILINE)
+    return {m.group(1): m.group(2) for m in blocks}
 
 
 def test_every_marked_output_in_the_page_is_the_saved_file_and_every_saved_file_is_marked() -> None:
@@ -215,7 +216,8 @@ def test_every_image_the_page_links_exists_and_every_walkthrough_image_is_linked
 
 def test_screenshots_and_terminal_snapshots_say_they_are_single_theme_and_stay_small() -> None:
     doc = _doc()
-    assert "light theme" in doc and "do not have a dark twin" in doc
+    assert "light theme" in doc
+    assert "do not have a dark twin" in doc
     for svg in WALKTHROUGH_IMAGES.glob("*.svg"):
         assert svg.with_suffix(".png").is_file(), f"{svg.name} has no PNG beside it"
     for png in WALKTHROUGH_IMAGES.glob("*.png"):

@@ -905,7 +905,6 @@ def release_storage(t: Theme) -> Canvas:
     return c
 
 
-
 def release_lifecycle(t: Theme) -> Canvas:
     """The states of a release. Each card says how it gets there; a build either passes the gates or fails them."""
     c = Canvas(
@@ -1082,6 +1081,7 @@ def upgrade_path(t: Theme) -> Canvas:
     c.vcard(back, "Go back", "restore", "warn", dashed=True, sub="Restore, old image line")
     c.arrow([(boxes[2].cx, boxes[2].bottom), (boxes[2].cx, back.y)], dashed=True, color=t.tones["warn"].fg)
     return c
+
 
 FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "graph-model": graph_model,
