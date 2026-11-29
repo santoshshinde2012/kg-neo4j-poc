@@ -46,3 +46,12 @@ def test_in_memory_entity_store_meets_the_entity_contract() -> None:
     from tests.contracts.entity_store_contract import check_entity_store_contract
 
     check_entity_store_contract(InMemoryEntityStore(), InMemoryDocStore())
+
+
+def test_in_memory_chunk_index_meets_the_chunk_search_contract() -> None:
+    from kg_poc.docint.memory_store import InMemoryDocStore
+    from kg_poc.docint.search.memory_index import InMemoryChunkIndex
+    from tests.contracts.chunk_search_contract import check_chunk_search_contract
+
+    docs = InMemoryDocStore()
+    check_chunk_search_contract(InMemoryChunkIndex(docs), docs)

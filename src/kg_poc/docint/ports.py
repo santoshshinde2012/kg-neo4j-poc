@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
@@ -47,6 +48,10 @@ class DocStore(Protocol):
 
     def sections(self, doc_id: str) -> list[Section]:
         """Sections of one document in reading order."""
+        ...
+
+    def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
+        """Record which embedding model produced the vectors of these chunks."""
         ...
 
     def counts(self) -> dict[str, int]: ...

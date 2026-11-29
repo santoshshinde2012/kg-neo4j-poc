@@ -125,6 +125,27 @@ def test_neo4j_entity_store_meets_the_entity_contract(driver: Driver) -> None:
     check_entity_store_contract(Neo4jEntityStore(driver), Neo4jDocStore(driver))
 
 
+def test_neo4j_chunk_search_meets_the_chunk_search_contract(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+    from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
+    from tests.contracts.chunk_search_contract import check_chunk_search_contract
+
+    check_chunk_search_contract(Neo4jChunkSearcher(driver), Neo4jDocStore(driver))
+
+
+def test_neo4j_vector_index_is_rebuilt_when_the_dimension_changes(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
+
+    searcher = Neo4jChunkSearcher(driver)
+    searcher.reset_all()
+    searcher.ensure_index(8)
+    searcher.ensure_index(8)
+    searcher.ensure_index(16)
+    rows = driver.execute_query("SHOW INDEXES YIELD name, options WHERE name = 'chunk_vec' RETURN options").records
+    assert rows[0]["options"]["indexConfig"]["vector.dimensions"] == 16
+    searcher.reset_all()
+
+
 def test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema(driver: Driver) -> None:
     from kg_poc.adapters.neo4j_docint import Neo4jDocStore
     from tests.contracts.docstore_contract import sample_build

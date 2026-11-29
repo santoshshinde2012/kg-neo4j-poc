@@ -26,6 +26,7 @@ from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
 from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
+from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
 from kg_poc.adapters.neo4j_trace import TracingDriver
 from kg_poc.answering.composer import TemplateAnswerComposer
 from kg_poc.answering.evidence import EvidenceJoiner
@@ -92,6 +93,14 @@ from kg_poc.docint.readers.rtf import RtfReader
 from kg_poc.docint.readers.structured import JsonReader, XmlReader
 from kg_poc.docint.readers.text import TextBlockReader
 from kg_poc.docint.readers.xlsx import XlsxReader
+from kg_poc.docint.search.embedding import HashingChunkEmbedder, OllamaChunkEmbedder
+from kg_poc.docint.search.evaluation import Variants
+from kg_poc.docint.search.indexing import ChunkIndexer
+from kg_poc.docint.search.memory_index import InMemoryChunkIndex
+from kg_poc.docint.search.ports import ChunkBackend, ChunkEmbedder, ChunkVectors, Retriever
+from kg_poc.docint.search.rerank import OverlapReranker
+from kg_poc.docint.search.retrievers import FusedRetriever, KeywordRetriever, RerankedRetriever, VectorRetriever
+from kg_poc.docint.search.service import SearchService
 from kg_poc.domain.model import Entity
 from kg_poc.domain.trace import QueryTrace
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
@@ -202,12 +211,23 @@ class GraphServices:
 
 
 @dataclass
+class SearchServices:
+    """Search over the stored chunks: the indexer that embeds them and the service that answers by mode."""
+
+    indexer: ChunkIndexer
+    service: SearchService
+    variants: Variants  # the same strategies with and without the where-am-I line, for the measurement
+    docs: DocStore
+
+
+@dataclass
 class DocIntServices:
-    """The article-shaped layer: a pipeline that builds a corpus, a store that keeps it, and the entity graph."""
+    """The article-shaped layer: a pipeline that builds a corpus, a store that keeps it, the entity graph, search."""
 
     store: DocStore
     pipeline: DocIntPipeline
     graph: GraphServices
+    search: SearchServices
 
 
 def extractor_for(settings: Settings) -> Extractor:
@@ -243,6 +263,44 @@ def build_graph_services(
         linker=RegexReferenceLinker(),
     )
     return GraphServices(service, store, store, StoreIntegrity(docs, store, store))
+
+
+def embedder_for(settings: Settings) -> ChunkEmbedder:
+    """The hashing embedder, or an Ollama embedding model when KG_EMBED_MODEL is set."""
+    if settings.embed_model:
+        return OllamaChunkEmbedder(settings.ollama_url, settings.embed_model)
+    return HashingChunkEmbedder()
+
+
+def retrievers_for(backend: ChunkBackend, embedder: ChunkEmbedder) -> dict[str, Retriever]:
+    """Keyword, vector, both fused by reciprocal rank, and the fused list re-ranked."""
+    keyword = KeywordRetriever(backend)
+    vector = VectorRetriever(embedder, backend)
+    hybrid = FusedRetriever([vector, keyword])
+    return {
+        "keyword": keyword,
+        "vector": vector,
+        "hybrid": hybrid,
+        "rerank": RerankedRetriever(hybrid, OverlapReranker()),
+    }
+
+
+def build_search_services(settings: Settings, docs: DocStore, backend: ChunkBackend) -> SearchServices:
+    embedder = embedder_for(settings)
+
+    def variants(with_context: bool) -> dict[str, Retriever]:
+        index = InMemoryChunkIndex(docs, use_context=with_context)
+        chunks = [c for d in docs.documents() for c in docs.chunks(d.id) if not c.hidden]
+        index.store({c.id: embedder.embed(c.indexed_text if with_context else c.text) for c in chunks})
+        return retrievers_for(index, embedder)
+
+    vectors: ChunkVectors = backend
+    return SearchServices(
+        ChunkIndexer(docs, vectors, embedder),
+        SearchService(docs, retrievers_for(backend, embedder)),
+        variants,
+        docs,
+    )
 
 
 DEFAULT_INTAKE_CHECKS: tuple[Callable[[], IntakeCheck], ...] = (
@@ -425,6 +483,7 @@ def _wire(
         graph_name = "neo4j-graph"
         docs: DocStore = Neo4jDocStore(driver, settings.neo4j_database)
         entities: Neo4jEntityStore | InMemoryEntityStore = Neo4jEntityStore(driver, settings.neo4j_database)
+        chunk_search: Neo4jChunkSearcher | InMemoryChunkIndex = Neo4jChunkSearcher(driver, settings.neo4j_database)
         health = Neo4jHealthProbe(driver, registry, settings.neo4j_database)
     else:
         graph = InMemoryGraphStore()
@@ -432,6 +491,7 @@ def _wire(
         graph_name = "memory-graph"
         docs = InMemoryDocStore()
         entities = InMemoryEntityStore()
+        chunk_search = InMemoryChunkIndex(docs)
         health = InMemoryHealthProbe(registry)
 
     factory = PASSAGE_STORES.get(settings.passage_store)
@@ -463,7 +523,7 @@ def _wire(
         registry,
         answerer,
         TemplateAnswerComposer(),
-        (graph, passages, registry, entities, docs),
+        (graph, passages, registry, chunk_search, entities, docs),
         health,
         closers,
         DocIntServices(
@@ -472,5 +532,6 @@ def _wire(
                 guard=read_guard_for(settings), ocr=ocr_for(settings), charts=chart_interpreters_for(settings)
             ),
             build_graph_services(settings, docs, entities),
+            build_search_services(settings, docs, chunk_search),
         ),
     )

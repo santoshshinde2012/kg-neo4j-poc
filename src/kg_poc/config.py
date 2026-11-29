@@ -53,6 +53,7 @@ class Settings:
     ocr_engine: str = "auto"  # auto | tesseract | apple-vision | none: text from scans and pictures
     vision_model: str = ""  # an Ollama vision model for charts; empty means off
     ollama_url: str = "http://localhost:11434"
+    embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
 
     @staticmethod
@@ -77,6 +78,7 @@ class Settings:
             ocr_engine=e.get("KG_OCR", d.ocr_engine).lower(),
             vision_model=e.get("KG_VISION_MODEL", d.vision_model),
             ollama_url=e.get("KG_OLLAMA_URL", d.ollama_url),
+            embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
