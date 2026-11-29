@@ -31,9 +31,9 @@ if [[ "${1:-}" != "--images-only" ]]; then
   copy_ask ask-ambiguous.txt "Which appliances can cook Chicken in Convection mode?"
 fi
 
-uv run --with fonttools python scripts/render_snapshots.py
-uv run --with fonttools python scripts/render_diagrams.py
-uv run --with fonttools python scripts/render_release_graph.py
+uv run python scripts/render_snapshots.py
+uv run python scripts/render_diagrams.py
+uv run python scripts/render_release_graph.py
 
 if command -v google-chrome >/dev/null 2>&1 || [[ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ]]; then
   uv run --with playwright python scripts/capture_neo4j_browser.py || echo "Neo4j Browser screenshot skipped (is the demo database up?)"

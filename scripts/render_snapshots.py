@@ -5,7 +5,7 @@ results/walkthrough/. Terminals are drawn as SVG (text outlined from JetBrains M
 window frame with one theme, plus a 2x PNG. The findings tables are written to results/findings.md, and a unit test
 checks that the README contains them verbatim.
 
-    uv run --with fonttools python scripts/render_snapshots.py
+    uv run python scripts/render_snapshots.py
 """
 
 from __future__ import annotations
@@ -42,7 +42,6 @@ FG = "#E6EDF3"
 DIM = "#8D96A0"
 GREEN = "#3FB950"
 RED = "#F85149"
-BLUE = "#79C0FF"
 FONT_SIZE = 13
 LINE_H = 20
 PAD_X = 24
