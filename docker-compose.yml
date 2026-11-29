@@ -3,8 +3,10 @@
 # neo4j-test  : a throwaway database for integration tests (profile "test", tmpfs, never touches demo data)
 name: ${COMPOSE_PROJECT_NAME:-kg-neo4j-poc}
 
+# The image is pinned by digest (the multi-architecture index of 2026.10.2-community-trixie), so every machine runs the
+# same bytes. To upgrade, see docs/operations.md.
 x-neo4j: &neo4j
-  image: neo4j:2026.10.2-community-trixie
+  image: neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0
   environment: &neo4j-env
     NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-kgpoc-local-only}
     KGPOC_HEALTH_PASSWORD: ${NEO4J_PASSWORD:-kgpoc-local-only}
@@ -18,6 +20,18 @@ x-neo4j: &neo4j
     retries: 36
     start_period: 20s
   restart: unless-stopped
+  # Resource limits keep a runaway query from taking the laptop down (heap 512m + page cache 256m + overhead).
+  mem_limit: 1536m
+  cpus: 2.0
+  pids_limit: 512
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 60s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
 
 services:
   neo4j:

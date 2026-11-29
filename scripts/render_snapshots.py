@@ -169,10 +169,31 @@ def bar_chart(
     img.save(dest, optimize=True)
 
 
+def _summarize_coverage(raw: list[str]) -> list[str]:
+    """Replace each long per-file coverage table with one line holding its TOTAL percentage."""
+    out: list[str] = []
+    in_table = False
+    totals = 0
+    for line in raw:
+        if line.startswith("=") and "tests coverage" in line:
+            in_table = True
+            continue
+        if in_table and line.startswith("TOTAL"):
+            label = "coverage (unit)" if totals == 0 else "coverage (unit + integration)"
+            out.append(f"{label:<30}{line.split()[-1]}")
+            totals += 1
+            continue
+        if in_table and "passed in" not in line:
+            continue
+        in_table = False
+        out.append(line)
+    return out
+
+
 def test_summary_lines(elapsed: int) -> list[str]:
     raw = (RESULTS / "full-run-output.txt").read_text().splitlines()
     keep: list[str] = ["$ ./run.sh test"]
-    for line in raw:
+    for line in _summarize_coverage(raw):
         if line.startswith("$ "):
             if line.strip() == "$ ./run.sh test" and keep[-1] == "$ ./run.sh test":
                 continue
