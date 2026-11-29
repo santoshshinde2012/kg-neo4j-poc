@@ -9,6 +9,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from kg_poc.docint.acl import AclReader, ManifestAcl
 from kg_poc.docint.archive import ArchiveError, ZipExpander
 from kg_poc.docint.chunking import MAX_CHARS, DocumentParts, build_parts
 from kg_poc.docint.frontdoor import FrontDoor
@@ -25,6 +26,7 @@ from kg_poc.docint.model import (
     Section,
 )
 from kg_poc.docint.ports import BlockReader, ReadGuard
+from kg_poc.docint.privacy.redaction import BlockRedactor, NoRedaction
 
 _KEY = re.compile(r"[^A-Za-z0-9]+")
 
@@ -38,6 +40,7 @@ class CorpusEntry:
     valid_from: str | None = None
     valid_to: str | None = None
     parent_id: str | None = None
+    acl: tuple[str, ...] = ()  # the source's access rules, as the manifest states them (stored, not enforced)
 
 
 class UnsupportedFormatError(Exception):
@@ -93,6 +96,7 @@ def entries_from_folder(folder: Path) -> list[CorpusEntry]:
                 version=str(d.get("version", "1")),
                 valid_from=d.get("valid_from"),
                 valid_to=d.get("valid_to"),
+                acl=tuple(d.get("acl", ())),
             )
         )
     return entries
@@ -110,13 +114,18 @@ class DocIntPipeline:
         front_door: FrontDoor | None = None,
         guard: ReadGuard | None = None,
         expander: ZipExpander | None = None,
+        *,
         max_chars: int = MAX_CHARS,
+        redactor: BlockRedactor | None = None,
+        acl: AclReader | None = None,
     ) -> None:
         self._readers = readers
         self._front_door = front_door or FrontDoor()
         self._guard = guard or DirectGuard()
         self._expander = expander or ZipExpander()
         self._max_chars = max_chars
+        self._redactor: BlockRedactor = redactor or NoRedaction()
+        self._acl: AclReader = acl or ManifestAcl()
 
     def build(self, entries: Sequence[CorpusEntry]) -> CorpusBuild:
         with tempfile.TemporaryDirectory(prefix="kgdoc-") as scratch:
@@ -180,6 +189,10 @@ class DocIntPipeline:
             reason = "; ".join(result.warnings) or "no readable content"
             run.out.reject(entry.path, reason, "reader")
             return
+        blocks, masked = self._redactor.redact_blocks(blocks)
+        if masked:
+            found = ", ".join(f"{n} {kind}" for kind, n in sorted(masked.items()))
+            run.out.notes.append(f"{entry.path.name}: masked {found} before indexing (the source file is unchanged)")
         title = entry.title or next((b.text for b in blocks if b.kind is BlockKind.HEADING), entry.key)
         record = DocumentRecord(
             id=f"{entry.key}@{entry.version}",
@@ -193,6 +206,10 @@ class DocIntPipeline:
             valid_from=entry.valid_from,
             valid_to=entry.valid_to,
             parent_id=entry.parent_id,
+            metadata=(
+                *(("acl", a) for a in self._acl.read(entry)),
+                *((f"pii_masked:{kind}", str(n)) for kind, n in sorted(masked.items())),
+            ),
         )
         taken = next((d for d in run.out.documents if d.id == record.id), None)
         if taken is not None:
@@ -234,7 +251,7 @@ class _Accumulator:
         self.rejected.append(Rejected(str(path), reason, stage))
 
     def add(self, record: DocumentRecord, parts: DocumentParts, warnings: Sequence[str]) -> None:
-        self.documents.append(replace(record, metadata=parts.metadata))
+        self.documents.append(replace(record, metadata=(*record.metadata, *parts.metadata)))
         self.sections.extend(parts.sections)
         self.chunks.extend(parts.chunks)
         self.artifacts.extend(parts.artifacts)

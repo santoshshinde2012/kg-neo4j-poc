@@ -35,6 +35,7 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.acl import ChainedAcl, FileSystemAcl, ManifestAcl
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
 from kg_poc.docint.charts.ollama import OllamaVisionChart
@@ -45,6 +46,13 @@ from kg_poc.docint.frontdoor import (
     MalwareSignatureCheck,
     PasswordProtectionCheck,
     SizeLimitCheck,
+)
+from kg_poc.docint.frontdoor.scanners import (
+    ClamAvScanner,
+    MalwareScanner,
+    ScannerCheck,
+    StubScanner,
+    clamav_available,
 )
 from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache
 from kg_poc.docint.graph.checker import OntologyChecker
@@ -82,6 +90,7 @@ from kg_poc.docint.pdf.text import TextExtractor
 from kg_poc.docint.pictures import PictureReader
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
 from kg_poc.docint.ports import BlockReader, DocStore, ReadGuard
+from kg_poc.docint.privacy.redaction import DEFAULT_PII_DETECTORS, BlockRedactor, NoRedaction, PatternRedactor
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
 from kg_poc.docint.qa.cypher import CountingHandler, RuleCypherPlanner
@@ -258,6 +267,7 @@ class DocIntServices:
     graph: GraphServices
     search: SearchServices
     qa: QaServices
+    redactor: BlockRedactor
 
 
 def extractor_for(settings: Settings) -> Extractor:
@@ -399,6 +409,24 @@ def ocr_for(settings: Settings) -> OcrEngine:
     return NoOcr()
 
 
+def scanner_for(settings: Settings) -> MalwareScanner | None:
+    """ClamAV when installed (auto) or demanded (clamav); the stub for tests; None keeps the signature check alone."""
+    match settings.malware_scanner:
+        case "clamav":
+            return ClamAvScanner()
+        case "stub":
+            return StubScanner()
+        case "auto" if clamav_available():
+            return ClamAvScanner()
+    return None
+
+
+def redactor_for(settings: Settings) -> BlockRedactor:
+    if settings.pii == "off":
+        return NoRedaction()
+    return PatternRedactor([d() for d in DEFAULT_PII_DETECTORS])
+
+
 def chart_interpreters_for(settings: Settings) -> list[ChartInterpreter]:
     """A vision model first when one is configured, then OCR pairing."""
     found: list[ChartInterpreter] = []
@@ -431,6 +459,8 @@ def build_docint_pipeline(
     guard: ReadGuard | None = None,
     ocr: OcrEngine | None = None,
     charts: Iterable[ChartInterpreter] | None = None,
+    scanner: MalwareScanner | None = None,
+    redactor: BlockRedactor | None = None,
 ) -> DocIntPipeline:
     """The default corpus pipeline. Pass readers, front-door checks, a guard, an OCR engine or chart readers to swap
     a part; the rest stays."""
@@ -439,8 +469,15 @@ def build_docint_pipeline(
         readers = [r() for r in DEFAULT_BLOCK_READERS] + picture_readers(pictures)
     return DocIntPipeline(
         BlockReaderRegistry(readers),
-        FrontDoor(checks if checks is not None else [c() for c in DEFAULT_INTAKE_CHECKS]),
+        FrontDoor(
+            [
+                *(checks if checks is not None else [c() for c in DEFAULT_INTAKE_CHECKS]),
+                *([ScannerCheck(scanner)] if scanner is not None else []),
+            ]
+        ),
         guard,
+        redactor=redactor,
+        acl=ChainedAcl(ManifestAcl(), FileSystemAcl()),
     )
 
 
@@ -602,7 +639,11 @@ def _wire(
         DocIntServices(
             docs,
             build_docint_pipeline(
-                guard=read_guard_for(settings), ocr=ocr_for(settings), charts=chart_interpreters_for(settings)
+                guard=read_guard_for(settings),
+                ocr=ocr_for(settings),
+                charts=chart_interpreters_for(settings),
+                scanner=scanner_for(settings),
+                redactor=redactor_for(settings),
             ),
             graph_services,
             search_services,
@@ -613,5 +654,6 @@ def _wire(
                 search_services,
                 runner=Neo4jReadOnlyRunner(driver, settings.neo4j_database) if driver is not None else None,
             ),
+            redactor_for(settings),
         ),
     )

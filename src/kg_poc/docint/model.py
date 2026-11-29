@@ -68,6 +68,15 @@ class DocumentRecord:
     parent_id: str | None = None  # the archive this file came from
     metadata: tuple[tuple[str, str], ...] = ()  # headers, footers and page numbers kept out of the text
 
+    @property
+    def acl(self) -> tuple[str, ...]:
+        """The source's access rules as captured at intake. They are shown, never enforced here."""
+        return tuple(v for k, v in self.metadata if k == "acl")
+
+    @property
+    def pii_masked(self) -> dict[str, int]:
+        return {k.split(":", 1)[1]: int(v) for k, v in self.metadata if k.startswith("pii_masked:")}
+
     def is_valid_on(self, day: str) -> bool:
         return (self.valid_from is None or self.valid_from <= day) and (self.valid_to is None or day <= self.valid_to)
 
