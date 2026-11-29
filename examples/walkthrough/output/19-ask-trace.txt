@@ -1,0 +1,60 @@
+Q: Which appliances can cook Bagel in Toast mode, and at what temperature?
+Status: answered (release R0001)
+Supported findings:
+  - Toaster Oven 100: 200 °C, Wire rack, cook time '3 to 4 minutes', region EU [F1: Put the bagel halves in with the cut side up.]  <MAN-100@1 p.2 (Cooking guide, row 1)>
+Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
+
+Neo4j queries run for this question: 8
+
+[1]
+MATCH (p:ActivePointer {name: 'active'}) MATCH (r:Release {id: p.release_id}) RETURN properties(r) AS r
+parameters: {}
+rows: 1
+  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-29T11:09:58+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
+
+[2]
+MATCH (g:GraphArtifact {release_id: $rel}) RETURN count(g) > 0 AS ok
+parameters: {"rel": "R0001"}
+rows: 1
+  {"ok": true}
+
+[3]
+MATCH (a:PassageArtifact {release_id: $rel}) RETURN count(a) > 0 AS ok
+parameters: {"rel": "R0001"}
+rows: 1
+  {"ok": true}
+
+[4]
+MATCH (a:Alias {release_id: $rel, kind: $kind, key: $key})-[:NAMES]->(e) RETURN e.id AS id, e.name AS name, coalesce(e.aliases, []) AS aliases ORDER BY id
+parameters: {"rel": "R0001", "kind": "Food", "key": "bagel"}
+rows: 1
+  {"id": "FOOD-BAGEL", "name": "Bagel", "aliases": []}
+
+[5]
+MATCH (a:Alias {release_id: $rel, kind: $kind, key: $key})-[:NAMES]->(e) RETURN e.id AS id, e.name AS name, coalesce(e.aliases, []) AS aliases ORDER BY id
+parameters: {"rel": "R0001", "kind": "Mode", "key": "toast"}
+rows: 1
+  {"id": "MODE-TOAST", "name": "Toast", "aliases": []}
+
+[6]
+MATCH (u:UseInstruction {release_id: $rel})-[:FOR_FOOD]->(:Food {release_id: $rel, id: $food}) MATCH (u)-[:IN_MODE]->(:Mode {release_id: $rel, id: $mode}) MATCH (u)-[:FOR_APPLIANCE]->(:Appliance {release_id: $rel}) MATCH (u)-[:STATED_IN]->(:Manual {release_id: $rel}) WHERE $region IS NULL OR u.region = $region RETURN properties(u) AS u ORDER BY u.appliance_id, toLower(u.accessory), u.page, u.row
+parameters: {"rel": "R0001", "food": "FOOD-BAGEL", "mode": "MODE-TOAST", "region": "EU"}
+rows: 2
+  {"u": {"appliance_id": "TO-100", "release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "temperature_value": 190.0, "assertion_id": "UI-f5f44eba55d6a356", "passage_id": "MAN-100@1:p2:t1:r2", "section": "Cooking guide", "food_id": "FOOD-BAGEL", "qualifier_texts": [], "food_mention": "Bagel", "cook_time": "4 to 5 minutes", "qualifier_markers": [], "temperature_text": "190", "unit": "°C", "mode_id": "MODE-TOAST", "extraction_run": "rules-v1", "page": 2, "row": 2, "region": "EU", "accessory": "Crumb tray", "mode_mention": "Toast"}}
+  {"u": {"appliance_id": "TO-100", "release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "temperature_value": 200.0, "assertion_id": "UI-ff78d72ed11a6d95", "passage_id": "MAN-100@1:p2:t1:r1", "section": "Cooking guide", "food_id": "FOOD-BAGEL", "qualifier_texts": ["Put the bagel halves in with the cut side up."], "food_mention": "Bagel", "cook_time": "3 to 4 minutes", "qualifier_markers": ["F1"], "temperature_text": "200", "unit": "°C", "mode_id": "MODE-TOAST", "extraction_run": "rules-v1", "page": 2, "row": 1, "region": "EU", "accessory": "Wire rack", "mode_mention": "Toast"}}
+
+[7]
+CYPHER 25 MATCH (p:Passage) SEARCH p IN (FULLTEXT INDEX passage_text FOR $q LIMIT $top_k) SCORE AS score WHERE p.release_id = $rel AND ($docs IS NULL OR p.doc_version_id IN $docs) RETURN properties(p) AS p, score ORDER BY score DESC, p.passage_id LIMIT $limit
+parameters: {"q": "\"200\" OR \"bagel\" OR \"c\" OR \"rack\" OR \"toast\" OR \"wire\"", "rel": "R0001", "docs": ["MAN-100@1"], "limit": 5, "top_k": 10000}
+rows: 5
+  {"p": {"release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "kind": "section", "passage_id": "MAN-100@1:p2:s1", "section": "Cooking guide", "page": 2, "text": "Cooking guide. Use the settings in this table. | Food | Mode | Temperature | Unit | Cook time | Accessory | Notes | |---|---|---|---|---|---|---| | Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 | | Bagel | Toast | 190 | °C | 4 to 5 minutes | Crumb tray | | | Frozen pizza | Bake | 425 | °F | 12 to 15 minutes | Wire rack | | F1: Put the bagel halves in with the cut side up."}, "score": 2.4948527812957764}
+  {"p": {"release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "kind": "table_row", "passage_id": "MAN-100@1:p2:t1:r1", "section": "Cooking guide", "row": 1, "page": 2, "text": "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 200; Unit: °C; Cook time: 3 to 4 minutes; Accessory: Wire rack; Notes: F1. Footnotes: F1: Put the bagel halves in with the cut side up."}, "score": 2.226640462875366}
+  {"p": {"release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "kind": "table_row", "passage_id": "MAN-100@1:p2:t1:r2", "section": "Cooking guide", "row": 2, "page": 2, "text": "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 190; Unit: °C; Cook time: 4 to 5 minutes; Accessory: Crumb tray; Notes: ."}, "score": 1.0840084552764893}
+  {"p": {"release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "kind": "table_row", "passage_id": "MAN-100@1:p2:t1:r3", "section": "Cooking guide", "row": 3, "page": 2, "text": "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Frozen pizza; Mode: Bake; Temperature: 425; Unit: °F; Cook time: 12 to 15 minutes; Accessory: Wire rack; Notes: ."}, "score": 0.7933575510978699}
+  {"p": {"release_id": "R0001", "sha256": "16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927", "doc_version_id": "MAN-100@1", "kind": "section", "passage_id": "MAN-100@1:p2:s2", "section": "Recipes in testing", "page": 2, "text": "Recipes in testing. Waffle in Toast mode is still being tested. This manual gives no setting for Waffle yet."}, "score": 0.3140634000301361}
+
+[8]
+MATCH (p:Appliance {release_id: $rel, id: $id}) RETURN p.name AS name
+parameters: {"rel": "R0001", "id": "TO-100"}
+rows: 1
+  {"name": "Toaster Oven 100"}

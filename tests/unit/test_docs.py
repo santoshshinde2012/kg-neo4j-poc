@@ -141,9 +141,8 @@ def test_every_image_in_docs_images_is_used() -> None:
         assert svg.with_suffix(".png").exists(), f"{svg.name} has no 2x PNG beside it"
 
 
-def test_mermaid_blocks_start_with_a_known_diagram_type() -> None:
+def test_any_mermaid_block_starts_with_a_known_diagram_type() -> None:
     blocks = [b for doc in DOCS for b in re.findall(r"```mermaid\n(.*?)```", doc.read_text(encoding="utf-8"), re.S)]
-    assert len(blocks) >= 3
     for block in blocks:
         first = next(line for line in block.splitlines() if line.strip() and not line.startswith("%%"))
         assert first.startswith(MERMAID_TYPES), first

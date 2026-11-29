@@ -40,7 +40,7 @@ PY
 status=0
 count=0
 for f in "$WORK"/*.mmd; do
-  [[ -e "$f" ]] || { echo "no Mermaid blocks found"; exit 1; }
+  [[ -e "$f" ]] || { echo "no Mermaid blocks to check (the docs use code-made figures)"; exit 0; }
   count=$((count + 1))
   if "$MMDC" -q -p "$WORK/puppeteer.json" -i "$f" -o "${f%.mmd}.svg" >"$WORK/out.log" 2>&1; then
     echo "ok    $(basename "$f")"

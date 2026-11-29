@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import textwrap
 from collections.abc import Sequence
 
 from kg_poc.domain.health import HealthItem, is_ready
 from kg_poc.domain.model import IngestReport
 from kg_poc.domain.release import ReleaseEvent, ReleaseRecord
+from kg_poc.domain.trace import QueryTrace
 from kg_poc.release.manager import CandidateResult
 
 
@@ -65,3 +68,15 @@ def health(items: Sequence[HealthItem]) -> str:
     lines = [f"{'[OK]' if i.ok else '[FAIL]':<6} {i.name:<15} {i.detail}" for i in items]
     lines.append("ready" if is_ready(items) else "NOT ready")
     return "\n".join(lines)
+
+
+def query_trace(trace: QueryTrace) -> str:
+    """Every query the question ran against Neo4j: the statement, its parameters and the rows it returned."""
+    blocks = [f"Neo4j queries run for this question: {len(trace.queries)}"]
+    for number, q in enumerate(trace.queries, start=1):
+        lines = ["", f"[{number}]", textwrap.dedent(q.statement).strip()]
+        lines.append(f"parameters: {json.dumps(q.parameters, ensure_ascii=False)}")
+        lines.append(f"rows: {len(q.rows)}")
+        lines.extend(f"  {json.dumps(row, ensure_ascii=False)}" for row in q.rows)
+        blocks.append("\n".join(lines))
+    return "\n".join(blocks)

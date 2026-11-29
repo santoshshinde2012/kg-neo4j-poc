@@ -118,6 +118,23 @@ CONCEPTS: dict[str, str] = {
     "hosted": "cloud",
     "constraints": "database-search",
     "seed": "database-import",
+    # how Neo4j holds the data
+    "node": "circle-dot",
+    "label": "tags",
+    "relationship": "link",
+    "property": "list-details",
+    "indexes": "list-search",
+    "full-text": "search",
+    "atomic-switch": "switch-horizontal",
+    "release-tag": "bookmark",
+    "vector": "vector",
+    "algorithms": "chart-dots-3",
+    # states and steps of a running system
+    "stopped": "player-stop",
+    "discarded": "trash",
+    "retry": "repeat",
+    "archive": "archive",
+    "release-notes": "file-description",
 }
 
 
