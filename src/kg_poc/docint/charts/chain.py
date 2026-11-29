@@ -1,3 +1,5 @@
+"""Tries several chart interpreters in order and keeps the first result it can trust."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence

@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 592 unit and 28 integration passing" src="https://img.shields.io/badge/tests-592_unit_%2B_28_integration-2EA44F?style=flat-square">
+<img alt="Tests: 593 unit and 28 integration passing" src="https://img.shields.io/badge/tests-593_unit_%2B_28_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 94 percent" src="https://img.shields.io/badge/coverage-94%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -342,7 +342,7 @@ The whole release story in one picture: the first release goes live, a bad build
 - R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
 - Rollback restored R0001 (was R0003) and the 200 °C answer
 - Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
-- Tests: 592 unit in 27 s and 28 integration in 45 s, 170 s for the whole `./run.sh verify`; coverage 94% (unit) and 97% (with integration); ruff and mypy strict clean on 301 files
+- Tests: 593 unit in 19 s and 28 integration in 45 s, 162 s for the whole `./run.sh verify`; coverage 94% (unit) and 97% (with integration); ruff and mypy strict clean on 301 files
 
 ### Release gates
 
@@ -394,7 +394,7 @@ The whole release story in one picture: the first release goes live, a bad build
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 301 files already formatted; `mypy --strict` no issues in 301 source files; 592 unit passed in 27 s; 28 integration passed in 45 s; coverage 94% (unit) and 97% (unit plus integration); total elapsed 170 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 301 files already formatted; `mypy --strict` no issues in 301 source files; 593 unit passed in 19 s; 28 integration passed in 45 s; coverage 94% (unit) and 97% (unit plus integration); total elapsed 162 s |
 
 </details>
 
@@ -507,7 +507,7 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-30
 ```text
 stage            result    time  detail
 check            PASS        1s  mypy strict: 301 source files
-unit             PASS       37s  592 passed, coverage 94%
+unit             PASS       37s  593 passed, coverage 94%
 reset+up         PASS       31s  
 seed             PASS       10s  
 demo             PASS        6s  
@@ -530,6 +530,7 @@ total            PASS      170s  Neo4j is still up with the demo data loaded
 | size the hosting and the cost | [docs/infrastructure.md](docs/infrastructure.md) |
 | understand scanning, personal data and the red-team test | [docs/protection.md](docs/protection.md) |
 | see where every point of the two articles lives in code, command and test | [docs/article-coverage.md](docs/article-coverage.md) |
+| see what changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 
 ## Commands
 
@@ -817,12 +818,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 592 unit tests and 28 integration tests passing" width="760">
+  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 593 unit tests and 28 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 592 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 593 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 28 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -847,9 +848,9 @@ $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
 $ ruff format --check   301 files already formatted
 $ mypy (strict)         Success: no issues found in 301 source files
-unit                    592 passed in 26.97s, coverage 94%
+unit                    593 passed in 19.49s, coverage 94%
 integration             28 passed in 45.49s, coverage 97% with the unit data
-total elapsed           170 s
+total elapsed           162 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -941,7 +942,7 @@ kg-neo4j-poc/
     cli.py, cli_release.py, cli_docs.py, cli_ops.py, cli_args.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    592 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    593 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
