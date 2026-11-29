@@ -1,3 +1,5 @@
+"""In-memory storage for communities and their reports (tests and the offline demo)."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

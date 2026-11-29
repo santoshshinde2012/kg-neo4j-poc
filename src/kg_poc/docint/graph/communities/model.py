@@ -1,3 +1,5 @@
+"""Community, report and build records."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

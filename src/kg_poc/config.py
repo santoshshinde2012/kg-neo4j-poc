@@ -116,6 +116,8 @@ class Settings:
         if self.log_format not in LOG_FORMATS:
             found.append(f"KG_LOG_FORMAT is '{self.log_format}'; use one of {', '.join(LOG_FORMATS)}")
         found.extend(self._choice_problems())
+        if urlparse(self.ollama_url).scheme not in ("http", "https") or not urlparse(self.ollama_url).hostname:
+            found.append(f"KG_OLLAMA_URL is '{self.ollama_url}'; use http://host:port")
         if self.neo4j_connect_timeout <= 0:
             found.append("NEO4J_CONNECT_TIMEOUT must be greater than 0 (seconds)")
         if self.neo4j_connect_retries < 1:

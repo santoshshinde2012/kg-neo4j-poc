@@ -56,3 +56,17 @@ It resets the demo data, runs every stage (checks, unit tests with a coverage mi
 offline demo, integration tests) and prints a PASS/FAIL table with timings. Please include that table in the
 pull request description. For a quicker loop while you work, `./run.sh test` runs the checks, unit tests and
 integration tests without touching the demo data.
+
+### Dependency and security checks
+
+Before a release, audit the pinned dependencies and scan the source (neither tool is a project dependency, so `uvx`
+runs them on demand):
+
+```bash
+uv export --no-dev --no-hashes -o /tmp/requirements.txt
+uvx pip-audit -r /tmp/requirements.txt --no-deps
+uvx bandit -q -r src -ll
+```
+
+`ruff` already applies the bandit rules (`S`) on every `./run.sh check`. Note each release in
+[CHANGELOG.md](CHANGELOG.md).
