@@ -23,3 +23,9 @@ docs/images/*-debug.png
 
 docs/images/_try-*.png
 results/verify/
+
+# Coverage data and volume backups (see docs/operations.md)
+.coverage
+.coverage.*
+htmlcov/
+backups/

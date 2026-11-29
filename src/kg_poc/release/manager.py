@@ -7,8 +7,10 @@ release keep it for the whole answer. A release whose artifacts are not readable
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import logging
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Protocol
 
@@ -18,6 +20,8 @@ from kg_poc.ingest.pipeline import BuildResult
 from kg_poc.ports import Clock, EntityLookup, GraphWriter, PassageRetriever, PassageWriter, ReleaseRegistry
 from kg_poc.release.checks import CheckFactory
 from kg_poc.release.faults import BuildFault
+
+log = logging.getLogger(__name__)
 
 
 class ReleaseError(RuntimeError):
@@ -89,14 +93,35 @@ class ReleaseManager:
             },
         )
         self._registry.register(manifest)
-        self._graph_writer.write(release_id, build.batch)
-        self._passage_writer.write(release_id, build.passages)
-        report = ValidationReport(release_id, tuple(f(build, dataset_dir).run(release_id) for f in self._checks))
+        log.info("registered %s for dataset %s", release_id, manifest.dataset)
+        try:
+            self._graph_writer.write(release_id, build.batch)
+            self._passage_writer.write(release_id, build.passages)
+            report = ValidationReport(release_id, tuple(f(build, dataset_dir).run(release_id) for f in self._checks))
+        except Exception:
+            self._abandon(release_id)
+            raise
         summary = "; ".join(f"{r.name}={'ok' if r.passed else 'FAIL'}" for r in report.results)
+        log.info("validated %s: %s", release_id, summary)
         self._registry.set_status(
             release_id, ReleaseStatus.VALIDATED if report.passed else ReleaseStatus.FAILED, summary
         )
         return CandidateResult(manifest, build, report)
+
+    def _abandon(self, release_id: str) -> None:
+        """A build that stopped half way must not leave a candidate that looks usable: mark it failed and clear what
+        was written. Clean-up errors are logged, never raised over the original error."""
+        log.error("build of %s failed; marking it failed and removing partial artifacts", release_id)
+        steps: tuple[Callable[[], object], ...] = (
+            partial(self._graph_writer.delete_release, release_id),
+            partial(self._passage_writer.delete_release, release_id),
+            partial(self._registry.set_status, release_id, ReleaseStatus.FAILED, "build error; artifacts removed"),
+        )
+        for step in steps:
+            try:
+                step()
+            except Exception:
+                log.exception("clean-up step failed for %s", release_id)
 
     def publish(self, dataset_dir: Path, faults: Sequence[BuildFault] = ()) -> CandidateResult:
         result = self.build_candidate(dataset_dir, faults)
@@ -113,7 +138,9 @@ class ReleaseManager:
             raise ReleaseError(f"release {release_id} is {record.status.value}; only a validated release can serve")
         if not (self._graph_reader.has_release(release_id) and self._passage_reader.has_release(release_id)):
             raise ReleaseError(f"release {release_id} is not readable in every store; refusing to switch")
-        return self._registry.activate(release_id)
+        previous = self._registry.activate(release_id)
+        log.info("activated %s (previous %s)", release_id, previous)
+        return previous
 
     def rollback(self) -> tuple[str, str | None]:
         target = self._registry.previous()

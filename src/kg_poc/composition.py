@@ -17,9 +17,11 @@ from neo4j import Driver
 
 from kg_poc.adapters.clock import SystemClock
 from kg_poc.adapters.memory_graph import InMemoryGraphStore
+from kg_poc.adapters.memory_health import InMemoryHealthProbe
 from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
 from kg_poc.adapters.neo4j_common import Neo4jSettings, open_driver
 from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
+from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
 from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
 from kg_poc.answering.composer import TemplateAnswerComposer
@@ -27,7 +29,7 @@ from kg_poc.answering.evidence import EvidenceJoiner
 from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
-from kg_poc.config import Settings
+from kg_poc.config import ConfigError, Settings
 from kg_poc.domain.model import Entity
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
 from kg_poc.ingest.extract.tables import MarkdownTableExtractor
@@ -46,6 +48,7 @@ from kg_poc.ports import (
     DocumentReader,
     EntityResolver,
     GraphInspector,
+    HealthProbe,
     PassageRetriever,
     PassageWriter,
     ReleaseCheck,
@@ -118,6 +121,7 @@ class App(AbstractContextManager["App"]):
     answerer: QuestionAnswerer
     composer: AnswerComposer
     resettables: Sequence[Resettable]
+    health: HealthProbe
     _closers: list[Callable[[], None]] = field(default_factory=list)
 
     def reset(self) -> None:
@@ -163,26 +167,57 @@ def build_app(
     pipeline: IngestionPipeline | None = None,
     extra_checks: Sequence[CheckFactory] = (),
 ) -> App:
-    """Wire the app. ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates."""
-    clock = clock or SystemClock()
-    closers: list[Callable[[], None]] = []
+    """Wire the app. ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates.
+
+    Settings are validated first (``ConfigError``). If wiring fails after the Neo4j driver was opened, the driver is
+    closed before the error propagates, so a failed start never leaks a connection pool.
+    """
+    problems = settings.problems()
+    if problems:
+        raise ConfigError("invalid settings:\n  - " + "\n  - ".join(problems))
     driver: Driver | None = None
-    if settings.backend == "neo4j":
-        driver = open_driver(
-            Neo4jSettings(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password, settings.neo4j_database)
-        )
+    try:
+        if settings.backend == "neo4j":
+            driver = open_driver(
+                Neo4jSettings(
+                    settings.neo4j_uri,
+                    settings.neo4j_user,
+                    settings.neo4j_password,
+                    settings.neo4j_database,
+                    settings.neo4j_connect_timeout,
+                    settings.neo4j_connect_retries,
+                    settings.neo4j_retry_seconds,
+                )
+            )
+        return _wire(settings, driver, clock or SystemClock(), pipeline, extra_checks)
+    except BaseException:
+        if driver is not None:
+            driver.close()
+        raise
+
+
+def _wire(
+    settings: Settings,
+    driver: Driver | None,
+    clock: Clock,
+    pipeline: IngestionPipeline | None,
+    extra_checks: Sequence[CheckFactory],
+) -> App:
+    closers: list[Callable[[], None]] = []
+    health: HealthProbe
+    if driver is not None:
         closers.append(driver.close)
         graph: Neo4jGraphStore | InMemoryGraphStore = Neo4jGraphStore(driver, settings.neo4j_database)
         registry: Neo4jReleaseRegistry | InMemoryReleaseRegistry = Neo4jReleaseRegistry(
             driver, clock, settings.neo4j_database
         )
         graph_name = "neo4j-graph"
-    elif settings.backend == "memory":
+        health = Neo4jHealthProbe(driver, registry, settings.neo4j_database)
+    else:
         graph = InMemoryGraphStore()
         registry = InMemoryReleaseRegistry(clock)
         graph_name = "memory-graph"
-    else:
-        raise ValueError(f"unknown backend '{settings.backend}' (neo4j or memory)")
+        health = InMemoryHealthProbe(registry)
 
     factory = PASSAGE_STORES.get(settings.passage_store)
     if factory is None:
@@ -207,5 +242,13 @@ def build_app(
         passage_store_name=settings.passage_store,
     )
     return App(
-        settings, pipeline, manager, registry, answerer, TemplateAnswerComposer(), (graph, passages, registry), closers
+        settings,
+        pipeline,
+        manager,
+        registry,
+        answerer,
+        TemplateAnswerComposer(),
+        (graph, passages, registry),
+        health,
+        closers,
     )
