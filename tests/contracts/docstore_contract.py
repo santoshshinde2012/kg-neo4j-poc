@@ -54,5 +54,14 @@ def check_docstore_contract(store: DocStore) -> None:
     store.write(one)
     assert store.chunks(build.documents[0].id) == []
     assert store.chunks("ACME-SUPPLY@2")
+    # deleting a document takes its sections, chunks and artifacts with it and leaves the rest whole
+    store.write(build)
+    store.delete_document("ACME-SUPPLY@1")
+    assert "ACME-SUPPLY@1" not in [d.id for d in store.documents()]
+    assert store.chunks("ACME-SUPPLY@1") == []
+    assert store.artifacts("ACME-SUPPLY@1") == []
+    assert store.chunks("ACME-SUPPLY@2")
+    assert store.problems() == []
+    store.delete_document("NOPE@1")
     store.reset_all()
     assert store.counts()["Document"] == 0

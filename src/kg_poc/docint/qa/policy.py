@@ -22,6 +22,7 @@ GENERAL_LABEL = "General knowledge, not from your documents"
 class LadderPolicy:
     def decide(self, review: Review) -> DocAnswer:
         base = DocAnswer(
+            unsupported=len(review.removed),
             question=review.question,
             rung=Rung.DECLINE,
             text="",

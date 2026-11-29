@@ -15,6 +15,7 @@ from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
 from kg_poc import presenters
 from kg_poc.answering.composer import answer_to_json
+from kg_poc.cli_ops import OPS_ACTIONS, Stopwatch, add_ops_parser, record_ingest, run_ops
 from kg_poc.composition import App, DocIntServices, GraphServices, build_app, build_pipeline
 from kg_poc.config import LOG_LEVELS, ConfigError, Settings
 from kg_poc.demo import run_demo
@@ -158,6 +159,7 @@ def _add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -
     ask.add_argument("--json", action="store_true", help="print the answer as JSON")
     aev = ds.add_parser("ask-eval", help="run the golden questions (including ones with no answer) and score them")
     aev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    add_ops_parser(ds)
     graph = ds.add_parser("graph", help="entities, mentions and links found in the stored corpus")
     gs = graph.add_subparsers(dest="graph_action", required=True)
     gs.add_parser("build", help="extract, check and resolve entities, link references, store the graph")
@@ -240,7 +242,7 @@ def _docs_ask(args: argparse.Namespace, services: DocIntServices, data_dir: Path
         print(qa_render.to_json(answer) if args.json else qa_render.render(answer))
         return 0
     path = Path(args.questions) if args.questions else data_dir / "docint" / "gold" / "answers.json"
-    results = qa_eval.run(services.qa.answerer, qa_eval.load(path))
+    results = qa_eval.run(services.ops.evaluator, qa_eval.load(path))
     print(qa_eval.render(results))
     return 0 if all(r.passed for r in results) else 1
 
@@ -256,8 +258,11 @@ def _docs(args: argparse.Namespace, app: App) -> int:
             if not folder.is_dir():
                 raise ValueError(f"'{folder}' is not a folder")
             store.ensure_schema()
-            build = services.pipeline.build(entries_from_folder(folder))
+            watch = Stopwatch()
+            entries = entries_from_folder(folder)
+            build = services.pipeline.build(entries)
             store.write(build)
+            record_ingest(services, build, watch.seconds(), len(entries))
             problems = store.problems()
             print(docint_report.ingest_summary(build, store.counts(), store.next_links(), problems))
             return 0 if build.documents and not problems else 1
@@ -277,6 +282,8 @@ def _docs(args: argparse.Namespace, app: App) -> int:
             return 1 if problems else 0
         case "graph":
             return _docs_graph(args, services.graph, app.settings.data_dir)
+        case action if action in OPS_ACTIONS:
+            return run_ops(args, services, app.settings.data_dir)
         case "redact" | "index" | "search" | "search-eval" | "ask" | "ask-eval":
             return _docs_find(args, services, app.settings.data_dir)
     return 0

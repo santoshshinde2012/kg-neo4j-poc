@@ -92,6 +92,9 @@ class DocAnswer:
     searched: tuple[str, ...] = ()
     next_step: str = ""
     general_knowledge: bool = False
+    answer_id: str = ""
+    elapsed_ms: float = 0.0
+    unsupported: int = 0  # claims the checker removed
     notes: tuple[str, ...] = field(default_factory=tuple)
 
 

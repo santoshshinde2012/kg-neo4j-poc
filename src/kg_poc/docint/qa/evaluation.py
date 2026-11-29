@@ -24,6 +24,7 @@ class GoldQuestion:
     doc: str = ""
     cause: str = ""
     as_of: str | None = None
+    canary: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +49,7 @@ def load(path: Path) -> list[GoldQuestion]:
             doc=q.get("doc", ""),
             cause=q.get("cause", ""),
             as_of=q.get("as_of"),
+            canary=bool(q.get("canary", False)),
         )
         for q in data["questions"]
     ]
