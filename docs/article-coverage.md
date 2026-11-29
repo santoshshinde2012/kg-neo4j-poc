@@ -44,7 +44,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 |---|---|---|---|
 | A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | partial | Passages plus graph over the same manuals: `docs/design-notes.md`; document-intelligence layer in part 2 |
 | A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | planned | part 6, contract and vendor sample |
-| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | partial | text-family types done in `src/kg_poc/docint/readers/` (text, Markdown, CSV/TSV, JSON, XML, HTML, RTF, ZIP); Office, PDF and images follow in part 3 |
+| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | partial | text, Markdown, CSV/TSV, JSON, XML, HTML, RTF, DOCX, PPTX, XLSX, ODT, EPUB and ZIP in `src/kg_poc/docint/readers/`; PDF, images and scans follow in part 3 |
 | A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | planned | part 3 (support matrix below) |
 | A1-05 | Question answering with sources | covered | `./run.sh ask`; `tests/unit/test_answering.py` |
 | A1-06 | Safe behavior when the answer is not there | covered | answer statuses in `src/kg_poc/domain/answers.py`; `tests/unit/test_answering.py` |
