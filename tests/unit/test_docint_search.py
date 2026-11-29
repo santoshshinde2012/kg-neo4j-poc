@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from kg_poc.cli import _parser, _run
-from kg_poc.composition import App, build_app, embedder_for, retrievers_for
+from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.model import Chunk
@@ -18,6 +18,7 @@ from kg_poc.docint.search.ports import Retriever
 from kg_poc.docint.search.rerank import OverlapReranker
 from kg_poc.docint.search.retrievers import FusedRetriever, RerankedRetriever
 from kg_poc.docint.search.service import SearchService
+from kg_poc.wiring.docint_search import embedder_for, retrievers_for
 from tests.contracts.docstore_contract import CORPUS, sample_build
 
 

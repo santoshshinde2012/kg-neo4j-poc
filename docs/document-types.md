@@ -100,5 +100,5 @@ queue; nothing is guessed.
 ## Add a type
 
 Write a reader with `name`, `file_types` and `read(path)` returning a `ReadResult`, and add it to
-`DEFAULT_BLOCK_READERS` in `src/kg_poc/composition.py`. The front door finds the type; the registry picks the reader;
+`DEFAULT_BLOCK_READERS` in `src/kg_poc/wiring/docint_ingest.py`. The front door finds the type; the registry picks the reader;
 nothing else changes.

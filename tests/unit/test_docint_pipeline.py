@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 
 from kg_poc.cli import main
-from kg_poc.composition import build_docint_pipeline
 from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.model import BlockKind, ReadResult
 from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline, entries_from_folder
 from kg_poc.docint.readers.markdown import MarkdownBlockReader, parse_markdown
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.contracts.docstore_contract import CORPUS, sample_build
 
 

@@ -6,8 +6,8 @@ import hashlib
 import sys
 from pathlib import Path
 
-from kg_poc.composition import build_docint_pipeline
 from kg_poc.docint.pipeline import entries_from_folder
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.unit.test_docint_pdf import FakeOcr
 
 ROOT = Path(__file__).resolve().parents[2]
