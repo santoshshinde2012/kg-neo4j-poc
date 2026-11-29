@@ -32,6 +32,9 @@ from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
 from kg_poc.adapters.neo4j_trace import TracingDriver
 from kg_poc.answering.composer import TemplateAnswerComposer
 from kg_poc.answering.evidence import EvidenceJoiner
+from kg_poc.answering.intents import WhatDoesItSayHandler, WhichAppliancesHandler
+from kg_poc.answering.names import NameResolver
+from kg_poc.answering.pinning import ReleasePinner
 from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
@@ -152,6 +155,8 @@ from kg_poc.docint.search.retrievers import FusedRetriever, KeywordRetriever, Re
 from kg_poc.docint.search.service import SearchService
 from kg_poc.domain.model import Entity
 from kg_poc.domain.trace import QueryTrace
+from kg_poc.ingest.agreement import ApplianceNameAgreement
+from kg_poc.ingest.dataset import FolderDataset
 from kg_poc.ingest.extract.consolidate import FragmentConsolidator
 from kg_poc.ingest.extract.tables import MarkdownTableExtractor
 from kg_poc.ingest.interpret import RowInterpreter
@@ -177,6 +182,7 @@ from kg_poc.ports import (
     Resettable,
     TableExtractor,
 )
+from kg_poc.release.candidates import CandidateBuilder, ManifestFactory
 from kg_poc.release.checks import (
     CheckFactory,
     DocumentCoverageCheck,
@@ -188,6 +194,7 @@ from kg_poc.release.checks import (
     load_golden,
 )
 from kg_poc.release.manager import ReleaseManager
+from kg_poc.release.switching import ReleaseSwitcher
 from kg_poc.retrieval.memory_store import FilePassageStore, InMemoryPassageStore
 from kg_poc.retrieval.scoring import EmbeddingScorer, HashingEmbedder, KeywordScorer
 
@@ -626,6 +633,8 @@ def build_pipeline(
         return VocabularyResolver(entities)
 
     return IngestionPipeline(
+        source=FolderDataset(),
+        agreement=ApplianceNameAgreement(),
         readers=ReaderRegistry(readers if readers is not None else [r() for r in DEFAULT_READERS]),
         extractor=extractor if extractor is not None else MarkdownTableExtractor(),
         consolidator=FragmentConsolidator(),
@@ -710,21 +719,34 @@ def _wire(
     passages = factory(settings, driver)
 
     evidence = EvidenceJoiner(passages, PassageSupportChecker())
+    names = NameResolver(graph)
     answerer = QuestionAnswerer(
-        router=PatternRouter(), entities=graph, guidance=graph, passages=passages, evidence=evidence, releases=registry
+        router=PatternRouter(),
+        pinner=ReleasePinner(registry, graph, passages),
+        handlers=[
+            WhichAppliancesHandler(names, entities=graph, guidance=graph, passages=passages, evidence=evidence),
+            WhatDoesItSayHandler(names, graph, passages),
+        ],
     )
     pipeline = pipeline if pipeline is not None else build_pipeline()
     manager = ReleaseManager(
-        builder=pipeline,
-        graph_writer=graph,
-        graph_reader=graph,
-        passage_writer=passages,
-        passage_reader=passages,
-        registry=registry,
-        checks=[*default_check_factories(graph, evidence, passages, answerer), *extra_checks],
-        clock=clock,
-        graph_store_name=graph_name,
-        passage_store_name=settings.passage_store,
+        candidates=CandidateBuilder(
+            builder=pipeline,
+            manifests=ManifestFactory(clock, graph_name, settings.passage_store),
+            graph_writer=graph,
+            passage_writer=passages,
+            recorder=registry,
+            checks=[*default_check_factories(graph, evidence, passages, answerer), *extra_checks],
+        ),
+        switcher=ReleaseSwitcher(
+            pointer=registry,
+            recorder=registry,
+            graph_reader=graph,
+            passage_reader=passages,
+            graph_writer=graph,
+            passage_writer=passages,
+        ),
+        schemas=(graph, passages, registry),
     )
     community_store: CommunityStore = (
         Neo4jCommunityStore(driver, settings.neo4j_database) if driver is not None else InMemoryCommunityStore()
