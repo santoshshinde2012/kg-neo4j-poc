@@ -1083,6 +1083,61 @@ def upgrade_path(t: Theme) -> Canvas:
     return c
 
 
+def document_trace(t: Theme) -> Canvas:
+    """One document, followed end to end. Every identifier comes from the saved runs (walkthrough_trace.py)."""
+    from walkthrough_trace import load  # noqa: PLC0415  (reads the saved outputs, so only when this figure is drawn)
+
+    d = load()
+    fact = next(f for f in d.facts if f.instruction == d.answered_instruction)
+    passed = sum(g.passed for g in d.gates)
+    lines = " and ".join(str(n) for n in d.evidence_lines)
+    c = Canvas(
+        W,
+        408,
+        t,
+        label=(
+            f"One document, end to end. Build: manual {d.document}, the passage {d.cited_passage}, "
+            f"{len(d.facts)} rows passed and {d.counts['held_for_review']} held, use instruction {fact.instruction}, "
+            f"release {d.release_id} with {passed} of {len(d.gates)} gates passed. Ask: a question for "
+            f"{d.region} and {d.accessory}, the graph hit, the passage hit, the evidence check, and a cited answer "
+            f"that points back to lines {lines} of the manual."
+        ),
+    )
+    c.cluster(Box(0, 0, W, 176), "Build once: the document becomes a release", "release")
+    c.cluster(Box(0, 232, W, 176), "Ask every time: the answer points back to the document", "ask")
+    w, gap, x0 = 168, 24, 22
+    top = [
+        ("Manual file", f"{d.document}, {len(d.manual_lines)} lines", "manual", "neutral"),
+        ("Row 1 passage", d.cited_passage, "passage", "neutral"),
+        ("Rows checked", f"{len(d.facts)} pass, row {d.held.row} held", "validate", "accent"),
+        ("Use instruction", fact.instruction, "instruction", "accent"),
+        (f"Release {d.release_id}", f"{passed} of {len(d.gates)} gates pass", "live", "ok"),
+    ]
+    bottom = [
+        ("Question", f"{d.region}, {d.accessory}", "question", "neutral"),
+        ("Graph hit", fact.instruction, "graph", "accent"),
+        ("Passage hit", d.cited_passage, "passage", "neutral"),
+        ("Evidence check", "supported" if d.supported else "not supported", "support", "ok"),
+        ("Cited answer", f"{fact.temperature}, lines {lines}", "answer", "ok"),
+    ]
+    row1 = [Box(x0 + i * (w + gap), 44, w, 108) for i in range(5)]
+    row2 = [Box(x0 + (4 - i) * (w + gap), 276, w, 108) for i in range(5)]
+    for k, (box, (label, sub, icon, tone)) in enumerate(zip([*row1, *row2], [*top, *bottom], strict=True)):
+        c.vcard(box, label, icon, tone, sub=sub)
+        cx, cy = box.x + 14, box.y
+        c.add(f'<circle cx="{cx:g}" cy="{cy:g}" r="10" fill="{t.tones["accent"].fg}"/>', front=True)
+        c.text(str(k + 1), cx, cy + 4, 11, t.card, 700, anchor="middle")
+    for a, b in pairwise(row1):
+        _hline(c, a, b)
+    c.arrow([(row1[4].cx, row1[4].bottom), (row2[0].cx, row2[0].y)])
+    for a, b in pairwise(row2):
+        c.arrow([(a.x, a.cy), (b.right, b.cy)])
+    back = t.tones["warn"].fg
+    c.arrow([(row2[4].cx, row2[4].y), (row1[0].cx, row1[0].bottom)], dashed=True, color=back)
+    c.caption("points back to the exact lines", row2[4].cx + 12, 214, "start")
+    return c
+
+
 FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "graph-model": graph_model,
     "answer-statuses": answer_statuses,
@@ -1094,6 +1149,7 @@ FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "sample-data": sample_data,
     "extraction": extraction,
     "walkthrough-flow": walkthrough_flow,
+    "document-trace": document_trace,
     "verify-pipeline": verify_pipeline,
     "test-layers": test_layers,
     "extension-points": extension_points,

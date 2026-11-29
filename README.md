@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 235 unit and 21 integration passing" src="https://img.shields.io/badge/tests-235_unit_%2B_21_integration-2EA44F?style=flat-square">
+<img alt="Tests: 241 unit and 21 integration passing" src="https://img.shields.io/badge/tests-241_unit_%2B_21_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -60,8 +60,9 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 17. [Cite or reference](#cite-or-reference)
 18. [License, credits and support](#license-credits-and-support)
 
-More documents: [the use case in full](docs/use-case.md), [design notes](docs/design-notes.md),
-[operations guide](docs/operations.md), [contributing](CONTRIBUTING.md).
+More documents: [the walkthrough](docs/walkthrough.md), [the use case in full](docs/use-case.md),
+[design notes](docs/design-notes.md), [operations guide](docs/operations.md), [contributing](CONTRIBUTING.md),
+[security policy](SECURITY.md).
 
 </details>
 
@@ -106,6 +107,17 @@ checks and never goes live, R0003 (190 °C), and a rollback. The full walkthroug
 > refusal, a bad release, a good one and a rollback). It shows real Neo4j Browser screenshots of the graph, schema,
 > search and release switch, the real Cypher behind one answer, and ends with the advantages, the limits and when to use
 > it. The sample set is in [`examples/walkthrough/`](examples/walkthrough/).
+
+**Where an answer comes from.** The walkthrough works from one made-up manual of 24 lines. The answer to "at what
+temperature can I toast a bagel, in the EU, on the wire rack?" rests on line 17 of that file and its footnote on line 21.
+The picture marks them, and also the second fact that the question leaves out and the row that was held for review.
+[The walkthrough](docs/walkthrough.md#74-follow-one-document-end-to-end) follows that one document from the file, through
+its passages, the graph, the six gates and the evidence check, to the cited answer, with every identifier taken from the
+real run.
+
+<p align="center">
+  <img src="docs/images/walkthrough/doc-manual-evidence.svg" alt="The sample manual with line numbers. Line 17 of the cooking guide table and its footnote on line 21 are highlighted as the evidence for the answer. Lines 12 and 15 give them meaning. Line 18 is a second fact that is not used, and line 19 is held for review." width="820">
+</p>
 
 ## Why this exists
 
@@ -300,7 +312,7 @@ The whole release story in one picture: the first release goes live, a bad build
 - R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
 - Rollback restored R0001 (was R0003) and the 200 °C answer
 - Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
-- Tests: 235 unit in 8.34 s and 21 integration in 24.05 s, 81 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 107 files
+- Tests: 241 unit in 7.74 s and 21 integration in 24.05 s, 81 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 110 files
 
 ### Release gates
 
@@ -352,7 +364,7 @@ The whole release story in one picture: the first release goes live, a bad build
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 107 files already formatted; `mypy --strict` no issues in 107 source files; 235 unit passed in 8.34 s; 21 integration passed in 24.05 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 81 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 110 files already formatted; `mypy --strict` no issues in 110 source files; 241 unit passed in 7.74 s; 21 integration passed in 24.05 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 81 s |
 
 </details>
 
@@ -375,6 +387,9 @@ The terminal images are drawn by `scripts/render_snapshots.py` from `results/sam
 Free ports on the host, bound to 127.0.0.1: **17474** (Neo4j HTTP / Browser) and **17687** (Bolt). The throwaway
 test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-community-trixie`, pinned in
 `docker-compose.yml`. No API keys, accounts or network access are needed after the image pull.
+To use other ports, copy `.env.example` to `.env` and change them. Rough timings on an Apple-silicon laptop with the
+image already pulled: `check` 5 s, `unit` 25 to 45 s, `up` 30 s, `demo` 40 s and `verify` 2 to 5 minutes. The first
+`up` also downloads the image.
 
 > [!WARNING]
 > The default password `kgpoc-local-only` is for this local container only. The settings check refuses it for any
@@ -386,7 +401,7 @@ test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-commu
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 235 unit tests with a coverage report, a few seconds
+./run.sh unit           # 241 unit tests with a coverage report, under a minute
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -444,8 +459,8 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29
 
 ```text
 stage            result    time  detail
-check            PASS        1s  mypy strict: 107 source files
-unit             PASS       17s  235 passed, coverage 91%
+check            PASS        1s  mypy strict: 110 source files
+unit             PASS       17s  241 passed, coverage 91%
 reset+up         PASS       30s
 seed             PASS        8s
 demo             PASS        3s
@@ -723,12 +738,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 235 unit tests and 21 integration tests passing" width="760">
+  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 241 unit tests and 21 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 235 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 241 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 21 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -751,9 +766,9 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   107 files already formatted
-$ mypy (strict)         Success: no issues found in 107 source files
-unit                    235 passed in 8.34s, coverage 91%
+$ ruff format --check   110 files already formatted
+$ mypy (strict)         Success: no issues found in 110 source files
+unit                    241 passed in 7.74s, coverage 91%
 integration             21 passed in 24.05s, coverage 96% with the unit data
 total elapsed           81 s
 ```
@@ -824,7 +839,8 @@ kg-neo4j-poc/
   run.sh                     entry point for every command
   docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test"); image pinned by digest, limits, healthcheck
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
-  .github/FUNDING.yml        the Sponsor button
+  .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/ and pull_request_template.md
+  SECURITY.md                how to report a security problem
   .pre-commit-config.yaml    optional local hooks
   backups/                   volume backups from ./run.sh backup (ignored by git)
   examples/walkthrough/      the small sample set for docs/walkthrough.md: toaster-v1/, toaster-v2/, queries/, output/ (real output of every step)
@@ -845,7 +861,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    235 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    241 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             21 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -857,6 +873,10 @@ kg-neo4j-poc/
     capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
     capture_walkthrough.sh   run docs/walkthrough.md from a clean database and save the real output of each step
+    walkthrough_trace.py     joins the manual file and the saved runs (passage ids, instruction ids, lines) for one end-to-end trace
+    render_walkthrough_document.py  the manual as a page image, with and without the evidence lines marked
+    sync_walkthrough.py      copies saved outputs and generated tables into docs/walkthrough.md
+    localenv.py              reads ports and credentials from the environment, then .env, as run.sh does
   assets/vendor/             Tabler Icons (MIT), Inter and JetBrains Mono (SIL OFL) with their licenses
   docs/
     walkthrough.md           one small use case end to end, step by step, with real output
@@ -964,8 +984,18 @@ docker image rm neo4j:2026.10.2-community-trixie   # optional, frees about 670 M
 
 ## Related reading
 
-This project accompanies a knowledge graph source series: "Graph Plus Documents", "[title removed]"
-and "[title removed]". The design notes describe which ideas from the series are covered here.
+This project is the local companion to a four-part knowledge graph series, which is still in draft:
+
+1. "[title removed]"
+2. "[title removed]"
+3. "[title removed]"
+4. "[title removed]"
+
+Parts 2 to 4 point here. Part 3 uses only the text-layer PDF case, and part 4 uses only the assertion-node and release
+pointer parts. The published source
+[[title removed]]([link removed])
+covers the same decision question for a general reader. Links to the series are added here when each part is
+published. The design notes describe which ideas from the series are covered here, and which are not.
 
 ## Cite or reference
 

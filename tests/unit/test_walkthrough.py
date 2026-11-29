@@ -6,6 +6,7 @@ import importlib
 import json
 import re
 import shlex
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,12 @@ from kg_poc.release.faults import StaleTemperatureFault
 from tests.unit.test_docs_accuracy import FENCE
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import localenv  # noqa: E402
+import render_walkthrough_document as manual_pages  # noqa: E402
+import sync_walkthrough  # noqa: E402
+import walkthrough_trace as wt  # noqa: E402
+
 DOC = ROOT / "docs" / "walkthrough.md"
 EXAMPLE = ROOT / "examples" / "walkthrough"
 OUTPUT = EXAMPLE / "output"
@@ -228,7 +235,10 @@ def test_the_page_has_the_sections_a_newcomer_needs() -> None:
     doc = _doc()
     for heading in (
         "## How to read this page",
+        "## The document we follow",
         "## The idea in two minutes",
+        "### 7.4 Follow one document end to end",
+        "#### The passages of the document",
         "## Neo4j in five minutes",
         "### 7.2 The Neo4j queries behind one answer",
         "### 9.1 How the switch works inside Neo4j",
@@ -239,3 +249,91 @@ def test_the_page_has_the_sections_a_newcomer_needs() -> None:
         "### 13.4 From proof of concept to production",
     ):
         assert heading in doc, heading
+
+
+# --------------------------------------------------------------------------- one document, end to end
+
+
+def test_every_generated_part_of_the_page_is_what_the_code_builds_from_the_saved_files() -> None:
+    assert sync_walkthrough.render(_doc()) == _doc(), "run scripts/sync_walkthrough.py"
+    for name in ("trace-table", "passages-table", "manual-numbered", "v2-diff"):
+        assert f"<!-- generated: {name} -->" in _doc(), name
+
+
+def test_the_trace_joins_the_file_the_graph_the_passage_and_the_answer_on_real_ids() -> None:
+    t = wt.load()
+    row, footnote = t.evidence_lines
+    assert t.line(row).startswith("| Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 |")
+    assert t.line(footnote).startswith("F1: ")
+    assert t.line(t.held.line).startswith("| Frozen pizza | Bake | 425 | °F |")
+    fact = next(f for f in t.facts if f.instruction == t.answered_instruction)
+    assert fact.passage == t.cited_passage
+    assert (fact.temperature, fact.accessory) == ("200 °C", t.accessory)
+    assert t.answered_instruction in t.graph_hits
+    assert t.cited_passage in {p for p, _ in t.search_ranked}
+    assert t.supported
+    assert t.cited_quote == t.passage(t.cited_passage).text, "the citation quotes the stored passage"
+    assert t.counts == {
+        "instructions": len(t.facts),
+        "passages": len(t.passages),
+        "held_for_review": 1,
+        "unsupported": 0,
+    }
+    assert [g.passed for g in t.gates] == [True] * 6
+
+
+def test_every_passage_points_at_the_manual_lines_it_was_made_from() -> None:
+    t = wt.load()
+    for passage in t.passages:
+        assert passage.lines, passage.passage_id
+        text = " ".join(t.line(n) for n in passage.lines)
+        if passage.kind == "table_row":
+            cells = [c.strip() for c in t.line(passage.lines[0]).strip("|").split("|")]
+            assert f"Food: {cells[0]};" in passage.text, passage.passage_id
+            assert f"Temperature: {cells[2]};" in passage.text, passage.passage_id
+        else:
+            assert passage.section in text, passage.passage_id
+    sections = {p.passage_id: p.lines for p in t.passages if p.kind == "section"}
+    assert sections["MAN-100@1:p2:s1"][0] == 12, "the cooking guide section starts at its heading"
+
+
+def test_the_manual_page_images_are_what_the_code_draws_from_the_manual_and_the_saved_run() -> None:
+    t = wt.load()
+    for name, annotated in (("doc-manual", False), ("doc-manual-evidence", True)):
+        committed = (WALKTHROUGH_IMAGES / f"{name}.svg").read_text(encoding="utf-8")
+        assert manual_pages.draw(t, annotated).svg() == committed, f"{name}: run scripts/render_walkthrough_document.py"
+    notes = manual_pages._notes(t)
+    assert {n for n, kind, *_ in notes if kind == "evidence"} == set(t.evidence_lines)
+    assert t.held.line in {n for n, kind, *_ in notes if kind == "held"}
+
+
+def test_the_v2_diff_is_the_two_changed_lines_and_nothing_else() -> None:
+    diff = wt.manual_diff().splitlines()
+    removed = [ln for ln in diff if ln.startswith("-") and not ln.startswith("---")]
+    added = [ln for ln in diff if ln.startswith("+") and not ln.startswith("+++")]
+    assert removed == [
+        "-Document: MAN-100, version 1, region EU",
+        "-| Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 |",
+    ]
+    assert added == [
+        "+Document: MAN-100, version 2, region EU",
+        "+| Bagel | Toast | 180 | °C | 3 to 4 minutes | Wire rack | F1 |",
+    ]
+
+
+def test_helper_scripts_read_the_project_dotenv_so_a_clone_with_its_own_ports_stays_on_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("# ports\nNEO4J_BOLT_PORT=27687\nNEO4J_HTTP_PORT='27474'\n", encoding="utf-8")
+    assert localenv.dotenv("NEO4J_BOLT_PORT", env_file) == "27687"
+    assert localenv.dotenv("NEO4J_HTTP_PORT", env_file) == "27474"
+    assert localenv.dotenv("MISSING", env_file) is None
+    assert localenv.dotenv("NEO4J_BOLT_PORT", tmp_path / "none") is None
+    monkeypatch.setattr(localenv, "DOTENV", env_file)
+    for name in ("NEO4J_URI", "NEO4J_BOLT_PORT", "NEO4J_HTTP_PORT"):
+        monkeypatch.delenv(name, raising=False)
+    assert localenv.env("NEO4J_HTTP_PORT", "17474") == "27474"
+    assert localenv.bolt_uri() == "bolt://127.0.0.1:27687"
+    monkeypatch.setenv("NEO4J_BOLT_PORT", "30000")
+    assert localenv.bolt_uri() == "bolt://127.0.0.1:30000", "the environment wins over .env"

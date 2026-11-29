@@ -1,0 +1,3 @@
+row, instruction, passage, appliance, food, mode, manual, temperature, accessory
+1, "UI-ff78d72ed11a6d95", "MAN-100@1:p2:t1:r1", "TO-100", "FOOD-BAGEL", "MODE-TOAST", "MAN-100@1", "200 °C", "Wire rack"
+2, "UI-f5f44eba55d6a356", "MAN-100@1:p2:t1:r2", "TO-100", "FOOD-BAGEL", "MODE-TOAST", "MAN-100@1", "190 °C", "Crumb tray"

@@ -1,6 +1,6 @@
 NAME                   IMAGE                                                                                                      COMMAND                  SERVICE   CREATED         STATUS                   PORTS
-kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     2 minutes ago   Up 2 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
+kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     4 minutes ago   Up 4 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
 release  status     created_at                 dataset
-R0001    active     2026-11-29T11:09:58+00:00  toaster-v1
-R0002    discarded  2026-11-29T11:11:41+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-29T11:11:43+00:00  toaster-v2
+R0001    active     2026-11-29T12:18:07+00:00  toaster-v1
+R0002    discarded  2026-11-29T12:20:28+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-11-29T12:20:31+00:00  toaster-v2

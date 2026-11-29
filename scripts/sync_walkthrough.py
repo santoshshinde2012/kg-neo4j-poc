@@ -6,6 +6,15 @@ The page marks each place with a comment above a code fence:
     <!-- trace: 6 -->                    query 6 of the saved `ask --trace` run
     <!-- trace: 6 summary -->            only its parameters and row count
 
+and each generated part sits between two comments, built from the real manual file and the saved outputs by
+scripts/walkthrough_trace.py:
+
+    <!-- generated: trace-table -->     the step table that follows one document from file to cited answer
+    <!-- generated: passages-table -->  every passage with its id, source lines and text
+    <!-- generated: manual-numbered --> the manual with line numbers
+    <!-- generated: v2-diff -->         the real difference between the version 1 and version 2 manuals
+    <!-- /generated -->
+
 `scripts/capture_walkthrough.sh` runs this after a capture. `--check` reports a difference without writing.
 """
 
@@ -13,7 +22,10 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
+
+import walkthrough_trace as wt
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "walkthrough.md"
@@ -40,13 +52,30 @@ def trace_block(spec: str) -> str:
     return "\n".join(lines)
 
 
+_GENERATED = re.compile(r"(<!-- generated: ([\w-]+) -->\n)(.*?)(\n<!-- /generated -->)", re.DOTALL)
+
+
+def generators() -> dict[str, Callable[[], str]]:
+    trace = wt.load()
+    return {
+        "trace-table": lambda: wt.trace_table(trace),
+        "passages-table": lambda: wt.passages_block(trace),
+        "manual-numbered": lambda: wt.numbered_manual(trace),
+        "v2-diff": wt.manual_diff,
+    }
+
+
 def render(text: str) -> str:
     def fill(m: re.Match[str]) -> str:
         kind, spec = m.group(2), m.group(3)
         body = saved_output(spec) if kind == "output" else trace_block(spec)
         return f"{m.group(1)}{body}{m.group(5)}"
 
-    return _FENCE.sub(fill, text)
+    def generate(m: re.Match[str]) -> str:
+        return f"{m.group(1)}{make[m.group(2)]()}{m.group(4)}"
+
+    make = generators()
+    return _GENERATED.sub(generate, _FENCE.sub(fill, text))
 
 
 def main(argv: list[str]) -> int:

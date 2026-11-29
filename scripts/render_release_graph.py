@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -24,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from neo4j import GraphDatabase
 
+from localenv import bolt_uri, env
 from visuals import output
 from visuals.canvas import Box, Canvas
 from visuals.theme import CARD_H, Theme
@@ -66,10 +66,6 @@ KEEP_PROPS = {
     "region",
     "appliance_id",
 }
-
-
-def _env(name: str, default: str) -> str:
-    return os.environ.get(name, default)
 
 
 def _node_id(label: str, props: dict[str, Any]) -> str:
@@ -284,9 +280,9 @@ def main_sample(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--from-json", type=Path, default=None)
-    parser.add_argument("--uri", default=_env("NEO4J_URI", "bolt://127.0.0.1:17687"))
-    parser.add_argument("--user", default=_env("NEO4J_USER", "neo4j"))
-    parser.add_argument("--password", default=_env("NEO4J_PASSWORD", "kgpoc-local-only"))
+    parser.add_argument("--uri", default=bolt_uri())
+    parser.add_argument("--user", default=env("NEO4J_USER", "neo4j"))
+    parser.add_argument("--password", default=env("NEO4J_PASSWORD", "kgpoc-local-only"))
     parser.add_argument("--release", default="R0001")
     parser.add_argument("--sample", action="store_true", help="draw the walkthrough graph (Bagel in Toast)")
     args = parser.parse_args()
