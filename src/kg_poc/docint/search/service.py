@@ -1,0 +1,30 @@
+"""Search by mode, narrowed to the document versions that were valid on a date."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from kg_poc.docint.ports import DocStore
+from kg_poc.docint.search.model import Hit, SearchFilter
+from kg_poc.docint.search.ports import Retriever
+
+
+class SearchService:
+    def __init__(self, docs: DocStore, retrievers: Mapping[str, Retriever], default: str = "rerank") -> None:
+        self._docs = docs
+        self._retrievers = dict(retrievers)
+        self._default = default
+
+    @property
+    def modes(self) -> list[str]:
+        return list(self._retrievers)
+
+    def search(self, query: str, *, mode: str | None = None, limit: int = 5, as_of: str | None = None) -> list[Hit]:
+        chosen = mode or self._default
+        retriever = self._retrievers.get(chosen)
+        if retriever is None:
+            raise ValueError(f"unknown search mode '{chosen}'; use one of {', '.join(self._retrievers)}")
+        if not query.strip():
+            raise ValueError("a search needs a question")
+        doc_ids = frozenset(d.id for d in self._docs.documents(as_of)) if as_of else None
+        return retriever.search(query, limit, SearchFilter(doc_ids))

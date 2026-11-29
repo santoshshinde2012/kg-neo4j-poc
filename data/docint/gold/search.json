@@ -1,0 +1,20 @@
+{
+  "about": "Questions with the chunk that answers them. Run: ./run.sh docs search-eval",
+  "k": 3,
+  "questions": [
+    {"q": "How many days notice does the Globex contract need?", "expect": ["GLOBEX-ORION@1|Notice period"]},
+    {"q": "Notice period in the Orion supplier contract", "expect": ["ORION-SUPPLIER@1|Notice period"]},
+    {"q": "What is the payment term in the Globex contract?", "expect": ["GLOBEX-ORION@1|Payment"]},
+    {"q": "How many days notice to end the Acme supply agreement?", "as_of": "2026-08-01", "expect": ["ACME-SUPPLY@2|Notice period"]},
+    {"q": "How many days notice to end the Acme supply agreement?", "as_of": "2026-03-15", "expect": ["ACME-SUPPLY@1|Notice period"]},
+    {"q": "Who supplies Widget-X for Project Orion?", "expect": ["ORION-SUPPLIER@1|Scope"]},
+    {"q": "Which orders need approval and above what amount?", "as_of": "2026-05-01", "expect": ["PROCUREMENT-POLICY@2|Approval limits"]},
+    {"q": "Which vendors are approved?", "as_of": "2026-05-01", "expect": ["PROCUREMENT-POLICY@2|Annex B"]},
+    {"q": "What is the tax id of ABC Limited?", "expect": ["VENDOR-MASTER@1|Registered vendors"]},
+    {"q": "Main risks across vendor contracts", "expect": ["VENDOR-RISKS@1|Main risks"]},
+    {"q": "Unit price of Widget-X", "as_of": "2026-08-01", "expect": ["ACME-SUPPLY@2|Products and price"]},
+    {"q": "How fast must the supplier deliver after an order?", "as_of": "2026-08-01", "expect": ["ACME-SUPPLY@2|Delivery"]},
+    {"q": "Which actions are open and who owns them?", "expect": ["VENDOR-RISKS@1|Open actions"]},
+    {"q": "Exceptions to the approval limit", "as_of": "2026-05-01", "expect": ["PROCUREMENT-POLICY@2|Exceptions"]}
+  ]
+}
