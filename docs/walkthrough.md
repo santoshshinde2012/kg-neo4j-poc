@@ -11,6 +11,7 @@ By the end you will know:
 - **the use case**: why one question can have several correct answers, and why a wrong answer is worse than no answer;
 - **how the system works**: how a manual becomes a checked release, and how one question is answered step by step;
 - **what Neo4j does**: what a property graph is, what is stored where, and the real Cypher the code runs;
+- **where an answer comes from**: the exact lines of the source document behind each answer;
 - **what it gives you and what it does not**: the advantages, each tied to a step, and the honest limits.
 
 > [!NOTE]
@@ -29,12 +30,13 @@ By the end you will know:
   3. *Terminal snapshots* are the saved output of a command drawn as a dark terminal window. They are also a single
      version.
 - **Everything can be rebuilt.** `scripts/capture_walkthrough.sh` starts from an empty database and regenerates every
-  output, screenshot and snapshot on this page. It takes about three minutes.
+  output, screenshot and snapshot on this page. It takes about five minutes.
 - **Short on time?** Look at the pictures in steps 5, 6, 7 and 9, then read [what this shows](#13-what-this-shows).
 
 <details>
 <summary><b>Contents</b></summary>
 
+- [The document we follow](#the-document-we-follow)
 - [The idea in two minutes](#the-idea-in-two-minutes)
 - [The parts of the system](#the-parts-of-the-system)
 - [Neo4j in five minutes](#neo4j-in-five-minutes)
@@ -60,6 +62,75 @@ By the end you will know:
     <img src="images/walkthrough-flow-light.svg" alt="The walkthrough in seven steps: sample files, a dry run, build with six gates, release R0001 goes live, ask a question, a new manual where R0002 fails and R0003 goes live, then roll back." width="900">
   </picture>
 </p>
+
+## The document we follow
+
+Everything on this page starts from one made-up manual: two pages and 24 lines. This is how a reader sees it. The
+question later on is answered from the table on page 2.
+
+<p align="center">
+  <img src="images/walkthrough/doc-manual.svg" alt="The sample manual drawn as two document pages: a title block, a cleaning section, a cooking guide table with a footnote, and a note about a recipe still being tested." width="640">
+</p>
+
+This is the same file as text, with line numbers. Line numbers are how the rest of the page points at evidence: "line
+17" always means line 17 of `examples/walkthrough/toaster-v1/manuals/toaster-oven-100-manual-v1.md`.
+
+<!-- generated: manual-numbered -->
+```text
+ 1  <!-- page 1 -->
+ 2  # Toaster Oven 100 user manual
+ 3
+ 4  Appliance: Toaster Oven 100
+ 5  Document: MAN-100, version 1, region EU
+ 6  Made-up manual for a proof of concept. It is not a real appliance.
+ 7
+ 8  ## Cleaning
+ 9  Unplug the oven and let it cool. Empty the crumb tray after every use. Wipe the inside with a damp cloth.
+10
+11  <!-- page 2 -->
+12  ## Cooking guide
+13  Use the settings in this table.
+14
+15  | Food | Mode | Temperature | Unit | Cook time | Accessory | Notes |
+16  |---|---|---|---|---|---|---|
+17  | Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 |
+18  | Bagel | Toast | 190 | °C | 4 to 5 minutes | Crumb tray | |
+19  | Frozen pizza | Bake | 425 | °F | 12 to 15 minutes | Wire rack | |
+20
+21  F1: Put the bagel halves in with the cut side up.
+22
+23  ## Recipes in testing
+24  Waffle in Toast mode is still being tested. This manual gives no setting for Waffle yet.
+```
+<!-- /generated -->
+
+Four files make up the input. The manual above is one of them. The other three are shown in full in
+[step 1](#1-the-sample-set): the **catalog** (which appliance has which manual), the **vocabulary** (the foods, modes and
+features a name may be) and the **golden questions** (five reviewed questions with their expected statuses).
+
+**What version 2 changes.** The second manual is the same file with two lines different. This is the real difference
+between the two files, and it is the only thing the release steps in [step 9](#9-a-new-manual-version-a-bad-release-then-a-good-one)
+have to handle:
+
+<!-- generated: v2-diff -->
+```diff
+--- examples/walkthrough/toaster-v1/manuals/toaster-oven-100-manual-v1.md
++++ examples/walkthrough/toaster-v2/manuals/toaster-oven-100-manual-v2.md
+@@ -4,3 +4,3 @@
+ Appliance: Toaster Oven 100
+-Document: MAN-100, version 1, region EU
++Document: MAN-100, version 2, region EU
+ Made-up manual for a proof of concept. It is not a real appliance.
+@@ -16,3 +16,3 @@
+ |---|---|---|---|---|---|---|
+-| Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 |
++| Bagel | Toast | 180 | °C | 3 to 4 minutes | Wire rack | F1 |
+ | Bagel | Toast | 190 | °C | 4 to 5 minutes | Crumb tray | |
+```
+<!-- /generated -->
+
+To follow this one document from the file to a cited answer and back, see
+[7.4 Follow one document end to end](#74-follow-one-document-end-to-end).
 
 ## The idea in two minutes
 
@@ -166,7 +237,7 @@ files live in [`examples/walkthrough/`](../examples/walkthrough/). They use the 
 examples/walkthrough/
   toaster-v1/   catalog.csv, vocabulary.json, golden.json, manuals/toaster-oven-100-manual-v1.md
   toaster-v2/   the same files, with the manual at version 2 (one temperature changes)
-  queries/      the seven Cypher queries used in steps 6, 7 and 9
+  queries/      the nine Cypher queries used in steps 6, 7 and 9
   output/       the real output of every step on this page (written by scripts/capture_walkthrough.sh)
 ```
 
@@ -224,7 +295,8 @@ the graph. Three foods are listed, but only one of them will get a published set
 ```
 
 **The manual** has two pages. Page 1 has a cleaning passage. Page 2 has the cooking guide table, a footnote (`F1`)
-and a note about a recipe that is still being tested.
+and a note about a recipe that is still being tested. A rendered view of it, and a copy with line numbers, are
+[at the top of this page](#the-document-we-follow).
 
 ```markdown
 <!-- page 1 -->
@@ -341,8 +413,8 @@ creates the constraints and indexes. The database is empty after this step.
  Container kg-neo4j-poc-neo4j-1 Stopped 
  Container kg-neo4j-poc-neo4j-1 Removing 
  Container kg-neo4j-poc-neo4j-1 Removed 
- Network kg-neo4j-poc_default Removing 
  Volume kg-neo4j-poc_neo4j-data Removing 
+ Network kg-neo4j-poc_default Removing 
  Volume kg-neo4j-poc_neo4j-data Removed 
  Network kg-neo4j-poc_default Removed 
 ```
@@ -520,7 +592,7 @@ ready
 <!-- output: 07-release-active -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-29T11:09:58+00:00  toaster-v1
+R0001    active     2026-11-29T12:18:07+00:00  toaster-v1
 ```
 
 The dataset column shows the folder name. Times are UTC.
@@ -1126,7 +1198,7 @@ Neo4j queries run for this question: 8
 MATCH (p:ActivePointer {name: 'active'}) MATCH (r:Release {id: p.release_id}) RETURN properties(r) AS r
 parameters: {}
 rows: 1
-  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-29T11:09:58+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
+  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-29T12:18:07+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
 
 [2]
 MATCH (g:GraphArtifact {release_id: $rel}) RETURN count(g) > 0 AS ok
@@ -1196,6 +1268,120 @@ Passages:
 Note: Passages are quoted from MAN-100@1 only (scoped by the graph).
 Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 ```
+
+### 7.4 Follow one document end to end
+
+Every step above used a piece of the same document. This section puts the pieces side by side, so you can follow one
+fact from a file you could open in a text editor to the sentence in the answer, and back. The identifiers, line numbers
+and scores below were saved from the real run. None was typed in.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/document-trace-dark.svg">
+    <img src="images/document-trace-light.svg" alt="One document, end to end. Build once: the manual file MAN-100@1, the passage for row 1, the rows checked with one held, the use instruction, and release R0001 with all six gates passed. Ask every time: a question for EU and Wire rack, the graph hit, the passage hit, the evidence check, and a cited answer that points back to lines 17 and 21 of the manual." width="980">
+  </picture>
+</p>
+
+Boxes 1 to 5 happen once, when a release is built. Boxes 6 to 10 happen on every question. The dashed arrow is the point
+of the design: the answer is not the end, because it names the exact lines of the manual that back it.
+
+Two more Cypher queries show the pieces with their real identifiers. The first lists every passage of the release.
+
+```cypher
+MATCH (p:Passage {release_id: 'R0001'})
+RETURN p.passage_id AS passage, p.kind AS kind, p.page AS page,
+       p.section AS section, p.row AS row, p.text AS text
+ORDER BY passage;
+```
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/walkthrough/queries/passages.cypher
+```
+
+<!-- output: 09a-cypher-passages -->
+```text
+passage, kind, page, section, row, text
+"MAN-100@1:p1:s1", "section", 1, "Toaster Oven 100 user manual", NULL, "Toaster Oven 100 user manual. Appliance: Toaster Oven 100 Document: MAN-100, version 1, region EU Made-up manual for a proof of concept. It is not a real appliance."
+"MAN-100@1:p1:s2", "section", 1, "Cleaning", NULL, "Cleaning. Unplug the oven and let it cool. Empty the crumb tray after every use. Wipe the inside with a damp cloth."
+"MAN-100@1:p2:s1", "section", 2, "Cooking guide", NULL, "Cooking guide. Use the settings in this table. | Food | Mode | Temperature | Unit | Cook time | Accessory | Notes | |---|---|---|---|---|---|---| | Bagel | Toast | 200 | °C | 3 to 4 minutes | Wire rack | F1 | | Bagel | Toast | 190 | °C | 4 to 5 minutes | Crumb tray | | | Frozen pizza | Bake | 425 | °F | 12 to 15 minutes | Wire rack | | F1: Put the bagel halves in with the cut side up."
+"MAN-100@1:p2:s2", "section", 2, "Recipes in testing", NULL, "Recipes in testing. Waffle in Toast mode is still being tested. This manual gives no setting for Waffle yet."
+"MAN-100@1:p2:t1:r1", "table_row", 2, "Cooking guide", 1, "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 200; Unit: °C; Cook time: 3 to 4 minutes; Accessory: Wire rack; Notes: F1. Footnotes: F1: Put the bagel halves in with the cut side up."
+"MAN-100@1:p2:t1:r2", "table_row", 2, "Cooking guide", 2, "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 190; Unit: °C; Cook time: 4 to 5 minutes; Accessory: Crumb tray; Notes: ."
+"MAN-100@1:p2:t1:r3", "table_row", 2, "Cooking guide", 3, "Cooking guide table (Cooking guide), manual MAN-100@1. Food: Frozen pizza; Mode: Bake; Temperature: 425; Unit: °F; Cook time: 12 to 15 minutes; Accessory: Wire rack; Notes: ."
+```
+
+The second follows each published fact to the nodes it is joined to, with their ids.
+
+```cypher
+MATCH (u:UseInstruction {release_id: 'R0001'})-[:FOR_APPLIANCE]->(a),
+      (u)-[:FOR_FOOD]->(f),
+      (u)-[:IN_MODE]->(m),
+      (u)-[:STATED_IN]->(d)
+RETURN u.row AS row, u.assertion_id AS instruction, u.passage_id AS passage,
+       a.id AS appliance, f.id AS food, m.id AS mode, d.version_id AS manual,
+       u.temperature_text + ' ' + u.unit AS temperature, u.accessory AS accessory
+ORDER BY row;
+```
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/walkthrough/queries/fact-trace.cypher
+```
+
+<!-- output: 09b-cypher-fact-trace -->
+```text
+row, instruction, passage, appliance, food, mode, manual, temperature, accessory
+1, "UI-ff78d72ed11a6d95", "MAN-100@1:p2:t1:r1", "TO-100", "FOOD-BAGEL", "MODE-TOAST", "MAN-100@1", "200 °C", "Wire rack"
+2, "UI-f5f44eba55d6a356", "MAN-100@1:p2:t1:r2", "TO-100", "FOOD-BAGEL", "MODE-TOAST", "MAN-100@1", "190 °C", "Crumb tray"
+```
+
+Row 3 is not in this result, because it was held and never reached the graph. Its passage is still in the first result,
+because passages are stored for every row as a lead.
+
+**The step table.** One row for each stage between the file and the answer.
+
+<!-- generated: trace-table -->
+| # | Stage | What exists, with its real identifiers | Where you saw it |
+|---|---|---|---|
+| 1 | **The document** | `MAN-100@1`, sha256 `16fecce4a0ca`, 24 lines on 2 pages | `examples/walkthrough/toaster-v1/manuals/toaster-oven-100-manual-v1.md` |
+| 2 | **Its passages** | 7 passages. Row 1 became `MAN-100@1:p2:t1:r1`, made from lines 17, 21 (the row and its footnote) | [the passage table below](#the-passages-of-the-document) |
+| 3 | **Rows read** | 3 table rows. 2 passed. Row 3 (`MAN-100@1:p2:t1:r3`, line 19) was held: unit '°F' is not in the contract ['°C'] | step 4, `ingest-report` |
+| 4 | **Graph nodes** | `UI-ff78d72ed11a6d95` (a use instruction) with `TO-100`, `FOOD-BAGEL`, `MODE-TOAST` and `MAN-100@1`. Row 2 became `UI-f5f44eba55d6a356` (Crumb tray) | [the fact trace](#74-follow-one-document-end-to-end) |
+| 5 | **Graph relationships** | `UI-ff78d72ed11a6d95` FOR_APPLIANCE `TO-100`, FOR_FOOD `FOOD-BAGEL`, IN_MODE `MODE-TOAST`, STATED_IN `MAN-100@1`; and `TO-100` HAS_MANUAL `MAN-100@1` | step 6.3 |
+| 6 | **The release** | `R0001`, with 2 instructions, 7 passages and 1 held row | step 5, `seed` |
+| 7 | **The gates** | document-coverage pass, review-queue pass, graph-integrity pass, evidence-alignment pass, retrieval-visibility pass, golden-questions pass | step 5, `seed` |
+| 8 | **A question** | "Which appliances can cook Bagel in Toast mode, and at what temperature?" with region EU and accessory Wire rack | step 7, `ask` |
+| 9 | **Graph hits** | The Cypher lookup for `FOOD-BAGEL` in `MODE-TOAST` returned 2 instructions: `UI-f5f44eba55d6a356` and `UI-ff78d72ed11a6d95`. The accessory `Wire rack` leaves `UI-ff78d72ed11a6d95` | query 6 in step 7.2 |
+| 10 | **Passage hit** | The instruction names `MAN-100@1:p2:t1:r1`. The full-text search also returned it, rank 2 of 5, score 2.227 | query 7 in step 7.2 |
+| 11 | **Evidence check** | The passage states the same temperature, unit and accessory as the instruction: supported = true | step 7.1 |
+| 12 | **The cited answer** | `Toaster Oven 100: 200 °C, Wire rack, cook time '3 to 4 minutes', region EU [F1: Put the bagel halves in with the cut side up.]  <MAN-100@1 p.2 (Cooking guide, row 1)>` | step 7 |
+| 13 | **Back to the document** | The citation points to page 2, section Cooking guide, row 1: lines 17, 21 of `examples/walkthrough/toaster-v1/manuals/toaster-oven-100-manual-v1.md` | [the highlighted page](#74-follow-one-document-end-to-end) |
+<!-- /generated -->
+
+**The same document, with the evidence marked.** This is the page from the top of this document, with line numbers and
+the lines the answer rests on highlighted. Yellow is the evidence the answer cites: the row on line 17 and its footnote on
+line 21. Blue gives the row its meaning. Gray is the second fact, which the question's accessory leaves out. Red is the
+held row.
+
+<p align="center">
+  <img src="images/walkthrough/doc-manual-evidence.svg" alt="The sample manual with line numbers. Line 17 of the cooking guide table and its footnote on line 21 are highlighted as the evidence for the answer. Lines 12 and 15 give them meaning. Line 18 is a second fact that is not used, and line 19 is held for review." width="900">
+</p>
+
+#### The passages of the document
+
+Each passage, with the manual lines it was made from and its full text, exactly as stored in Neo4j. A section passage
+holds a whole section. A row passage holds one table row and the footnote it points to.
+
+<!-- generated: passages-table -->
+| Passage id | Made from | Text, exactly as stored |
+|---|---|---|
+| `MAN-100@1:p1:s1` | lines 2-6 | Toaster Oven 100 user manual. Appliance: Toaster Oven 100 Document: MAN-100, version 1, region EU Made-up manual for a proof of concept. It is not a real appliance. |
+| `MAN-100@1:p1:s2` | lines 8-9 | Cleaning. Unplug the oven and let it cool. Empty the crumb tray after every use. Wipe the inside with a damp cloth. |
+| `MAN-100@1:p2:s1` | lines 12-21 | Cooking guide. Use the settings in this table. \| Food \| Mode \| Temperature \| Unit \| Cook time \| Accessory \| Notes \| \|---\|---\|---\|---\|---\|---\|---\| \| Bagel \| Toast \| 200 \| °C \| 3 to 4 minutes \| Wire rack \| F1 \| \| Bagel \| Toast \| 190 \| °C \| 4 to 5 minutes \| Crumb tray \| \| \| Frozen pizza \| Bake \| 425 \| °F \| 12 to 15 minutes \| Wire rack \| \| F1: Put the bagel halves in with the cut side up. |
+| `MAN-100@1:p2:s2` | lines 23-24 | Recipes in testing. Waffle in Toast mode is still being tested. This manual gives no setting for Waffle yet. |
+| `MAN-100@1:p2:t1:r1` | lines 17, 21 | Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 200; Unit: °C; Cook time: 3 to 4 minutes; Accessory: Wire rack; Notes: F1. Footnotes: F1: Put the bagel halves in with the cut side up. |
+| `MAN-100@1:p2:t1:r2` | line 18 | Cooking guide table (Cooking guide), manual MAN-100@1. Food: Bagel; Mode: Toast; Temperature: 190; Unit: °C; Cook time: 4 to 5 minutes; Accessory: Crumb tray; Notes: . |
+| `MAN-100@1:p2:t1:r3` | line 19 | Cooking guide table (Cooking guide), manual MAN-100@1. Food: Frozen pizza; Mode: Bake; Temperature: 425; Unit: °F; Cook time: 12 to 15 minutes; Accessory: Wire rack; Notes: . |
+<!-- /generated -->
 
 ## 8. A question that is refused, and one that is flagged
 
@@ -1315,8 +1501,8 @@ live and readers stay on R0001.
 <!-- output: 24-release-list-after-bad -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-29T11:09:58+00:00  toaster-v1
-R0002    failed     2026-11-29T11:11:41+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0001    active     2026-11-29T12:18:07+00:00  toaster-v1
+R0002    failed     2026-11-29T12:20:28+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
 ```
 
 R0002 is recorded as `failed`, and R0001 is still the active release.
@@ -1543,9 +1729,9 @@ everything that happened. The history is append-only, so it is also the audit tr
 <!-- output: 31-release-list -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-29T11:09:58+00:00  toaster-v1
-R0002    failed     2026-11-29T11:11:41+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-29T11:11:43+00:00  toaster-v2
+R0001    active     2026-11-29T12:18:07+00:00  toaster-v1
+R0002    failed     2026-11-29T12:20:28+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-11-29T12:20:31+00:00  toaster-v2
 ```
 
 ```bash
@@ -1554,15 +1740,15 @@ R0003    retired    2026-11-29T11:11:43+00:00  toaster-v2
 
 <!-- output: 32-release-history -->
 ```text
-2026-11-29T11:09:58+00:00  registered        R0001  toaster-v1
-2026-11-29T11:10:03+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-29T11:10:03+00:00  activated         R0001  previous=None
-2026-11-29T11:11:41+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
-2026-11-29T11:11:42+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
-2026-11-29T11:11:43+00:00  registered        R0003  toaster-v2
-2026-11-29T11:11:43+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-29T11:11:43+00:00  activated         R0003  previous=R0001
-2026-11-29T11:12:19+00:00  activated         R0001  previous=R0003
+2026-11-29T12:18:07+00:00  registered        R0001  toaster-v1
+2026-11-29T12:18:14+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-29T12:18:14+00:00  activated         R0001  previous=None
+2026-11-29T12:20:28+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
+2026-11-29T12:20:29+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
+2026-11-29T12:20:31+00:00  registered        R0003  toaster-v2
+2026-11-29T12:20:32+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-29T12:20:32+00:00  activated         R0003  previous=R0001
+2026-11-29T12:21:16+00:00  activated         R0001  previous=R0003
 ```
 
 The failed release R0002 has no use any more. `discard` removes its graph and passage artifacts and keeps its record.
@@ -1583,11 +1769,11 @@ discarded artifacts of R0002
 <!-- output: 34-status -->
 ```text
 NAME                   IMAGE                                                                                                      COMMAND                  SERVICE   CREATED         STATUS                   PORTS
-kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     2 minutes ago   Up 2 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
+kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     4 minutes ago   Up 4 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
 release  status     created_at                 dataset
-R0001    active     2026-11-29T11:09:58+00:00  toaster-v1
-R0002    discarded  2026-11-29T11:11:41+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-29T11:11:43+00:00  toaster-v2
+R0001    active     2026-11-29T12:18:07+00:00  toaster-v1
+R0002    discarded  2026-11-29T12:20:28+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-11-29T12:20:31+00:00  toaster-v2
 ```
 
 ## 11. Clean up
@@ -1628,7 +1814,7 @@ To get back to the larger demo, run `./run.sh up` and `./run.sh demo`.
 | 2 | `./run.sh health` | not ready until a release is live |
 | 3 | `./run.sh ingest-report examples/walkthrough/toaster-v1` | extraction and the held row, no database needed |
 | 4 | `./run.sh seed examples/walkthrough/toaster-v1` | build, six gates, release R0001 goes live |
-| 5 | Cypher queries and Neo4j Browser | the graph, the schema, the full-text index and the release pointer |
+| 5 | Cypher queries and Neo4j Browser | the graph, the schema, the full-text index, the release pointer, and every passage and fact with its real id |
 | 6 | `./run.sh ask ...` (three forms) | graph lookup, passage retrieval, evidence check, cited answer |
 | 7 | `./run.sh ask ... --json` and `--trace` | the support check itself, and the eight real Neo4j queries |
 | 8 | `./run.sh ask ...` for Waffle and Frozen pizza | refused or flagged instead of guessed |

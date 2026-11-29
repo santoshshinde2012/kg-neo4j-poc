@@ -4,11 +4,11 @@ Resolved 22 packages in 4ms
 $ ruff check
 All checks passed!
 $ ruff format --check
-107 files already formatted
+110 files already formatted
 $ mypy (strict)
-Success: no issues found in 107 source files
+Success: no issues found in 110 source files
 coverage (unit)               91%
-235 passed in 8.34s
+241 passed in 7.74s
 ============================= test session starts ==============================
 
 test_neo4j_answers_match_in_memory_answers PASSED [  4%]

@@ -19,10 +19,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from localenv import env
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images" / "walkthrough"
@@ -172,10 +173,6 @@ def styling_json(overrides: dict[str, dict[str, Any]] | None = None) -> str:
     )
 
 
-def _env(name: str, default: str) -> str:
-    return os.environ.get(name, default)
-
-
 def _dismiss(page: Any) -> None:
     for name in ("Dismiss", "Close"):
         button = page.get_by_role("button", name=name)
@@ -241,13 +238,6 @@ def _clip(page: Any) -> dict[str, float]:
     return {"x": left, "y": top, "width": viewport["width"] - left, "height": bottom - top}
 
 
-def _remove_first_frame(page: Any) -> None:
-    buttons = page.locator("button[aria-label='Remove frame']")
-    if buttons.count():
-        buttons.first.click()
-        page.wait_for_timeout(400)
-
-
 def _optimize(path: Path) -> None:
     from PIL import Image  # noqa: PLC0415
 
@@ -310,10 +300,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--state", choices=STATES, required=True)
     parser.add_argument("--only", help="comma separated shot names")
-    parser.add_argument("--http-url", default=f"http://127.0.0.1:{_env('NEO4J_HTTP_PORT', '17474')}/browser/")
-    parser.add_argument("--host", default=f"127.0.0.1:{_env('NEO4J_BOLT_PORT', '17687')}")
-    parser.add_argument("--user", default=_env("NEO4J_USER", "neo4j"))
-    parser.add_argument("--password", default=_env("NEO4J_PASSWORD", "kgpoc-local-only"))
+    parser.add_argument("--http-url", default=f"http://127.0.0.1:{env('NEO4J_HTTP_PORT', '17474')}/browser/")
+    parser.add_argument("--host", default=f"127.0.0.1:{env('NEO4J_BOLT_PORT', '17687')}")
+    parser.add_argument("--user", default=env("NEO4J_USER", "neo4j"))
+    parser.add_argument("--password", default=env("NEO4J_PASSWORD", "kgpoc-local-only"))
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     names = set(args.only.split(",")) if args.only else None
