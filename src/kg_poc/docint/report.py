@@ -37,6 +37,10 @@ def documents_table(docs: Sequence[DocumentRecord], as_of: str | None) -> str:
 
 def document_detail(doc: DocumentRecord, chunks: Sequence[Chunk]) -> str:
     lines = [f"{doc.id}  {doc.title}  ({_valid(doc)}, parser {doc.parser}, sha256 {doc.sha256[:12]})"]
+    if doc.acl:
+        lines.append(f"  source access rules (stored, not enforced): {', '.join(doc.acl)}")
+    if doc.pii_masked:
+        lines.append("  masked before indexing: " + ", ".join(f"{n} {k}" for k, n in sorted(doc.pii_masked.items())))
     for c in chunks:
         flag = " [hidden]" if c.hidden else ""
         lines.append(f"  {c.id.split(':')[-1]} p.{c.page} {c.kind}{flag}  <{c.context_line}>")
