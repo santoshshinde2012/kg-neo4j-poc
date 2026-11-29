@@ -11,6 +11,9 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="https://www.python.org/"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?style=flat-square&logo=python&logoColor=white"></a>
 <a href="https://neo4j.com/"><img alt="Neo4j 2026.10 Community" src="https://img.shields.io/badge/neo4j-2026.10_community-018BFF?style=flat-square&logo=neo4j&logoColor=white"></a>
 <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+</p>
+
+<p>
 <img alt="Tests: 158 unit and 21 integration passing" src="https://img.shields.io/badge/tests-158_unit_%2B_21_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
