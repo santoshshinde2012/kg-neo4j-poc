@@ -18,7 +18,7 @@ def _direct_readers(monkeypatch: pytest.MonkeyPatch) -> None:
     # Tests must not depend on which tools the machine has (ClamAV, Tesseract); the real tools have their own tests.
     monkeypatch.setenv("KG_MALWARE_SCANNER", "signature")
     monkeypatch.setenv("KG_OCR", "none")
-    monkeypatch.setattr("kg_poc.wiring.docint_ingest.clamav_available", lambda: False)
+    monkeypatch.setattr("kg_poc.wiring.docint_ingest.clamav_ready", lambda: False)
 
 
 @pytest.fixture
