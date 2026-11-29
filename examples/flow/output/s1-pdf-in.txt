@@ -1,0 +1,2 @@
+examples/flow/input/vendor-risk-review.pdf  (62,955 bytes, sha256 d7cff0c0ce44)
+  binary file; the next step shows what is read from it

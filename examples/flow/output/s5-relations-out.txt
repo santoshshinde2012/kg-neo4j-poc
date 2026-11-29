@@ -1,0 +1,10 @@
+relation, source, target
+"HAS_CLAUSE", "Acme Supply Agreement", "Acme Supply Agreement: Approval and vendor list"
+"HAS_CLAUSE", "Acme Supply Agreement", "Acme Supply Agreement: Delivery"
+"HAS_CLAUSE", "Acme Supply Agreement", "Acme Supply Agreement: Notice period"
+"HAS_CLAUSE", "Acme Supply Agreement", "Acme Supply Agreement: Parties"
+"HAS_CLAUSE", "Acme Supply Agreement", "Acme Supply Agreement: Products and price"
+"HAS_CLAUSE", "Acme Supply Agreement", "Acme Supply Agreement: Products and price"
+"HAS_OBLIGATION", "Acme Supply Agreement: Notice period", "90 days written notice"
+"PARTY_TO", "ABC Limited", "Acme Supply Agreement"
+"PARTY_TO", "Acme Corp", "Acme Supply Agreement"

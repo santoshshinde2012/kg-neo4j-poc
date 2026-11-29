@@ -1,0 +1,2 @@
+data/docint/types/spend-chart.png
+  true type: png   reader: image   blocks: 1 (figure 1)

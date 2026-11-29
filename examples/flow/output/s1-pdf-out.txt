@@ -1,0 +1,2 @@
+examples/flow/input/vendor-risk-review.pdf
+  true type: pdf   reader: pdf   blocks: 14 (figure 1, footer 1, header 1, heading 4, list 1, paragraph 5, table 1)

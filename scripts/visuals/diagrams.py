@@ -14,6 +14,7 @@ from kg_poc.domain.answers import AnswerStatus
 
 from . import fonts
 from .canvas import Box, Canvas
+from .flow_stage import FLOW_FIGURES
 from .stage_map import stage_map
 from .theme import CARD_H, Theme
 
@@ -1141,6 +1142,7 @@ def document_trace(t: Theme) -> Canvas:
 
 FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "stage-map": stage_map,
+    **FLOW_FIGURES,
     "graph-model": graph_model,
     "answer-statuses": answer_statuses,
     "gates": gates,

@@ -1,0 +1,1 @@
+{"kind": "form_field", "page": 1, "text": "", "rows": [["vendor_name", "ABC Ltd"], ["insured", "checked"]], "parser": "pdf-form"}

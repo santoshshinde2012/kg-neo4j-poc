@@ -1,0 +1,1 @@
+embedded 13 chunks with hashing-256 (256 dimensions); 0 hidden chunks left out

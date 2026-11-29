@@ -1,0 +1,7 @@
+[ANSWER WITH A WARNING]  route: simple_fact (a single fact is found by search and re-rank)
+
+Columns: Vendor, Region, Spend, Risk. [E3]
+  ! the evidence is thin: only part of the question's words appear in it
+
+Sources:
+  [E3] Vendor Risk Review 1, page 1, 2. Spend by vendor (valid from 2026-11-01, box (0.1, 0.3, 0.8, 0.3))

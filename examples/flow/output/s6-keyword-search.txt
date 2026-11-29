@@ -1,0 +1,5 @@
+2 result(s) for 'notice period' (keyword)
+1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 3.1546
+   Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A.
+2. VENDOR-RISK-REVIEW@1 p.3  <Vendor Risk Review > Vendor risk review > 3. Spend by region (page 3)>  score 1.0428
+   ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. Late notice renews the contract 

@@ -1,0 +1,12 @@
+[COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+I could not find this. I looked in documents (rerank search).
+  Why: the information is not in the documents
+
+Related, not an answer:
+  [E1] Acme Supply Agreement 2, page 2, 5. Delivery (valid from 2026-07-01): The Supplier delivers within 14 days of an order. Late delivery is reported to the Customer's buyer 
+  [E2] Vendor Risk Review 1, page 3, 3. Spend by region (valid from 2026-11-01, box (0.1, 0.1, 0.7, 0.2)): ADDENDUM 3 TO THE SUPPLY AGREEMENT
+
+Renewal notice must be given 90 days before expiry. Late notice 
+
+Ask with other words, name the document, or send the file that holds the answer.

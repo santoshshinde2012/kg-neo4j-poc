@@ -1,0 +1,2 @@
+data/docint/types/vendor-review.pptx
+  true type: pptx   reader: pptx   blocks: 8 (figure 3, heading 1, list 1, note 1, paragraph 1, table 1)
