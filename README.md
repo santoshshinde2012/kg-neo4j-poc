@@ -878,15 +878,16 @@ kg-neo4j-poc/
   src/kg_poc/
     domain/                  pure model: entities, evidence, UseInstruction, ontology contract, answers, releases
     ports.py                 every interface the core depends on
-    ingest/                  catalog, acquire, readers/, extract/, interpret, validate, passages, pipeline
+    ingest/                  catalog, dataset source, acquire, readers/, extract/, interpret, validate, passages, pipeline
     adapters/                Neo4j graph, passages, registry, health probe and connection; in-memory ones; clocks
     retrieval/               keyword and embedding scorers, in-memory and file passage stores
-    answering/               router, support check, evidence joiner, answer service, composer
-    release/                 gates, fault injectors, release manager
-    composition.py           composition root
+    answering/               router, release pinning, name resolution, one handler per intent, support check, evidence joiner, composer
+    release/                 gates, fault injectors, candidate builder, switcher, release manager
+    composition.py           composition root: picks the adapters (Neo4j or in-memory) and builds the App
     config.py                validated settings (one error lists every problem)
     logging_config.py        stderr logging, text or JSON
-    cli.py, presenters.py, demo.py
+    wiring/                  builders per area (document intake, graph, search, answers, operations, first slice)
+    cli.py, cli_release.py, cli_docs.py, cli_ops.py, cli_args.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
     unit/                    546 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)

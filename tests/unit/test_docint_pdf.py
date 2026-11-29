@@ -11,7 +11,6 @@ import pytest
 from fpdf import FPDF
 from PIL import Image
 
-from kg_poc.composition import build_docint_pipeline, chart_interpreters_for, ocr_for, pdf_extractors
 from kg_poc.config import Settings
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
@@ -25,6 +24,7 @@ from kg_poc.docint.pdf.reader import PdfBlockReader
 from kg_poc.docint.pictures import PictureReader
 from kg_poc.docint.pipeline import CorpusEntry
 from kg_poc.docint.readers.image import ImageReader
+from kg_poc.wiring.docint_ingest import build_docint_pipeline, chart_interpreters_for, ocr_for, pdf_extractors
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))

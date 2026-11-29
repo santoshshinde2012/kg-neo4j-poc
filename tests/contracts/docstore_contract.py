@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from kg_poc.composition import build_docint_pipeline
 from kg_poc.docint.model import CorpusBuild
 from kg_poc.docint.pipeline import entries_from_folder
 from kg_poc.docint.ports import DocStore
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 CORPUS = Path(__file__).resolve().parents[2] / "data" / "docint" / "corpus"
 

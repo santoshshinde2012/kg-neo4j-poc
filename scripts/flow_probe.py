@@ -29,11 +29,12 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
-from kg_poc.composition import build_app, chart_interpreters_for, ocr_for, scanner_for
+from kg_poc.composition import build_app
 from kg_poc.config import Settings
 from kg_poc.docint.graph.ontology import ONTOLOGY
 from kg_poc.docint.model import Block
 from kg_poc.docint.pipeline import UnsupportedFormatError, entries_from_folder
+from kg_poc.wiring.docint_ingest import chart_interpreters_for, ocr_for, scanner_for
 
 ROOT = Path(__file__).resolve().parent.parent
 EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"

@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from kg_poc.composition import build_docint_pipeline
 from kg_poc.docint.model import Block, BlockKind
 from kg_poc.docint.pipeline import CorpusEntry
 from kg_poc.docint.readers.chart_xml import chart_block
@@ -17,6 +16,7 @@ from kg_poc.docint.readers.odt import OdtReader
 from kg_poc.docint.readers.pptx import PptxReader
 from kg_poc.docint.readers.xlsx import XlsxReader
 from kg_poc.docint.readers.xmlsafe import PackageError, parse_xml
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))

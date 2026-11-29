@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from kg_poc.cli import _parser, _run
-from kg_poc.composition import App, build_app, build_qa_services
+from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
@@ -29,6 +29,7 @@ from kg_poc.docint.qa.rewriter import RuleRewriter
 from kg_poc.docint.qa.router import RuleRouter
 from kg_poc.docint.qa.terms import sentences, stem, support
 from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter, OllamaWriter
+from kg_poc.wiring.docint_qa import build_qa_services
 from tests.contracts.docstore_contract import sample_build
 
 

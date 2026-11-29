@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from kg_poc.cli import _docs_graph, _parser, _run
-from kg_poc.composition import App, build_app, default_resolution_layers, extractor_for
+from kg_poc.cli import _parser, _run
+from kg_poc.cli_docs import docs_graph as _docs_graph
+from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache, MemoryExtractionCache, cache_key
 from kg_poc.docint.graph.checker import OntologyChecker
@@ -33,6 +34,7 @@ from kg_poc.docint.graph.resolution.layers import LayeredResolver, RuleJudge
 from kg_poc.docint.graph.resolution.names import clean_name, similarity, split_suffix
 from kg_poc.docint.graph.resolution.state import Candidate
 from kg_poc.docint.model import Chunk, DocumentRecord, Section
+from kg_poc.wiring.docint_graph import default_resolution_layers, extractor_for
 from tests.contracts.docstore_contract import CORPUS, sample_build
 
 
