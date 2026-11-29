@@ -62,6 +62,12 @@ def test_memory_backend_ignores_neo4j_settings_but_not_a_neo4j_passage_store() -
         Settings.from_env({"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "neo4j-fulltext"})
 
 
+def test_a_process_local_passage_store_is_refused_with_a_neo4j_graph() -> None:
+    with pytest.raises(ConfigError, match="lives for one process"):
+        Settings.from_env({"KG_PASSAGE_STORE": "memory-vector"})
+    assert Settings.from_env({"KG_PASSAGE_STORE": "file-vector"}).problems() == []
+
+
 def test_build_app_refuses_invalid_settings_before_connecting() -> None:
     with pytest.raises(ConfigError):
         build_app(Settings(neo4j_uri="not a uri"))

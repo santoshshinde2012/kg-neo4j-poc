@@ -3,6 +3,12 @@
 Thanks for taking a look. This is a small proof of concept, so the bar is simple: keep it clear, keep it tested, and
 keep every gate green.
 
+## Read first
+
+- [The use case](docs/use-case.md): the problem, the invented data, the demo questions and the release story.
+- [README](README.md): quick start, commands, configuration and the production readiness table.
+- [Design notes](docs/design-notes.md) and [operations guide](docs/operations.md): why it looks this way, and how to run it.
+
 ## Setup
 
 ```bash
@@ -22,6 +28,10 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
   from input.
 - **Data.** Sample data stays made up. No real brands, products or manuals.
 - **Writing.** American spelling, plain words, no em-dashes.
+- **Diagrams.** No title in the image, no text on lines, short labels next to elements, one icon set. Draw them in code
+  (`scripts/render_diagrams.py`) so they can be regenerated.
+- **Docs.** A new command goes in `./run.sh help`, the README Commands table and, if it changes operations,
+  `docs/operations.md`. `tests/unit/test_docs.py` fails on a broken link or an unknown command.
 
 ## Pull requests
 

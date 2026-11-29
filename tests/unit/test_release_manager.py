@@ -97,3 +97,14 @@ def test_parse_fault() -> None:
     for bad in ("nope", "stale-temperature:HO-600", "stale-temperature:HO-600:x", "drop-passages:"):
         with pytest.raises(ValueError, match=r"unknown fault|could not convert"):
             parse_fault(bad)
+
+
+def test_rollback_to_a_discarded_release_is_refused_with_a_clear_reason(memory_app: App) -> None:
+    memory_app.releases.publish(V1)
+    memory_app.releases.publish(V2)
+    memory_app.releases.discard("R0001")
+    with pytest.raises(ReleaseError, match="was discarded"):
+        memory_app.releases.rollback()
+    active = memory_app.registry.active()
+    assert active is not None
+    assert active.manifest.release_id == "R0002"
