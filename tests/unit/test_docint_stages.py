@@ -232,6 +232,20 @@ def test_an_archive_is_unchanged_while_its_own_bytes_are_unchanged(app: App, tmp
     assert len(d.ops.reingest.plan(entries_from_folder(folder)).changed) == 1
 
 
+def test_pruning_a_vanished_archive_removes_every_file_that_came_from_it(app: App, tmp_path: Path) -> None:
+    d = app.docint
+    assert d is not None
+    folder = tmp_path / "types"
+    folder.mkdir()
+    shutil.copy(ROOT / "data" / "docint" / "types" / "bundle.zip", folder / "bundle.zip")
+    d.ops.reingest.run(entries_from_folder(folder))
+    assert {x.id for x in d.store.documents()} >= {"BUNDLE/EMAIL@1", "BUNDLE/CONTACTS@1"}
+    (folder / "bundle.zip").unlink()
+    result = d.ops.reingest.run(entries_from_folder(folder), prune=True)
+    assert result.removed == ("BUNDLE@1",)
+    assert not [x for x in d.store.documents() if x.id.startswith("BUNDLE")]
+
+
 def test_the_reingest_command(app: App, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     folder = _folder(tmp_path)
 
