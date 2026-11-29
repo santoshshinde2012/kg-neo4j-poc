@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from kg_poc.docint.graph.communities.service import CommunityService
 from kg_poc.docint.graph.ports import GraphIntegrity, GraphReader
 from kg_poc.docint.ops.audit import Auditor
 from kg_poc.docint.ports import DocStore
@@ -20,7 +21,15 @@ class DocumentNotFoundError(ValueError):
 
 
 class DeletionService:
-    def __init__(self, docs: DocStore, graph: GraphReader, integrity: GraphIntegrity, auditor: Auditor) -> None:
+    def __init__(
+        self,
+        docs: DocStore,
+        graph: GraphReader,
+        integrity: GraphIntegrity,
+        auditor: Auditor,
+        communities: CommunityService | None = None,
+    ) -> None:
+        self._communities = communities
         self._docs = docs
         self._graph = graph
         self._integrity = integrity
@@ -32,6 +41,8 @@ class DeletionService:
         before = self._counts()
         self._docs.delete_document(doc_id)
         self._integrity.prune()
+        if self._communities is not None:
+            self._communities.refresh()  # a report must not keep describing facts that were deleted
         after = self._counts()
         removed = {k: before[k] - after.get(k, 0) for k in before if before[k] != after.get(k, 0)}
         self._auditor.log("delete", doc_id, actor=actor, removed=removed)

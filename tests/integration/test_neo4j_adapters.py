@@ -183,3 +183,15 @@ def test_neo4j_read_only_runner_reads_counts_and_refuses_a_write(driver: Driver)
     with pytest.raises(CypherError, match="read access mode"):
         runner.run("CREATE (:Intruder) RETURN 1 AS x", {}, timeout_s=5, max_rows=1)
     store.reset_all()
+
+
+def test_neo4j_community_store_meets_the_community_contract(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_communities import Neo4jCommunityStore
+    from tests.contracts.community_store_contract import check_community_store_contract
+
+    driver.execute_query("MATCH (n:Entity) DETACH DELETE n")
+    driver.execute_query("UNWIND ['e1', 'e2', 'e3', 'e4'] AS i CREATE (:Entity {id: i})")
+    store = Neo4jCommunityStore(driver)
+    check_community_store_contract(store, ("e1", "e2", "e3", "e4"))
+    store.replace([])
+    driver.execute_query("MATCH (n:Entity) DETACH DELETE n")

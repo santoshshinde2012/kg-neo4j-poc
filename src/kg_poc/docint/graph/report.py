@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from kg_poc.docint.graph.communities.model import Community
 from kg_poc.docint.graph.integrity import RULES
 from kg_poc.docint.graph.model import Entity, Fact, GraphBuild
 
@@ -91,4 +92,20 @@ def review_table(build: GraphBuild) -> str:
         lines.append(f"     why: {r.reason}")
         lines.append(f"     decide with: ./run.sh docs graph decide {r.id} same|different")
     lines.extend(f"  closed: {r.id}" for r in build.review if r.status == "closed")
+    return "\n".join(lines)
+
+
+def communities_line(found: Sequence[Community]) -> str:
+    return f"communities: {len(found)} built, {sum(c.size for c in found)} entities grouped"
+
+
+def communities_table(found: Sequence[Community], *, full: bool = False) -> str:
+    if not found:
+        return "no communities yet (run ./run.sh docs graph communities --refresh)"
+    lines = [communities_line(found)]
+    for c in found:
+        shown = ", ".join(c.doc_ids[:3]) + (" ..." if len(c.doc_ids) > 3 else "")
+        lines.append(f"  {c.id}  {c.size:>3} entities  {c.title}  [{shown}]")
+        if full:
+            lines += [f"       {c.summary}", ""]
     return "\n".join(lines)

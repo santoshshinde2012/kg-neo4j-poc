@@ -39,7 +39,7 @@ DROPS: Final[tuple[LiteralString, ...]] = (
 FACT_TYPES: Final = ("PARTY_TO", "SUPPLIES", "HAS_CLAUSE", "HAS_OBLIGATION", "GOVERNED_BY", "RELATED_TO")
 
 _CLEAR: Final[LiteralString] = (
-    "MATCH (n) WHERE n:Entity OR n:Mention OR n:ReviewPair OR n:Decision OR n:GraphRun "
+    "MATCH (n) WHERE n:Entity OR n:Mention OR n:ReviewPair OR n:Decision OR n:GraphRun OR n:Community "
     "CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS"
 )
 _CLEAR_REFS: Final[LiteralString] = "MATCH (:Chunk)-[r:REFERS_TO]->(:Section) DELETE r"
