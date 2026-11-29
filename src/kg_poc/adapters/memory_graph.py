@@ -1,4 +1,4 @@
-"""In-memory graph store. A full, Liskov-safe implementation of the graph ports (used by unit tests and --offline)."""
+"""In-memory graph store. A full implementation of the graph ports (used by unit tests and --offline)."""
 
 from __future__ import annotations
 

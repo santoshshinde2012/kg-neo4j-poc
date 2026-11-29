@@ -37,7 +37,7 @@ def test_registry_routes_by_suffix_and_reports_unknown_formats() -> None:
 
 
 class _ExtraReader:
-    """A new format plugs in by registration only (open/closed)."""
+    """A new format plugs in by registration only."""
 
     name = "csv-cells"
     suffixes = frozenset({".csv"})

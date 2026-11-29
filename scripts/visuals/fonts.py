@@ -1,7 +1,7 @@
 """Outline text into SVG paths so a figure looks the same everywhere, with no font installed.
 
 Inter (SIL OFL 1.1) is used for labels and JetBrains Mono (SIL OFL 1.1) for code; both are vendored under
-assets/vendor/fonts with their licenses. Needs `fonttools` (run scripts with `uv run --with fonttools ...`).
+assets/vendor/fonts with their licenses. Needs `fonttools`, a dev dependency, so run scripts with `uv run python ...`.
 """
 
 from __future__ import annotations
