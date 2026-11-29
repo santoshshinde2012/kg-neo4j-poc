@@ -22,6 +22,8 @@ LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 LOG_FORMATS = ("text", "json")
 READ_GUARDS = ("process", "direct")
 OCR_ENGINES = ("auto", "tesseract", "apple-vision", "none")
+MALWARE_SCANNERS = ("auto", "clamav", "signature", "stub")
+PII_MODES = ("on", "off")
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -55,6 +57,8 @@ class Settings:
     ollama_url: str = "http://localhost:11434"
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
+    malware_scanner: str = "auto"  # auto | clamav | signature | stub: the scan at the front door
+    pii: str = "on"  # on | off: mask personal data before any index sees the text
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
 
     @staticmethod
@@ -82,6 +86,8 @@ class Settings:
             embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
+            malware_scanner=e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower(),
+            pii=e.get("KG_PII", d.pii).lower(),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
@@ -109,10 +115,7 @@ class Settings:
             found.append(f"KG_LOG_LEVEL is '{self.log_level}'; use one of {', '.join(LOG_LEVELS)}")
         if self.log_format not in LOG_FORMATS:
             found.append(f"KG_LOG_FORMAT is '{self.log_format}'; use one of {', '.join(LOG_FORMATS)}")
-        if self.read_guard not in READ_GUARDS:
-            found.append(f"KG_READ_GUARD is '{self.read_guard}'; use one of {', '.join(READ_GUARDS)}")
-        if self.ocr_engine not in OCR_ENGINES:
-            found.append(f"KG_OCR is '{self.ocr_engine}'; use one of {', '.join(OCR_ENGINES)}")
+        found.extend(self._choice_problems())
         if self.neo4j_connect_timeout <= 0:
             found.append("NEO4J_CONNECT_TIMEOUT must be greater than 0 (seconds)")
         if self.neo4j_connect_retries < 1:
@@ -122,6 +125,19 @@ class Settings:
         if self.backend != "memory":
             found.extend(self._neo4j_problems())
         return found
+
+    def _choice_problems(self) -> list[str]:
+        choices = (
+            ("KG_READ_GUARD", self.read_guard, READ_GUARDS),
+            ("KG_OCR", self.ocr_engine, OCR_ENGINES),
+            ("KG_MALWARE_SCANNER", self.malware_scanner, MALWARE_SCANNERS),
+            ("KG_PII", self.pii, PII_MODES),
+        )
+        return [
+            f"{name} is '{value}'; use one of {', '.join(known)}"
+            for name, value, known in choices
+            if value not in known
+        ]
 
     def _neo4j_problems(self) -> list[str]:
         found: list[str] = []
