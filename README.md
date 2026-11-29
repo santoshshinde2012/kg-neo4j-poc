@@ -1,28 +1,41 @@
 <div align="center">
 
-<h1>Graph Plus Documents: A Local Neo4j Proof of Concept</h1>
+<img src="docs/images/logo.svg" alt="Graph Plus Documents logo" width="88" height="88">
 
-<p><strong>A Neo4j graph finds which appliances, foods, modes and manual versions connect. Manual passages say what the manual states. Every answer is checked against a passage that supports it, says what is missing when it cannot, and comes from one validated release that can be rolled back.</strong></p>
+<h1>Graph Plus Documents</h1>
+
+<p><strong>Cited answers from a Neo4j graph and manual passages, released like software.</strong><br>
+A local proof of concept: runs on a laptop, needs no API keys.</p>
 
 <p>
-<img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
-<img alt="Neo4j 2026.10.2 Community" src="https://img.shields.io/badge/neo4j-2026.10.2%20community-4581C3?logo=neo4j&logoColor=white">
-<img alt="neo4j driver 6.4" src="https://img.shields.io/badge/neo4j%20driver-6.4-4581C3">
-<img alt="Lint: ruff" src="https://img.shields.io/badge/lint-ruff-261230">
-<img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-2A6DB2">
-<img alt="Tests: 151 unit and 21 integration passing" src="https://img.shields.io/badge/tests-151%20unit%20%2B%2021%20integration%20passing-2EA44F">
-<img alt="Offline: no API keys" src="https://img.shields.io/badge/offline-no%20API%20keys-555">
-<img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-lightgrey">
+<a href="https://www.python.org/"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?style=flat-square&logo=python&logoColor=white"></a>
+<a href="https://neo4j.com/"><img alt="Neo4j 2026.10 Community" src="https://img.shields.io/badge/neo4j-2026.10_community-018BFF?style=flat-square&logo=neo4j&logoColor=white"></a>
+<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+<img alt="Tests: 158 unit and 21 integration passing" src="https://img.shields.io/badge/tests-158_unit_%2B_21_integration-2EA44F?style=flat-square">
+<img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
+<a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
+<img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
 </p>
 
-<p><a href="https://buymeacoffee.com/santoshshin"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black"></a></p>
+<p>
+<a href="#the-use-case">Use case</a> ·
+<a href="#quick-start">Quick start</a> ·
+<a href="#architecture">Architecture</a> ·
+<a href="#results-at-a-glance">Results</a> ·
+<a href="docs/use-case.md">Use case in full</a> ·
+<a href="docs/design-notes.md">Design notes</a> ·
+<a href="docs/operations.md">Operations</a> ·
+<a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 </div>
 
+> [!NOTE]
 > **Made-up data only.** Every appliance, model number, manual and setting here is invented ("Home Oven 600",
 > "Compact Oven 450", "Air Fryer 300"). No real brand or product is used, and nothing here is cooking advice.
 
-## Contents
+<details>
+<summary><b>Contents</b></summary>
 
 1. [The use case](#the-use-case)
 2. [Why this exists](#why-this-exists)
@@ -41,10 +54,12 @@
 15. [Cleanup](#cleanup)
 16. [Related reading](#related-reading)
 17. [Cite or reference](#cite-or-reference)
-18. [License and support](#license-and-support)
+18. [License, credits and support](#license-credits-and-support)
 
 More documents: [the use case in full](docs/use-case.md), [design notes](docs/design-notes.md),
 [operations guide](docs/operations.md), [contributing](CONTRIBUTING.md).
+
+</details>
 
 ## The use case
 
@@ -55,7 +70,10 @@ become today's wrong one. A system that answers confidently without proof, guess
 number is worse than no system.
 
 <p align="center">
-  <img src="docs/images/use-case.png" alt="A question goes to graph facts, manual text, an evidence check and a cited answer, with side exits for missing context, an ambiguous name and nothing found; a new manual becomes a candidate, passes six gates, goes live and can be rolled back" width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/use-case-dark.svg">
+    <img src="docs/images/use-case-light.svg" alt="A question goes to graph facts, manual text, an evidence check and a cited answer, with side exits for an ambiguous name, missing context and nothing found. A new manual becomes a candidate, passes six gates, goes live and can be rolled back." width="900">
+  </picture>
 </p>
 
 **The approach.** The graph says what is connected (which appliance lists which food in which mode, in which manual
@@ -105,69 +123,132 @@ walkthrough you can run on a laptop. No API keys are required after the image pu
 
 ## Architecture
 
-Catalog and manuals are read into one candidate release. Valid rows become use-instruction nodes in the graph.
-Passages go to a separate store. Six gates decide whether the candidate can become the active pointer. A question is
-then answered only against that pinned release: names are resolved, Cypher walks the graph, passages are searched,
-and a support check decides what can be stated.
+Catalog and manuals are read into one candidate release. Valid rows become use-instruction nodes in the graph, and
+passages go to a separate store. Six gates decide whether the candidate can become the active release. A question is
+then answered only against that pinned release.
 
 <p align="center">
-  <img src="docs/images/architecture.png" alt="Build-a-release flow into six gates and an active pointer, then the question-to-answer path" width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+    <img src="docs/images/architecture-light.svg" alt="run.sh and the CLI call the core: ingest, release manager, six gates and the ask service. The core depends only on ports. Adapters implement the ports: Neo4j graph, passages and registry in Docker, files on disk, and in-memory stores." width="900">
+  </picture>
 </p>
 
-Each box is a small class behind a port in `src/kg_poc/ports.py`. `src/kg_poc/composition.py` is the only module that
-names concrete classes. The figure is drawn by `scripts/render_diagrams.py` (SVG plus PNG), which also draws the use-case figure above.
+Each card is a small class behind a port in `src/kg_poc/ports.py`. `src/kg_poc/composition.py` is the only module that
+names concrete classes, so a store is swapped by changing one line there.
+
+### Asking a question
+
+Every request pins one release and passes its id to every read. The answer carries one of eight statuses, and each
+status has a reason. A question the router does not support returns `unsupported_question`, and a pinned release that
+is not readable in every store returns `evidence_unavailable`.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant CLI as run.sh ask
+    participant Ask as Ask service
+    participant Graph as Graph (Neo4j)
+    participant Docs as Passages
+
+    You->>CLI: question, region, accessory
+    CLI->>Ask: question and context
+    Ask->>Graph: pin the active release
+    Ask->>Graph: resolve the food and mode names
+    alt zero or several matches
+        Ask-->>CLI: unknown_name or ambiguous_name
+    else one match each
+        Ask->>Graph: find instructions for food, mode and region
+        alt no instruction found
+            Ask->>Docs: search for leads
+            Ask-->>CLI: no_extracted_assertion, leads only
+        else instructions found
+            Ask->>Docs: join each instruction to its evidence passage
+            Docs-->>Ask: the passage, or none
+            Note over Ask: support check
+            alt no passage supports any instruction
+                Ask-->>CLI: withheld
+            else temperature asked, region or accessory missing
+                Ask-->>CLI: needs_context with the conditional rows
+            else
+                Ask-->>CLI: answered with citations
+            end
+        end
+    end
+    CLI-->>You: status, findings, citations
+```
 
 ### Graph model
 
 The use instruction is the intermediary node, so a temperature can never be combined with a food from another row.
 
-<p align="center">
-  <img src="docs/images/graph-model.png" alt="Use instruction linked to appliance, food, mode and manual, with alias and feature lookup nodes" width="820">
-</p>
+```mermaid
+flowchart LR
+    UI(["<b>UseInstruction</b><br/>temperature, unit, accessory,<br/>cook time, region, footnote"])
+    A["Appliance"]
+    F["Food"]
+    M["Mode"]
+    D["Manual"]
+    Ft["Feature"]
+
+    UI -->|FOR_APPLIANCE| A
+    UI -->|FOR_FOOD| F
+    UI -->|IN_MODE| M
+    UI -->|STATED_IN| D
+    A -->|HAS_MANUAL| D
+    A -->|HAS_FEATURE| Ft
+
+    classDef core fill:#ddf4ff,stroke:#0969da,color:#1f2328
+    class UI core
+```
 
 - Every node carries `release_id`. Composite uniqueness constraints such as `(release_id, id)` and
   `(release_id, assertion_id)` keep re-runs idempotent and let a candidate sit beside the live release.
 - The permitted relationships, their direction, required fields, allowed units and plausible temperature bounds live
   in one module, `src/kg_poc/domain/ontology.py`. The graph integrity gate fails a release that uses any other
   relationship type.
-- `Alias` is a lookup aid for name resolution, not domain meaning. A shared alias points at two entities, so ambiguity
-  is a query result instead of a silent choice.
+- `Alias` nodes (not drawn above) are a lookup aid for name resolution, not domain meaning: an alias points at an
+  Appliance, Food, Mode or Feature with a `NAMES` relationship. A shared alias points at two entities, so ambiguity is
+  a query result instead of a silent choice.
 
-The same Chicken wings / Convection subgraph in release R0001, drawn from a live Bolt query of the
-running database. Nodes and relationship lines are rendered by `scripts/render_release_graph.py`. A
-captured query result is saved at `results/r0001-convection-graph.json` so the figure can be redrawn
-offline with `--from-json`.
-
-<p align="center">
-  <img src="docs/images/release-graph.png" alt="Chicken wings in Convection mode for release R0001, with use instructions linked to appliances, manuals, food and mode" width="900">
-</p>
-
-A real Neo4j Browser view of that same query, captured after the walkthrough below. The screenshot
-shows the query, the result counts and the node layout. Relationship strokes often do not appear in a
-headless capture of the Browser WebGL canvas, so the figure above is the one that shows the edges.
+The same graph in release R0001, drawn from a live Bolt query of the running database: every use instruction here is
+for Chicken wings in Convection mode. A captured query result is saved at `results/r0001-convection-graph.json`, so
+the figure can be redrawn offline with `--from-json`.
 
 <p align="center">
-  <img src="docs/images/neo4j-browser.png" alt="Neo4j Browser view of the Chicken wings in Convection query for release R0001, showing nodes and result counts" width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/release-graph-dark.svg">
+    <img src="docs/images/release-graph-light.svg" alt="In release R0001, three use instructions for Chicken wings in Convection mode. Two point to Compact Oven 450 and its manual MAN-450@1, one to Home Oven 600 and its manual MAN-600@2. The appliances point to their features." width="860">
+  </picture>
 </p>
 
-Regenerate the diagram figures with `uv run python scripts/render_diagrams.py` and
-`uv run python scripts/render_release_graph.py`. Recapture the Browser screenshot against a running
-demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the
-installed Chrome channel at http://127.0.0.1:17474/browser/).
+A real Neo4j Browser view of the same release, captured from the running database after the walkthrough below:
+
+<p align="center">
+  <img src="docs/images/neo4j-browser.png" alt="Neo4j Browser showing the Cypher query and a graph of 9 nodes and 12 relationships for Chicken wings in Convection mode in release R0001" width="860">
+</p>
+
+Redraw the figures with `uv run --with fonttools python scripts/render_diagrams.py` and
+`uv run --with fonttools python scripts/render_release_graph.py`. Recapture the Browser screenshot against a running
+demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the installed Chrome at
+<http://127.0.0.1:17474/browser/>).
 
 ### Release protocol
 
+A release is built beside the live one, checked by six gates, and switched in with one pointer change.
+
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Arial, sans-serif"}}}%%
 stateDiagram-v2
-  [*] --> candidate: build beside the live release
-  candidate --> validated: all blocking gates pass
-  candidate --> failed: any blocking gate fails
-  validated --> active: switch (one transaction moves the pointer)
-  active --> retired: another release is switched in
-  retired --> active: rollback or switch
-  failed --> discarded: discard (artifacts deleted)
-  retired --> discarded: discard
+    direction LR
+    [*] --> candidate: build
+    candidate --> validated: gates pass
+    candidate --> failed: a gate fails
+    validated --> active: switch
+    active --> retired: superseded
+    retired --> active: rollback
+    failed --> discarded: discard
+    retired --> discarded: discard
+    discarded --> [*]
 ```
 
 | Gate | Blocking | Checks |
@@ -206,35 +287,46 @@ Numbers are from a clean run on 2026-11-29 (IST), saved in `results/sample-demo-
 `results/walkthrough/`. The pass or fail outcome is stable across reruns. Created-at timestamps in the
 command output are in UTC.
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/images/findings-release-gates.png" width="420" alt="Release gates for R0001, R0002 and R0003"><br>
-      <sub><b>R0002 (stale temperature) failed</b> evidence-alignment 6/7 and golden-questions 5/7, and was not activated. R0001 and R0003 passed all six gates.</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/images/findings-demo-questions.png" width="420" alt="Statuses of the seven demo questions against R0001"><br>
-      <sub><b>Seven questions against R0001:</b> answered, needs_context, answered, answered, answered, no_extracted_assertion, ambiguous_name.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/images/findings-ingest.png" width="420" alt="v1 published instructions, passages, held rows and unsupported files"><br>
-      <sub><b>Dataset v1 published</b> 7 use instructions and 22 passages, held 3 rows for review, and reported 1 unsupported scan.</sub>
-    </td>
-    <td width="50%" align="left" valign="top">
-      <b>Headline numbers</b>
-      <ul>
-        <li>R0001 (v1): all 6 gates PASS, activated; Home Oven 600 convection is 200 °C</li>
-        <li>R0002 (v2, <code>stale-temperature:HO-600:200</code>): evidence-alignment FAIL 6/7, golden-questions FAIL 5/7, not activated</li>
-        <li>R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C</li>
-        <li>Rollback restored R0001 (was R0003) and the 200 °C answer</li>
-        <li>Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning</li>
-        <li>Tests: 151 unit in 5.29 s and 21 integration in 25.32 s, 80 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 89 files</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+**Headline numbers**
+
+- R0001 (v1): all 6 gates PASS, activated; Home Oven 600 convection is 200 °C
+- R0002 (v2, `stale-temperature:HO-600:200`): evidence-alignment FAIL 6/7, golden-questions FAIL 5/7, not activated
+- R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
+- Rollback restored R0001 (was R0003) and the 200 °C answer
+- Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
+- Tests: 158 unit in 5.32 s and 21 integration in 24.82 s, 81 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 96 files
+
+### Release gates
+
+| Gate | R0001 (v1) | R0002 (stale fault) | R0003 (v2) |
+|---|:---:|:---:|:---:|
+| `document-coverage` | pass | pass | pass |
+| `review-queue` | pass | pass | pass |
+| `graph-integrity` | pass | pass | pass |
+| `evidence-alignment` | pass | **FAIL** | pass |
+| `retrieval-visibility` | pass | pass | pass |
+| `golden-questions` | pass | **FAIL** | pass |
+
+### Seven questions against R0001
+
+| Question | Status |
+|---|---|
+| Which, no rate | `answered` |
+| Rate, no context | `needs_context` |
+| Rate, region and accessory | `answered` |
+| What the manual says | `answered` |
+| Cross-page PDF row | `answered` |
+| Empty graph result | `no_extracted_assertion` |
+| Ambiguous name | `ambiguous_name` |
+
+### Dataset v1
+
+| What dataset v1 produced | Count |
+|---|---:|
+| Use instructions published | 7 |
+| Passages indexed | 22 |
+| Rows held for review | 3 |
+| Unsupported files reported | 1 |
 
 <details>
 <summary>Full results table</summary>
@@ -254,13 +346,13 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 89 files already formatted; `mypy --strict` no issues in 89 source files; 151 unit passed in 5.29 s; 21 integration passed in 25.32 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 80 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 96 files already formatted; `mypy --strict` no issues in 96 source files; 158 unit passed in 5.32 s; 21 integration passed in 24.82 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 81 s |
 
 </details>
 
-The images are drawn by `scripts/render_snapshots.py` from `results/sample-demo-output.txt` and
+The tables and terminal images are drawn by `scripts/render_snapshots.py` from `results/sample-demo-output.txt` and
 `results/walkthrough/`, with no typed-in numbers. Regenerate them after a new run with
-`uv run --with pillow python scripts/render_snapshots.py`. To recapture command output first, run
+`uv run --with fonttools python scripts/render_snapshots.py`. To recapture command output first, run
 `scripts/capture_readme_evidence.sh` against a seeded demo database.
 
 ## Quick start
@@ -278,7 +370,9 @@ Free ports on the host, bound to 127.0.0.1: **17474** (Neo4j HTTP / Browser) and
 test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-community-trixie`, pinned in
 `docker-compose.yml`. No API keys, accounts or network access are needed after the image pull.
 
-The default password `kgpoc-local-only` is for this local container only.
+> [!WARNING]
+> The default password `kgpoc-local-only` is for this local container only. The settings check refuses it for any
+> Neo4j address that is not local.
 
 ### Check the code (no Docker)
 
@@ -286,7 +380,7 @@ The default password `kgpoc-local-only` is for this local container only.
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 151 unit tests with a coverage report, a few seconds
+./run.sh unit           # 158 unit tests with a coverage report, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -297,7 +391,9 @@ uv sync                 # create .venv and install dependencies, once
 ./run.sh demo    # reset, seed v1, seven questions, a bad release, a good release, rollback
 ```
 
-Neo4j Browser is at <http://localhost:17474> (user `neo4j`, password `kgpoc-local-only`).
+> [!TIP]
+> Neo4j Browser is at <http://localhost:17474> (user `neo4j`, password `kgpoc-local-only`). Paste a query from
+> [Graph model](#graph-model) to see the release-scoped graph.
 
 ### Run the walkthrough by hand (Docker running)
 
@@ -323,6 +419,9 @@ R0001, R0002, R0003 numbering shown in this README.
 ./run.sh verify   # clean slate: check, unit, reset+up, seed, demo, offline-demo, integration, then a PASS/FAIL table
 ```
 
+> [!TIP]
+> `./run.sh verify` is the one command to trust: it proves the whole POC from a clean slate.
+
 `verify` resets the demo data, runs every stage (including `health`), keeps one log per stage in `results/verify/`, and exits non-zero if
 any stage fails. It leaves Neo4j running with the demo data loaded. `./run.sh test` is the shorter loop (check, unit and
 integration without touching the demo data).
@@ -332,15 +431,15 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29
 
 ```text
 stage            result    time  detail
-check            PASS        4s  mypy strict: 89 source files
-unit             PASS       18s  151 passed, coverage 91%
-reset+up         PASS       19s
+check            PASS        4s  mypy strict: 96 source files
+unit             PASS       16s  158 passed, coverage 91%
+reset+up         PASS       20s
 seed             PASS        8s
 demo             PASS        3s
 health           PASS        2s  ready
 offline-demo     PASS        0s
-integration      PASS       65s  21 passed, coverage 96%
-total            PASS      119s  Neo4j is still up with the demo data loaded
+integration      PASS       62s  21 passed, coverage 96%
+total            PASS      115s  Neo4j is still up with the demo data loaded
 ```
 
 ## Commands
@@ -375,7 +474,7 @@ every answer is shown once.
 ### Walkthrough with real output
 
 <p align="center">
-  <img src="docs/images/ask-output.png" alt="Terminal snapshot of release list and a contextual temperature question" width="900">
+  <img src="docs/images/ask-output.svg" alt="Terminal: release list, then a temperature question with region and accessory answered with two cited findings" width="900">
 </p>
 
 <details>
@@ -516,9 +615,9 @@ active release: R0001 (was R0003)
 
 ==> 7/7 release list
 release  status     created_at                 dataset
-R0001    active     2026-11-29T07:13:21+00:00  v1
-R0002    failed     2026-11-29T07:13:25+00:00  v2 (faults: stale-temperature:HO-600:200)
-R0003    retired    2026-11-29T07:13:25+00:00  v2
+R0001    active     2026-11-29T07:18:21+00:00  v1
+R0002    failed     2026-11-29T07:18:22+00:00  v2 (faults: stale-temperature:HO-600:200)
+R0003    retired    2026-11-29T07:18:22+00:00  v2
 ```
 
 </details>
@@ -568,12 +667,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 151 unit tests and 21 integration tests" width="900">
+  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 158 unit tests and 21 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 151 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 158 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, Mermaid blocks have a known type, the committed figures equal what the generators draw, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 21 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -589,11 +688,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   89 files already formatted
-$ mypy (strict)         Success: no issues found in 89 source files
-unit                    151 passed in 5.29s, coverage 91%
-integration             21 passed in 25.32s, coverage 96% with the unit data
-total elapsed           80 s
+$ ruff format --check   96 files already formatted
+$ mypy (strict)         Success: no issues found in 96 source files
+unit                    158 passed in 5.32s, coverage 91%
+integration             21 passed in 24.82s, coverage 96% with the unit data
+total elapsed           81 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -675,23 +774,28 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    151 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py and test_docs.py)
+    unit/                    158 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py and test_docs.py)
     integration/             21 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
-    render_snapshots.py      README terminal and findings images from saved results
-    render_diagrams.py       architecture, graph-model and use-case SVG/PNG
-    render_release_graph.py  R0001 subgraph from a live Neo4j query (SVG plus PNG)
+    render_snapshots.py      terminal snapshots and findings tables from saved results
+    render_diagrams.py       logo, social preview, use-case and architecture figures (light and dark SVG, 2x PNG)
+    render_release_graph.py  R0001 subgraph from a live Neo4j query (light and dark SVG, 2x PNG)
+    visuals/                 shared drawing kit: palette, Tabler icons, outlined Inter text, cards and arrows
+    check_mermaid.sh         validate every Mermaid block in the docs with mermaid-cli
     capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
+  assets/vendor/             Tabler Icons (MIT), Inter and JetBrains Mono (SIL OFL) with their licenses
   docs/
     use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
     operations.md            configuration, logging, health, backup and restore, upgrades, security notes
-    images/                  README snapshots committed in this repository
+    images/                  README figures (light and dark SVG with 2x PNG), terminal snapshots, one Neo4j Browser capture,
+                             and social-preview.png (upload it under Settings, Social preview)
   results/
     sample-demo-output.txt   full `./run.sh demo` output from the captured run
-    summary.json             parsed numbers used by the findings images
+    summary.json             parsed numbers used by the terminal snapshots and findings tables
+    findings.md              the findings tables shown in this README (generated, checked by a test)
     r0001-convection-graph.json  live query used to redraw the release graph
     walkthrough/             per-command excerpts used by the snapshots
 ```
@@ -761,6 +865,9 @@ hidden. The details of each "does" cell are in the [operations guide](docs/opera
 
 ## Cleanup
 
+> [!WARNING]
+> `./run.sh reset` deletes the demo volume and `.state/`. Back up first with `./run.sh backup` if you want to keep it.
+
 ```bash
 ./run.sh down     # stop containers, keep the demo volume
 ./run.sh reset    # stop containers, delete the demo volume and .state/ (`./run.sh verify` also does this first)
@@ -777,9 +884,14 @@ and "A Document Intelligence Strategy". The design notes describe which ideas fr
 
 If you use or refer to this project, please cite it using [CITATION.cff](CITATION.cff).
 
-## License and support
+## License, credits and support
 
 Released under the [MIT license](LICENSE). Copyright (c) 2026 Santosh Shinde.
+
+Credits: icons are [Tabler Icons](https://tabler.io/icons) (MIT), and text in the figures is set in
+[Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License 1.1).
+The files and their licenses are vendored in [`assets/vendor/`](assets/vendor/README.md). The figures are drawn in
+code, and no company or product logo is used.
 
 If this project helped you, you can support more work like it:
 

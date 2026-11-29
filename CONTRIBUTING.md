@@ -28,8 +28,13 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
   from input.
 - **Data.** Sample data stays made up. No real brands, products or manuals.
 - **Writing.** American spelling, plain words, no em-dashes.
-- **Diagrams.** No title in the image, no text on lines, short labels next to elements, one icon set. Draw them in code
-  (`scripts/render_diagrams.py`) so they can be regenerated.
+- **Figures.** Draw them in code so they can be regenerated: `scripts/render_diagrams.py` and
+  `scripts/render_release_graph.py` use the kit in `scripts/visuals/` (one palette, Tabler icons, Inter text outlined
+  into paths, a 4 px grid) and write light and dark SVG plus a 2x PNG. No title in the image, no text on connectors,
+  short labels inside cards. Terminal snapshots come from real output via `scripts/render_snapshots.py`.
+- **Mermaid.** Use it where GitHub draws it natively and the diagram is easier to maintain as text (state, sequence and
+  graph-model diagrams). Do not draw the same diagram as an image and as Mermaid. Check blocks with
+  `scripts/check_mermaid.sh`.
 - **Docs.** A new command goes in `./run.sh help`, the README Commands table and, if it changes operations,
   `docs/operations.md`. `tests/unit/test_docs.py` fails on a broken link or an unknown command.
 

@@ -5,7 +5,10 @@ data, every demo question, the release story, and how the same shape fits real d
 a real run (`results/sample-demo-output.txt`), and every command is one you can run with `./run.sh`.
 
 <p align="center">
-  <img src="images/use-case.png" alt="Top: a question goes to graph facts, then manual text, then an evidence check, then a cited answer, with side exits for missing context, an ambiguous name and nothing found. Bottom: a new manual becomes a candidate, passes six gates, goes live and can be rolled back; a failed candidate is kept out." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/use-case-dark.svg">
+    <img src="images/use-case-light.svg" alt="Top: a question goes to graph facts, then manual text, then an evidence check, then a cited answer, with side exits for missing context, an ambiguous name and nothing found. Bottom: a new manual becomes a candidate, passes six gates, goes live and can be rolled back; a failed candidate is kept out." width="900">
+  </picture>
 </p>
 
 The figure is drawn by `scripts/render_diagrams.py`. Top row: how a question is answered. Bottom row: how new manuals

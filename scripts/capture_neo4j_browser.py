@@ -20,12 +20,9 @@ OUT = ROOT / "docs" / "images"
 QUERY = (
     "MATCH (food:Food {name: 'Chicken wings', release_id: 'R0001'})\n"
     "MATCH (mode:Mode {name: 'Convection', release_id: 'R0001'})\n"
-    "MATCH (u:UseInstruction {release_id: 'R0001'})-[:FOR_FOOD]->(food)\n"
-    "MATCH (u)-[:IN_MODE]->(mode)\n"
-    "MATCH (u)-[:FOR_APPLIANCE]->(a:Appliance)\n"
-    "MATCH (u)-[:STATED_IN]->(m:Manual)\n"
-    "OPTIONAL MATCH (a)-[:HAS_FEATURE]->(f:Feature)\n"
-    "RETURN food, mode, u, a, m, f"
+    "MATCH p = (u:UseInstruction {release_id: 'R0001'})-[:FOR_FOOD|IN_MODE|FOR_APPLIANCE|STATED_IN]->()\n"
+    "WHERE (u)-[:FOR_FOOD]->(food) AND (u)-[:IN_MODE]->(mode)\n"
+    "RETURN p"
 )
 
 
@@ -83,6 +80,19 @@ def _fit_graph(page: Any) -> None:
     page.wait_for_timeout(800)
 
 
+def _stream_clip(page: Any) -> dict[str, float]:
+    """Crop to the query editor and the graph result, leaving out the empty favorites sidebar."""
+    editor = page.locator("div.cm-editor").first.bounding_box()
+    canvas = page.locator("[data-testid='nvl-c2d-canvas']").first.bounding_box()
+    viewport = page.viewport_size
+    if editor is None or canvas is None or viewport is None:
+        raise SystemExit("could not locate the Neo4j Browser editor and graph canvas")
+    left = max(editor["x"] - 24, 0)
+    top = max(editor["y"] - 6, 0)
+    bottom = min(canvas["y"] + canvas["height"] + 38, viewport["height"])
+    return {"x": left, "y": top, "width": viewport["width"] - left, "height": bottom - top}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -115,7 +125,7 @@ def main() -> None:
                 "--disable-gpu-sandbox",
             ],
         )
-        context = browser.new_context(viewport={"width": 1500, "height": 900}, device_scale_factor=2)
+        context = browser.new_context(viewport={"width": 1280, "height": 900}, device_scale_factor=2)
         page = context.new_page()
         page.goto(args.http_url, wait_until="domcontentloaded", timeout=60_000)
         page.wait_for_timeout(2000)
@@ -125,7 +135,7 @@ def main() -> None:
         _run_query(page)
         _dismiss(page)
         _fit_graph(page)
-        page.screenshot(path=str(args.out), full_page=False)
+        page.screenshot(path=str(args.out), clip=_stream_clip(page))
         if args.debug:
             page.screenshot(path=str(args.out.with_name(args.out.stem + "-debug.png")), full_page=True)
         browser.close()
