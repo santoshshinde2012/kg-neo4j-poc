@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.model import Block, BlockKind
-from kg_poc.docint.pipeline import CorpusEntry
 from kg_poc.docint.readers.chart_xml import chart_block
 from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.epub import EpubReader

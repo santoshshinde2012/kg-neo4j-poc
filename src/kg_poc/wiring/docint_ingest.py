@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable
 
 from kg_poc.config import Settings
 from kg_poc.docint.acl import ChainedAcl, FileSystemAcl, ManifestAcl
+from kg_poc.docint.archive import ZipExpander
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
 from kg_poc.docint.charts.ollama import OllamaVisionChart
@@ -37,7 +38,7 @@ from kg_poc.docint.pdf.reader import PdfBlockReader
 from kg_poc.docint.pdf.tables import PdfTableExtractor
 from kg_poc.docint.pdf.text import TextExtractor
 from kg_poc.docint.pictures import PictureReader
-from kg_poc.docint.pipeline import BlockReaderRegistry, DocIntPipeline
+from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import BlockReader, ReadGuard
 from kg_poc.docint.privacy.redaction import DEFAULT_PII_DETECTORS, BlockRedactor, NoRedaction, PatternRedactor
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
@@ -53,6 +54,8 @@ from kg_poc.docint.readers.rtf import RtfReader
 from kg_poc.docint.readers.structured import JsonReader, XmlReader
 from kg_poc.docint.readers.text import TextBlockReader
 from kg_poc.docint.readers.xlsx import XlsxReader
+from kg_poc.docint.registry import BlockReaderRegistry
+from kg_poc.docint.safety.injection import InstructionScreen
 
 DEFAULT_BLOCK_READERS: tuple[Callable[[], BlockReader], ...] = (
     MarkdownBlockReader,
@@ -160,14 +163,16 @@ def build_docint_pipeline(
         readers = [*modern, *picture_readers(pictures), *legacy_readers(modern, list(found))]
     return DocIntPipeline(
         BlockReaderRegistry(readers),
-        FrontDoor(
+        front_door=FrontDoor(
             [
                 *(checks if checks is not None else [c() for c in DEFAULT_INTAKE_CHECKS]),
                 *([ScannerCheck(scanner)] if scanner is not None else []),
             ]
         ),
-        guard,
-        redactor=redactor,
+        guard=guard or DirectGuard(),
+        expander=ZipExpander(),
+        screen=InstructionScreen(),
+        redactor=redactor or NoRedaction(),
         acl=ChainedAcl(ManifestAcl(), FileSystemAcl()),
     )
 

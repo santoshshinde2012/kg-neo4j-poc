@@ -31,9 +31,10 @@ from pathlib import Path
 
 from kg_poc.composition import build_app
 from kg_poc.config import Settings
+from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.graph.ontology import ONTOLOGY
 from kg_poc.docint.model import Block
-from kg_poc.docint.pipeline import UnsupportedFormatError, entries_from_folder
+from kg_poc.docint.registry import UnsupportedFormatError
 from kg_poc.wiring.docint_ingest import chart_interpreters_for, ocr_for, scanner_for
 
 ROOT = Path(__file__).resolve().parent.parent

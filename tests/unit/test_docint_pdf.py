@@ -15,6 +15,7 @@ from kg_poc.config import Settings
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
 from kg_poc.docint.charts.ollama import OllamaVisionChart
+from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.model import Block, BlockKind
 from kg_poc.docint.ocr.apple_vision import AppleVisionOcr, parse_json
 from kg_poc.docint.ocr.none import NoOcr
@@ -22,7 +23,6 @@ from kg_poc.docint.ocr.ports import OcrLine, OcrUnavailableError
 from kg_poc.docint.ocr.tesseract import TesseractOcr, parse_tsv
 from kg_poc.docint.pdf.reader import PdfBlockReader
 from kg_poc.docint.pictures import PictureReader
-from kg_poc.docint.pipeline import CorpusEntry
 from kg_poc.docint.readers.image import ImageReader
 from kg_poc.wiring.docint_ingest import build_docint_pipeline, chart_interpreters_for, ocr_for, pdf_extractors
 
