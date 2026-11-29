@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from kg_poc.docint.model import Chunk, CorpusBuild, DocumentRecord, ReadResult
+from kg_poc.docint.model import Chunk, CorpusBuild, DocumentRecord, ReadResult, Section
 
 
 class BlockReader(Protocol):
@@ -43,6 +43,10 @@ class DocStore(Protocol):
 
     def chunks(self, doc_id: str) -> list[Chunk]:
         """Chunks of one document in reading order."""
+        ...
+
+    def sections(self, doc_id: str) -> list[Section]:
+        """Sections of one document in reading order."""
         ...
 
     def counts(self) -> dict[str, int]: ...
