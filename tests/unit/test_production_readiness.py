@@ -303,7 +303,7 @@ class ExplodingGraph(InMemoryGraphStore):
 
 def test_a_build_that_stops_half_way_is_marked_failed_and_cleaned(memory_app: App) -> None:
     graph = ExplodingGraph()
-    memory_app.releases._graph_writer = graph
+    memory_app.releases._candidates._graph_writer = graph
     with pytest.raises(ServiceUnavailable):
         memory_app.releases.build_candidate(V1)
     record = memory_app.registry.get("R0001")

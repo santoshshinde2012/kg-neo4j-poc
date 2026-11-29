@@ -160,8 +160,8 @@ class AnswerComposer(Protocol):
 # ---------------------------------------------------------------- releases
 
 
-class ReleaseRegistry(Protocol):
-    def ensure_schema(self) -> None: ...
+class ReleaseRecorder(Protocol):
+    """What building a candidate needs from the registry: a new id, a record, and a status."""
 
     def next_release_id(self) -> str: ...
 
@@ -169,17 +169,27 @@ class ReleaseRegistry(Protocol):
 
     def set_status(self, release_id: str, status: ReleaseStatus, detail: str = "") -> None: ...
 
+
+class ReleasePointer(Protocol):
+    """What switching and rolling back need from the registry: read a record and move the active pointer."""
+
+    def get(self, release_id: str) -> ReleaseRecord | None: ...
+
     def activate(self, release_id: str) -> str | None:
         """Atomically point readers at ``release_id``. Returns the previously active release id."""
         ...
-
-    def active(self) -> ReleaseRecord | None: ...
 
     def previous(self) -> str | None:
         """The release that was active before the current one (the rollback target)."""
         ...
 
-    def get(self, release_id: str) -> ReleaseRecord | None: ...
+
+class ReleaseRegistry(ReleaseRecorder, ReleasePointer, Protocol):
+    """The whole registry: the two narrower roles above, plus schema, listing and history."""
+
+    def ensure_schema(self) -> None: ...
+
+    def active(self) -> ReleaseRecord | None: ...
 
     def list_releases(self) -> list[ReleaseRecord]: ...
 
