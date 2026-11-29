@@ -23,7 +23,7 @@ from kg_poc.docint.frontdoor.scanners import (
     MalwareScanner,
     ScannerCheck,
     StubScanner,
-    clamav_available,
+    clamav_ready,
 )
 from kg_poc.docint.guards import DirectGuard, ProcessGuard
 from kg_poc.docint.ocr.apple_vision import AppleVisionOcr
@@ -99,13 +99,13 @@ def ocr_for(settings: Settings) -> OcrEngine:
 
 
 def scanner_for(settings: Settings) -> MalwareScanner | None:
-    """ClamAV when installed (auto) or demanded (clamav); the stub for tests; None keeps the signature check alone."""
+    """ClamAV when it can scan (auto) or is demanded (clamav); the stub for tests; None keeps the signature check."""
     match settings.malware_scanner:
         case "clamav":
             return ClamAvScanner()
         case "stub":
             return StubScanner()
-        case "auto" if clamav_available():
+        case "auto" if clamav_ready():
             return ClamAvScanner()
     return None
 

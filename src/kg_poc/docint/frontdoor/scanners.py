@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,3 +82,17 @@ class ScannerCheck:
 
 def clamav_available(which: Callable[[str], str | None] = shutil.which) -> bool:
     return which("clamscan") is not None
+
+
+def clamav_ready(which: Callable[[str], str | None] = shutil.which, run: Run = _run) -> bool:
+    """Installed and able to scan: a clamscan with no signature database exits 2 on every file (run freshclam)."""
+    if not clamav_available(which):
+        return False
+    with tempfile.TemporaryDirectory(prefix="kgclam-") as scratch:
+        probe = Path(scratch) / "probe.txt"
+        probe.write_text("probe")
+        try:
+            code, _ = run(["clamscan", "--no-summary", "--stdout", str(probe)])
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+    return code == 0
