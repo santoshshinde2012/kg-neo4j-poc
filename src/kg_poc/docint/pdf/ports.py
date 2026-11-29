@@ -1,3 +1,5 @@
+"""Ports for the PDF reader: text, table, picture and form extractors."""
+
 from __future__ import annotations
 
 from typing import Protocol

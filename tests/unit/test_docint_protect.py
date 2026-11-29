@@ -23,6 +23,7 @@ from kg_poc.docint.frontdoor.scanners import (
     clamav_ready,
 )
 from kg_poc.docint.model import Block, BlockKind
+from kg_poc.docint.ollama_http import http_post
 from kg_poc.docint.privacy.redaction import (
     DEFAULT_PII_DETECTORS,
     CardNumberDetector,
@@ -219,3 +220,12 @@ def test_auto_uses_clamav_only_when_it_can_scan() -> None:
         raise OSError("gone")
 
     assert not clamav_ready(which, broken)
+
+
+def test_the_model_service_address_must_be_http_or_https() -> None:
+    base = {"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "memory-keyword"}
+    with pytest.raises(ConfigError, match="KG_OLLAMA_URL"):
+        Settings.from_env({**base, "KG_OLLAMA_URL": "file:///etc/passwd"})
+    assert Settings.from_env({**base, "KG_OLLAMA_URL": "http://localhost:11434"}).ollama_url.startswith("http://")
+    with pytest.raises(ValueError, match="only http and https"):
+        http_post("file:///etc/passwd", {})

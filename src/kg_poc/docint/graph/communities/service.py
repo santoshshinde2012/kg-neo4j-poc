@@ -1,3 +1,5 @@
+"""Builds communities from the entity graph, writes a report for each, and keeps them current."""
+
 from __future__ import annotations
 
 from collections import defaultdict

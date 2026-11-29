@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: If you use or refer to this project, please cite it using these metadata.
 type: software
 title: "Graph Plus Documents: A Local Neo4j Proof of Concept"
-version: 1.0.0
+version: 1.1.0
 authors:
   - family-names: Shinde
     given-names: Santosh
@@ -22,4 +22,4 @@ keywords:
   - retrieval
   - document-intelligence
 license: MIT
-date-released: "2026-11-29"
+date-released: "2026-11-30"

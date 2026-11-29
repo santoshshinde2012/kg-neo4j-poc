@@ -1,3 +1,5 @@
+"""The port a chart interpreter implements: a picture in, labeled data points out."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

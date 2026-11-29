@@ -657,8 +657,8 @@ def ingest_pipeline(t: Theme) -> Canvas:
         t,
         label=(
             "Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and "
-            "build the graph and the passages. Not covered yet: permissions, time validity, OCR and images, and "
-            "hosted models."
+            "build the graph and the passages. Not in this first slice: permissions, time validity, OCR and images, "
+            "and hosted models; the document layer adds the middle two and permissions are a separate project."
         ),
     )
     vrow(
@@ -679,7 +679,7 @@ def ingest_pipeline(t: Theme) -> Canvas:
         True,
     )
     cluster = Box(0, 144, W, 44 + 88 + 16)
-    c.cluster(cluster, "Not covered yet", None, dashed=True)
+    c.cluster(cluster, "Not in this first slice", None, dashed=True)
     gaps = ["Permissions", "Time validity", "OCR and images", "Hosted models"]
     icons = ["permission", "validity", "ocr", "hosted"]
     for i, (label, icon) in enumerate(zip(gaps, icons, strict=True)):
@@ -842,7 +842,7 @@ def neo4j_roles(t: Theme) -> Canvas:
             "What Neo4j does here. The application talks to one Neo4j Community database over Bolt. Neo4j stores "
             "nodes and relationships, enforces uniqueness constraints, keeps range indexes, runs full-text search "
             "over passages, holds the release registry, and switches the active release in one transaction. "
-            "Vector search, graph algorithms and clustering are not used."
+            "The document layer adds a vector index. Graph Data Science, clustering and role-based access are not used."
         ),
     )
     app = Box(0, 96, 180, CARD_H)
@@ -865,7 +865,7 @@ def neo4j_roles(t: Theme) -> Canvas:
     unused = Box(780, 0, 200, 248)
     c.cluster(unused, "Not used here", None, dashed=True)
     for i, (label, icon) in enumerate(
-        (("Vector search", "vector"), ("Algorithms", "algorithms"), ("Clustering", "cluster"))
+        (("Graph Data Science", "algorithms"), ("Clustering", "cluster"), ("Role-based access", "permission"))
     ):
         c.card(Box(unused.x + 16, 44 + i * 66, 168, CARD_H), label, icon, dashed=True)
     return c

@@ -1,3 +1,5 @@
+"""The ports the community service depends on: a store for communities and a report writer."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

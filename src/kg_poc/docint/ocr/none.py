@@ -1,3 +1,5 @@
+"""The OCR engine used when none is installed: it says so instead of returning empty text."""
+
 from __future__ import annotations
 
 from kg_poc.docint.ocr.ports import OcrLine, OcrUnavailableError
