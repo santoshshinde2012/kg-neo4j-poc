@@ -21,6 +21,7 @@ from kg_poc.adapters.memory_health import InMemoryHealthProbe
 from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
 from kg_poc.adapters.neo4j_common import Neo4jSettings, open_driver
 from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+from kg_poc.adapters.neo4j_entities import Neo4jEntityStore
 from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
@@ -43,6 +44,26 @@ from kg_poc.docint.frontdoor import (
     PasswordProtectionCheck,
     SizeLimitCheck,
 )
+from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache
+from kg_poc.docint.graph.checker import OntologyChecker
+from kg_poc.docint.graph.extractors.llm import OllamaExtractor
+from kg_poc.docint.graph.extractors.rules import RuleExtractor
+from kg_poc.docint.graph.integrity import StoreIntegrity
+from kg_poc.docint.graph.memory_store import InMemoryEntityStore
+from kg_poc.docint.graph.ontology import ONTOLOGY
+from kg_poc.docint.graph.ports import Extractor, GraphIntegrity, GraphReader, GraphWriter, ResolutionLayer
+from kg_poc.docint.graph.refs import RegexReferenceLinker
+from kg_poc.docint.graph.resolution.layers import (
+    CandidatePairLayer,
+    DecisionLayer,
+    ExactNameLayer,
+    JudgeLayer,
+    LayeredResolver,
+    ReviewLayer,
+    RuleJudge,
+    StrongIdLayer,
+)
+from kg_poc.docint.graph.service import GraphService
 from kg_poc.docint.guards import DirectGuard, ProcessGuard
 from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.ocr.apple_vision import AppleVisionOcr
@@ -171,11 +192,57 @@ DEFAULT_BLOCK_READERS: tuple[Callable[[], BlockReader], ...] = (
 
 
 @dataclass
+class GraphServices:
+    """The entity graph: the service that builds it and the ports it is read, written and checked through."""
+
+    service: GraphService
+    reader: GraphReader
+    writer: GraphWriter
+    integrity: GraphIntegrity
+
+
+@dataclass
 class DocIntServices:
-    """The article-shaped layer: a pipeline that builds a corpus and a store that keeps it."""
+    """The article-shaped layer: a pipeline that builds a corpus, a store that keeps it, and the entity graph."""
 
     store: DocStore
     pipeline: DocIntPipeline
+    graph: GraphServices
+
+
+def extractor_for(settings: Settings) -> Extractor:
+    """The rule extractor, or an Ollama model when KG_EXTRACT_MODEL is set (its answers are cached on disk)."""
+    if settings.extract_model:
+        model = OllamaExtractor(settings.ollama_url, settings.extract_model)
+        return CachedExtractor(model, FileExtractionCache(settings.state_dir / "extraction-cache"))
+    return RuleExtractor()
+
+
+def default_resolution_layers() -> list[ResolutionLayer]:
+    """The five layers in order. A person's decision is applied right after the exact-name layer."""
+    return [
+        ExactNameLayer(),
+        DecisionLayer(),
+        StrongIdLayer(),
+        CandidatePairLayer(),
+        JudgeLayer(RuleJudge()),
+        ReviewLayer(),
+    ]
+
+
+def build_graph_services(
+    settings: Settings, docs: DocStore, store: Neo4jEntityStore | InMemoryEntityStore
+) -> GraphServices:
+    service = GraphService(
+        docs,
+        store,
+        store,
+        extractor=extractor_for(settings),
+        checker=OntologyChecker(ONTOLOGY),
+        resolver=LayeredResolver(default_resolution_layers()),
+        linker=RegexReferenceLinker(),
+    )
+    return GraphServices(service, store, store, StoreIntegrity(docs, store, store))
 
 
 DEFAULT_INTAKE_CHECKS: tuple[Callable[[], IntakeCheck], ...] = (
@@ -357,12 +424,14 @@ def _wire(
         )
         graph_name = "neo4j-graph"
         docs: DocStore = Neo4jDocStore(driver, settings.neo4j_database)
+        entities: Neo4jEntityStore | InMemoryEntityStore = Neo4jEntityStore(driver, settings.neo4j_database)
         health = Neo4jHealthProbe(driver, registry, settings.neo4j_database)
     else:
         graph = InMemoryGraphStore()
         registry = InMemoryReleaseRegistry(clock)
         graph_name = "memory-graph"
         docs = InMemoryDocStore()
+        entities = InMemoryEntityStore()
         health = InMemoryHealthProbe(registry)
 
     factory = PASSAGE_STORES.get(settings.passage_store)
@@ -394,7 +463,7 @@ def _wire(
         registry,
         answerer,
         TemplateAnswerComposer(),
-        (graph, passages, registry, docs),
+        (graph, passages, registry, entities, docs),
         health,
         closers,
         DocIntServices(
@@ -402,5 +471,6 @@ def _wire(
             build_docint_pipeline(
                 guard=read_guard_for(settings), ocr=ocr_for(settings), charts=chart_interpreters_for(settings)
             ),
+            build_graph_services(settings, docs, entities),
         ),
     )

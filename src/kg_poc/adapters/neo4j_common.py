@@ -49,6 +49,8 @@ def open_driver(settings: Neo4jSettings, sleep: Callable[[float], None] = time.s
         connection_acquisition_timeout=ACQUISITION_TIMEOUT_S,
         max_connection_lifetime=MAX_CONNECTION_LIFETIME_S,
         max_transaction_retry_time=settings.retry_seconds,
+        # reading a label or relationship type that has no data yet is normal here (a fresh graph), not a warning
+        notifications_disabled_classifications=["UNRECOGNIZED"],
     )
     delay = BACKOFF_START_S
     for attempt in range(1, settings.connect_retries + 1):

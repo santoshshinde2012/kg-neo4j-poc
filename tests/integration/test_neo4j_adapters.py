@@ -117,6 +117,14 @@ def test_neo4j_doc_store_meets_the_corpus_contract(driver: Driver) -> None:
     check_docstore_contract(Neo4jDocStore(driver))
 
 
+def test_neo4j_entity_store_meets_the_entity_contract(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+    from kg_poc.adapters.neo4j_entities import Neo4jEntityStore
+    from tests.contracts.entity_store_contract import check_entity_store_contract
+
+    check_entity_store_contract(Neo4jEntityStore(driver), Neo4jDocStore(driver))
+
+
 def test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema(driver: Driver) -> None:
     from kg_poc.adapters.neo4j_docint import Neo4jDocStore
     from tests.contracts.docstore_contract import sample_build

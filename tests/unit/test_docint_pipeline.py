@@ -25,10 +25,11 @@ def test_the_sample_corpus_builds_with_versions_comments_and_tables() -> None:
         "ORION-SUPPLIER@1",
         "PROCUREMENT-POLICY@1",
         "PROCUREMENT-POLICY@2",
+        "VENDOR-MASTER@1",
         "VENDOR-RISKS@1",
     ]
     assert not build.rejected
-    assert build.counts()["Table"] == 5
+    assert build.counts()["Table"] == 6
     store = InMemoryDocStore()
     store.write(build)
     assert store.problems() == []
@@ -92,7 +93,7 @@ def test_the_markdown_reader_finds_every_block_kind() -> None:
 def test_the_docs_commands_work_offline(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--offline", "docs", "ingest"]) == 0
     out = capsys.readouterr().out
-    assert "documents read: 7, sent to review: 0" in out
+    assert "documents read: 8, sent to review: 0" in out
     assert "integrity: ok (4 rules)" in out
     assert main(["--offline", "docs", "check"]) == 0
     assert main(["--offline", "docs", "show", "--as-of", "2026-03-15"]) == 0

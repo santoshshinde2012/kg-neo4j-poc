@@ -6,33 +6,23 @@ import base64
 import json
 import re
 import urllib.error
-import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 
 from kg_poc.docint.charts.ports import ChartReading
 from kg_poc.docint.ocr.ports import OcrLine
+from kg_poc.docint.ollama_http import Post, http_post
 
 _PROMPT = (
     "This image may be a chart. If it is, answer with JSON only: "
     '{"is_chart": true, "title": "...", "points": [{"label": "...", "value": 0.0}]}. '
     'If it is not a chart answer {"is_chart": false}. Use only numbers printed or clearly readable in the image.'
 )
-Post = Callable[[str, dict[str, object]], dict[str, object]]
-
-
-def _http_post(url: str, body: dict[str, object]) -> dict[str, object]:
-    request = urllib.request.Request(  # noqa: S310 - the URL comes from KG_OLLAMA_URL, a local service
-        url, json.dumps(body).encode(), {"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(request, timeout=180) as response:  # noqa: S310
-        data = json.load(response)
-    return data if isinstance(data, dict) else {}
 
 
 class OllamaVisionChart:
     name = "ollama-vision"
 
-    def __init__(self, url: str, model: str, post: Post = _http_post) -> None:
+    def __init__(self, url: str, model: str, post: Post = http_post) -> None:
         self._url = url.rstrip("/") + "/api/generate"
         self._model = model
         self._post = post
