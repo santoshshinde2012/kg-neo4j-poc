@@ -1,0 +1,9 @@
+$ diff examples/flow/input/acme-supply-agreement-v2.md <copy with one edit>
+20c20
+< Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in
+---
+> Either party may end this agreement with 60 days written notice. Notice is given to the contract owner named in
+
+$ ./run.sh docs reingest <copy> --dry-run
+would read 1 file(s): 0 new, 1 changed; 1 unchanged
+  changed  acme-supply-agreement-v2.md  (ACME-SUPPLY@2)

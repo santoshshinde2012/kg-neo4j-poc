@@ -1,0 +1,8 @@
+{"kind": "heading", "page": 1, "level": 1, "box": [0.05, 0.06, 0.35, 0.08], "text": "Vendor risk review", "parser": "pdf"}
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.1, 0.81, 0.11], "text": "This review covers the three vendors under the supply agreement. Spend is in USD millions.", "parser": "pdf"}
+{"kind": "heading", "page": 1, "level": 2, "box": [0.05, 0.12, 0.27, 0.14], "text": "1. Vendors in scope", "parser": "pdf"}
+{"kind": "list", "page": 1, "box": [0.05, 0.15, 0.28, 0.21], "text": "- ABC Ltd supplies bearings\n- Globex supplies seals\n- Orion supplies sensors", "parser": "pdf"}
+{"kind": "heading", "page": 1, "level": 2, "box": [0.05, 0.23, 0.27, 0.24], "text": "2. Spend by vendor", "parser": "pdf"}
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.37, 0.63, 0.38], "text": "Orion carries the highest risk because it is a single source for sensors.", "parser": "pdf"}
+{"kind": "header", "page": 1, "box": [0.05, 0.04, 0.2, 0.05], "text": "ACME Vendor Review", "parser": "pdf"}
+{"kind": "footer", "page": 1, "box": [0.05, 0.96, 0.19, 0.97], "text": "Confidential - Page 1", "parser": "pdf"}

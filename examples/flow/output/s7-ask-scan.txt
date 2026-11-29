@@ -1,0 +1,6 @@
+[ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+Renewal notice must be given 90 days before expiry. [E1]
+
+Sources:
+  [E1] Vendor Risk Review 1, page 3, 3. Spend by region (valid from 2026-11-01, box (0.1, 0.1, 0.7, 0.2))

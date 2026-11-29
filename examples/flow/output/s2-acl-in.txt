@@ -1,0 +1,6 @@
+{
+  "documents": [
+    {"file": "acme-supply-agreement-v2.md", "key": "ACME-SUPPLY", "title": "Acme Supply Agreement", "version": "2", "valid_from": "2026-07-01", "acl": ["group:procurement", "group:legal"]},
+    {"file": "vendor-risk-review.pdf", "key": "VENDOR-RISK-REVIEW", "title": "Vendor Risk Review", "version": "1", "valid_from": "2026-11-01"}
+  ]
+}

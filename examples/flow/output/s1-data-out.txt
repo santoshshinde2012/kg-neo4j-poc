@@ -1,0 +1,6 @@
+data/docint/types/spend-export.csv
+  true type: csv   reader: delimited-table   blocks: 1 (table 1)
+data/docint/types/vendor-catalog.json
+  true type: json   reader: json   blocks: 1 (table 1)
+data/docint/types/vendor-feed.xml
+  true type: xml   reader: xml   blocks: 1 (table 1)

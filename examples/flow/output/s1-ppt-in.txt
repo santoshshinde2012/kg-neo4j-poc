@@ -1,0 +1,2 @@
+data/docint/types/vendor-review.pptx  (2,968 bytes, sha256 33d17e81ccb1)
+  binary file; the next step shows what is read from it
