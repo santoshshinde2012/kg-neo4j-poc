@@ -214,7 +214,7 @@ def test_an_unexpected_failure_exits_1_with_one_line(
         ["ask", "ok?", "--release", "R1; MATCH (n) DETACH DELETE n"],
         ["release", "switch", "../R0001"],
         ["release", "discard", "r0001"],
-        ["seed", "../../etc"],
+        ["seed", "../../no-such-dataset-folder"],
         ["release", "build", "v1; DROP"],
     ],
 )
