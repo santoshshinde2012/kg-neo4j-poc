@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
 import shlex
@@ -83,7 +84,8 @@ def test_the_v2_manual_differs_from_v1_by_the_version_and_one_temperature() -> N
 def test_every_cypher_statement_is_release_scoped_and_read_only() -> None:
     for query in (EXAMPLE / "queries").glob("*.cypher"):
         text = query.read_text(encoding="utf-8")
-        assert "release_id" in text, query.name
+        if not query.name.startswith("show-"):  # SHOW INDEXES and SHOW CONSTRAINTS describe the schema, not a release
+            assert "release_id" in text, query.name
         assert not re.search(r"\b(CREATE|MERGE|DELETE|SET|REMOVE|DROP)\b", text), query.name
 
 
@@ -144,3 +146,94 @@ def test_the_graph_figure_is_the_one_drawn_from_the_saved_query_result() -> None
     doc = _doc()
     assert "images/sample-graph-light.svg" in doc
     assert "```mermaid" not in doc, "the walkthrough diagrams are code-made figures that tests compare with real output"
+
+
+# --------------------------------------------------------------------------- outputs, trace and queries in the page
+
+MARKED = re.compile(r"<!-- (output|trace|source): ([^>]+?) -->\n```(\w*)\n(.*?)\n```", re.DOTALL)
+WALKTHROUGH_IMAGES = ROOT / "docs" / "images" / "walkthrough"
+PNG_BUDGET = 260_000
+
+
+def _marked(kind: str) -> list[tuple[str, str]]:
+    return [(spec, body) for k, spec, _, body in MARKED.findall(_doc()) if k == kind]
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _trace_queries() -> dict[str, str]:
+    text = (OUTPUT / "19-ask-trace.txt").read_text(encoding="utf-8")
+    return {m.group(1): m.group(2) for m in re.finditer(r"^\[(\d+)\]\n(.*?)(?:\n\n|\Z)", text, re.DOTALL | re.MULTILINE)}
+
+
+def test_every_marked_output_in_the_page_is_the_saved_file_and_every_saved_file_is_marked() -> None:
+    marked = dict(_marked("output"))
+    for name, body in marked.items():
+        saved = (OUTPUT / f"{name}.txt").read_text(encoding="utf-8").rstrip("\n")
+        assert body == saved, f"{name}: run scripts/sync_walkthrough.py"
+    assert {f.stem for f in OUTPUT.glob("*.txt")} == set(marked)
+
+
+def test_every_marked_trace_excerpt_is_a_piece_of_the_saved_trace() -> None:
+    queries = _trace_queries()
+    assert len(queries) == 8, "the answered question runs eight Neo4j queries"
+    for spec, body in _marked("trace"):
+        number, _, mode = spec.partition(" ")
+        lines = queries[number].splitlines()
+        if mode == "summary":
+            lines = [ln for ln in lines if ln.startswith(("parameters:", "rows:"))]
+        assert body.splitlines() == lines, f"trace {spec}: run scripts/sync_walkthrough.py"
+    assert "**eight** queries" in _doc()
+
+
+def test_every_query_the_page_shows_from_the_code_is_the_one_the_code_runs() -> None:
+    from_trace = {"_FIND_ENTITIES", "_FIND_GUIDANCE", "_SEARCH", "_ACTIVE"}
+    recorded = _squash(" ".join(_trace_queries().values()))
+    sources = _marked("source")
+    assert {spec.split(":")[1] for spec, _ in sources} >= from_trace | {"_ACTIVATE"}
+    for spec, body in sources:
+        module, name = spec.split(":")
+        statement = getattr(importlib.import_module(module), name)
+        assert _squash(body) == _squash(statement), f"{spec} differs from the code"
+        if name in from_trace:
+            assert _squash(statement) in recorded, f"{spec} did not run in the saved trace"
+
+
+def test_every_image_the_page_links_exists_and_every_walkthrough_image_is_linked() -> None:
+    doc = _doc()
+    linked = re.findall(r'(?:src|srcset)="(images/[^"]+)"', doc)
+    assert linked
+    for rel in linked:
+        assert (ROOT / "docs" / rel).is_file(), rel
+    used = {Path(rel).name for rel in linked if rel.startswith("images/walkthrough/")}
+    used |= {Path(name).with_suffix(".png").name for name in used if name.endswith(".svg")}  # the PNG beside an SVG
+    shipped = {p.name for p in WALKTHROUGH_IMAGES.iterdir() if p.suffix in {".png", ".svg"}}
+    assert shipped == used, f"unused or missing: {sorted(shipped ^ used)}"
+
+
+def test_screenshots_and_terminal_snapshots_say_they_are_single_theme_and_stay_small() -> None:
+    doc = _doc()
+    assert "light theme" in doc and "do not have a dark twin" in doc
+    for svg in WALKTHROUGH_IMAGES.glob("*.svg"):
+        assert svg.with_suffix(".png").is_file(), f"{svg.name} has no PNG beside it"
+    for png in WALKTHROUGH_IMAGES.glob("*.png"):
+        assert png.stat().st_size <= PNG_BUDGET, f"{png.name} is {png.stat().st_size} bytes; optimize it"
+
+
+def test_the_page_has_the_sections_a_newcomer_needs() -> None:
+    doc = _doc()
+    for heading in (
+        "## How to read this page",
+        "## The idea in two minutes",
+        "## Neo4j in five minutes",
+        "### 7.2 The Neo4j queries behind one answer",
+        "### 9.1 How the switch works inside Neo4j",
+        "## 13. What this shows",
+        "### 13.1 Advantages, and where you saw each one",
+        "### 13.2 Limits, stated plainly",
+        "### 13.3 When to use this approach, and when not to",
+        "### 13.4 From proof of concept to production",
+    ):
+        assert heading in doc, heading

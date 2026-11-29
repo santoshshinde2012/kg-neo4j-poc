@@ -20,6 +20,7 @@ from kg_poc.config import LOG_LEVELS, ConfigError, Settings
 from kg_poc.demo import run_demo
 from kg_poc.domain.health import is_ready
 from kg_poc.domain.questions import UseContext
+from kg_poc.domain.trace import QueryTrace
 from kg_poc.logging_config import configure_logging
 from kg_poc.release.faults import parse_fault
 from kg_poc.release.manager import ReleaseError
@@ -87,6 +88,7 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--cook-time", dest="cook_time", type=_text(MAX_CONTEXT_CHARS, "--cook-time"))
     ask.add_argument("--release", type=_release_id, help="pin a specific release id (for inspection)")
     ask.add_argument("--json", action="store_true")
+    ask.add_argument("--trace", action="store_true", help="also print every Neo4j query the question ran (needs Neo4j)")
 
     rel = sub.add_parser("release", help="candidate, validate, switch, rollback")
     rs = rel.add_subparsers(dest="action", required=True)
@@ -115,7 +117,7 @@ def _parser() -> argparse.ArgumentParser:
     return p
 
 
-def _run(args: argparse.Namespace, app: App) -> int:
+def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) -> int:
     s = app.settings
     match args.command:
         case "schema":
@@ -136,6 +138,8 @@ def _run(args: argparse.Namespace, app: App) -> int:
             ctx = UseContext(args.region, args.accessory, args.cook_time)
             answer = app.answerer.answer(args.question, ctx, args.release)
             print(answer_to_json(answer) if args.json else app.composer.render(answer))
+            if trace is not None:
+                print("\n" + presenters.query_trace(trace))
         case "release":
             return _release(args, app)
         case "health":
@@ -223,8 +227,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.offline:
             settings = replace(settings, backend="memory", passage_store="memory-keyword")
         configure_logging(args.log_level or settings.log_level, settings.log_format)
-        with build_app(settings) as app:
-            return _run(args, app)
+        trace = QueryTrace() if getattr(args, "trace", False) else None
+        if trace is not None and settings.backend != "neo4j":
+            raise ValueError("--trace shows Neo4j queries, so it cannot be used with --offline")
+        with build_app(settings, trace=trace) as app:
+            return _run(args, app, trace)
     except (KeyboardInterrupt, Exception) as exc:
         return _failure(exc, uri)
 

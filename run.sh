@@ -100,7 +100,7 @@ Start and explore
   seed [v1|v2|FOLDER]     build, validate and activate a dataset (default v1; a folder works too)
   demo                    reset the POC data, then run the full walkthrough (questions, a bad release, a good one, rollback)
   ask "<question>"        answer one question; options: --region EU --accessory "Wire rack" --cook-time TEXT
-                          --release R0001 --json
+                          --release R0001 --json --trace
   release <action>        build DATASET|FOLDER [--fault KIND] [--switch] | list | active | history | switch ID | rollback | discard ID
   ingest-report [DATASET] dry run: what would be published, held for review, or reported unsupported (no Docker)
   offline-demo            the same walkthrough on in-memory adapters (no Docker)

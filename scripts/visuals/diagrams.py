@@ -12,6 +12,7 @@ from itertools import pairwise
 
 from kg_poc.domain.answers import AnswerStatus
 
+from . import fonts
 from .canvas import Box, Canvas
 from .theme import CARD_H, Theme
 
@@ -682,6 +683,406 @@ def ingest_pipeline(t: Theme) -> Canvas:
     return c
 
 
+# ---------------------------------------------------------------------- how it works (walkthrough)
+
+
+def ingest_flow(t: Theme) -> Canvas:
+    """The real build: one manual, five steps, then two outputs that are stored under one release id."""
+    c = Canvas(
+        W,
+        396,
+        t,
+        label=(
+            "How a manual becomes a release. The catalog and vocabulary feed the name matching step. The manual file "
+            "is read page by page, its tables are parsed and merged across pages, names are matched, and each row is "
+            "checked. Accepted rows become use instructions. Rows that fail a check are held for review and never "
+            "reach the graph. The manual text becomes passages. Use instructions and passages are stored together "
+            "under one release id."
+        ),
+    )
+    c.card(Box(578, 0, 232, CARD_H), "Catalog and vocabulary", "vocabulary")
+    stages = [
+        ("Manual file", "markdown", "neutral", "Markdown or PDF"),
+        ("Read pages", "ingest", "neutral", "Text per page"),
+        ("Parse tables", "table-guide", "neutral", "Merge across pages"),
+        ("Match names", "resolve", "neutral", "Against the vocabulary"),
+        ("Check rows", "validate", "accent", "Four rules"),
+    ]
+    boxes = [Box(i * 204, 96, 164, 104) for i in range(len(stages))]
+    for box, (label, icon, tone, sub) in zip(boxes, stages, strict=True):
+        c.vcard(box, label, icon, tone, sub=sub)
+    for a, b in pairwise(boxes):
+        _hline(c, a, b)
+    c.arrow([(boxes[3].cx, 56), (boxes[3].cx, boxes[3].y)])
+    release = Box(386, 240, 400, 156)
+    c.cluster(release, "One release id", "release")
+    passages = Box(402, 284, 176, CARD_H)
+    instructions = Box(594, 284, 176, CARD_H)
+    held = Box(804, 284, 176, CARD_H)
+    c.card(passages, "Passages", "passage")
+    c.card(instructions, "Use instructions", "graph", "accent")
+    c.card(held, "Held for review", "held", "warn", dashed=True)
+    c.pill(402, 352, "release_id on every node", "release-tag", "accent")
+    c.arrow([(540, boxes[2].bottom), (540, passages.y)])
+    check_x = held.cx
+    c.arrow([(check_x, boxes[4].bottom), (check_x, held.y)], dashed=True, color=t.tones["warn"].fg)
+    c.arrow([(check_x, 232), (instructions.cx, 232), (instructions.cx, instructions.y)])
+    return c
+
+
+STAGE_W, STAGE_GAP = 124, 18
+
+
+def question_flow(t: Theme) -> Canvas:
+    """The real path of one question: seven steps, which of them ask Neo4j, and where a question stops early."""
+    c = Canvas(
+        W,
+        320,
+        t,
+        label=(
+            "How one question is answered. Neo4j pins the active release, matches names, looks up the graph and "
+            "searches the passage text. The application reads the question, checks that the passage supports the "
+            "graph fact, and writes a cited answer. A question can stop early with a status: evidence unavailable, "
+            "unsupported question, unknown or ambiguous name, no extracted assertion, withheld, or needs context."
+        ),
+    )
+    stages = [
+        ("Pin release", "pointer", True, ("Evidence unavailable", "evidence-unavailable", "danger")),
+        ("Read question", "question", False, ("Unsupported question", "unsupported", "neutral")),
+        ("Match names", "resolve", True, ("Name unclear", "unknown-name", "warn")),
+        ("Graph lookup", "graph", True, ("No extracted assertion", "not-found", "danger")),
+        ("Text search", "full-text", True, None),
+        ("Evidence check", "support", False, ("Withheld", "withheld", "danger")),
+        ("Cited answer", "answer", False, ("Needs context", "needs-context", "warn")),
+    ]
+    boxes = [Box(i * (STAGE_W + STAGE_GAP), 0, STAGE_W, 112) for i in range(len(stages))]
+    for i, (box, (label, icon, neo, _)) in enumerate(zip(boxes, stages, strict=True)):
+        tone = "ok" if i == len(stages) - 1 else ("accent" if neo else "neutral")
+        c.vcard(box, label, icon, tone, sub="Neo4j" if neo else "App code")
+    for a, b in pairwise(boxes):
+        _hline(c, a, b)
+    for box, (_, _, _, exit_) in zip(boxes, stages, strict=True):
+        if exit_ is None:
+            continue
+        label, icon, tone = exit_
+        stop = Box(box.x, 176, STAGE_W, 88)
+        c.vcard(stop, label, icon, tone, dashed=True)
+        c.arrow([(box.cx, box.bottom), (box.cx, stop.y)], dashed=True, color=c.t.tones[tone].fg)
+    x = c.pill(0, 292, "Neo4j runs a query", "database", "accent")
+    y = c.pill(x + 12, 292, "App code decides", "core", "neutral")
+    c.caption("Dashed arrows leave the path with a status, not a guess", x + y + 28, 310, anchor="start")
+    return c
+
+
+def property_graph(t: Theme) -> Canvas:
+    """The four words of a property graph, shown with one real use instruction from the sample."""
+    c = Canvas(
+        W,
+        338,
+        t,
+        label=(
+            "A property graph in four words, shown with the sample. A use instruction node has the label "
+            "UseInstruction and properties such as accessory Wire rack, temperature 200 and unit degrees C. "
+            "Relationships connect it to the food Bagel, the mode Toast, the appliance Toaster Oven 100 and the "
+            "manual MAN-100 version 1. A node is a thing, a label is its kind, a relationship is a typed link and a "
+            "property is a named value."
+        ),
+    )
+    left = Box(0, 0, 620, 338)
+    c.cluster(left, "Sample graph, release R0001", "graph")
+    box = Box(16, 84, 240, 190)
+    tn = t.tones["accent"]
+    c.add(
+        f'<rect x="{box.x + 0.5:g}" y="{box.y + 0.5:g}" width="{box.w - 1:g}" height="{box.h - 1:g}" rx="12" '
+        f'fill="{t.card}" stroke="{tn.stroke}" stroke-width="1"/>'
+    )
+    c.card(Box(box.x, box.y, box.w, CARD_H), "UseInstruction", "instruction", "accent")
+    mono = fonts.MONO
+    rows = [("accessory", "Wire rack"), ("temperature_text", "200"), ("unit", "°C"), ("release_id", "R0001")]
+    for i, (key, value) in enumerate(rows):
+        y = box.y + CARD_H + 26 + i * 22
+        c.text(key, box.x + 16, y, 12, t.muted, 500, mono)
+        c.text(value, box.x + 16 + 128, y, 12, t.text, 500, mono)
+    c.caption("More properties not shown", box.x + 16, box.y + CARD_H + 26 + 4 * 22 + 4, anchor="start")
+    targets = [
+        (Box(396, 56, 208, CARD_H), "Bagel", "food", "FOR_FOOD"),
+        (Box(396, 126, 208, CARD_H), "Toast", "mode", "IN_MODE"),
+        (Box(396, 196, 208, CARD_H), "Toaster Oven 100", "appliance", "FOR_APPLIANCE"),
+        (Box(396, 266, 208, CARD_H), "MAN-100@1", "manual", "STATED_IN"),
+    ]
+    lane = 296
+    _fan(c, box, lane, [(b, None) for b, _, _, _ in targets])
+    for target, label, icon, rel in targets:
+        c.card(target, label, icon)
+        c.text(rel, lane + 8, target.cy - 8, 11, t.muted, 500, mono)
+    right = Box(660, 0, 320, 338)
+    c.cluster(right, "Four words to know")
+    words = [
+        ("Node: a thing", "node"),
+        ("Label: its kind", "label"),
+        ("Relationship: a typed link", "relationship"),
+        ("Property: a named value", "property"),
+    ]
+    for i, (label, icon) in enumerate(words):
+        c.card(Box(676, 44 + i * 74, 288, CARD_H), label, icon)
+    return c
+
+
+def neo4j_roles(t: Theme) -> Canvas:
+    """What Neo4j does for this POC, and the features of Neo4j it does not use."""
+    c = Canvas(
+        W,
+        248,
+        t,
+        label=(
+            "What Neo4j does here. The application talks to one Neo4j Community database over Bolt. Neo4j stores "
+            "nodes and relationships, enforces uniqueness constraints, keeps range indexes, runs full-text search "
+            "over passages, holds the release registry, and switches the active release in one transaction. "
+            "Vector search, graph algorithms and clustering are not used."
+        ),
+    )
+    app = Box(0, 96, 180, CARD_H)
+    c.card(app, "Python app", "core")
+    c.caption("Bolt, port 17687", app.cx, app.bottom + 22)
+    neo = Box(240, 0, 500, 248)
+    c.cluster(neo, "Neo4j Community, one database", "database")
+    jobs = [
+        ("Nodes and relationships", "graph", "accent"),
+        ("Uniqueness constraints", "constraints", "neutral"),
+        ("Range indexes", "indexes", "neutral"),
+        ("Full-text search", "full-text", "accent"),
+        ("Release registry", "release", "neutral"),
+        ("One-transaction switch", "atomic-switch", "accent"),
+    ]
+    for i, (label, icon, tone) in enumerate(jobs):
+        col, row = divmod(i, 3)
+        c.card(Box(neo.x + 16 + col * 244, 44 + row * 66, 228, CARD_H), label, icon, tone)
+    c.arrow([(app.right, app.cy), (neo.x, app.cy)])
+    unused = Box(780, 0, 200, 248)
+    c.cluster(unused, "Not used here", None, dashed=True)
+    for i, (label, icon) in enumerate(
+        (("Vector search", "vector"), ("Algorithms", "algorithms"), ("Clustering", "cluster"))
+    ):
+        c.card(Box(unused.x + 16, 44 + i * 66, 168, CARD_H), label, icon, dashed=True)
+    return c
+
+
+def release_storage(t: Theme) -> Canvas:
+    """How releases live side by side in one database, and how one pointer decides which one readers use."""
+    c = Canvas(
+        W,
+        398,
+        t,
+        label=(
+            "How releases are stored. One Neo4j database holds three releases side by side. Every node and passage "
+            "carries its release id. R0001 is retired, R0002 failed its gates and R0003 is active. One ActivePointer "
+            "node holds the id R0003 and the previous id R0001, so readers use R0003. A release event log records "
+            "every change and is only ever appended to."
+        ),
+    )
+    releases = [
+        ("R0001", "Retired", "registry", "neutral", "toaster-v1"),
+        ("R0002", "Failed", "kept-out", "danger", "toaster-v2 with a stale value"),
+        ("R0003", "Active", "live", "ok", "toaster-v2"),
+    ]
+    for i, (rid, status, icon, tone, dataset) in enumerate(releases):
+        x = i * 340
+        c.cluster(Box(x, 96, 300, 222), rid, "release")
+        w = c.pill(x + 16, 140, status, icon, tone)
+        c.caption(dataset, x + 16 + w + 10, 158, anchor="start")
+        c.card(Box(x + 16, 180, 268, CARD_H), f"Nodes tagged {rid}", "graph")
+        c.card(Box(x + 16, 246, 268, CARD_H), f"Passages tagged {rid}", "passage")
+    pointer = Box(680, 0, 300, CARD_H)
+    c.card(pointer, "ActivePointer", "pointer", "accent")
+    c.text("release_id: R0003", pointer.x - 16, 22, 12, t.text, 500, fonts.MONO, anchor="end")
+    c.text("previous_release_id: R0001", pointer.x - 16, 40, 12, t.muted, 500, fonts.MONO, anchor="end")
+    c.arrow([(pointer.cx, pointer.bottom), (pointer.cx, 96)], color=t.tones["accent"].fg)
+    log = Box(0, 342, 300, CARD_H)
+    c.card(log, "Release events", "logs")
+    c.caption(
+        "Only ever appended to: registered, validated, failed, activated", log.right + 16, log.cy + 4, anchor="start"
+    )
+    return c
+
+
+
+def release_lifecycle(t: Theme) -> Canvas:
+    """The states of a release. Each card says how it gets there; a build either passes the gates or fails them."""
+    c = Canvas(
+        776,
+        356,
+        t,
+        label=(
+            "The life of a release. A build starts as a candidate. If the gates pass it is validated, a switch makes "
+            "it active, and a later release makes it retired. A rollback makes a retired release active again. A "
+            "candidate whose gate fails is marked failed. Failed and retired releases can be discarded."
+        ),
+    )
+    stages = [
+        ("Candidate", "candidate", "neutral", "Build"),
+        ("Validated", "pass", "ok", "Gates pass"),
+        ("Active", "live", "ok", "Switch"),
+        ("Retired", "version", "neutral", "Superseded"),
+    ]
+    boxes = [Box(i * 204, 96, 164, 104) for i in range(len(stages))]
+    for box, (label, icon, tone, sub) in zip(boxes, stages, strict=True):
+        c.vcard(box, label, icon, tone, sub=sub)
+    for a, b in pairwise(boxes):
+        _hline(c, a, b)
+    c.pill(boxes[2].cx + 28, 20, "Rollback", "rollback", "accent")
+    c.arrow([(boxes[3].cx, boxes[3].y), (boxes[3].cx, 72), (boxes[2].cx, 72), (boxes[2].cx, boxes[2].y)])
+    failed = Box(0, 248, 164, 104)
+    discarded = Box(408, 248, 164, 104)
+    c.vcard(failed, "Failed", "fail", "danger", dashed=True, sub="A gate fails")
+    c.vcard(discarded, "Discarded", "discarded", "warn", dashed=True, sub="Artifacts removed")
+    c.arrow([(boxes[0].cx, boxes[0].bottom), (boxes[0].cx, failed.y)], dashed=True, color=t.tones["danger"].fg)
+    c.arrow([(failed.right, failed.cy), (discarded.x, discarded.cy)], dashed=True, color=t.tones["warn"].fg)
+    c.arrow(
+        [(boxes[3].cx, boxes[3].bottom), (boxes[3].cx, discarded.cy), (discarded.right, discarded.cy)],
+        dashed=True,
+        color=t.tones["warn"].fg,
+    )
+    return c
+
+
+def cleanup_states(t: Theme) -> Canvas:
+    """What `up`, `down` and `reset` do to the Neo4j container and its data."""
+    c = Canvas(
+        776,
+        176,
+        t,
+        label=(
+            "The states of the local Neo4j. Up makes it running. Down makes it stopped, with the data kept. Reset "
+            "from running or stopped deletes the data and leaves it clean. From clean, up starts it again and seed "
+            "loads data. Removing the image is optional."
+        ),
+    )
+    stopped, running, clean, image = (Box(i * 204, 0, 164, 104) for i in range(4))
+    c.vcard(stopped, "Stopped", "stopped", "neutral", sub="./run.sh down")
+    c.vcard(running, "Running", "container", "ok", sub="./run.sh up")
+    c.vcard(clean, "Clean", "reset", "warn", sub="./run.sh reset")
+    c.vcard(image, "Remove image", "discarded", "neutral", dashed=True, sub="Optional")
+    for left, right in ((stopped, running), (running, clean)):
+        c.arrow([(left.right, left.cy - 12), (right.x, right.cy - 12)])
+        c.arrow([(right.x, right.cy + 12), (left.right, left.cy + 12)])
+    c.arrow([(stopped.cx, stopped.bottom), (stopped.cx, 148), (clean.cx, 148), (clean.cx, clean.bottom)])
+    c.arrow([(clean.right, clean.cy), (image.x, image.cy)], dashed=True)
+    c.caption("Reset deletes the data volume", 0, 172, anchor="start")
+    return c
+
+
+def connection_retries(t: Theme) -> Canvas:
+    """How a command connects to Neo4j and what it does when something is wrong."""
+    c = Canvas(
+        776,
+        272,
+        t,
+        label=(
+            "How a command reaches Neo4j. The command connects. If Neo4j is still booting it retries up to three "
+            "times with backoff. A wrong password stops it at once with exit status 2, and so does running out of "
+            "retries. Once connected, a managed transaction runs. A transient error is retried for up to fifteen "
+            "seconds. A commit finishes the command."
+        ),
+    )
+    start, connect, tx, done = (Box(i * 204, 0, 164, 104) for i in range(4))
+    c.vcard(start, "Command starts", "cli", "neutral")
+    c.vcard(connect, "Connect", "database", "accent", sub="Is Neo4j answering?")
+    c.vcard(tx, "Managed transaction", "atomic-switch", "accent")
+    c.vcard(done, "Done", "pass", "ok", sub="Committed")
+    for a, b in pairwise([start, connect, tx, done]):
+        _hline(c, a, b)
+    stop = Box(0, 168, 164, 104)
+    retry = Box(204, 168, 164, 104)
+    retry_tx = Box(408, 168, 164, 104)
+    c.vcard(stop, "Stop", "fail", "danger", dashed=True, sub="Exit status 2")
+    c.vcard(retry, "Retry", "retry", "warn", dashed=True, sub="Up to 3 times, backoff")
+    c.vcard(retry_tx, "Retry", "retry", "warn", dashed=True, sub="Up to 15 seconds")
+    warn, danger = t.tones["warn"].fg, t.tones["danger"].fg
+    c.arrow([(connect.cx + 14, connect.bottom), (connect.cx + 14, retry.y)], dashed=True, color=warn)
+    c.arrow([(connect.cx - 14, retry.y), (connect.cx - 14, connect.bottom)], dashed=True, color=warn)
+    c.arrow([(tx.cx + 14, tx.bottom), (tx.cx + 14, retry_tx.y)], dashed=True, color=warn)
+    c.arrow([(tx.cx - 14, retry_tx.y), (tx.cx - 14, tx.bottom)], dashed=True, color=warn)
+    c.arrow([(retry.x, retry.cy), (stop.right, stop.cy)], dashed=True, color=danger)
+    c.arrow(
+        [(connect.x + 24, connect.bottom), (connect.x + 24, 136), (stop.cx, 136), (stop.cx, stop.y)],
+        dashed=True,
+        color=danger,
+    )
+    return c
+
+
+def backup_restore(t: Theme) -> Canvas:
+    """Backup and restore as two lanes of four steps each."""
+    c = Canvas(
+        816,
+        376,
+        t,
+        label=(
+            "Backup and restore. Backup runs the backup command, stops the container, archives the data volume and "
+            "starts the container again. Restore runs the restore command with the yes flag, replaces the volume "
+            "with the archive, starts Neo4j and applies the schema, then checks the release list and health."
+        ),
+    )
+    lanes = [
+        (
+            0,
+            "Backup",
+            "backup",
+            [
+                ("Backup", "backup", "accent", "./run.sh backup"),
+                ("Stop container", "stopped", "neutral", "Consistent copy"),
+                ("Archive volume", "archive", "neutral", "One .tar.gz file"),
+                ("Start container", "container", "ok", "Back in service"),
+            ],
+        ),
+        (
+            200,
+            "Restore",
+            "restore",
+            [
+                ("Restore", "restore", "accent", "./run.sh restore FILE --yes"),
+                ("Replace volume", "swap", "warn", "With the archive"),
+                ("Apply schema", "constraints", "neutral", "Start Neo4j, idempotent"),
+                ("Check", "health", "ok", "release list, health"),
+            ],
+        ),
+    ]
+    for y, label, icon, cards in lanes:
+        c.cluster(Box(0, y, 816, 176), label, icon)
+        boxes = [Box(20 + i * 204, y + 48, 164, 108) for i in range(len(cards))]
+        for box, (text, glyph, tone, sub) in zip(boxes, cards, strict=True):
+            c.vcard(box, text, glyph, tone, sub=sub)
+        for a, b in pairwise(boxes):
+            _hline(c, a, b)
+    return c
+
+
+def upgrade_path(t: Theme) -> Canvas:
+    """Upgrading the Neo4j image: back up first, then go forward, and the backup is the way back."""
+    c = Canvas(
+        572,
+        272,
+        t,
+        label=(
+            "Upgrading the Neo4j image. Back up, read the release notes and pin the new image digest, then run up, "
+            "health and verify. If there is a problem, stop Neo4j, restore the backup and put the old image line back."
+        ),
+    )
+    steps = [
+        ("Back up", "backup", "accent", "./run.sh backup"),
+        ("Pin new image", "release-notes", "neutral", "Read notes, set digest"),
+        ("Up and check", "health", "ok", "up, health, verify"),
+    ]
+    boxes = [Box(i * 204, 0, 164, 104) for i in range(len(steps))]
+    for box, (label, icon, tone, sub) in zip(boxes, steps, strict=True):
+        c.vcard(box, label, icon, tone, sub=sub)
+    for a, b in pairwise(boxes):
+        _hline(c, a, b)
+    back = Box(408, 168, 164, 104)
+    c.vcard(back, "Go back", "restore", "warn", dashed=True, sub="Restore, old image line")
+    c.arrow([(boxes[2].cx, boxes[2].bottom), (boxes[2].cx, back.y)], dashed=True, color=t.tones["warn"].fg)
+    return c
+
 FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "graph-model": graph_model,
     "answer-statuses": answer_statuses,
@@ -701,4 +1102,14 @@ FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "health-checks": health_checks,
     "container-limits": container_limits,
     "ingest-pipeline": ingest_pipeline,
+    "ingest-flow": ingest_flow,
+    "question-flow": question_flow,
+    "property-graph": property_graph,
+    "neo4j-roles": neo4j_roles,
+    "release-storage": release_storage,
+    "release-lifecycle": release_lifecycle,
+    "cleanup-states": cleanup_states,
+    "connection-retries": connection_retries,
+    "backup-restore": backup_restore,
+    "upgrade-path": upgrade_path,
 }

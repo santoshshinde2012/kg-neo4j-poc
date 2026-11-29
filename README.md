@@ -177,40 +177,12 @@ status has a reason:
 | `evidence_unavailable` | the pinned release is not readable in every store, or no release is active yet |
 | `unsupported_question` | the question is not one of the two supported forms |
 
-```mermaid
-sequenceDiagram
-    actor You
-    participant CLI as run.sh ask
-    participant Ask as Ask service
-    participant Graph as Graph (Neo4j)
-    participant Docs as Passages
-
-    You->>CLI: question, region, accessory
-    CLI->>Ask: question and context
-    Ask->>Graph: pin the active release
-    Ask->>Graph: resolve the food and mode names
-    alt zero or several matches
-        Ask-->>CLI: unknown_name or ambiguous_name
-    else one match each
-        Ask->>Graph: find instructions for food, mode and region
-        alt no instruction found
-            Ask->>Docs: search for leads
-            Ask-->>CLI: no_extracted_assertion, leads only
-        else instructions found
-            Ask->>Docs: join each instruction to its evidence passage
-            Docs-->>Ask: the passage, or none
-            Note over Ask: support check
-            alt no passage supports any instruction
-                Ask-->>CLI: withheld
-            else temperature asked, region or accessory missing
-                Ask-->>CLI: needs_context with the conditional rows
-            else
-                Ask-->>CLI: answered with citations
-            end
-        end
-    end
-    CLI-->>You: status, findings, citations
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/question-flow-dark.svg">
+    <img src="docs/images/question-flow-light.svg" alt="How one question is answered. Neo4j pins the active release, matches names, looks up the graph and searches the passage text. The application reads the question, checks that the passage supports the graph fact, and writes a cited answer. A question can stop early with a status: evidence unavailable, unsupported question, unknown or ambiguous name, no extracted assertion, withheld, or needs context." width="900">
+  </picture>
+</p>
 
 ### Graph model
 
@@ -261,19 +233,12 @@ demo database with `uv run --with playwright python scripts/capture_neo4j_browse
 
 A release is built beside the live one, checked by six gates, and switched in with one pointer change.
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> candidate: build
-    candidate --> validated: gates pass
-    candidate --> failed: a gate fails
-    validated --> active: switch
-    active --> retired: superseded
-    retired --> active: rollback
-    failed --> discarded: discard
-    retired --> discarded: discard
-    discarded --> [*]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/release-lifecycle-dark.svg">
+    <img src="docs/images/release-lifecycle-light.svg" alt="The life of a release. A build starts as a candidate. If the gates pass it is validated, a switch makes it active, and a later release makes it retired. A rollback makes a retired release active again. A candidate whose gate fails is marked failed. Failed and retired releases can be discarded." width="776">
+  </picture>
+</p>
 
 <p align="center">
   <picture>
@@ -496,7 +461,7 @@ total            PASS      159s  Neo4j is still up with the demo data loaded
 | `./run.sh up` | start Neo4j, wait for health, create constraints and indexes |
 | `./run.sh seed [v1\|v2\|<folder>]` | build, validate and activate a dataset (a name under `data/datasets/` or any folder, such as `examples/walkthrough/toaster-v1`) |
 | `./run.sh demo` | the full walkthrough below |
-| `./run.sh ask "<question>" [--region EU] [--accessory "Wire rack"] [--cook-time ...] [--release R0001] [--json]` | one question |
+| `./run.sh ask "<question>" [--region EU] [--accessory "Wire rack"] [--cook-time ...] [--release R0001] [--json] [--trace]` | one question; `--trace` also prints every Neo4j query it ran (needs Neo4j) |
 | `./run.sh release build <dataset\|folder> [--fault ...] [--switch]` | build and validate a candidate beside the live release |
 | `./run.sh release list \| active \| history \| switch <id> \| rollback \| discard <id>` | manage releases |
 | `./run.sh ingest-report [v1\|v2\|<folder>]` | dry run: what would be published, held or reported unsupported |
@@ -762,7 +727,7 @@ backend) stops the command with one message that lists every problem and exits w
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 226 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, Mermaid blocks have a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 226 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 21 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -982,17 +947,12 @@ hidden. The details of each "does" cell are in the [operations guide](docs/opera
 > [!WARNING]
 > `./run.sh reset` deletes the demo volume and `.state/`. Back up first with `./run.sh backup` if you want to keep it.
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Running: ./run.sh up
-    Running --> Stopped: ./run.sh down
-    Stopped --> Running: ./run.sh up
-    Running --> Clean: ./run.sh reset
-    Stopped --> Clean: ./run.sh reset
-    Clean --> Running: ./run.sh up, then seed
-    Clean --> [*]: remove image (optional)
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/cleanup-states-dark.svg">
+    <img src="docs/images/cleanup-states-light.svg" alt="The states of the local Neo4j. Up makes it running. Down makes it stopped, with the data kept. Reset from running or stopped deletes the data and leaves it clean. From clean, up starts it again and seed loads data. Removing the image is optional." width="776">
+  </picture>
+</p>
 
 ```bash
 ./run.sh down     # stop containers, keep the demo volume
