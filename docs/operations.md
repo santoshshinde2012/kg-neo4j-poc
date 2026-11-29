@@ -177,6 +177,48 @@ machine.
 - **Data.** The manuals are sample files. A real deployment decides who may read which manual and adds that to the
   graph and the query path.
 
+## Running the document corpus week by week
+
+The sections above cover the database and the release protocol of the first slice. The document corpus has its own routine; each step names the command and where it is explained.
+
+| When | What | Command | Details |
+|---|---|---|---|
+| Every day | Run the canary questions; a failure is a non-zero exit code a scheduler can alert on | `./run.sh docs canary` | [running](running.md) |
+| Every day | Check readiness | `./run.sh health --json` | [Health and readiness](#health-and-readiness) |
+| Every week | Review the gap log: questions asked more than once at the top, then each reason | `./run.sh docs gaps` | [running](running.md#the-gap-log-and-the-weekly-review) |
+| Every week | Answer the merge queue: pairs the judge could not decide | `./run.sh docs graph review` then `docs graph decide` | [entity graph](entity-graph.md) |
+| Every week | Read the numbers: share answered, partial and declined, thumbs-up rate, p95 answer time, files in review, duplicate-looking entities | `./run.sh docs metrics` | [running](running.md#metrics) |
+| When files change | Read again only what changed; `--dry-run` first | `./run.sh docs reingest FOLDER --dry-run` | [running](running.md#re-ingest-read-again-only-what-changed) |
+| After a re-ingest | Rebuild the graph and the vector index, then compare with the accepted baseline | `./run.sh docs graph build`, `./run.sh docs index`, `./run.sh docs compare` | [running](running.md) |
+| When a document must go | Remove it and the facts only it supported | `./run.sh docs delete DOC_ID` | [running](running.md#deleting-a-document) |
+| Before a risky change | Save the volume | `./run.sh backup` | [Backup and restore](#backup-and-restore) |
+
+### Monitoring
+
+There is no metrics server. Everything an alert needs is a command with an exit code or a line of output:
+
+- `./run.sh health` exits 1 when the server, the schema or the active release is missing.
+- `./run.sh docs canary` exits 1 when a canary question changes rung or loses its source.
+- `./run.sh docs check` and `./run.sh docs graph check` exit 1 on a broken integrity rule.
+- `./run.sh docs metrics` prints the numbers to graph; pipe it to whatever collects them.
+
+### Rollback, two kinds
+
+- The first-slice release protocol rolls back with `./run.sh release rollback`: one pointer write, no rebuild.
+- The corpus has no release pointer. To undo a bad ingest, restore the volume taken before it (`./run.sh restore FILE --yes`), or ingest the previous version of the folder again. `./run.sh docs compare --accept` records the answers you accepted, so the next `docs compare` shows what a change moved.
+
+### When something goes wrong
+
+| Symptom | Likely cause | First step |
+|---|---|---|
+| `health` not ready | Neo4j down or schema missing | `./run.sh up`, then `./run.sh status` |
+| Many questions decline after a re-ingest | The vector index is behind the chunks | `./run.sh docs index` |
+| A vendor appears twice in the graph | Names differ more than the rules allow | `./run.sh docs graph review`, then `docs graph decide` |
+| A wrong merge | A judge or a person said "same" | `./run.sh docs graph undo SAME_AS_ID`; neither entity was deleted |
+| A file is rejected | Front door stopped it (type, size, password, scanner) | read the reason in the `docs ingest` report |
+| A scanned page gives no text | No OCR engine on the machine | set `KG_OCR` and install the engine, then `docs reingest` |
+| Answers cite an old price | Two versions are valid | ask with `--as-of DATE`; the answer warns when versions disagree |
+
 ## What a real deployment still needs
 
 <p align="center">

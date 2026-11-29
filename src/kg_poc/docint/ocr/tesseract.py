@@ -47,7 +47,7 @@ class TesseractOcr:
     name = "tesseract"
 
     def __init__(self, binary: str | None = None) -> None:
-        self._binary = binary or shutil.which("tesseract")
+        self._binary = shutil.which("tesseract") if binary is None else (binary or None)
 
     def available(self) -> bool:
         return self._binary is not None

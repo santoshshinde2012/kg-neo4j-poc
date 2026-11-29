@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 117 covered, 18 partial, 28 doc-only, 11 external, 4 planned.
+**178 points:** 121 covered, 17 partial, 29 doc-only, 11 external, 0 planned.
 
 ## Parts of the extension
 
@@ -91,14 +91,14 @@ box in [flow/README.md](flow/README.md).
 
 | ID | Point in the article | Status | Proof (file, command, test) |
 |---|---|---|---|
-| A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | partial | Passages plus graph over the same manuals: `docs/design-notes.md`; document-intelligence layer in part 2 |
+| A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | covered | the knowledge base (passages, keyword and vector indexes) and the graph over the same documents: `docs/document-walkthrough.md`, `src/kg_poc/docint/graph/service.py`, `src/kg_poc/docint/memory_store.py`; the appliance slice: `docs/design-notes.md` |
 | A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | covered | `src/kg_poc/docint/qa/cypher.py` (`contracts_with_product` template); `./run.sh docs ask "Which contracts with ABC Ltd also mention Widget-X?"`; `tests/unit/test_docint_qa.py` |
 | A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | covered | every listed type has a reader in `src/kg_poc/docint/readers/` and `src/kg_poc/docint/pdf/reader.py`; matrix in `docs/document-types.md`; `tests/unit/test_docint_samples.py` reads one file of each type |
 | A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | partial | text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations and code are read (`docs/document-types.md`); handwriting and stamps are not |
 | A1-05 | Question answering with sources | covered | `./run.sh ask`; `tests/unit/test_answering.py` |
 | A1-06 | Safe behavior when the answer is not there | covered | answer statuses in `src/kg_poc/domain/answers.py`; `tests/unit/test_answering.py` |
 | A1-07 | Access control: people only see what they can open | external | Covered in a separate access-control article and POC (out of scope here) |
-| A1-08 | English only in version 1; not in version 1: other languages, write-back, live web data | doc-only | part 9, scope note in `docs/article-coverage.md` |
+| A1-08 | English only in version 1; not in version 1: other languages, write-back, live web data | doc-only | scope note in `docs/article-coverage.md`; decisions 9 and 14 in `docs/rollout.md` |
 | A1-09 | Glossary: RAG (find pieces first, then answer from them) | covered | `src/kg_poc/answering/service.py` |
 | A1-10 | Glossary: embedding (numbers that capture meaning) | covered | `src/kg_poc/docint/search/embedding.py` (hashing and Ollama embedders); vector index `chunk_vec` in `src/kg_poc/adapters/neo4j_search.py` |
 | A1-11 | Glossary: chunk (a small piece that makes sense alone) | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
@@ -106,7 +106,7 @@ box in [flow/README.md](flow/README.md).
 | A1-13 | Glossary: entity (one real thing in the documents) | covered | `src/kg_poc/docint/graph/model.py` Entity and Mention; `./run.sh docs graph show --name "ABC Limited"` |
 | A1-14 | Glossary: ACL | external | Covered in a separate access-control article and POC |
 | A1-15 | Glossary: OCR (a picture of text becomes text) | covered | `src/kg_poc/docint/ocr/ports.py` with Tesseract and Apple Vision engines; `tests/unit/test_docint_pdf.py` |
-| A1-16 | Glossary: Leiden (groups of connected facts become themes) | planned | part 8 |
+| A1-16 | Glossary: Leiden (groups of connected facts become themes) | partial | concept explained in `docs/communities.md`; the grouping is Louvain because Leiden needs the Graph Data Science library (`docs/infrastructure.md`) |
 | A1-17 | Glossary: text-to-Cypher (model writes a query, we check it first) | covered | `src/kg_poc/docint/qa/cypher.py` (planner writes, guard checks, runner reads); `tests/unit/test_docint_qa.py` |
 | A1-F01 | FAQ: is the graph worth the cost (start with the knowledge base, add the graph where links matter, router tries the cheaper path) | covered | `src/kg_poc/docint/qa/router.py` (plain search first, fallback to the cheaper path); `docs/answers.md`; `tests/unit/test_docint_qa.py` |
 | A1-F02 | FAQ: does GraphRAG work on large collections (pilot, measure cost per 1,000 pages) | partial | `src/kg_poc/docint/ops/metrics.py` (cost per 1,000 pages measured on the machine used); the pilot advice is in part 9 |
@@ -119,14 +119,14 @@ box in [flow/README.md](flow/README.md).
 | A1-F09 | FAQ: is text-to-Cypher safe (read-only, templates for top questions, limits, one retry) | covered | `src/kg_poc/docint/qa/cypher.py` (`CypherGuard`, templates, limits, one retry), `src/kg_poc/adapters/neo4j_readonly.py` (read access); `tests/integration/test_neo4j_adapters.py` (a write is refused) |
 | A1-F10 | FAQ: how do we test it (golden set, faithfulness, context precision, context recall, answer relevance) | covered | `src/kg_poc/docint/ops/quality.py` (faithfulness, context precision, context recall, answer relevance), `src/kg_poc/release/checks.py` (golden gate); `./run.sh docs quality`; `tests/unit/test_docint_operate.py` |
 | A1-F11 | FAQ: keeping up with Neo4j changes (SEARCH clause, pinned version, one thin database layer) | covered | `docker-compose.yml` digest pin; `src/kg_poc/adapters/`; `docs/running.md` |
-| A1-F12 | FAQ: long-context models (retrieval still needed for proof, freshness, cost) | doc-only | part 9, `docs/article-coverage.md` |
+| A1-F12 | FAQ: long-context models (retrieval still needed for proof, freshness, cost) | doc-only | answered in `docs/infrastructure.md` (short answers): retrieval is still needed for proof, freshness and cost |
 | A1-F13 | FAQ: should agents pick their own tools (fixed router first, a few safe tools later, with logs) | covered | `src/kg_poc/docint/qa/router.py` is a fixed rule router with logged reasons; no agent picks tools; `tests/unit/test_docint_qa.py` |
 | A1-F14 | FAQ: scanned or handwritten pages (OCR plus vision, quality score, warning on weak scans) | covered | OCR with a confidence per block, weak scans flagged, no-engine warning (`src/kg_poc/docint/pictures.py`); handwriting not verified; `tests/unit/test_docint_pdf.py` |
 | A1-F15 | FAQ: a file that tries to give orders (document text is data, no write tools, test before go-live) | covered | `src/kg_poc/docint/safety/injection.py` (flag at intake), `src/kg_poc/docint/qa/writer.py` (evidence fenced as data, claims checked), `src/kg_poc/docint/qa/cypher.py` (read-only path, no write tool); `docs/running.md`; `tests/unit/test_docint_operate.py` (a model that obeys an injected order) |
 | A1-F16 | FAQ: a file is deleted (its chunks, mentions and sole-support facts are removed, audit logged) | covered | `src/kg_poc/docint/ops/deletion.py`, `src/kg_poc/adapters/neo4j_docint.py`; `./run.sh docs delete DOC_ID`; `tests/contracts/docstore_contract.py` (both stores), `tests/unit/test_docint_operate.py` |
-| A1-F17 | FAQ: languages (English only in version 1) | doc-only | part 9 |
-| A1-18 | Things we could not confirm (benchmarks, price lists, access-control options per edition) | doc-only | part 9, noted as unverified |
-| A1-19 | Approach picture: front door and readers, common model of typed blocks, clean chunks, knowledge base and graph in one Neo4j database, retrieval, answer ladder, cross-cutting security, quality, operations | planned | part 9 figure |
+| A1-F17 | FAQ: languages (English only in version 1) | doc-only | English only in version 1: decision 9 in `docs/rollout.md`; `docs/document-walkthrough.md` lists it under limits |
+| A1-18 | Things we could not confirm (benchmarks, price lists, access-control options per edition) | doc-only | listed as unverified in `docs/infrastructure.md` (things that could not be confirmed) and `docs/rollout.md` |
+| A1-19 | Approach picture: front door and readers, common model of typed blocks, clean chunks, knowledge base and graph in one Neo4j database, retrieval, answer ladder, cross-cutting security, quality, operations | covered | the approach picture is `docs/images/approach-light.svg` (built by `scripts/visuals/approach.py`), shown in `README.md` and `docs/document-walkthrough.md` |
 | A1-20 | Choice: every file becomes typed blocks with file, page and box | covered | blocks carry file, page, box and parser; boxes from PDF text, tables, pictures and PPTX shapes (`src/kg_poc/docint/pdf/view.py`, `src/kg_poc/docint/readers/pptx.py`) |
 | A1-21 | Choice: chunks carry a "where am I" line | covered | `src/kg_poc/docint/chunking.py` (context_line); `tests/unit/test_docint_chunking.py`; `./run.sh docs show --doc ACME-SUPPLY@1` |
 | A1-22 | Choice: vectors and keywords together, merged by rank | covered | `src/kg_poc/docint/search/retrievers.py` FusedRetriever; `./run.sh docs search --mode hybrid` |
@@ -134,7 +134,7 @@ box in [flow/README.md](flow/README.md).
 | A1-24 | Choice: mentions first, then careful merging | covered | `src/kg_poc/docint/graph/service.py` stores Mentions first; `src/kg_poc/docint/graph/resolution/layers.py` merges carefully |
 | A1-25 | Choice: a router picks the path (search, graph walk, read-only counts, community summaries) | covered | `src/kg_poc/docint/qa/router.py`, `src/kg_poc/docint/qa/handlers.py`; `./run.sh docs ask`; `tests/unit/test_docint_qa.py` |
 | A1-26 | Choice: access checked before the model reads anything | external | Covered in a separate access-control article and POC |
-| A1-27 | Choice: a golden question set and four gates decide each phase | partial | six release gates in `src/kg_poc/release/checks.py`; phase gates in part 9 |
+| A1-27 | Choice: a golden question set and four gates decide each phase | covered | six release gates in `src/kg_poc/release/checks.py`; the four rollout gates and their commands are in `docs/rollout.md` |
 | A1-28 | Promise one: a set fallback message so empty search never becomes an invented answer | covered | `src/kg_poc/answering/service.py`; `tests/unit/test_answering.py` |
 | A1-29 | No answer cause 1: the information is not in our documents (closest related items labeled as related) | covered | `src/kg_poc/docint/qa/policy.py` (related items labeled "Related, not an answer"); `tests/unit/test_docint_qa.py` |
 | A1-30 | No answer cause 2: it is there but search missed it (retry once with a rewritten question) | covered | `src/kg_poc/docint/qa/rewriter.py`, `src/kg_poc/docint/qa/service.py` (one retry); `tests/unit/test_docint_qa.py` |
@@ -155,11 +155,11 @@ box in [flow/README.md](flow/README.md).
 | A1-45 | Community summaries built per access level and never mixed | external | Covered in a separate access-control article and POC |
 | A1-46 | Treat document text as data (prompt injection), no tool that changes anything, tested | covered | `src/kg_poc/docint/safety/injection.py`, `src/kg_poc/docint/qa/writer.py`; `docs/running.md`; `tests/unit/test_docint_operate.py` |
 | A1-47 | Protect personal data: mask in indexes, audit log, deletion removes facts only it supported | partial | `src/kg_poc/docint/privacy/redaction.py` (masking), `src/kg_poc/docint/ops/audit.py` (audit trail), `src/kg_poc/docint/ops/deletion.py` (delete cascade); encryption at rest and access control are deployment notes in part 9 |
-| A1-48 | OWASP LLM list mapping and a red-team test before go-live | planned | part 7 and part 9 |
+| A1-48 | OWASP LLM list mapping and a red-team test before go-live | covered | the OWASP mapping is in `docs/protection.md`; the red-team test is `tests/unit/test_red_team.py` |
 | A1-49 | Success test 1: most questions get a correct answer with the right source | covered | golden-questions gate; `./run.sh verify` |
 | A1-50 | Success test 2: when we do not know, the system says so | covered | `data/docint/gold/answers.json` (declines are expected results); `./run.sh docs ask-eval`; `src/kg_poc/domain/answers.py` |
 | A1-51 | Success test 3: nobody sees an answer built from a file they cannot open | external | Covered in a separate access-control article and POC |
-| A1-52 | Key takeaways and sources | doc-only | part 9 |
+| A1-52 | Key takeaways and sources | doc-only | advantages, limits and next steps close `docs/document-walkthrough.md`; unverified sources are listed in `docs/infrastructure.md` |
 
 ## Article 2
 
@@ -233,7 +233,7 @@ box in [flow/README.md](flow/README.md).
 | A2-66 | Text-to-Cypher guard: read-only user, time limit, row limit, allow-list, retry once with the error | covered | `src/kg_poc/docint/qa/cypher.py` (allow-list, limits, one retry), `src/kg_poc/adapters/neo4j_readonly.py` (read access; Community has no read-only user, the read mode is enforced per query); `tests/integration/test_neo4j_adapters.py` |
 | A2-67 | Fixed fallback message and filter fields planned up front | covered | `src/kg_poc/docint/qa/policy.py` (fixed decline text and next step), `src/kg_poc/docint/search/model.py` (`SearchFilter`); `tests/unit/test_docint_qa.py` |
 | A2-68 | Big-picture questions with communities (Leiden), refreshed on a schedule | partial | `src/kg_poc/docint/graph/communities/detect.py` (`LouvainDetector`, not Leiden), `src/kg_poc/docint/graph/communities/summarize.py`; `./run.sh docs graph communities --refresh` is the command to put on a schedule; `docs/communities.md` |
-| A2-69 | Light options (LazyGraphRAG, LightRAG, HippoRAG) and answer checks (Self-RAG, CRAG), Lost in the Middle | doc-only | part 9, `docs/article-coverage.md` maps each to a POC behavior or marks it a pilot test |
+| A2-69 | Light options (LazyGraphRAG, LightRAG, HippoRAG) and answer checks (Self-RAG, CRAG), Lost in the Middle | doc-only | each method is mapped to a POC behavior or marked a pilot test in `docs/infrastructure.md` |
 | A2-70 | Answer screen: answer first with a rung label | covered | `src/kg_poc/docint/qa/render.py` (rung label first); `./run.sh docs ask`; `tests/unit/test_docint_qa.py` |
 | A2-71 | Answer screen: every claim carries a citation that opens the page, with the highlighted box and page image | partial | `docs/walkthrough.md` highlights the evidence lines; boxes in part 2 |
 | A2-72 | Answer screen: related items labeled as related | covered | `src/kg_poc/docint/qa/render.py` ("Related, not an answer"); `tests/unit/test_docint_qa.py` |
@@ -251,29 +251,29 @@ box in [flow/README.md](flow/README.md).
 | A2-84 | Watch: cost per 1,000 pages and per question | covered | `src/kg_poc/docint/ops/metrics.py` (`COST_PER_CPU_HOUR` is an assumed rate); `./run.sh docs metrics` |
 | A2-85 | Watch: 95th percentile answer time | covered | `src/kg_poc/docint/ops/metrics.py` (nearest-rank p95 over recorded answer times) |
 | A2-86 | Watch: graph health (duplicate-looking entities, super nodes, entities with no evidence) | covered | `src/kg_poc/docint/ops/metrics.py` (duplicate-looking entities, super nodes, entities with no mention, integrity problems) |
-| A2-87 | Infrastructure: graph, vector and keyword in one Neo4j; Enterprise features | doc-only | part 9, `docs/article-coverage.md` records what the POC proves on Community |
-| A2-88 | Infrastructure: source file store with versioning, job queue and workers, run records database, model gateway, workflow tool that can retry and resume | doc-only | part 9 deployment note mapped to the POC equivalents |
-| A2-89 | Scaling: ingest is bulk (add workers), answering is small (add replicas), batch writes with MERGE, rebuild communities nightly | doc-only | part 9 |
-| A2-90 | Cost: where the money goes, ways to cut it, no price lists available | doc-only | part 9, marked unverified |
+| A2-87 | Infrastructure: graph, vector and keyword in one Neo4j; Enterprise features | doc-only | one Neo4j for graph, vector and keyword, and what Community lacks: `docs/infrastructure.md` |
+| A2-88 | Infrastructure: source file store with versioning, job queue and workers, run records database, model gateway, workflow tool that can retry and resume | doc-only | the pieces around the database and the POC equivalent of each: `docs/infrastructure.md` |
+| A2-89 | Scaling: ingest is bulk (add workers), answering is small (add replicas), batch writes with MERGE, rebuild communities nightly | doc-only | ingest is bulk, answering is small, batch writes, nightly communities: `docs/infrastructure.md` |
+| A2-90 | Cost: where the money goes, ways to cut it, no price lists available | doc-only | where the money goes and ways to cut it, no price lists (marked unverified): `docs/infrastructure.md`; measured cost in `./run.sh docs metrics` |
 | A2-91 | Backups and recovery: database backups and kept extraction results so a rebuild needs no new model calls | covered | `./run.sh backup`; `src/kg_poc/docint/graph/cache.py` keeps model extraction results on disk so a rebuild makes no new calls |
-| A2-92 | Rollout phase 0 to 4 with Gate 1 to Gate 4, distinct from the six release gates | planned | part 9 |
-| A2-D01 | Open decision 1: Neo4j edition and hosting | doc-only | part 9, decision register |
-| A2-D02 | Open decision 2: may document text go to an outside model provider | doc-only | part 9 |
-| A2-D03 | Open decision 3: pilot scope | doc-only | part 9 |
-| A2-D04 | Open decision 4: where files and permissions live today | doc-only | part 9 |
-| A2-D05 | Open decision 5: who owns the ontology | doc-only | part 9 |
-| A2-D06 | Open decision 6: who reviews the merge queue and gap log weekly | doc-only | part 9 |
-| A2-D07 | Open decision 7: golden question set owner | doc-only | part 9 |
-| A2-D08 | Open decision 8: how people ask (chat, API, both) | doc-only | part 9 |
-| A2-D09 | Open decision 9: languages | doc-only | part 9 |
-| A2-D10 | Open decision 10: personal data rules | doc-only | part 9 |
-| A2-D11 | Open decision 11: success targets and sign-off | doc-only | part 9 |
-| A2-D12 | Open decision 12: budget and dates | doc-only | part 9 |
-| A2-D13 | Open decision 13: first users and numbers | doc-only | part 9 |
-| A2-D14 | Open decision 14: what stays out of version 1 | doc-only | part 9 |
-| A2-D15 | Open decision 15: keeping and deleting rules | doc-only | part 9 |
-| A2-D16 | Open decision 16: who answers "ask an owner" | doc-only | part 9 |
-| A2-D17 | Open decision 17: what we can reuse | doc-only | part 9 |
+| A2-92 | Rollout phase 0 to 4 with Gate 1 to Gate 4, distinct from the six release gates | doc-only | phases 0 to 4 with gates 0 to 4, mapped to commands and distinct from the six release gates: `docs/rollout.md` |
+| A2-D01 | Open decision 1: Neo4j edition and hosting | doc-only | decision 1 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D02 | Open decision 2: may document text go to an outside model provider | doc-only | decision 2 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D03 | Open decision 3: pilot scope | doc-only | decision 3 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D04 | Open decision 4: where files and permissions live today | doc-only | decision 4 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D05 | Open decision 5: who owns the ontology | doc-only | decision 5 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D06 | Open decision 6: who reviews the merge queue and gap log weekly | doc-only | decision 6 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D07 | Open decision 7: golden question set owner | doc-only | decision 7 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D08 | Open decision 8: how people ask (chat, API, both) | doc-only | decision 8 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D09 | Open decision 9: languages | doc-only | decision 9 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D10 | Open decision 10: personal data rules | doc-only | decision 10 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D11 | Open decision 11: success targets and sign-off | doc-only | decision 11 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D12 | Open decision 12: budget and dates | doc-only | decision 12 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D13 | Open decision 13: first users and numbers | doc-only | decision 13 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D14 | Open decision 14: what stays out of version 1 | doc-only | decision 14 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D15 | Open decision 15: keeping and deleting rules | doc-only | decision 15 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D16 | Open decision 16: who answers "ask an owner" | doc-only | decision 16 in the register of `docs/rollout.md`, with what the POC assumes today |
+| A2-D17 | Open decision 17: what we can reuse | doc-only | decision 17 in the register of `docs/rollout.md`, with what the POC assumes today |
 
 ## Document type support
 
@@ -290,4 +290,4 @@ review with a hint when neither is. Handwriting, vector charts, PDF equations an
 - Costs, price lists and Neo4j's access-control options per edition could not be confirmed in the articles and are not
   claimed here.
 - The POC runs on Neo4j Community, so existence constraints (Enterprise only) are replaced by a check that runs at
-  release time; part 2 adds it.
+  release time (`./run.sh docs check` and the release gates).
