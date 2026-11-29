@@ -15,6 +15,10 @@ from kg_poc.config import Settings
 def _direct_readers(monkeypatch: pytest.MonkeyPatch) -> None:
     """Unit tests read documents in this process; the process guard has its own test."""
     monkeypatch.setenv("KG_READ_GUARD", "direct")
+    # Tests must not depend on which tools the machine has (ClamAV, Tesseract); the real tools have their own tests.
+    monkeypatch.setenv("KG_MALWARE_SCANNER", "signature")
+    monkeypatch.setenv("KG_OCR", "none")
+    monkeypatch.setattr("kg_poc.wiring.docint_ingest.clamav_available", lambda: False)
 
 
 @pytest.fixture

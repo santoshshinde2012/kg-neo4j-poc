@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 546 unit and 28 integration passing" src="https://img.shields.io/badge/tests-546_unit_%2B_28_integration-2EA44F?style=flat-square">
+<img alt="Tests: 585 unit and 28 integration passing" src="https://img.shields.io/badge/tests-585_unit_%2B_28_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -27,6 +27,8 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="#results-at-a-glance">Results</a> ·
 <a href="docs/use-case.md">Use case in full</a> ·
 <a href="docs/walkthrough.md">Walkthrough</a> ·
+<a href="docs/document-walkthrough.md">Document walkthrough</a> ·
+<a href="docs/cli.md">CLI reference</a> ·
 <a href="docs/design-notes.md">Design notes</a> ·
 <a href="docs/running.md">Operations</a> ·
 <a href="CONTRIBUTING.md">Contributing</a>
@@ -37,6 +39,20 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 > [!NOTE]
 > **Made-up data only.** Every appliance, model number, manual and setting here is invented ("Home Oven 600",
 > "Compact Oven 450", "Air Fryer 300"). No real brand or product is used, and nothing here is cooking advice.
+
+## The approach in one picture
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/approach-dark.svg">
+    <img src="docs/images/approach-light.svg" alt="The approach in one picture: files go through a front door and readers, typed blocks, clean chunks, one Neo4j database for the knowledge base and the graph, retrieval and the answer ladder, with security, quality and operations across every step." width="900">
+  </picture>
+</p>
+
+Files of many types become typed blocks, then clean chunks. One Neo4j database holds both the knowledge base (what a
+document says) and the graph (how things connect). A router picks the path, and every answer ends on one rung of the
+ladder: ANSWER, ANSWER WITH A WARNING, PARTIAL ANSWER or COULD NOT ANSWER. [The documents
+walkthrough](docs/document-walkthrough.md) shows all four with real output.
 
 <details>
 <summary><b>Contents</b></summary>
@@ -62,7 +78,8 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 
 More documents: [the walkthrough](docs/walkthrough.md), [the use case in full](docs/use-case.md),
 [design notes](docs/design-notes.md), [operations guide](docs/running.md), [contributing](CONTRIBUTING.md),
-[security policy](SECURITY.md).
+[security policy](SECURITY.md). The full list, by what you want to do, is under
+[Where to read next](#where-to-read-next).
 
 </details>
 
@@ -414,7 +431,7 @@ image already pulled: `check` 5 s, `unit` 25 to 45 s, `up` 30 s, `demo` 40 s and
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 241 unit tests with a coverage report, under a minute
+./run.sh unit           # unit tests with a coverage report, under a minute
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -428,6 +445,23 @@ uv sync                 # create .venv and install dependencies, once
 > [!TIP]
 > Neo4j Browser is at <http://localhost:17474> (user `neo4j`, password `kgpoc-local-only`). Paste a query from
 > [Graph model](#graph-model) to see the release-scoped graph.
+
+### Try the document flow (Docker running)
+
+The same Neo4j also holds the document-intelligence layer. These five commands read the two sample files (a contract and
+a vendor risk review with a table, a chart and a scanned page), build the graph, index the chunks and ask a question:
+
+```bash
+./run.sh up
+./run.sh docs ingest examples/flow/input
+./run.sh docs graph build
+./run.sh docs index
+./run.sh docs ask "Which vendor carries the highest risk?"
+```
+
+The answer starts with a rung label and lists its sources. [The documents walkthrough](docs/document-walkthrough.md)
+runs this flow step by step, with a diagram, the input and the real output for each step, and shows the other three
+rungs.
 
 ### Run the walkthrough by hand (Docker running)
 
@@ -467,23 +501,40 @@ integration without touching the demo data).
   </picture>
 </p>
 
-Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29 (IST); the full table is saved in
+Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-30 (IST); the full table is saved in
 `results/verify-summary.txt`:
 
 ```text
 stage            result    time  detail
-check            PASS        1s  mypy strict: 110 source files
-unit             PASS       17s  241 passed, coverage 91%
-reset+up         PASS       30s
-seed             PASS        8s
-demo             PASS        3s
-health           PASS        1s  ready
-offline-demo     PASS        0s
-integration      PASS       63s  21 passed, coverage 96%
-total            PASS      123s  Neo4j is still up with the demo data loaded
+check            PASS        1s  mypy strict: 300 source files
+unit             PASS       39s  585 passed, coverage 94%
+reset+up         PASS       36s  
+seed             PASS       20s  
+demo             PASS       14s  
+health           PASS        4s  ready
+offline-demo     PASS        0s  
+integration      PASS      149s  28 passed, coverage 97%
+total            PASS      263s  Neo4j is still up with the demo data loaded
 ```
 
+### Where to read next
+
+| I want to | Read |
+|---|---|
+| see the document flow with real output, including a warning, a partial answer and a decline | [docs/document-walkthrough.md](docs/document-walkthrough.md) |
+| follow one sample through all seven stages, box by box | [docs/flow/README.md](docs/flow/README.md) |
+| follow the appliance example with a bad release and a rollback | [docs/walkthrough.md](docs/walkthrough.md) |
+| look up a command and its options | [docs/cli.md](docs/cli.md) |
+| run it, back it up, monitor it | [docs/operations.md](docs/operations.md) and [docs/running.md](docs/running.md) |
+| take it to real documents: phases, gates, the 17 open decisions | [docs/rollout.md](docs/rollout.md) |
+| size the hosting and the cost | [docs/infrastructure.md](docs/infrastructure.md) |
+| understand scanning, personal data and the red-team test | [docs/protection.md](docs/protection.md) |
+| see where every point of the two articles lives in code, command and test | [docs/stage-checklist.md](docs/stage-checklist.md) |
+
 ## Commands
+
+Every command with its options and an example is in the [CLI reference](docs/cli.md). The tables below are the short
+version.
 
 | Command | What it does |
 |---|---|
@@ -890,7 +941,7 @@ kg-neo4j-poc/
     cli.py, cli_release.py, cli_docs.py, cli_ops.py, cli_args.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    546 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    585 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -911,7 +962,20 @@ kg-neo4j-poc/
     walkthrough.md           one small use case end to end, step by step, with real output
     use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
-    operations.md            configuration, logging, health, backup and restore, upgrades, security notes
+    operations.md            configuration, logging, health, backup and restore, upgrades, security notes, the weekly routine
+    document-walkthrough.md  the document flow end to end: ANSWER, WARNING, PARTIAL and a decline, with real output
+    flow/                    seven step-by-step guides, one per stage of the target architecture, with real input and output
+    cli.md                   every command and option (generated from the parser, checked by a test)
+    rollout.md               rollout phases 0 to 4, the four gates, the 17-decision register
+    infrastructure.md        hosting pieces, scaling, cost, short answers, what could not be confirmed
+    protection.md            malware scan, access-rule capture, personal data, the OWASP mapping and the red-team test
+    answers.md               the answer ladder, the router paths and the checks on every claim
+    stage-checklist.md      every point of the two articles with its code, command and test
+    document-types.md        every file type, its reader and its test
+    entity-graph.md          ontology, extraction, merging and the review queue
+    communities.md           communities and their reports
+    search.md                keyword, vector, hybrid and rerank search
+    running.md               running the POC and its operational limits
     images/                  README figures (light and dark SVG with 2x PNG), terminal snapshots, one Neo4j Browser capture,
                              and social-preview.png (upload it under Settings, Social preview)
   results/

@@ -51,7 +51,7 @@ Entities are never merged destructively. A merge is a `SAME_AS` link (layer, met
 
 ```bash
 ./run.sh docs graph decide organization:delta-gmbh~organization:delta-logistics-gmbh same
-./run.sh docs graph undo sameas:organization:delta-gmbh>organization:delta-logistics-gmbh
+./run.sh docs graph undo "sameas:organization:delta-gmbh>organization:delta-logistics-gmbh"
 ```
 
 Undo marks the link as undone, records a "different" answer for the pair, and rewrites aliases and counts. No node was deleted, so nothing has to be rebuilt.
