@@ -23,7 +23,7 @@ A question goes through fixed steps: route it, gather evidence, write claims tha
 | linked | "who supplies", "related to", "as per" | search, then a graph walk of at most two steps; each node follows at most 25 links, and a cut is reported in the notes. Chunks that point at another section (`REFERS_TO`) bring that section in |
 | counting | "how many", "list all", "which contracts ... also mention" | a read-only query (below), never a reading of text |
 | sheet | price, total, average, highest | the stored table is read directly: the row named in the question, the column it asks for, or a sum, average, highest or lowest over a column |
-| big picture | "overview", "across all contracts" | community summaries; none are built yet, so this path says so and falls back to search |
+| big picture | "overview", "across all contracts" | community reports built by `docs graph communities` (see [communities.md](communities.md)); with none built, this path says so and declines |
 
 If a path finds nothing, the cheaper path (plain search) is tried and the notes say so. Numbers from a sheet are cited with the document, page and box of the table, so a person can put them next to the page image.
 
@@ -68,4 +68,4 @@ General knowledge is off unless a model is configured (`OllamaGeneral`); when it
 - Word matching has no notion of meaning: "cancel" finds "end" only through a small synonym list.
 - Word weights are counted over all stored chunks on every question. A large corpus would take them from the index.
 - The Ollama writer and the general-knowledge model are tested with a fake server only.
-- Community summaries come with the communities part of the plan.
+- Community reports are extractive and built by Louvain; see [communities.md](communities.md).

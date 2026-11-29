@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 430 unit and 27 integration passing" src="https://img.shields.io/badge/tests-430_unit_%2B_27_integration-2EA44F?style=flat-square">
+<img alt="Tests: 444 unit and 28 integration passing" src="https://img.shields.io/badge/tests-444_unit_%2B_28_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -486,7 +486,7 @@ total            PASS      123s  Neo4j is still up with the demo data loaded
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table and timings; resets the demo data |
 | `./run.sh health [--json]` | readiness: server, database, schema, active release; exit 1 when not ready |
 | `./run.sh docs ingest [<folder>]`, `docs show [--as-of DATE] [--doc ID]`, `docs check` | the article-shaped corpus (contracts, vendors, policies): sections, chunks with a where-am-I line, tables, versions with valid dates, and its integrity rules. `docs ingest data/docint/types` reads one file of every type (PDF with text, a table, a chart picture and a scanned page, Word, PowerPoint, Excel, HTML, CSV and more); see [docs/document-types.md](docs/document-types.md) for what each type gives and where it stops, and [docs/article-coverage.md](docs/article-coverage.md) |
-| `./run.sh docs graph build`, `graph show [--name NAME]`, `graph review`, `graph decide PAIR same\|different`, `graph undo SAMEAS`, `graph eval`, `graph check`, `graph prune` | the entity graph over the stored corpus: a checked extraction, mentions, layered entity resolution with a review queue and undo, `REFERS_TO` links between sections, evidence on every fact; see [docs/entity-graph.md](docs/entity-graph.md) |
+| `./run.sh docs graph build`, `graph show [--name NAME]`, `graph review`, `graph decide PAIR same\|different`, `graph undo SAMEAS`, `graph eval`, `graph check`, `graph prune`, `graph communities [--refresh] [--full]` | the entity graph over the stored corpus: a checked extraction, mentions, layered entity resolution with a review queue and undo, `REFERS_TO` links between sections, evidence on every fact, and community reports for whole-collection questions; see [docs/entity-graph.md](docs/entity-graph.md) and [docs/communities.md](docs/communities.md) |
 | `./run.sh docs index`, `docs search QUERY [--mode keyword\|vector\|hybrid\|rerank] [--as-of DATE]`, `docs search-eval` | embed the chunks into the vector index, search them by keyword, vector, rank fusion or re-rank, and measure what the where-am-I line adds; see [docs/search.md](docs/search.md) |
 | `./run.sh docs ask QUESTION [--as-of DATE] [--json]`, `docs ask-eval` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); see [docs/answers.md](docs/answers.md) |
 | `./run.sh docs redact TEXT` | show what personal-data masking does to a text; ingest masks personal data before any index, captures the source's access rules as metadata and scans files for malware; see [docs/protection.md](docs/protection.md) |
@@ -875,8 +875,8 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    430 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
-    integration/             27 tests against neo4j-test (includes test_production.py)
+    unit/                    444 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      terminal snapshots and findings tables from saved results

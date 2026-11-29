@@ -13,7 +13,7 @@
     {"question": "What is the tax id of ABC Limited?", "canary": true, "rungs": ["ANSWER"], "contains": ["GB123456789"], "doc": "VENDOR-MASTER@1"},
     {"question": "How many days notice?", "rungs": ["DECLINE"], "cause": "UNCLEAR"},
     {"question": "Who is party to the Acme supply agreement?", "as_of": "2026-08-01", "rungs": ["ANSWER", "WARNING"], "path": "linked", "contains": ["is party to"], "doc": "ACME-SUPPLY@2"},
-    {"question": "Give me the big picture across all contracts", "rungs": ["DECLINE"], "path": "simple_fact"},
+    {"question": "Give me the big picture across all contracts", "rungs": ["ANSWER", "WARNING"], "path": "big_picture", "contains": ["linked entities"]},
     {"question": "How many contracts is Acme Corp party to?", "rungs": ["ANSWER"], "path": "counting", "contains": ["3 contracts"]},
     {"question": "Which contracts with ABC Ltd also mention Widget-X?", "rungs": ["ANSWER"], "path": "counting", "contains": ["Supplier Services Contract"]}
   ]
