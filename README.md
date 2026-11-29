@@ -10,7 +10,7 @@
 <img alt="neo4j driver 6.4" src="https://img.shields.io/badge/neo4j%20driver-6.4-4581C3">
 <img alt="Lint: ruff" src="https://img.shields.io/badge/lint-ruff-261230">
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-2A6DB2">
-<img alt="Tests: 79 unit and 12 integration passing" src="https://img.shields.io/badge/tests-79%20unit%20%2B%2012%20integration%20passing-2EA44F">
+<img alt="Tests: 87 unit and 12 integration passing" src="https://img.shields.io/badge/tests-87%20unit%20%2B%2012%20integration%20passing-2EA44F">
 <img alt="Offline: no API keys" src="https://img.shields.io/badge/offline-no%20API%20keys-555">
 <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
@@ -193,7 +193,7 @@ command output are in UTC.
         <li>R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C</li>
         <li>Rollback restored R0001 (was R0003) and the 200 °C answer</li>
         <li>Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning</li>
-        <li>Tests: 79 unit in 0.39 s and 12 integration in 17.04 s, 39 s end to end; ruff and mypy strict clean on 81 files</li>
+        <li>Tests: 87 unit in 1.20 s and 12 integration in 13.67 s, 36 s end to end; ruff and mypy strict clean on 82 files</li>
       </ul>
     </td>
   </tr>
@@ -217,7 +217,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 81 files already formatted; `mypy --strict` no issues in 81 source files; 79 unit passed in 0.39 s; 12 integration passed in 17.04 s; total elapsed 39 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 82 files already formatted; `mypy --strict` no issues in 82 source files; 87 unit passed in 1.20 s; 12 integration passed in 13.67 s; total elapsed 36 s |
 
 </details>
 
@@ -249,7 +249,7 @@ The default password `kgpoc-local-only` is for this local container only.
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 79 unit tests, a few seconds
+./run.sh unit           # 87 unit tests, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -283,7 +283,7 @@ R0001, R0002, R0003 numbering shown in this README.
 ### Run everything in one go
 
 ```bash
-./run.sh test    # ruff, mypy --strict, 79 unit tests, 12 integration tests on a throwaway Neo4j
+./run.sh test    # ruff, mypy --strict, 87 unit tests, 12 integration tests on a throwaway Neo4j
 ```
 
 ## Commands
@@ -473,12 +473,14 @@ Hostile input is treated as data, not as a query. Both of these return `unknown_
 
 Errors name the fix: `./run.sh ask` against a stopped database says to run `./run.sh up`, a wrong password or port says
 `cannot reach Neo4j at <uri>`, an unknown dataset, release id or `--fault` is reported as a one-line error, and
-an unknown flag prints the usage text and exits with status 2.
+an unknown flag prints the usage text and exits with status 2. `./run.sh ask` or `./run.sh release` with nothing after
+it, and `./run.sh status` while the database is stopped, print the command list first.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `COMPOSE_PROJECT_NAME` | `kg-neo4j-poc` | names the containers, network and demo volume; set a unique value (and different ports) to run a second clone side by side |
 | `NEO4J_URI` | `bolt://localhost:17687` | demo database (follows `NEO4J_BOLT_PORT` when unset) |
 | `NEO4J_USER` / `NEO4J_DATABASE` | `neo4j` / `neo4j` | login and database name the CLI uses |
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers) |
@@ -490,6 +492,10 @@ an unknown flag prints the usage text and exits with status 2.
 | `KG_STATE_DIR` | `.state/` | where file passage stores write one JSON file per release |
 | `KG_DATA_DIR` | `data/` | folder that holds `datasets/v1` and `datasets/v2` |
 
+Every clone uses the compose project name `kg-neo4j-poc` by default, so two clones would share one container and one demo
+volume. `run.sh` stops with a clear message instead of touching a project that another existing folder already owns;
+set `COMPOSE_PROJECT_NAME` and different ports in `.env` to run clones separately.
+
 The ports avoid 7474 and 7687 on purpose, so the POC does not collide with another local Neo4j. Copy `.env.example`
 to `.env` to change them. `run.sh` and `docker compose` both read `.env`; a variable exported in your shell wins over the
 file. Use plain `KEY=value` lines.
@@ -497,12 +503,12 @@ file. Use plain `KEY=value` lines.
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 79 unit tests and 12 integration tests" width="900">
+  <img src="docs/images/test-summary.png" alt="Terminal snapshot of ruff, mypy, 87 unit tests and 12 integration tests" width="900">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 79 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", and the layering rules (core code never imports an adapter or driver) |
+| Unit | 87 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), and `run.sh` behavior (usage first, compose project guard) with stand-in `docker` and `uv` |
 | Integration | 12 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Static checks: `ruff check` (rule sets E, F, W, I, B, UP, SIM, RUF, N, ANN, PT, RET, C4, PL, S, T20, ARG),
@@ -513,11 +519,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 
 ```text
 $ ruff check            All checks passed!
-$ ruff format --check   81 files already formatted
-$ mypy (strict)         Success: no issues found in 81 source files
-unit                    79 passed in 0.39s
-integration             12 passed in 17.04s
-total elapsed           39 s
+$ ruff format --check   82 files already formatted
+$ mypy (strict)         Success: no issues found in 82 source files
+unit                    87 passed in 1.20s
+integration             12 passed in 13.67s
+total elapsed           36 s
 ```
 
 **CI.** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same checks on GitHub Actions with Neo4j as a
@@ -598,7 +604,7 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    79 tests, no Docker (includes test_extension_points.py and test_architecture.py)
+    unit/                    87 tests, no Docker (includes test_extension_points.py, test_architecture.py and test_run_script.py)
     integration/             12 tests against neo4j-test
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -623,6 +629,7 @@ kg-neo4j-poc/
 |---|---|
 | `port 17687 is already in use` | another process holds the port: `NEO4J_BOLT_PORT=27687 ./run.sh up` (export the same variable for later commands) |
 | `neo4j did not become healthy` | `./run.sh logs`; on low-memory machines lower the heap in `docker-compose.yml` |
+| `compose project 'kg-neo4j-poc' already belongs to <folder>` | another clone owns the containers and volume; set `COMPOSE_PROJECT_NAME=<unique name>` and different ports in `.env`, or run `./run.sh down` in the other clone |
 | `neo4j is not running. Run ./run.sh up first.` | start the container, or use `./run.sh offline-demo` |
 | `error: cannot reach Neo4j at ...` | the CLI could not connect; check `./run.sh status` and `NEO4J_URI` |
 | `cannot reach Neo4j at ... (AuthError)` | the password in your shell or `.env` does not match the one the container was first created with; `./run.sh reset` recreates it |
