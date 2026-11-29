@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 25 covered, 33 partial, 28 doc-only, 11 external, 81 planned.
+**178 points:** 37 covered, 31 partial, 28 doc-only, 11 external, 71 planned.
 
 ## Parts of the extension
 
@@ -44,8 +44,8 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 |---|---|---|---|
 | A1-01 | Two stores over one source text: a knowledge base (what does the document say) and a graph (how things connect) | partial | Passages plus graph over the same manuals: `docs/design-notes.md`; document-intelligence layer in part 2 |
 | A1-02 | Multi-document question ("which contracts with Vendor X also mention product Y") | planned | part 6, contract and vendor sample |
-| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | partial | text, Markdown, CSV/TSV, JSON, XML, HTML, RTF, DOCX, PPTX, XLSX, ODT, EPUB and ZIP in `src/kg_poc/docint/readers/`; PDF, images and scans follow in part 3 |
-| A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | planned | part 3 (support matrix below) |
+| A1-03 | Scope: PPT/PPTX, PDF (digital and scanned), DOC/DOCX, XLS/XLSX, plain text, CSV/TSV/JSON/XML, HTML/Markdown/RTF/ODT/EPUB, images, ZIP | covered | every listed type has a reader in `src/kg_poc/docint/readers/` and `src/kg_poc/docint/pdf/reader.py`; matrix in `docs/document-types.md`; `tests/unit/test_docint_samples.py` reads one file of each type |
+| A1-04 | Scope: text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations, code, handwriting, stamps | partial | text, tables, charts, images, forms, comments, tracked changes, speaker notes, equations and code are read (`docs/document-types.md`); handwriting and stamps are not |
 | A1-05 | Question answering with sources | covered | `./run.sh ask`; `tests/unit/test_answering.py` |
 | A1-06 | Safe behavior when the answer is not there | covered | answer statuses in `src/kg_poc/domain/answers.py`; `tests/unit/test_answering.py` |
 | A1-07 | Access control: people only see what they can open | external | Covered in a separate access-control article and POC (out of scope here) |
@@ -56,14 +56,14 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-12 | Glossary: ontology (short list of kinds of things and links) | partial | `src/kg_poc/domain/ontology.py` (appliance slice); 8 to 15 class ontology in part 4 |
 | A1-13 | Glossary: entity (one real thing in the documents) | partial | `src/kg_poc/domain/model.py` Entity; Mentions in part 4 |
 | A1-14 | Glossary: ACL | external | Covered in a separate access-control article and POC |
-| A1-15 | Glossary: OCR (a picture of text becomes text) | planned | part 3 |
+| A1-15 | Glossary: OCR (a picture of text becomes text) | covered | `src/kg_poc/docint/ocr/ports.py` with Tesseract and Apple Vision engines; `tests/unit/test_docint_pdf.py` |
 | A1-16 | Glossary: Leiden (groups of connected facts become themes) | planned | part 8 |
 | A1-17 | Glossary: text-to-Cypher (model writes a query, we check it first) | planned | part 6 |
 | A1-F01 | FAQ: is the graph worth the cost (start with the knowledge base, add the graph where links matter, router tries the cheaper path) | planned | part 6 |
 | A1-F02 | FAQ: does GraphRAG work on large collections (pilot, measure cost per 1,000 pages) | planned | part 7 (metrics) and part 9 |
 | A1-F03 | FAQ: will the model invent labels (strict ontology, drop unlisted items, checker, test set after every prompt change) | planned | part 4 |
 | A1-F04 | FAQ: duplicates (layered matching, SAME_AS so a merge can be undone, review of unsure ones) | planned | part 4 |
-| A1-F05 | FAQ: can we trust tables and charts (rules for sheets, table parser, vision model with second check, number next to page image) | planned | part 3 |
+| A1-F05 | FAQ: can we trust tables and charts (rules for sheets, table parser, vision model with second check, number next to page image) | partial | tables are data (`src/kg_poc/docint/pdf/tables.py`); chart data from Office files and from pictures with a confidence (`src/kg_poc/docint/charts/ollama.py` checks a vision model against printed numbers); the answer-time number-next-to-page-image check is in part 6 |
 | A1-F06 | FAQ: keeping facts fresh (versions with valid dates, re-ingest on change, drop facts with no live evidence) | partial | valid dates and replace-on-rewrite in `src/kg_poc/docint/memory_store.py`; release rollback in `src/kg_poc/release/manager.py`; dropping unsupported facts in part 4 |
 | A1-F07 | FAQ: two documents disagree (keep both with date and source, say which is newest) | planned | part 6 |
 | A1-F08 | FAQ: big-picture questions (community summaries with Leiden) | planned | part 8 |
@@ -72,13 +72,13 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-F11 | FAQ: keeping up with Neo4j changes (SEARCH clause, pinned version, one thin database layer) | covered | `docker-compose.yml` digest pin; `src/kg_poc/adapters/`; `docs/operations.md` |
 | A1-F12 | FAQ: long-context models (retrieval still needed for proof, freshness, cost) | doc-only | part 9, `docs/article-coverage.md` |
 | A1-F13 | FAQ: should agents pick their own tools (fixed router first, a few safe tools later, with logs) | planned | part 6 |
-| A1-F14 | FAQ: scanned or handwritten pages (OCR plus vision, quality score, warning on weak scans) | planned | part 3 |
+| A1-F14 | FAQ: scanned or handwritten pages (OCR plus vision, quality score, warning on weak scans) | covered | OCR with a confidence per block, weak scans flagged, no-engine warning (`src/kg_poc/docint/pictures.py`); handwriting not verified; `tests/unit/test_docint_pdf.py` |
 | A1-F15 | FAQ: a file that tries to give orders (document text is data, no write tools, test before go-live) | partial | `src/kg_poc/adapters/neo4j_passages.py` sanitizes search text; injection test in part 7 |
 | A1-F16 | FAQ: a file is deleted (its chunks, mentions and sole-support facts are removed, audit logged) | planned | part 7 |
 | A1-F17 | FAQ: languages (English only in version 1) | doc-only | part 9 |
 | A1-18 | Things we could not confirm (benchmarks, price lists, access-control options per edition) | doc-only | part 9, noted as unverified |
 | A1-19 | Approach picture: front door and readers, common model of typed blocks, clean chunks, knowledge base and graph in one Neo4j database, retrieval, answer ladder, cross-cutting security, quality, operations | planned | part 9 figure |
-| A1-20 | Choice: every file becomes typed blocks with file, page and box | partial | Block carries page and box in `src/kg_poc/docint/model.py`; boxes come from PDF and image readers in part 3 |
+| A1-20 | Choice: every file becomes typed blocks with file, page and box | covered | blocks carry file, page, box and parser; boxes from PDF text, tables, pictures and PPTX shapes (`src/kg_poc/docint/pdf/view.py`, `src/kg_poc/docint/readers/pptx.py`) |
 | A1-21 | Choice: chunks carry a "where am I" line | covered | `src/kg_poc/docint/chunking.py` (context_line); `tests/unit/test_docint_chunking.py`; `./run.sh docs show --doc ACME-SUPPLY@1` |
 | A1-22 | Choice: vectors and keywords together, merged by rank | planned | part 3 |
 | A1-23 | Choice: a small ontology (8 to 15 kinds of things) written first | planned | part 4 |
@@ -121,17 +121,17 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-03 | Step 1 front door: check for password protection | covered | `src/kg_poc/docint/frontdoor/checks.py` (encrypted PDF, Office and ZIP stop at the door with a clear reason); `tests/unit/test_docint_text_readers.py` |
 | A2-04 | Step 1 front door: remove duplicates | covered | `src/kg_poc/docint/pipeline.py` (same hash is a duplicate, sent to review); `tests/unit/test_docint_pipeline.py` |
 | A2-05 | Step 1 front door: copy the file's access rights | external | Covered in a separate access-control article and POC |
-| A2-06 | File type table: PPT/PPTX, PDF, DOCX/DOC, XLS/XLSX, plain text (text, tables, charts, images, main challenge) | planned | part 3, docs/document-types.md |
-| A2-07 | Rule: digital or scanned is decided per page, not per file | planned | part 3 |
-| A2-08 | Rule: tables are data, not pictures (rows, columns, merged cells, headers; cross-page tables joined) | partial | `src/kg_poc/ingest/extract/consolidate.py` joins tables across pages; merged cells in part 3 |
-| A2-09 | Rule: charts become numbers (data points, a short caption, keep the image) | planned | part 3 |
-| A2-10 | Rule: keep hidden things, labeled (comments, tracked changes, speaker notes, hidden sheets, metadata) | planned | part 3 |
-| A2-11 | Rule: remove noise (headers, footers, page numbers, watermarks) but keep as metadata | partial | noise blocks become document metadata in `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py`; readers that find headers and footers in part 3 |
+| A2-06 | File type table: PPT/PPTX, PDF, DOCX/DOC, XLS/XLSX, plain text (text, tables, charts, images, main challenge) | covered | matrix by type and element with reader, library and test in `docs/document-types.md` |
+| A2-07 | Rule: digital or scanned is decided per page, not per file | covered | `ScanExtractor` in `src/kg_poc/docint/pdf/pictures.py` decides per page; `tests/unit/test_docint_pdf.py` (page 3 of the mixed PDF) |
+| A2-08 | Rule: tables are data, not pictures (rows, columns, merged cells, headers; cross-page tables joined) | covered | aligned-text tables and cross-page joins in `src/kg_poc/docint/pdf/tables.py` and `src/kg_poc/docint/pdf/reader.py`; merged cells in `src/kg_poc/docint/readers/html.py`, DOCX and XLSX readers; ruled-only tables listed as a limit |
+| A2-09 | Rule: charts become numbers (data points, a short caption, keep the image) | partial | chart data from Office files (`src/kg_poc/docint/readers/chart_xml.py`) and from pictures (`src/kg_poc/docint/charts/ocr_paired.py`); the picture is kept; vector charts are not read |
+| A2-10 | Rule: keep hidden things, labeled (comments, tracked changes, speaker notes, hidden sheets, metadata) | covered | hidden text, tracked deletions, comments, speaker notes, hidden slides, sheets and rows are kept and labeled hidden; `tests/unit/test_docint_office_readers.py` |
+| A2-11 | Rule: remove noise (headers, footers, page numbers, watermarks) but keep as metadata | covered | headers and footers become document metadata (`src/kg_poc/docint/pdf/furniture.py`, `src/kg_poc/docint/chunking.py`); `tests/unit/test_docint_pdf.py` |
 | A2-12 | Rule: open ZIP and embedded files, each inner file goes back through the front door as a child | covered | `src/kg_poc/docint/archive.py` (zip slip, file count, size and ratio limits; children get a parent_id and re-enter the front door, depth 3); `tests/unit/test_docint_text_readers.py` |
-| A2-13 | Rule: never trust a file (parse with time and memory limits so one bad file fails alone) | planned | part 3 |
+| A2-13 | Rule: never trust a file (parse with time and memory limits so one bad file fails alone) | covered | `src/kg_poc/docint/guards.py` runs each read in a child process with time, CPU and (Linux) memory limits; `tests/unit/test_docint_text_readers.py` |
 | A2-14 | Rule: a failing reader sends the file to a review queue with the reason, never silently dropped | covered | `./run.sh ingest-report`; `tests/unit/test_pipeline.py` |
 | A2-15 | Tools to try first: Docling for layout and tables, ColPali for page images | doc-only | docs/document-types.md names them as optional adapters; the POC uses local stdlib and pypdf readers |
-| A2-16 | Step 2: every file becomes typed blocks (paragraph, heading, table, figure, form field, comment, equation, code) with file, page, box, parser version | partial | typed blocks in `src/kg_poc/docint/model.py`, Markdown reader in `src/kg_poc/docint/readers/markdown.py`; other readers in part 3 |
+| A2-16 | Step 2: every file becomes typed blocks (paragraph, heading, table, figure, form field, comment, equation, code) with file, page, box, parser version | covered | typed blocks in `src/kg_poc/docint/model.py` produced by every reader in `src/kg_poc/docint/readers/` and `src/kg_poc/docint/pdf/`; parser name on each block |
 | A2-17 | Step 2: chunking in levels (Document, Section, Chunk, Table, Figure), never cut a table or list | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` (tables and lists never cut) |
 | A2-18 | Step 2: each chunk remembers its section and its previous and next neighbors | covered | `src/kg_poc/adapters/neo4j_docint.py` (NEXT links); `tests/contracts/docstore_contract.py` |
 | A2-19 | Step 2: a "where am I" line in front of each chunk | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
@@ -190,7 +190,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-72 | Answer screen: related items labeled as related | planned | part 6 |
 | A2-73 | Answer screen: one tap reports a wrong or missing answer into the gap log | planned | part 7 |
 | A2-74 | Answer screen: ask an owner and request access, never revealing a restricted file | partial | `./run.sh ask` shows the missing context today; ask an owner in part 7; request access is covered in a separate access-control article and POC |
-| A2-75 | Testing level 1: reading, a set of real files across all types with hand-checked output | planned | part 3 |
+| A2-75 | Testing level 1: reading, a set of real files across all types with hand-checked output | covered | a set of real file shapes across all types with hand-checked output: `tests/unit/test_docint_samples.py`, `tests/unit/test_docint_office_readers.py`, `tests/unit/test_docint_pdf.py` |
 | A2-76 | Testing level 2: building the graph, sample 200 extracted facts and mark right or wrong, precision per class | planned | part 4 |
 | A2-77 | Testing level 3: answering, a golden set with no-answer questions, faithfulness, context precision, context recall, answer relevance | partial | golden-questions gate in `src/kg_poc/release/checks.py`; metrics in part 7 |
 | A2-78 | Rule: no change to prompt, model, chunk size or embedding goes live without a golden-set run, compared with the last good run | partial | release gates and rollback in `src/kg_poc/release/manager.py`; compare-with-last-good in part 7 |
@@ -226,24 +226,12 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-D16 | Open decision 16: who answers "ask an owner" | doc-only | part 9 |
 | A2-D17 | Open decision 17: what we can reuse | doc-only | part 9 |
 
-## Document type support (target)
+## Document type support
 
-Part 3 turns this into the full matrix in docs/document-types.md, with the method, library, node and test for each
-cell. Until then every cell below is a target, not a claim.
-
-| Element | PDF | DOCX | HTML | PPTX | XLSX | CSV | Images and scans |
-|---|---|---|---|---|---|---|---|
-| Plain text | planned | planned | planned | planned | planned | planned | planned (OCR) |
-| Headings and layout | planned | planned | planned | planned | n/a | n/a | n/a |
-| Multi-column layout | planned | n/a | n/a | n/a | n/a | n/a | planned (OCR) |
-| Tables | planned | planned | planned | planned | planned | planned | planned (OCR) |
-| Embedded images | planned | planned | planned | planned | planned | n/a | n/a |
-| Charts and graphs | planned | planned | n/a | planned | planned | n/a | planned |
-| Diagrams | planned | planned | planned | planned | n/a | n/a | planned |
-| Scanned pages | planned | n/a | n/a | n/a | n/a | n/a | planned |
-| Headers and footers | planned | planned | planned | planned | n/a | n/a | n/a |
-| Forms | planned | planned | planned | n/a | n/a | n/a | n/a |
-| Comments, notes, tracked changes | planned | planned | planned | planned | planned | n/a | n/a |
+The full matrix, with the reader, library and test for every type, is in [document-types.md](document-types.md). In
+short: text, Markdown, CSV, TSV, JSON, XML, HTML, RTF, DOCX, PPTX, XLSX, ODT, EPUB, PDF (text, tables, pictures, scanned
+pages, forms, headers and footers), images and ZIP are read; legacy Office formats, handwriting, vector charts and
+ruled-only tables are not.
 
 ## Scope notes
 

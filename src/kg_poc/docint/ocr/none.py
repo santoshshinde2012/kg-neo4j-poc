@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+from kg_poc.docint.ocr.ports import OcrLine, OcrUnavailableError
+
+
+class NoOcr:
+    """Used when no engine is installed or KG_OCR is none."""
+
+    name = "none"
+
+    def available(self) -> bool:
+        return False
+
+    def read(self, png: bytes) -> list[OcrLine]:  # noqa: ARG002
+        raise OcrUnavailableError("no OCR engine is available (install tesseract, or use macOS Vision; see KG_OCR)")

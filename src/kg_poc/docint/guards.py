@@ -44,7 +44,7 @@ class ProcessGuard:
     one file, and the batch carries on.
     """
 
-    def __init__(self, timeout_s: float = 60.0, memory_mb: int = 2048) -> None:
+    def __init__(self, timeout_s: float = 180.0, memory_mb: int = 2048) -> None:
         self._timeout = timeout_s
         self._memory = memory_mb * 1024 * 1024
 
