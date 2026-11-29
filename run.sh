@@ -13,6 +13,8 @@ if [ -f .env ]; then
   done < .env
 fi
 
+# One compose project per clone is possible: set COMPOSE_PROJECT_NAME (shell or .env) to a unique name.
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-kg-neo4j-poc}"
 export NEO4J_BOLT_PORT="${NEO4J_BOLT_PORT:-17687}"
 export NEO4J_TEST_BOLT_PORT="${NEO4J_TEST_BOLT_PORT:-17688}"
 export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
@@ -21,10 +23,23 @@ export NEO4J_TEST_URI="${NEO4J_TEST_URI:-bolt://localhost:${NEO4J_TEST_BOLT_PORT
 die() { echo "error: $*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
 
+# Refuse to touch a compose project that another clone (a folder that still exists) already owns.
+guard_project() {
+  local owner here there
+  owner=$(docker ps -a --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
+    --format '{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null | head -n 1 || true)
+  [ -n "$owner" ] || return 0
+  here=$(pwd -P)
+  there=$(cd "$owner" 2>/dev/null && pwd -P) || return 0  # the other folder is gone: its containers are stale
+  [ "$here" = "$there" ] && return 0
+  die "compose project '$COMPOSE_PROJECT_NAME' already belongs to $there. To run this clone separately, set COMPOSE_PROJECT_NAME=<unique name> and different ports in .env."
+}
+
 preflight() {
   command -v docker >/dev/null || die "docker not found. Install Docker Desktop (or Docker Engine with the compose plugin)."
   docker info >/dev/null 2>&1 || die "the Docker daemon is not running. Start Docker Desktop and retry."
   docker compose version >/dev/null 2>&1 || die "'docker compose' (v2) is not available. Update Docker."
+  guard_project
   command -v uv >/dev/null || die "uv not found. Install it from https://docs.astral.sh/uv/ and retry."
   uv sync --quiet
 }
@@ -88,10 +103,12 @@ case "$cmd" in
       $((SECONDS - t0))
     ;;
   ask)
+    [ "$#" -ge 1 ] || { usage >&2; die "ask needs a question, for example: ./run.sh ask \"Which appliances can cook Chicken wings in Convection mode?\""; }
     preflight; need_neo4j
     kg ask "$@"
     ;;
   release)
+    [ "$#" -ge 1 ] || { usage >&2; die "release needs an action: build, list, history, active, switch, rollback or discard"; }
     preflight; need_neo4j
     kg release "$@"
     ;;
@@ -125,7 +142,7 @@ case "$cmd" in
     uv run pytest tests/integration -v "$@" 2>&1 | tee results/integration-output.txt
     rc=${PIPESTATUS[0]}
     set -e
-    docker compose --profile test rm -sf neo4j-test >/dev/null 2>&1 || true
+    docker compose --profile test rm -sfv neo4j-test >/dev/null 2>&1 || true
     exit "$rc"
     ;;
   test)
@@ -134,17 +151,24 @@ case "$cmd" in
     "$0" integration "$@"
     ;;
   logs)
+    guard_project
     docker compose logs -f neo4j
     ;;
   status)
+    command -v docker >/dev/null && docker info >/dev/null 2>&1 || die "the Docker daemon is not running. Start Docker Desktop and retry."
+    guard_project
+    docker compose ps --status running --services 2>/dev/null | grep -qx neo4j \
+      || { usage >&2; die "neo4j is not running. Run ./run.sh up first."; }
     docker compose ps
-    need_neo4j
+    preflight
     kg release list
     ;;
   down)
+    guard_project
     docker compose --profile test down -t 30
     ;;
   reset)
+    guard_project
     docker compose --profile test down -v --remove-orphans
     rm -rf .state
     ;;
