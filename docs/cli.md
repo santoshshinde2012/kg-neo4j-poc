@@ -1,0 +1,120 @@
+# CLI reference
+
+Every command the proof of concept has, with its arguments. `./run.sh` is the entry point: it starts Neo4j when a
+command needs it and then calls the Python command line (`kgpoc`). This page is generated from the argument parser, and
+`tests/unit/test_docs_accuracy.py` checks that every command in a bash block of the docs parses.
+
+## Global options and exit status
+
+| Option | Meaning |
+|---|---|
+| `--offline` | use in-memory stores, no Neo4j; state lasts one command |
+| `--log-level` | stderr log level, one of DEBUG, INFO, WARNING, ERROR (default: `KG_LOG_LEVEL` or WARNING) |
+
+| Exit status | Meaning |
+|---|---|
+| 0 | success |
+| 1 | a check, release or evaluation failed, or the work itself failed |
+| 2 | bad arguments, invalid settings, or Neo4j unreachable |
+| 130 | interrupted |
+
+Settings come from `.env` and the environment; the README lists each one.
+
+## First slice: appliance manuals and releases
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `uv run kgpoc schema` | none | create constraints and indexes |
+| `uv run kgpoc reset` | none | delete every POC node and file-store passage (dedicated POC database only) |
+| `./run.sh seed` | `[<dataset>]` | build, validate and activate a dataset (default: v1) |
+| `./run.sh ingest-report` | `[<dataset>]` | dry run: read a dataset and show what would be published or held |
+| `./run.sh ask` | `<question>`, `--region`, `--accessory`, `--cook-time`, `--release`, `--json`, `--trace` | ask a question against the active (or a pinned) release |
+| `./run.sh health` | `--json` | readiness: server, database, schema, active release (exit 1 if not ready) |
+| `./run.sh demo` | none | reset, seed v1, ask the sample questions, then exercise the release protocol |
+
+Two of these have no `./run.sh` form: `./run.sh up` runs `schema` itself, and `./run.sh reset` is the
+container-level reset in the table further down (it deletes the whole volume).
+
+Release actions:
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `./run.sh release build` | `<dataset>`, `--fault`, `--switch` | build and validate a candidate beside the live release |
+| `./run.sh release list` | none | every release with its status |
+| `./run.sh release history` | none | the log of builds, validations, switches and rollbacks |
+| `./run.sh release active` | none | the release that readers see now |
+| `./run.sh release switch` | `<release_id>` | point readers at a validated release (one write; readers that pinned the old one keep it) |
+| `./run.sh release rollback` | none | switch back to the release that was active before |
+| `./run.sh release discard` | `<release_id>` | delete a release's artifacts (the active release cannot be discarded) |
+
+## Document corpus: `docs`
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `./run.sh docs ingest` | `[<folder>]` | read a folder (default: data/docint/corpus), build sections and chunks, store them |
+| `./run.sh docs show` | `--as-of`, `--doc` | list documents, or one document's chunks with their where-am-I lines |
+| `./run.sh docs check` | none | integrity rules for the stored corpus (exit 1 if one is broken) |
+| `./run.sh docs index` | none | embed the stored chunks and fill the vector index (saves the model name per chunk) |
+| `./run.sh docs search` | `<query>`, `--mode {keyword,vector,hybrid,rerank}`, `--limit`, `--as-of` | find chunks: keyword, vector, hybrid (rank fusion) or rerank (default) |
+| `./run.sh docs search-eval` | `[<questions>]` | the same questions with and without the where-am-I line, in every mode |
+| `./run.sh docs redact` | `<text>` | show what personal-data masking does to a text (nothing is stored) |
+| `./run.sh docs ask` | `<question>`, `--as-of`, `--json` | answer a question from the stored corpus, with sources and a rung label |
+| `./run.sh docs ask-eval` | `[<questions>]` | run the golden questions (including ones with no answer) and score them |
+| `./run.sh docs audit` | `--action` | the audit trail: who asked, ingested, deleted or decided, and when |
+| `./run.sh docs gaps` | `--days`, `--all` | questions the system could not answer, with the reason; the weekly review |
+| `./run.sh docs gap-close` | `<gap_id>` | close a gap entry once the missing document was added or the question fixed |
+| `./run.sh docs report` | `<answer_id>`, `[<note>]` | one tap: tell the system an answer was wrong or missing |
+| `./run.sh docs feedback` | `<answer_id>`, `{up|down}` | a thumb on an answer (a thumbs down also opens a gap entry) |
+| `./run.sh docs metrics` | none | parse failures, freshness, answer shares, thumbs, cost per 1,000 pages, p95, graph health |
+| `./run.sh docs quality` | `[<questions>]` | faithfulness, context precision, context recall and answer relevance |
+| `./run.sh docs canary` | `[<questions>]` | ask the canary questions; exits 1 when one fails |
+| `./run.sh docs compare` | `[<questions>]`, `--accept` | run the golden set and compare with the last good run; exits 1 on a regression |
+| `./run.sh docs reingest` | `[<folder>]`, `--dry-run`, `--prune` | read only new or changed files, then rebuild the graph, communities and search index |
+| `./run.sh docs delete` | `<doc_id>`, `--by` | delete one document and everything only it supported |
+
+Entity graph (`docs graph`):
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `./run.sh docs graph build` | none | extract, check and resolve entities, link references, store the graph |
+| `./run.sh docs graph show` | `--name` | entity counts, merges and open questions; or one entity with its facts |
+| `./run.sh docs graph communities` | `--refresh`, `--full` | the communities and their reports (what whole-collection questions use) |
+| `./run.sh docs graph review` | none | entity pairs the judge could not decide |
+| `./run.sh docs graph decide` | `<pair>`, `{same|different}` | answer a review question; the answer is kept across rebuilds |
+| `./run.sh docs graph undo` | `<same_as>` | take back a merge (neither entity was ever deleted) |
+| `./run.sh docs graph check` | none | integrity rules for the entity graph; --prune is 'docs graph prune' |
+| `./run.sh docs graph eval` | `[<gold>]` | precision and recall per class against the marked sample (exit 1 below the floor) |
+| `./run.sh docs graph prune` | none | remove mentions, entities and facts whose evidence chunk is gone |
+
+## Wrapper commands that are not in the Python command line
+
+These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text of each.
+
+| Command | What it does |
+|---|---|
+| `./run.sh up` | start Neo4j, wait for the health check, create constraints and indexes |
+| `./run.sh down` | stop the containers and keep the demo volume |
+| `./run.sh reset` | stop the containers and delete the demo volume and `.state/` |
+| `./run.sh status` | container health and the release list |
+| `./run.sh logs` | follow the Neo4j log |
+| `./run.sh offline-demo` | the same walkthrough on in-memory adapters (no Docker) |
+| `./run.sh check` | ruff lint, ruff format check, mypy strict |
+| `./run.sh unit` | unit tests with in-memory fakes, with a coverage minimum |
+| `./run.sh integration` | start the throwaway test container, run the integration tests, remove it |
+| `./run.sh test` | check, unit and integration in one go |
+| `./run.sh verify` | everything from a clean slate with a PASS/FAIL table (resets the demo data) |
+| `./run.sh backup [FILE]` | stop Neo4j, save the demo volume to a `.tar.gz`, start Neo4j again |
+| `./run.sh restore FILE --yes` | replace the demo volume with a backup |
+
+## Examples
+
+```bash
+./run.sh docs ingest
+./run.sh docs graph build
+./run.sh docs index
+./run.sh docs ask "Which vendor carries the highest risk?"
+./run.sh docs ask "Which vendor carries the highest risk?" --json
+./run.sh docs search "notice period" --mode hybrid --limit 3
+./run.sh docs metrics
+./run.sh release build v2 --switch
+```

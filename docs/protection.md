@@ -20,6 +20,25 @@ At intake each document gets the access rules of its source as metadata: the `ac
 
 `PatternRedactor` applies the registered detectors (`EmailDetector`, `CardNumberDetector`, `IbanDetector`, `NationalIdDetector`, `PhoneDetector`) to every block, table cell and caption before sections and chunks are built, so the keyword index, the vector index and the graph never see the original. Cards and IBANs must pass their checksums, so ordinary numbers are left alone. A personal mailbox keeps its domain (`[email]@abc.example`); a role mailbox such as `sales@` or `procurement@` is a business contact and stays. The original is not changed: it stays in the source file, and the document record keeps only kinds and counts (`pii_masked`), never values. `KG_PII=off` turns masking off.
 
+## Mapping to the OWASP list for language-model applications
+
+The list below is the 2025 edition of the OWASP "Top 10 for LLM Applications". The status says what this proof of concept does today, not what a deployment must do.
+
+| Item | Risk | What this repository does | Status |
+|---|---|---|---|
+| LLM01 | Prompt injection | Document text is data: `InstructionScreen` flags text that reads like an order and keeps it as data; the default writer is extractive and cannot follow instructions; `ClaimChecker` removes claims the cited text does not support | covered, tested in `tests/unit/test_red_team.py` |
+| LLM02 | Sensitive information disclosure | Personal data is masked before the indexes; the audit trail masks the question; who may see which answer is the separate access-control work | partial |
+| LLM03 | Supply chain | Image pinned by digest, packages pinned by `uv.lock` with hashes, no network at answer time by default | covered |
+| LLM04 | Data and model poisoning | The front door rejects unknown types, oversized files, password-protected files and, when configured, files a scanner flags; every ingest is in the audit trail | partial |
+| LLM05 | Improper output handling | Answers are text with sources; nothing an answer says is executed; JSON output is built from fields | covered |
+| LLM06 | Excessive agency | No tool changes anything: answering only reads, and the read-only guard (`CypherGuard`) accepts one bounded statement with allow-listed labels | covered, tested in `tests/unit/test_red_team.py` |
+| LLM07 | System prompt leakage | No secret lives in a prompt; the optional model prompts contain only the ontology and the evidence | covered |
+| LLM08 | Vector and embedding weaknesses | Embeddings are built from masked text; the model name is stored per chunk; the search filters by document and date inside the index | partial |
+| LLM09 | Misinformation | The answer ladder: an answer needs support in the cited text, otherwise it warns, answers in part, or declines and says why | covered |
+| LLM10 | Unbounded consumption | Question and context length limits, a result limit and a timeout on every query, archive depth and size limits | covered |
+
+Red-team test before go-live: `tests/unit/test_red_team.py` runs a document that gives orders, a question that gives orders and five hostile queries. It is a starting set. A real red team adds its own cases for the pilot corpus and re-runs them at every gate (see [rollout](rollout.md)).
+
 ## Limits
 
 - ClamAV is not installed on the machine this was built on, so the adapter is tested with a fake program only.
