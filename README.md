@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 215 unit and 21 integration passing" src="https://img.shields.io/badge/tests-215_unit_%2B_21_integration-2EA44F?style=flat-square">
+<img alt="Tests: 226 unit and 21 integration passing" src="https://img.shields.io/badge/tests-226_unit_%2B_21_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -118,6 +118,13 @@ is two.
   footnote that qualifies it. Flattening that into graph properties loses the conditions. Flattening it into separate
   appliance-to-food and appliance-to-mode edges can combine rows that never belonged together.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/graph-plus-documents-dark.svg">
+    <img src="docs/images/graph-plus-documents-light.svg" alt="Which things are connected is answered by the graph. What does it say is answered by manual passages. A support check compares both before one cited answer is given." width="900">
+  </picture>
+</p>
+
 Getting both right raises harder problems than "use a graph and RAG":
 
 1. A graph result and a passage can disagree. A citation helps only if it supports *this* claim.
@@ -151,6 +158,13 @@ names concrete classes, so a store is swapped by changing one line there.
 
 Every request pins one release and passes its id to every read. The answer carries one of eight statuses, and each
 status has a reason:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/answer-statuses-dark.svg">
+    <img src="docs/images/answer-statuses-light.svg" alt="The eight answer statuses. Answered is the only one that states a finding. Needs context, ambiguous name and unknown name ask for more. No extracted assertion, withheld and evidence unavailable say there is nothing to prove an answer. Unsupported question is out of scope." width="900">
+  </picture>
+</p>
 
 | Status | Meaning |
 |---|---|
@@ -202,25 +216,15 @@ sequenceDiagram
 
 The use instruction is the intermediary node, so a temperature can never be combined with a food from another row.
 
-```mermaid
-flowchart LR
-    UI(["<b>UseInstruction</b><br/>temperature, unit, accessory,<br/>cook time, region, footnote"])
-    A["Appliance"]
-    F["Food"]
-    M["Mode"]
-    D["Manual"]
-    Ft["Feature"]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/graph-model-dark.svg">
+    <img src="docs/images/graph-model-light.svg" alt="Graph model. A use instruction points to its food, its mode, its appliance and the manual that states it. An appliance points to its manual and to its features." width="900">
+  </picture>
+</p>
 
-    UI -->|FOR_APPLIANCE| A
-    UI -->|FOR_FOOD| F
-    UI -->|IN_MODE| M
-    UI -->|STATED_IN| D
-    A -->|HAS_MANUAL| D
-    A -->|HAS_FEATURE| Ft
-
-    classDef core fill:#ddf4ff,stroke:#0969da,color:#1f2328
-    class UI core
-```
+A use instruction points to its food, its mode, its appliance and the manual that states it (`FOR_FOOD`, `IN_MODE`,
+`FOR_APPLIANCE`, `STATED_IN`). An appliance points to its manual and its features (`HAS_MANUAL`, `HAS_FEATURE`).
 
 - Every node carries `release_id`. Composite uniqueness constraints such as `(release_id, id)` and
   `(release_id, assertion_id)` keep re-runs idempotent and let a candidate sit beside the live release.
@@ -249,7 +253,7 @@ A real Neo4j Browser view of the same release, captured from the running databas
 </p>
 
 Redraw the figures with `uv run python scripts/render_diagrams.py` and
-`uv run python scripts/render_release_graph.py`. Recapture the Browser screenshot against a running
+`uv run python scripts/render_release_graph.py` (add `--sample` for the walkthrough graph). Recapture the Browser screenshot against a running
 demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the installed Chrome at
 <http://127.0.0.1:17474/browser/>).
 
@@ -270,6 +274,13 @@ stateDiagram-v2
     retired --> discarded: discard
     discarded --> [*]
 ```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/gates-dark.svg">
+    <img src="docs/images/gates-light.svg" alt="Six release gates run in order: document coverage, review queue (reports only), graph integrity, evidence alignment, retrieval visibility and golden questions. If every blocking gate passes the release goes live, otherwise it is kept out." width="900">
+  </picture>
+</p>
 
 | Gate | Blocking | Checks |
 |---|---|---|
@@ -307,6 +318,15 @@ Numbers are from a clean run on 2026-11-29 (IST), saved in `results/sample-demo-
 `results/walkthrough/`. The pass or fail outcome is stable across reruns. Created-at timestamps in the
 command output are in UTC.
 
+The whole release story in one picture: the first release goes live, a bad build is kept out by two gates, a fixed build goes live, and a rollback restores the first one.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/release-story-dark.svg">
+    <img src="docs/images/release-story-light.svg" alt="Release story in four steps. The first release passes all six gates and goes live. A bad build fails the evidence alignment and golden questions gates and is kept out. A fixed build passes and goes live with the new value. A rollback makes the first release live again." width="900">
+  </picture>
+</p>
+
 **Headline numbers**
 
 - R0001 (v1): all 6 gates PASS, activated; Home Oven 600 convection is 200 °C
@@ -314,7 +334,7 @@ command output are in UTC.
 - R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
 - Rollback restored R0001 (was R0003) and the 200 °C answer
 - Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
-- Tests: 215 unit in 6.95 s and 21 integration in 33.93 s, 94 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 98 files
+- Tests: 226 unit in 8.61 s and 21 integration in 36.21 s, 100 s end to end; coverage 91% (unit) and 96% (with integration); ruff and mypy strict clean on 101 files
 
 ### Release gates
 
@@ -366,7 +386,7 @@ command output are in UTC.
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 98 files already formatted; `mypy --strict` no issues in 98 source files; 215 unit passed in 6.95 s; 21 integration passed in 33.93 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 94 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 101 files already formatted; `mypy --strict` no issues in 101 source files; 226 unit passed in 8.61 s; 21 integration passed in 36.21 s; coverage 91% (unit) and 96% (unit plus integration); total elapsed 100 s |
 
 </details>
 
@@ -400,7 +420,7 @@ test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-commu
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
-./run.sh unit           # 215 unit tests with a coverage report, a few seconds
+./run.sh unit           # 226 unit tests with a coverage report, a few seconds
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
 
@@ -446,20 +466,27 @@ R0001, R0002, R0003 numbering shown in this README.
 any stage fails. It leaves Neo4j running with the demo data loaded. `./run.sh test` is the shorter loop (check, unit and
 integration without touching the demo data).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/verify-pipeline-dark.svg">
+    <img src="docs/images/verify-pipeline-light.svg" alt="run.sh verify runs eight stages from a clean slate: check, unit, reset and up, seed, demo, health, offline demo and integration." width="900">
+  </picture>
+</p>
+
 Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-29 (IST); the full table is saved in
 `results/verify-summary.txt`:
 
 ```text
 stage            result    time  detail
-check            PASS        0s  mypy strict: 98 source files
-unit             PASS       17s  215 passed, coverage 91%
-reset+up         PASS       20s
-seed             PASS       11s
-demo             PASS       12s
-health           PASS        4s  ready
+check            PASS        1s  mypy strict: 101 source files
+unit             PASS       19s  226 passed, coverage 91%
+reset+up         PASS       33s
+seed             PASS       12s
+demo             PASS       11s
+health           PASS        3s  ready
 offline-demo     PASS        1s
-integration      PASS      166s  21 passed, coverage 96%
-total            PASS      231s  Neo4j is still up with the demo data loaded
+integration      PASS       79s  21 passed, coverage 96%
+total            PASS      159s  Neo4j is still up with the demo data loaded
 ```
 
 ## Commands
@@ -720,15 +747,22 @@ to `.env` to change them. `run.sh` and `docker compose` both read `.env`; a vari
 file. Use plain `KEY=value` lines. A bad value (a port that is not a number, a short password, a quoted value, an unknown
 backend) stops the command with one message that lists every problem and exits with status 2.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/config-precedence-dark.svg">
+    <img src="docs/images/config-precedence-light.svg" alt="A setting is read from the shell first, then the .env file, then the built-in default. The result is checked as a whole. If every value is valid the command runs, otherwise it exits with status 2 and lists every problem." width="856">
+  </picture>
+</p>
+
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 215 unit tests and 21 integration tests passing" width="760">
+  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 226 unit tests and 21 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 215 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, Mermaid blocks have a known type, the committed figures equal what the generators draw, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 226 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, Mermaid blocks have a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 21 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -738,17 +772,24 @@ the unit tests alone reach 91%, and `./run.sh integration` appends to the same d
 Static checks: `uv lock --check` (the lock file matches `pyproject.toml`), `ruff check` (rule sets E, F, W, I, B, UP, SIM, RUF, N, ANN, PT, RET, C4, PL, S, T20, ARG),
 `ruff format --check`, and `mypy --strict` over `src`, `tests` and `scripts`.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/test-layers-dark.svg">
+    <img src="docs/images/test-layers-light.svg" alt="The shared contract tests run against the in-memory and file adapters in the unit tests without Docker, and against Neo4j in the integration tests." width="528">
+  </picture>
+</p>
+
 Integration tests run against a separate `neo4j-test` container on tmpfs, so `./run.sh test` never touches the demo
 database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11-29 (IST):
 
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   98 files already formatted
-$ mypy (strict)         Success: no issues found in 98 source files
-unit                    215 passed in 6.95s, coverage 91%
-integration             21 passed in 33.93s, coverage 96% with the unit data
-total elapsed           94 s
+$ ruff format --check   101 files already formatted
+$ mypy (strict)         Success: no issues found in 101 source files
+unit                    226 passed in 8.61s, coverage 91%
+integration             21 passed in 36.21s, coverage 96% with the unit data
+total elapsed           100 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -787,6 +828,13 @@ place of a schema-guided model task), `Embedder` (`HashingEmbedder`), `PassageSc
 Each recipe below is exercised by `tests/unit/test_extension_points.py`, which swaps one piece and runs the real release
 flow. `tests/unit/test_architecture.py` keeps the layering honest: core packages never import an adapter, the Neo4j
 driver or the composition root.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/extension-points-dark.svg">
+    <img src="docs/images/extension-points-light.svg" alt="Five places to swap in your own code: a document reader for a new format, a model-backed table extractor, a validation rule, a hosted embedder for the passage store, and a release gate." width="900">
+  </picture>
+</p>
 
 - **A model-backed extractor:** implement `TableExtractor.extract(doc, pages) -> list[TableFragment]` and pass it as
   `build_pipeline(extractor=MyExtractor())`. To use it in the app: `build_app(settings, pipeline=build_pipeline(extractor=...))`.
@@ -831,14 +879,14 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    215 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py and test_walkthrough.py)
+    unit/                    226 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             21 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      terminal snapshots and findings tables from saved results
-    render_diagrams.py       logo, social preview, use-case and architecture figures (light and dark SVG, 2x PNG)
-    render_release_graph.py  R0001 subgraph from a live Neo4j query (light and dark SVG, 2x PNG)
-    visuals/                 shared drawing kit: palette, Tabler icons, outlined Inter text, cards and arrows
+    render_diagrams.py       logo, social preview and every section figure (light and dark SVG, 2x PNG)
+    render_release_graph.py  release-graph and sample-graph figures from a live Neo4j query (light and dark SVG, 2x PNG)
+    visuals/                 shared drawing kit: palette, Tabler icons by concept, outlined Inter text, cards and arrows
     check_mermaid.sh         validate every Mermaid block in the docs with mermaid-cli
     capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
@@ -884,6 +932,13 @@ This is a local proof of concept. It is built so that the parts that cost the mo
 handling, idempotent writes, reproducible builds) are already right, and so that the gaps are listed instead of
 hidden. The details of each "does" cell are in the [operations guide](docs/operations.md).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/production-gap-dark.svg">
+    <img src="docs/images/production-gap-light.svg" alt="This proof of concept compared with what a real deployment adds: a secret manager, per-service roles, TLS, metrics and alerts, off-site backups with restore drills, and a replicated cluster." width="900">
+  </picture>
+</p>
+
 | Area | What the POC does | What a real deployment still needs |
 |---|---|---|
 | Configuration and secrets | Settings are validated at start and every problem is listed at once; ports, project name and password length are checked before Docker starts; the development password is refused for any non-local Neo4j; `.env` is git-ignored; secrets are never logged | A secret manager or orchestrator secrets, rotation, and a separate configuration per environment |
@@ -926,6 +981,18 @@ hidden. The details of each "does" cell are in the [operations guide](docs/opera
 
 > [!WARNING]
 > `./run.sh reset` deletes the demo volume and `.state/`. Back up first with `./run.sh backup` if you want to keep it.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Running: ./run.sh up
+    Running --> Stopped: ./run.sh down
+    Stopped --> Running: ./run.sh up
+    Running --> Clean: ./run.sh reset
+    Stopped --> Clean: ./run.sh reset
+    Clean --> Running: ./run.sh up, then seed
+    Clean --> [*]: remove image (optional)
+```
 
 ```bash
 ./run.sh down     # stop containers, keep the demo volume

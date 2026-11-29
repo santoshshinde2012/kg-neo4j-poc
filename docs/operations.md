@@ -21,6 +21,13 @@ already exported in your shell wins over `.env`. [`.env.example`](../.env.exampl
 For anything shared, put the password in the environment of the process (or a secret manager), not in a file in the
 repository. Neo4j Community has a single user; see "What a real deployment still needs" below.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/config-precedence-dark.svg">
+    <img src="images/config-precedence-light.svg" alt="A setting is read from the shell first, then the .env file, then the built-in default. The result is checked as a whole. If every value is valid the command runs, otherwise it exits with status 2 and lists every problem." width="856">
+  </picture>
+</p>
+
 ## Logging
 
 Logs go to stderr so answers and tables on stdout can be piped. The default level is `WARNING`.
@@ -47,6 +54,13 @@ Exit status 0 means ready, 1 means a check failed (for example no release yet: r
 could not be reached or rejected the password. The container also has its own Docker healthcheck, which
 `./run.sh up` waits for.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/health-checks-dark.svg">
+    <img src="images/health-checks-light.svg" alt="Health runs four checks: the Neo4j server, the database, constraints and indexes, and the active release. Exit 0 means ready, 1 means a check failed, 2 means Neo4j could not be reached." width="608">
+  </picture>
+</p>
+
 ## Exit status
 
 | Status | Meaning |
@@ -72,6 +86,19 @@ could not be reached or rejected the password. The container also has its own Do
 - The release id is allocated from the count of releases. Two writers publishing at the same moment would collide on
   the unique constraint, and the second one fails cleanly instead of overwriting.
 
+```mermaid
+flowchart LR
+    A([Command starts]) --> B{Neo4j answers?}
+    B -- yes --> D[Managed transaction]
+    B -- still booting --> C[Retry up to 3 times<br/>with backoff]
+    C --> B
+    B -- wrong password --> X([Stop, exit 2])
+    C -- retries used up --> X
+    D -- transient error --> E[Retry for up to 15 s]
+    E --> D
+    D -- committed --> F([Done])
+```
+
 ## Backup and restore
 
 Neo4j Community has no online backup, so the script stops the container for a consistent copy of the data volume and
@@ -91,6 +118,19 @@ backup of the disk.
 The release history, the active pointer and every artifact live in that one volume, so one archive is a complete,
 consistent state. The datasets in `data/` rebuild everything else: if the volume is lost, `./run.sh up` then
 `./run.sh seed v1` recreates it.
+
+```mermaid
+flowchart TB
+    subgraph Backup
+        direction LR
+        A1["./run.sh backup"] --> A2[Stop the container] --> A3[Archive the data volume] --> A4[Start the container]
+    end
+    subgraph Restore
+        direction LR
+        B1["./run.sh restore FILE --yes"] --> B2[Replace the volume with the archive] --> B3[Start Neo4j and apply the schema] --> B4["release list and health"]
+    end
+    Backup ~~~ Restore
+```
 
 ## Upgrade path
 
@@ -112,12 +152,25 @@ consistent state. The datasets in `data/` rebuild everything else: if the volume
 **Data model.** `SCHEMA_VERSION` in `src/kg_poc/domain/ontology.py` is stored in every release manifest. A change to the
 model builds a new release beside the old one; nothing is migrated in place.
 
+```mermaid
+flowchart LR
+    U1["./run.sh backup"] --> U2[Read the release notes,<br/>pin the new image digest] --> U3["./run.sh up, health, verify"]
+    U3 -- a problem --> U4["down, restore the backup,<br/>put the old image line back"]
+```
+
 ## Resource limits and container hardening
 
 `docker-compose.yml` gives each Neo4j container: a 1.5 GB memory limit (heap 512 MB plus 256 MB page cache plus
 overhead), 2 CPUs, a 512 process limit, `no-new-privileges`, a 60 s stop grace period so the database shuts down
 cleanly, and rotated logs. Ports bind to `127.0.0.1` only. Lower the heap and page cache in the same file on a small
 machine.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/container-limits-dark.svg">
+    <img src="images/container-limits-light.svg" alt="Your laptop reaches the Neo4j container only on 127.0.0.1. The container has a 1.5 GB memory limit, 2 CPUs, a 512 process limit, no new privileges, a 60 second clean stop and rotated logs." width="900">
+  </picture>
+</p>
 
 ## Security notes
 
@@ -136,5 +189,12 @@ machine.
   graph and the query path.
 
 ## What a real deployment still needs
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/production-gap-dark.svg">
+    <img src="images/production-gap-light.svg" alt="This proof of concept compared with what a real deployment adds: a secret manager, per-service roles, TLS, metrics and alerts, off-site backups with restore drills, and a replicated cluster." width="900">
+  </picture>
+</p>
 
 See the "Production readiness" table in the [README](../README.md#production-readiness).
