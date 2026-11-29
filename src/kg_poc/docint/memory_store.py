@@ -1,0 +1,63 @@
+"""In-memory corpus store. Same contract as the Neo4j store, used by unit tests and ``--offline``."""
+
+from __future__ import annotations
+
+from kg_poc.docint.integrity import find_problems
+from kg_poc.docint.model import Artifact, Chunk, CorpusBuild, DocumentRecord, Section
+
+
+class InMemoryDocStore:
+    def __init__(self) -> None:
+        self._docs: dict[str, DocumentRecord] = {}
+        self._sections: dict[str, Section] = {}
+        self._chunks: dict[str, Chunk] = {}
+        self._artifacts: dict[str, Artifact] = {}
+
+    def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
+
+    def _drop(self, doc_id: str) -> None:
+        self._docs.pop(doc_id, None)
+        for store in (self._sections, self._chunks, self._artifacts):
+            for key in [k for k, v in store.items() if v.doc_id == doc_id]:
+                del store[key]
+
+    def write(self, build: CorpusBuild) -> None:
+        for doc in build.documents:
+            self._drop(doc.id)
+            self._docs[doc.id] = doc
+        self._sections.update({s.id: s for s in build.sections})
+        self._chunks.update({c.id: c for c in build.chunks})
+        self._artifacts.update({a.id: a for a in build.artifacts})
+
+    def documents(self, as_of: str | None = None) -> list[DocumentRecord]:
+        docs = sorted(self._docs.values(), key=lambda d: d.id)
+        return [d for d in docs if as_of is None or d.is_valid_on(as_of)]
+
+    def chunks(self, doc_id: str) -> list[Chunk]:
+        return sorted((c for c in self._chunks.values() if c.doc_id == doc_id), key=lambda c: c.order)
+
+    def counts(self) -> dict[str, int]:
+        return {
+            "Document": len(self._docs),
+            "Section": len(self._sections),
+            "Chunk": len(self._chunks),
+            "Table": sum(a.kind == "Table" for a in self._artifacts.values()),
+            "Figure": sum(a.kind == "Figure" for a in self._artifacts.values()),
+            "Form": sum(a.kind == "Form" for a in self._artifacts.values()),
+        }
+
+    def next_links(self) -> int:
+        return len(self._chunks) - len({c.doc_id for c in self._chunks.values()})
+
+    def problems(self) -> list[str]:
+        return find_problems(
+            list(self._docs.values()),
+            list(self._sections.values()),
+            list(self._chunks.values()),
+            list(self._artifacts.values()),
+            self.next_links(),
+        )
+
+    def reset_all(self) -> None:
+        self.__init__()  # type: ignore[misc]

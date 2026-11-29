@@ -1,0 +1,53 @@
+"""Behavior every corpus store must share (in memory and Neo4j)."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+from kg_poc.composition import build_docint_pipeline
+from kg_poc.docint.model import CorpusBuild
+from kg_poc.docint.pipeline import entries_from_folder
+from kg_poc.docint.ports import DocStore
+
+CORPUS = Path(__file__).resolve().parents[2] / "data" / "docint" / "corpus"
+
+
+def sample_build() -> CorpusBuild:
+    return build_docint_pipeline().build(entries_from_folder(CORPUS))
+
+
+def check_docstore_contract(store: DocStore) -> None:
+    store.reset_all()
+    store.ensure_schema()
+    build = sample_build()
+    assert build.documents
+    store.write(build)
+    # the store holds exactly what was built, and the integrity rules hold
+    assert store.counts() == build.counts()
+    assert store.problems() == []
+    assert store.next_links() == len(build.chunks) - len(build.documents)
+    # writing the same corpus again replaces it and never duplicates
+    store.write(build)
+    assert store.counts() == build.counts()
+    # versions: the old version stays, and a date picks the one that was valid
+    ids = [d.id for d in store.documents()]
+    assert "ACME-SUPPLY@1" in ids
+    assert "ACME-SUPPLY@2" in ids
+    march = [d.id for d in store.documents(as_of="2026-03-15") if d.key == "PROCUREMENT-POLICY"]
+    assert march == ["PROCUREMENT-POLICY@1"]
+    august = [d.id for d in store.documents(as_of="2026-08-01") if d.key == "ACME-SUPPLY"]
+    assert august == ["ACME-SUPPLY@2"]
+    # chunks come back in reading order, each with its where-am-I line, page and kind
+    chunks = store.chunks("ACME-SUPPLY@1")
+    assert [c.order for c in chunks] == sorted(c.order for c in chunks)
+    assert all(c.context_line.startswith("Acme Supply Agreement") and c.page >= 1 for c in chunks)
+    assert any(c.kind == "table_summary" for c in chunks)
+    assert any(c.hidden and c.kind == "comment" for c in chunks)
+    # changing one document replaces only that document
+    one = replace(build, documents=build.documents[:1], sections=(), chunks=(), artifacts=())
+    store.write(one)
+    assert store.chunks(build.documents[0].id) == []
+    assert store.chunks("ACME-SUPPLY@2")
+    store.reset_all()
+    assert store.counts()["Document"] == 0

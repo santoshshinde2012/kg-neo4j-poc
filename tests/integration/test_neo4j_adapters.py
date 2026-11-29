@@ -108,3 +108,30 @@ def test_reset_removes_nodes_left_by_an_older_schema(driver: Driver) -> None:
     store.reset_all()
     left = driver.execute_query("MATCH (n) WHERE n.release_id IS NOT NULL RETURN count(n) AS n").records[0]["n"]
     assert left == 0, "a renamed node label must not leave stale release-scoped facts behind"
+
+
+def test_neo4j_doc_store_meets_the_corpus_contract(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+    from tests.contracts.docstore_contract import check_docstore_contract
+
+    check_docstore_contract(Neo4jDocStore(driver))
+
+
+def test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema(driver: Driver) -> None:
+    from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+    from tests.contracts.docstore_contract import sample_build
+
+    store = Neo4jDocStore(driver)
+    store.reset_all()
+    store.ensure_schema()
+    store.write(sample_build())
+    driver.execute_query("MATCH (c:Chunk {id: 'ACME-SUPPLY@1:c002'}) SET c.page = 0")
+    driver.execute_query("MATCH ()-[r:NEXT]->(:Chunk {id: 'ACME-SUPPLY@1:c003'}) DELETE r")
+    driver.execute_query("MATCH (t:Table) WITH t LIMIT 1 MATCH (c:Chunk)-[r:SUMMARIZES]->(t) DELETE r")
+    problems = store.problems()
+    assert "chunk ACME-SUPPLY@1:c002 has no page" in problems
+    assert any("NEXT links" in p for p in problems)
+    assert any("has no summary chunk" in p for p in problems)
+    store.reset_all()
+    names = {r["name"] for r in driver.execute_query("SHOW CONSTRAINTS YIELD name RETURN name").records}
+    assert "chunk_id" not in names

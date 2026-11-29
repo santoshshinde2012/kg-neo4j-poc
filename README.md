@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 254 unit and 21 integration passing" src="https://img.shields.io/badge/tests-254_unit_%2B_21_integration-2EA44F?style=flat-square">
+<img alt="Tests: 272 unit and 23 integration passing" src="https://img.shields.io/badge/tests-272_unit_%2B_23_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 96 percent" src="https://img.shields.io/badge/coverage-96%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -485,6 +485,7 @@ total            PASS      123s  Neo4j is still up with the demo data loaded
 | `./run.sh check` / `unit` / `integration` / `test` | quality gates (output in `results/`) |
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table and timings; resets the demo data |
 | `./run.sh health [--json]` | readiness: server, database, schema, active release; exit 1 when not ready |
+| `./run.sh docs ingest [<folder>]`, `docs show [--as-of DATE] [--doc ID]`, `docs check` | the article-shaped corpus (contracts, vendors, policies): sections, chunks with a where-am-I line, tables, versions with valid dates, and its integrity rules; see [docs/stage-checklist.md](docs/stage-checklist.md) |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
 | `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](docs/operations.md)) |
 | `./run.sh restore <file> --yes` | replace the demo volume with a backup; refuses to run without `--yes` |
@@ -861,8 +862,8 @@ kg-neo4j-poc/
     cli.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    254 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
-    integration/             21 tests against neo4j-test (includes test_production.py)
+    unit/                    272 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    integration/             23 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      terminal snapshots and findings tables from saved results
