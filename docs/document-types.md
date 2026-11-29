@@ -95,7 +95,7 @@ queue; nothing is guessed.
   graphics (their labels come out as plain text), equations in PDF (DOCX, PPTX, HTML and Markdown equations are read), handwriting and stamps are not read.
 - Layout models such as Docling and page-image retrieval such as ColPali are good first tools to try when the support
   matrix is not enough; the reader list is open, so one can be added as another reader without touching the others.
-- Legacy Office formats need `textutil` (macOS, `.doc` only) or LibreOffice; `.xls` and `.ppt` conversion is not exercised here because LibreOffice is not installed (the fake-runner test covers the call).
+- Legacy Office formats need `textutil` (macOS, `.doc` only) or LibreOffice; `.doc`, `.xls` and `.ppt` conversion with LibreOffice is exercised for real in `tests/unit/test_real_tools.py` (skipped when `soffice` is missing); the fake-runner test covers the argument list.
 
 ## Add a type
 
