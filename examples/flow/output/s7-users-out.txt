@@ -1,5 +1,5 @@
 {
-  "answer_id": "A0001-766000",
+  "answer_id": "A0001-512000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -8,7 +8,7 @@
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 124.1,
+  "elapsed_ms": 58.81,
   "evidence": [
     {
       "id": "E1",
@@ -20,7 +20,7 @@
   ]
 }
 
-$ ./run.sh docs feedback A0001-766000 up
-recorded a thumbs up for A0001-766000
-$ ./run.sh docs report A0001-359000 "the contract should say"
+$ ./run.sh docs feedback A0001-512000 up
+recorded a thumbs up for A0001-512000
+$ ./run.sh docs report A0001-182000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
