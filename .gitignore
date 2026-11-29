@@ -22,3 +22,4 @@ build/
 docs/images/*-debug.png
 
 docs/images/_try-*.png
+results/verify/

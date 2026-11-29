@@ -15,6 +15,7 @@ import ast
 import json
 import os
 import re
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -293,7 +294,7 @@ def build_summary() -> dict[str, object]:
         if "no issues found" in line:
             mypy_files = line.strip()
     summary = {
-        "captured_on": "2026-11-28 (IST)",
+        "captured_on": datetime.now().astimezone().strftime("%Y-%m-%d (%Z)"),
         "unit": unit,
         "integration": integration,
         "elapsed_s": elapsed,

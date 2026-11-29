@@ -6,8 +6,7 @@ keep every gate green.
 ## Setup
 
 ```bash
-./run.sh up        # Neo4j in Docker, waits for the health check
-./run.sh test      # ruff, ruff format --check, mypy --strict, unit tests, integration tests
+./run.sh verify    # the whole POC from a clean slate: check, unit, up, seed, demo, offline demo, integration
 uvx pre-commit install                      # optional: lint, format and type checks on commit
 uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 ```
@@ -26,5 +25,12 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 
 ## Pull requests
 
-CI runs on pull requests and on manual dispatch only. It runs the same checks as `./run.sh test`, with Neo4j as a
-service container. Please run `./run.sh test` locally first.
+There is no hosted automation for this project, so the local check is the gate. Before opening a pull request, run
+
+```bash
+./run.sh verify
+```
+
+It resets the demo data, runs every stage and prints a PASS/FAIL table with timings. Please include that table in the
+pull request description. For a quicker loop while you work, `./run.sh test` runs the checks, unit tests and
+integration tests without touching the demo data.
