@@ -54,6 +54,10 @@ class DocStore(Protocol):
         """Tables, figures and forms of one document, kept whole (the data behind a summary chunk)."""
         ...
 
+    def delete_document(self, doc_id: str) -> None:
+        """Remove one document with its sections, chunks, tables, figures and forms."""
+        ...
+
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         """Record which embedding model produced the vectors of these chunks."""
         ...

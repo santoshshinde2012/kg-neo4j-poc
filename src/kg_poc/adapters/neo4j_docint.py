@@ -306,6 +306,10 @@ class Neo4jDocStore:
             )
         return out
 
+    def delete_document(self, doc_id: str) -> None:
+        self._implicit(_DELETE_DOCS, ids=[doc_id])
+        self._run(_DELETE_DOC_NODES, ids=[doc_id])
+
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         self._run(_MARK_EMBEDDED, ids=list(chunk_ids), model=model)
 

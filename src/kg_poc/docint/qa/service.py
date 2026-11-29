@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
@@ -61,6 +63,7 @@ class DocQuestionAnswerer:
         self._statistics = statistics
         self._focus = focus
         self._observer = observer or NullObserver()
+        self._counter = itertools.count(1)
 
     @property
     def paths(self) -> list[str]:
@@ -69,6 +72,7 @@ class DocQuestionAnswerer:
     def ask(self, question: str, *, as_of: str | None = None) -> DocAnswer:
         if not question.strip():
             raise ValueError("a question is needed")
+        started = time.perf_counter()
         ctx = AskContext(as_of)
         notes: list[str] = []
         route, evidence = self._first_evidence(question, ctx, notes)
@@ -80,7 +84,12 @@ class DocQuestionAnswerer:
                 if again.rung is not Rung.DECLINE or not evidence:
                     notes.append("the question was rewritten once and searched again")
                     answer = replace(again, question=question)
-        answer = replace(answer, notes=tuple(dict.fromkeys([*answer.notes, *notes])))
+        answer = replace(
+            answer,
+            notes=tuple(dict.fromkeys([*answer.notes, *notes])),
+            answer_id=f"A{next(self._counter):04d}-{time.time_ns() % 1_000_000:06d}",
+            elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+        )
         self._observer.observe(answer)
         return answer
 
