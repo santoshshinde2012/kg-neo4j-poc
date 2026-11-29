@@ -19,7 +19,7 @@ release gates, rollback and walkthrough stay as they are.
 | external | Out of scope for this work and for these two articles. Covered in a separate access-control article and POC. |
 | planned | Not built yet. The proof column names the part that builds it. |
 
-**178 points:** 58 covered, 31 partial, 28 doc-only, 11 external, 50 planned.
+**178 points:** 67 covered, 30 partial, 28 doc-only, 11 external, 42 planned.
 
 ## Parts of the extension
 
@@ -51,7 +51,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-07 | Access control: people only see what they can open | external | Covered in a separate access-control article and POC (out of scope here) |
 | A1-08 | English only in version 1; not in version 1: other languages, write-back, live web data | doc-only | part 9, scope note in `docs/article-coverage.md` |
 | A1-09 | Glossary: RAG (find pieces first, then answer from them) | covered | `src/kg_poc/answering/service.py` |
-| A1-10 | Glossary: embedding (numbers that capture meaning) | partial | `src/kg_poc/retrieval/scoring.py` hashing embedder; a stored vector index in part 3 |
+| A1-10 | Glossary: embedding (numbers that capture meaning) | covered | `src/kg_poc/docint/search/embedding.py` (hashing and Ollama embedders); vector index `chunk_vec` in `src/kg_poc/adapters/neo4j_search.py` |
 | A1-11 | Glossary: chunk (a small piece that makes sense alone) | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
 | A1-12 | Glossary: ontology (short list of kinds of things and links) | covered | `src/kg_poc/docint/graph/ontology.py` (13 classes, 6 relations, one-line descriptions); `src/kg_poc/domain/ontology.py` for the appliance slice |
 | A1-13 | Glossary: entity (one real thing in the documents) | covered | `src/kg_poc/docint/graph/model.py` Entity and Mention; `./run.sh docs graph show --name "ABC Limited"` |
@@ -80,7 +80,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A1-19 | Approach picture: front door and readers, common model of typed blocks, clean chunks, knowledge base and graph in one Neo4j database, retrieval, answer ladder, cross-cutting security, quality, operations | planned | part 9 figure |
 | A1-20 | Choice: every file becomes typed blocks with file, page and box | covered | blocks carry file, page, box and parser; boxes from PDF text, tables, pictures and PPTX shapes (`src/kg_poc/docint/pdf/view.py`, `src/kg_poc/docint/readers/pptx.py`) |
 | A1-21 | Choice: chunks carry a "where am I" line | covered | `src/kg_poc/docint/chunking.py` (context_line); `tests/unit/test_docint_chunking.py`; `./run.sh docs show --doc ACME-SUPPLY@1` |
-| A1-22 | Choice: vectors and keywords together, merged by rank | planned | part 3 |
+| A1-22 | Choice: vectors and keywords together, merged by rank | covered | `src/kg_poc/docint/search/retrievers.py` FusedRetriever; `./run.sh docs search --mode hybrid` |
 | A1-23 | Choice: a small ontology (8 to 15 kinds of things) written first | covered | `src/kg_poc/docint/graph/ontology.py` is written first and handed to a model extractor as its prompt |
 | A1-24 | Choice: mentions first, then careful merging | covered | `src/kg_poc/docint/graph/service.py` stores Mentions first; `src/kg_poc/docint/graph/resolution/layers.py` merges carefully |
 | A1-25 | Choice: a router picks the path (search, graph walk, read-only counts, community summaries) | planned | part 6 |
@@ -135,17 +135,17 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-17 | Step 2: chunking in levels (Document, Section, Chunk, Table, Figure), never cut a table or list | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` (tables and lists never cut) |
 | A2-18 | Step 2: each chunk remembers its section and its previous and next neighbors | covered | `src/kg_poc/adapters/neo4j_docint.py` (NEXT links); `tests/contracts/docstore_contract.py` |
 | A2-19 | Step 2: a "where am I" line in front of each chunk | covered | `src/kg_poc/docint/chunking.py`; `tests/unit/test_docint_chunking.py` |
-| A2-20 | Step 2: Contextual Retrieval claim (context line plus keyword plus re-rank), confirmed on our own files | planned | part 3, measured on the sample corpus |
+| A2-20 | Step 2: Contextual Retrieval claim (context line plus keyword plus re-rank), confirmed on our own files | covered | `./run.sh docs search-eval` (14 questions, with and without the line, every mode); results in `docs/search.md` |
 | A2-21 | Step 2: PII redaction before the search indexes, original kept in the source store | planned | part 7 |
 | A2-22 | Step 2: versioning with valid_from and valid_to, "what did the policy say in March" | covered | `src/kg_poc/docint/model.py` (valid dates); `./run.sh docs show --as-of 2026-03-15`; `tests/contracts/docstore_contract.py` |
-| A2-23 | Step 3: vector search and keyword search together | planned | part 3 |
-| A2-24 | Step 3: Neo4j vector index (1 to 4,096 dimensions, cosine or euclidean) with the SEARCH clause and filtering properties | planned | part 3 |
-| A2-25 | Step 3: old vector procedure avoided, built on SEARCH from day one | partial | full-text already uses SEARCH in `src/kg_poc/adapters/neo4j_passages.py`; vector in part 3 |
-| A2-26 | Step 3: vector compression (binary quantization default from 2026.08), tested on our data | planned | part 3 (noted, version-dependent) |
+| A2-23 | Step 3: vector search and keyword search together | covered | `src/kg_poc/docint/search/retrievers.py` VectorRetriever and KeywordRetriever; `./run.sh docs search` |
+| A2-24 | Step 3: Neo4j vector index (1 to 4,096 dimensions, cosine or euclidean) with the SEARCH clause and filtering properties | covered | `src/kg_poc/adapters/neo4j_search.py`: vector index with cosine, SEARCH clause, doc_id as a filtering property; `tests/integration/test_neo4j_adapters.py` |
+| A2-25 | Step 3: old vector procedure avoided, built on SEARCH from day one | covered | `src/kg_poc/adapters/neo4j_search.py` uses SEARCH for vector and full-text; no vector procedure is called |
+| A2-26 | Step 3: vector compression (binary quantization default from 2026.08), tested on our data | partial | the index uses the server default (binary quantization in SHOW INDEXES) in `src/kg_poc/adapters/neo4j_search.py`; recall with and without it is not measured |
 | A2-27 | Step 3: full-text (Lucene) index called directly by our code | covered | `src/kg_poc/adapters/neo4j_passages.py`; `tests/integration/test_neo4j_adapters.py` |
-| A2-28 | Step 3: never add raw scores; merge ranked lists with reciprocal rank fusion, then re-rank | planned | part 3 |
-| A2-29 | Step 3: plan B, vectors in an outside store linked by id | partial | `file-vector` passage store in `src/kg_poc/composition.py`; part 3 shows the swap |
-| A2-30 | Step 3: embedding model name and version saved on every chunk; changing it re-embeds everything | planned | part 3 |
+| A2-28 | Step 3: never add raw scores; merge ranked lists with reciprocal rank fusion, then re-rank | covered | `src/kg_poc/docint/search/retrievers.py` FusedRetriever (reciprocal rank fusion, k 60), then `src/kg_poc/docint/search/rerank.py` |
+| A2-29 | Step 3: plan B, vectors in an outside store linked by id | partial | `src/kg_poc/docint/search/ports.py` ChunkBackend is the interface an outside vector store would implement; `file-vector` passage store in `src/kg_poc/composition.py`; no outside store for chunks |
+| A2-30 | Step 3: embedding model name and version saved on every chunk; changing it re-embeds everything | covered | `src/kg_poc/docint/search/indexing.py` saves the model name per chunk; a different vector size rebuilds the index (`tests/integration/test_neo4j_adapters.py`) |
 | A2-31 | Step 4: ontology of 8 to 15 classes and a short list of relations, each with a one-line description | covered | `src/kg_poc/docint/graph/ontology.py`; `docs/entity-graph.md` |
 | A2-32 | Step 4: extraction per chunk with confidence and the exact sentence, structured output | covered | `src/kg_poc/docint/graph/extractors/rules.py` and `src/kg_poc/docint/graph/extractors/llm.py` return entity, label, confidence and the exact sentence as structured output |
 | A2-33 | Step 4: a checker removes unknown labels, missing endpoints, wrong direction, empty names | covered | `src/kg_poc/docint/graph/checker.py` with a reason for everything it removes (listed by `./run.sh docs graph build`) |
@@ -162,10 +162,10 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-44 | Step 5: references like "as per Policy 4.2" or "see Annex B" become REFERS_TO links | covered | `src/kg_poc/docint/graph/refs.py` RegexReferenceLinker; version chosen by the referencing document date; unresolved references reported |
 | A2-45 | Step 5: conflicts keep both facts with source and valid dates; the answer picks the newest or shows both | planned | part 6 |
 | A2-46 | Step 6: lexical graph (Document, Section, Chunk, Table, Figure, form) and entity graph (Entity, Mention, Community) | partial | lexical graph in `src/kg_poc/adapters/neo4j_docint.py`; entity graph in `src/kg_poc/adapters/neo4j_entities.py`; Community in part 8 |
-| A2-47 | Step 6: node properties (Document id, path, type, version, valid_from, valid_to, hash; Chunk text, embedding, embedding_model, page, box; Entity name, aliases, type, confidence; Mention run_id, confidence, evidence_text; Community level, summary) | partial | Document, Section, Chunk, Table, Figure, Form properties in `src/kg_poc/adapters/neo4j_docint.py`; Entity, Mention, Community in parts 4 and 8 |
+| A2-47 | Step 6: node properties (Document id, path, type, version, valid_from, valid_to, hash; Chunk text, embedding, embedding_model, page, box; Entity name, aliases, type, confidence; Mention run_id, confidence, evidence_text; Community level, summary) | partial | Document, Section, Chunk, Table, Figure, Form (with embedding and embedding_model) in `src/kg_poc/adapters/neo4j_docint.py` and `src/kg_poc/adapters/neo4j_search.py`; Entity and Mention in `src/kg_poc/adapters/neo4j_entities.py`; Community in part 8 |
 | A2-48 | Step 6: relationships HAS_SECTION, HAS_CHUNK, NEXT, HAS_MENTION, OF, RELATED_TO, SAME_AS, REFERS_TO, IN_COMMUNITY | partial | HAS_SECTION, HAS_CHUNK, NEXT, SUMMARIZES in `src/kg_poc/adapters/neo4j_docint.py`; the rest in parts 4 and 8 |
 | A2-49 | Step 6: constraints doc_id, chunk_id, entity_id (uniqueness works in Community) | covered | `src/kg_poc/adapters/neo4j_docint.py` (doc_id, chunk_id and the other uniqueness constraints); `tests/integration/test_neo4j_adapters.py` |
-| A2-50 | Step 6: vector index chunk_vec, full-text indexes chunk_text and entity_names | partial | chunk_text index in `src/kg_poc/adapters/neo4j_docint.py`; entity_names in `src/kg_poc/adapters/neo4j_entities.py`; chunk_vec in part 5 |
+| A2-50 | Step 6: vector index chunk_vec, full-text indexes chunk_text and entity_names | covered | chunk_vec in `src/kg_poc/adapters/neo4j_search.py`, chunk_text in `src/kg_poc/adapters/neo4j_docint.py`, entity_names in `src/kg_poc/adapters/neo4j_entities.py` |
 | A2-51 | Step 6: edition note (existence constraints are Enterprise only) | covered | `src/kg_poc/docint/integrity.py` (existence rules as a check on Community); `tests/integration/test_neo4j_adapters.py` |
 | A2-52 | Habit: facts are relationships with evidence, a fact with no source is not allowed in | covered | graph-integrity gate in `src/kg_poc/release/checks.py`; `src/kg_poc/docint/graph/integrity.py` for the entity graph (`./run.sh docs graph check`) |
 | A2-53 | Habit: keep big text out of entity nodes | covered | `src/kg_poc/docint/graph/checker.py` refuses names over 80 characters; the text stays in the chunk |
@@ -177,7 +177,7 @@ Keycloak or the best alternative, end to end). Every access point below is marke
 | A2-59 | Step 7 router path: counting, listing, filtering, text-to-Cypher on a read-only view | planned | part 6 |
 | A2-60 | Step 7 router path: big picture, community summaries | planned | part 8 |
 | A2-61 | Step 7 router path: numbers in a sheet, query the table directly | planned | part 6 |
-| A2-62 | Recipe 1 to 3: turn the question into a search with filters, vector plus keyword with fusion, walk the graph one or two steps | planned | part 3 and part 6 |
+| A2-62 | Recipe 1 to 3: turn the question into a search with filters, vector plus keyword with fusion, walk the graph one or two steps | partial | filters (`--as-of`), vector plus keyword with fusion in `src/kg_poc/docint/search/service.py`; the graph walk comes with the router in part 6 |
 | A2-63 | Recipe 4: remove anything the user cannot see before the model reads | external | Covered in a separate access-control article and POC |
 | A2-64 | Recipe 5 to 6: re-rank, small clean evidence set with ids, the model cites ids, claims without support removed or flagged | partial | `src/kg_poc/answering/support.py`; rerank and flagging in part 6 |
 | A2-65 | GraphRAG library notes: the retriever kinds (vector, vector plus graph, hybrid, hybrid plus graph, text-to-Cypher, tool-choosing) | planned | part 6 |
