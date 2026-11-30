@@ -10,20 +10,29 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal, cast, get_args
 from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEV_PASSWORD = "kgpoc-local-only"  # noqa: S105 - the local container default; refused for any non-local Neo4j
-BACKENDS = ("neo4j", "memory")
+Backend = Literal["neo4j", "memory"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+LogFormat = Literal["text", "json"]
+ReadGuardName = Literal["process", "direct"]
+OcrEngine = Literal["auto", "tesseract", "apple-vision", "none"]
+MalwareScannerName = Literal["auto", "clamav", "signature", "stub"]
+PiiMode = Literal["on", "off"]
+
+BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
 ENCRYPTED_SCHEMES = ("bolt+s", "bolt+ssc", "neo4j+s", "neo4j+ssc")
-LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-LOG_FORMATS = ("text", "json")
-READ_GUARDS = ("process", "direct")
-OCR_ENGINES = ("auto", "tesseract", "apple-vision", "none")
-MALWARE_SCANNERS = ("auto", "clamav", "signature", "stub")
-PII_MODES = ("on", "off")
+LOG_LEVELS: tuple[str, ...] = get_args(LogLevel)
+LOG_FORMATS: tuple[str, ...] = get_args(LogFormat)
+READ_GUARDS: tuple[str, ...] = get_args(ReadGuardName)
+OCR_ENGINES: tuple[str, ...] = get_args(OcrEngine)
+MALWARE_SCANNERS: tuple[str, ...] = get_args(MalwareScannerName)
+PII_MODES: tuple[str, ...] = get_args(PiiMode)
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -41,7 +50,7 @@ def is_local_host(uri: str) -> bool:
 class Settings:
     """All settings, read from environment variables."""
 
-    backend: str = "neo4j"  # neo4j | memory
+    backend: Backend = "neo4j"
     passage_store: str = "neo4j-fulltext"  # neo4j-fulltext | file-keyword | file-vector | memory-keyword
     neo4j_uri: str = "bolt://localhost:17687"
     neo4j_user: str = "neo4j"
@@ -49,21 +58,21 @@ class Settings:
     neo4j_database: str = "neo4j"
     data_dir: Path = PROJECT_ROOT / "data"
     state_dir: Path = PROJECT_ROOT / ".state"
-    log_level: str = "WARNING"
-    log_format: str = "text"
+    log_level: LogLevel = "WARNING"
+    log_format: LogFormat = "text"
     neo4j_connect_timeout: float = 10.0  # seconds to open one connection
     neo4j_connect_retries: int = 3  # attempts at startup before giving up (transient errors only)
     neo4j_retry_seconds: float = 15.0  # how long a transaction is retried after a transient error
-    read_guard: str = "process"  # process | direct: how document readers are run (see KG_READ_GUARD)
-    ocr_engine: str = "auto"  # auto | tesseract | apple-vision | none: text from scans and pictures
+    read_guard: ReadGuardName = "process"  # how document readers are run (see KG_READ_GUARD)
+    ocr_engine: OcrEngine = "auto"  # text from scans and pictures
     vision_model: str = ""  # an Ollama vision model for charts; empty means off
     ollama_url: str = "http://localhost:11434"
     ollama_timeout: float = 180.0  # seconds one model call may take
     ollama_retries: int = 2  # tries after the first, for failures that may pass (no connection, timeout, 429, 5xx)
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
-    malware_scanner: str = "auto"  # auto | clamav | signature | stub: the scan at the front door
-    pii: str = "on"  # on | off: mask personal data before any index sees the text
+    malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
+    pii: PiiMode = "on"  # mask personal data before any index sees the text
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
 
     @staticmethod
@@ -75,7 +84,7 @@ class Settings:
         backend = e.get("KG_BACKEND", d.backend)
         default_store = "memory-keyword" if backend == "memory" else d.passage_store
         settings = Settings(
-            backend=backend,
+            backend=cast("Backend", backend),  # every choice below is checked by problems()
             passage_store=e.get("KG_PASSAGE_STORE", default_store),
             neo4j_uri=e.get("NEO4J_URI", d.neo4j_uri),
             neo4j_user=e.get("NEO4J_USER", d.neo4j_user),
@@ -83,17 +92,17 @@ class Settings:
             neo4j_database=e.get("NEO4J_DATABASE", d.neo4j_database),
             data_dir=Path(e.get("KG_DATA_DIR", str(d.data_dir))),
             state_dir=Path(e.get("KG_STATE_DIR", str(d.state_dir))),
-            log_level=e.get("KG_LOG_LEVEL", d.log_level).upper(),
-            log_format=e.get("KG_LOG_FORMAT", d.log_format).lower(),
-            read_guard=e.get("KG_READ_GUARD", d.read_guard).lower(),
-            ocr_engine=e.get("KG_OCR", d.ocr_engine).lower(),
+            log_level=cast("LogLevel", e.get("KG_LOG_LEVEL", d.log_level).upper()),
+            log_format=cast("LogFormat", e.get("KG_LOG_FORMAT", d.log_format).lower()),
+            read_guard=cast("ReadGuardName", e.get("KG_READ_GUARD", d.read_guard).lower()),
+            ocr_engine=cast("OcrEngine", e.get("KG_OCR", d.ocr_engine).lower()),
             vision_model=e.get("KG_VISION_MODEL", d.vision_model),
             ollama_url=e.get("KG_OLLAMA_URL", d.ollama_url),
             embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
-            malware_scanner=e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower(),
-            pii=e.get("KG_PII", d.pii).lower(),
+            malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
+            pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
             ollama_timeout=_number(e, "KG_OLLAMA_TIMEOUT", d.ollama_timeout, float, errors),
             ollama_retries=_number(e, "KG_OLLAMA_RETRIES", d.ollama_retries, int, errors),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
@@ -108,8 +117,7 @@ class Settings:
     def problems(self) -> list[str]:
         """Every reason these settings are unusable, as readable lines (empty when they are fine)."""
         found: list[str] = []
-        if self.backend not in BACKENDS:
-            found.append(f"KG_BACKEND is '{self.backend}'; use one of {', '.join(BACKENDS)}")
+        found.extend(self._choice_problems())
         if not self.passage_store:
             found.append("KG_PASSAGE_STORE must not be empty (the known names are listed by the composition root)")
         if self.backend == "memory" and self.passage_store == "neo4j-fulltext":
@@ -119,11 +127,6 @@ class Settings:
                 f"KG_PASSAGE_STORE={self.passage_store} lives for one process, so a release built in Neo4j would be "
                 "unreadable by the next command; use neo4j-fulltext, file-keyword or file-vector, or KG_BACKEND=memory"
             )
-        if self.log_level not in LOG_LEVELS:
-            found.append(f"KG_LOG_LEVEL is '{self.log_level}'; use one of {', '.join(LOG_LEVELS)}")
-        if self.log_format not in LOG_FORMATS:
-            found.append(f"KG_LOG_FORMAT is '{self.log_format}'; use one of {', '.join(LOG_FORMATS)}")
-        found.extend(self._choice_problems())
         if urlparse(self.ollama_url).scheme not in ("http", "https") or not urlparse(self.ollama_url).hostname:
             found.append(f"KG_OLLAMA_URL is '{self.ollama_url}'; use http://host:port")
         found.extend(self._limit_problems())
@@ -148,7 +151,10 @@ class Settings:
 
     def _choice_problems(self) -> list[str]:
         """Return the problems with settings that must be one of a few values."""
-        choices = (
+        choices: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+            ("KG_BACKEND", self.backend, BACKENDS),
+            ("KG_LOG_LEVEL", self.log_level, LOG_LEVELS),
+            ("KG_LOG_FORMAT", self.log_format, LOG_FORMATS),
             ("KG_READ_GUARD", self.read_guard, READ_GUARDS),
             ("KG_OCR", self.ocr_engine, OCR_ENGINES),
             ("KG_MALWARE_SCANNER", self.malware_scanner, MALWARE_SCANNERS),
