@@ -14,6 +14,8 @@ Box = tuple[float, float, float, float]  # left, top, right, bottom, as fraction
 
 
 class BlockKind(StrEnum):
+    """The block kind values."""
+
     PARAGRAPH = "paragraph"
     HEADING = "heading"
     LIST = "list"
@@ -75,14 +77,18 @@ class DocumentRecord:
 
     @property
     def pii_masked(self) -> dict[str, int]:
+        """Return the count of masked personal data by kind."""
         return {k.split(":", 1)[1]: int(v) for k, v in self.metadata if k.startswith("pii_masked:")}
 
     def is_valid_on(self, day: str) -> bool:
+        """Return whether the document is valid on the given day."""
         return (self.valid_from is None or self.valid_from <= day) and (self.valid_to is None or day <= self.valid_to)
 
 
 @dataclass(frozen=True, slots=True)
 class Section:
+    """A heading and the chunks under it."""
+
     id: str
     doc_id: str
     title: str
@@ -131,6 +137,7 @@ class Artifact:
 
     @property
     def data_json(self) -> str:
+        """Return the artifact's data as JSON text."""
         return json.dumps(self.data, sort_keys=True)
 
 
@@ -161,6 +168,8 @@ class Rejected:
 
 @dataclass(frozen=True, slots=True)
 class CorpusBuild:
+    """Everything one ingest produced: documents, sections, chunks, artifacts and holds."""
+
     documents: tuple[DocumentRecord, ...] = ()
     sections: tuple[Section, ...] = ()
     chunks: tuple[Chunk, ...] = ()
@@ -170,6 +179,7 @@ class CorpusBuild:
     notes: tuple[str, ...] = ()
 
     def counts(self) -> dict[str, int]:
+        """Return the node and relationship counts by kind."""
         return {
             "Document": len(self.documents),
             "Section": len(self.sections),

@@ -17,6 +17,8 @@ def key_from(stem: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class CorpusEntry:
+    """One file to ingest, with its path and source details."""
+
     path: Path
     key: str
     title: str

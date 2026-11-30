@@ -10,6 +10,8 @@ from kg_poc.docint.search.ports import ChunkEmbedder, ChunkVectors
 
 @dataclass(frozen=True, slots=True)
 class IndexReport:
+    """What indexing stored: chunks, vectors and the model used."""
+
     embedded: int
     skipped_hidden: int
     model: str
@@ -17,9 +19,12 @@ class IndexReport:
 
 
 class ChunkIndexer:
+    """Embeds the chunks and stores the vectors."""
+
     def __init__(
         self, docs: DocStore, vectors: ChunkVectors, embedder: ChunkEmbedder, *, with_context: bool = True
     ) -> None:
+        """Create the chunk indexer."""
         self._docs = docs
         self._vectors = vectors
         self._embedder = embedder

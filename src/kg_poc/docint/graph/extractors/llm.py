@@ -1,5 +1,8 @@
-"""A model-based extractor (through a local Ollama model). The ontology is part of the prompt, and whatever the model
-answers still goes through the checker, so a model that invents a class or a relation loses it there."""
+"""A model-based extractor (through a local Ollama model).
+
+The ontology is part of the prompt, and whatever the model answers still goes through the checker, so a model that
+invents a class or a relation loses it there.
+"""
 
 from __future__ import annotations
 
@@ -21,13 +24,17 @@ _INSTRUCTIONS = (
 
 
 def _number(value: Any) -> float:
+    """Read a number from model output, or fail when it is not one."""
     return float(value) if isinstance(value, int | float) else 0.0
 
 
 class OllamaExtractor:
+    """Extracts entities and relations with a local model served by Ollama."""
+
     PROMPT_VERSION = "llm-1"
 
     def __init__(self, url: str, model: str, ontology: Ontology = ONTOLOGY, post: Post = http_post) -> None:
+        """Create the Ollama extractor."""
         self._url = url.rstrip("/") + "/api/generate"
         self._model = model
         self._ontology = ontology
@@ -35,13 +42,16 @@ class OllamaExtractor:
 
     @property
     def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
         return f"ollama:{self._model}"
 
     @property
     def prompt_version(self) -> str:
+        """Changes whenever the instructions change, so cached answers from older instructions are not reused."""
         return self.PROMPT_VERSION
 
     def extract(self, text: str, context: str) -> ExtractionResult:
+        """Extract entities and relations from text."""
         prompt = f"{_INSTRUCTIONS}\n\n{self._ontology.prompt()}\n\nWhere this text is from: {context}\nText:\n{text}"
         body: dict[str, object] = {"model": self._model, "prompt": prompt, "stream": False, "format": "json"}
         try:

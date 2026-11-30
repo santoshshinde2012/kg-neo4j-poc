@@ -14,6 +14,7 @@ _MAX_ROWS = 20_000
 
 
 def _flatten(value: object, prefix: str = "") -> list[tuple[str, str]]:
+    """Flatten nested data into key and value pairs."""
     if isinstance(value, dict):
         return [kv for k, v in value.items() for kv in _flatten(v, f"{prefix}.{k}" if prefix else str(k))]
     if isinstance(value, list):
@@ -22,6 +23,7 @@ def _flatten(value: object, prefix: str = "") -> list[tuple[str, str]]:
 
 
 def _records(value: object) -> tuple[tuple[str, ...], ...] | None:
+    """Turn a list of records into table rows."""
     if not (isinstance(value, list) and value and all(isinstance(r, dict) for r in value)):
         return None
     columns = list(dict.fromkeys(k for r in value for k in r))
@@ -31,14 +33,18 @@ def _records(value: object) -> tuple[tuple[str, ...], ...] | None:
 
 
 def _table(rows: tuple[tuple[str, ...], ...], parser: str) -> Block:
+    """Build a table block from rows."""
     return Block(BlockKind.TABLE, "\n".join(" | ".join(r) for r in rows), rows=rows, parser=parser)
 
 
 class JsonReader:
+    """Reader for JSON files."""
+
     name = "json"
     file_types = frozenset({"json"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         value = json.loads(read_text(path))
         records = _records(value)
         pairs = _flatten(value)[:_MAX_ROWS]
@@ -47,10 +53,13 @@ class JsonReader:
 
 
 class XmlReader:
+    """Reader for XML files."""
+
     name = "xml"
     file_types = frozenset({"xml"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         text = read_text(path)
         if re.search(r"<!(DOCTYPE|ENTITY)", text, re.IGNORECASE):
             return ReadResult((), ("XML with a DTD or entity declaration is refused (entity expansion attacks)",))

@@ -20,12 +20,14 @@ class DirectGuard:
     """Runs the reader in this process. Simple and fast; a hostile file is not contained."""
 
     def run(self, reader: BlockReader, path: Path) -> ReadResult:
+        """Run the reader on the file under this guard and return its result."""
         return reader.read(path)
 
 
 def _child(
     conn: Connection, reader: BlockReader, path: Path, cpu_seconds: int, memory_bytes: int
 ) -> None:  # pragma: no cover
+    """Run the reader in a child process with CPU and memory limits."""
     try:
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
         if sys.platform.startswith("linux"):
@@ -45,10 +47,12 @@ class ProcessGuard:
     """
 
     def __init__(self, timeout_s: float = 180.0, memory_mb: int = 2048) -> None:
+        """Create the process guard."""
         self._timeout = timeout_s
         self._memory = memory_mb * 1024 * 1024
 
     def run(self, reader: BlockReader, path: Path) -> ReadResult:
+        """Run the reader on the file under this guard and return its result."""
         context = multiprocessing.get_context("spawn")
         receive, send = context.Pipe(duplex=False)
         process = context.Process(

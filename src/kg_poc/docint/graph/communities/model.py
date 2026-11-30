@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Community:
+    """A group of densely linked entities with its report."""
+
     id: str
     title: str
     summary: str
@@ -16,4 +18,5 @@ class Community:
 
     @property
     def size(self) -> int:
+        """Return the number of members."""
         return len(self.members)

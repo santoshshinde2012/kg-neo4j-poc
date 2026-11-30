@@ -1,5 +1,7 @@
-"""Writers turn evidence into claims that each cite evidence ids. The checker removes what the evidence does not
-support, whichever writer produced it."""
+"""Writers turn evidence into claims that each cite evidence ids.
+
+The checker removes what the evidence does not support, whichever writer produced it.
+"""
 
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ class ExtractiveWriter:
     """No model: each claim is a sentence of the evidence, picked for the question's words. It cannot invent."""
 
     def write(self, question: str, evidence: Evidence) -> list[Claim]:
+        """Write cited claims from the evidence."""
         wanted = terms(question)
         claims: list[Claim] = []
         for item in evidence.items:
@@ -45,9 +48,11 @@ class OllamaWriter:
     """Asks a local model for short claims, each with the id of its evidence. Its output goes through the checker."""
 
     def __init__(self, model: str, url: str, post: Post = http_post) -> None:
+        """Create the Ollama writer."""
         self._model, self._url, self._post = model, url, post
 
     def write(self, question: str, evidence: Evidence) -> list[Claim]:
+        """Write cited claims from the evidence."""
         listed = "\n".join(f'<evidence id="{i.id}">{i.text}</evidence>' for i in evidence.items)
         prompt = (
             "Answer the question using only the evidence. Write one claim per line as: claim text [E1]. "
@@ -70,9 +75,11 @@ class ClaimChecker:
     """A claim stays when it cites real evidence, its words are in it, and every number it states is in it."""
 
     def __init__(self, min_overlap: float = 0.6) -> None:
+        """Create the claim checker."""
         self._min = min_overlap
 
     def check(self, claims: Sequence[Claim], evidence: Evidence) -> tuple[list[Claim], list[Claim]]:
+        """(kept, removed). A claim stays only when the evidence it cites supports it."""
         by_id = {i.id: i.text for i in evidence.items}
         kept: list[Claim] = []
         removed: list[Claim] = []
@@ -85,6 +92,7 @@ class ClaimChecker:
         return kept, removed
 
     def _supported(self, claim: str, cited: str) -> bool:
+        """Return whether the cited evidence supports the claim."""
         words = terms(claim)
         if words and len(words & terms(cited)) / len(words) < self._min:
             return False

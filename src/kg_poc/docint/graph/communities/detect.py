@@ -1,6 +1,9 @@
-"""Louvain modularity optimization in plain Python: move single nodes to the neighbor group that raises modularity
-most, then treat each group as one node and repeat. Order is fixed and ties go to the smaller id, so a rebuild on the
-same graph gives the same groups."""
+"""Louvain community detection in plain Python.
+
+Louvain modularity optimization in plain Python: move single nodes to the neighbor group that raises modularity
+most, then treat each group as one node and repeat. Order is fixed and ties go to the smaller id, so a rebuild on
+the same graph gives the same groups.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +15,10 @@ MIN_GAIN = 1e-9
 
 
 class LouvainDetector:
+    """Finds communities with the Louvain method."""
+
     def detect(self, edges: Mapping[tuple[str, str], float]) -> list[set[str]]:
+        """Groups of node ids from weighted undirected edges. Every node appears in exactly one group."""
         adjacency: dict[str, dict[str, float]] = defaultdict(dict)
         for (a, b), w in edges.items():
             if a == b:
@@ -33,6 +39,7 @@ class LouvainDetector:
         return [set(g) for g in sorted(groups.values(), key=sorted)]
 
     def _local_moves(self, graph: dict[str, dict[str, float]]) -> tuple[bool, dict[str, str]]:
+        """Move nodes to the neighboring community that gains the most."""
         community = {n: n for n in graph}
         degree = {n: sum(nbrs.values()) for n, nbrs in graph.items()}
         total = sum(degree.values()) / 2
@@ -62,6 +69,7 @@ class LouvainDetector:
         return moved_any, community
 
     def _aggregate(self, graph: dict[str, dict[str, float]], community: dict[str, str]) -> dict[str, dict[str, float]]:
+        """Collapse each community into one node for the next round."""
         out: dict[str, dict[str, float]] = defaultdict(dict)
         for node, nbrs in graph.items():
             for other, w in nbrs.items():

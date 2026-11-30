@@ -124,10 +124,12 @@ _FIND: Final[LiteralString] = (
 
 
 def _ids(raw: str | None) -> tuple[tuple[str, str], ...]:
+    """Turn the stored id pairs back into tuples."""
     return tuple((str(k), str(v)) for k, v in json.loads(raw)) if raw else ()
 
 
 def _entity(p: dict[str, Any]) -> Entity:
+    """Rebuild an entity from its node properties."""
     return Entity(
         id=p["id"],
         name=p["name"],
@@ -142,6 +144,7 @@ def _entity(p: dict[str, Any]) -> Entity:
 
 
 def _mention(p: dict[str, Any]) -> Mention:
+    """Rebuild a mention from its node properties."""
     return Mention(
         id=p["id"],
         chunk_id=p["chunk_id"],
@@ -159,6 +162,7 @@ def _mention(p: dict[str, Any]) -> Mention:
 
 
 def _entity_row(e: Entity) -> dict[str, Any]:
+    """Map an entity to its database row."""
     return {
         "id": e.id,
         "name": e.name,
@@ -174,6 +178,7 @@ def _entity_row(e: Entity) -> dict[str, Any]:
 
 
 def _mention_row(m: Mention) -> dict[str, Any]:
+    """Map a mention to its database row."""
     return {
         "id": m.id,
         "chunk_id": m.chunk_id,
@@ -191,6 +196,7 @@ def _mention_row(m: Mention) -> dict[str, Any]:
 
 
 def _same_as_row(s: SameAs) -> dict[str, Any]:
+    """Map a SAME_AS merge link to its database row."""
     return {
         "id": s.id,
         "source_id": s.source_id,
@@ -204,6 +210,7 @@ def _same_as_row(s: SameAs) -> dict[str, Any]:
 
 
 def _fact_row(f: Fact) -> dict[str, Any]:
+    """Map a fact to its database row."""
     return {
         "id": f.id,
         "source_id": f.source_id,
@@ -219,18 +226,22 @@ def _fact_row(f: Fact) -> dict[str, Any]:
 
 
 def _ref_row(r: RefLink) -> dict[str, Any]:
+    """Map a REFERS_TO link to its database row."""
     return {"chunk_id": r.chunk_id, "section_id": r.section_id, "text": r.text}
 
 
 def _review_row(r: ReviewPair) -> dict[str, Any]:
+    """Map a review-queue pair to its database row."""
     return {"id": r.id, "a_id": r.a_id, "b_id": r.b_id, "reason": r.reason, "score": r.score, "status": r.status}
 
 
 def _decision_row(d: Decision) -> dict[str, Any]:
+    """Map a human merge decision to its database row."""
     return {"id": f"{d.a_id}~{d.b_id}", "a_id": d.a_id, "b_id": d.b_id, "verdict": d.verdict}
 
 
 def _run_params(build: GraphBuild) -> dict[str, Any]:
+    """Build the query parameters for storing a whole graph build."""
     return {
         "id": build.run_id,
         "extractor": build.extractor,
@@ -241,6 +252,7 @@ def _run_params(build: GraphBuild) -> dict[str, Any]:
 
 
 def _same_as(r: dict[str, Any]) -> SameAs:
+    """Rebuild a SAME_AS link from a query row."""
     p = r["p"]
     return SameAs(
         p["id"], r["s"], r["t"], int(p["layer"]), p["method"], float(p["confidence"]), p["decided_by"], p["status"]
@@ -248,10 +260,12 @@ def _same_as(r: dict[str, Any]) -> SameAs:
 
 
 def _review(p: dict[str, Any]) -> ReviewPair:
+    """Rebuild a review-queue pair from its node properties."""
     return ReviewPair(p["id"], p["a_id"], p["b_id"], p["reason"], float(p["score"]), p["status"])
 
 
 def _fact(r: dict[str, Any]) -> Fact:
+    """Rebuild a fact from a query row."""
     p = r["p"]
     return Fact(
         id=p["id"],
@@ -269,23 +283,30 @@ def _fact(r: dict[str, Any]) -> Fact:
 
 
 class Neo4jEntityStore:
+    """Neo4j-backed entity store."""
+
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+        """Create the Neo4j entity store."""
         self._driver = driver
         self._db = database
 
     def _run(self, query: LiteralString, **params: Any) -> list[dict[str, Any]]:
+        """Run one read query and return its rows as dictionaries."""
         return [dict(r) for r in self._driver.execute_query(query, params, database_=self._db).records]
 
     def _implicit(self, query: LiteralString) -> None:
+        """Batched deletes (CALL IN TRANSACTIONS) need an implicit transaction, which a session provides."""
         with self._driver.session(database=self._db) as session:
             session.run(query).consume()
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         for statement in SCHEMA:
             self._run(statement)
         self._run("CALL db.awaitIndexes(120)")
 
     def write(self, build: GraphBuild) -> None:
+        """Store everything in the build, replacing any earlier copy of the same documents."""
         self._implicit(_CLEAR)
         self._run(_CLEAR_REFS)
         self._run(_WRITE_ENTITIES, rows=[_entity_row(e) for e in build.entities])
@@ -299,6 +320,7 @@ class Neo4jEntityStore:
         self._run(_WRITE_RUN, **_run_params(build))
 
     def load(self) -> GraphBuild:
+        """Load the stored data back into memory."""
         run = self._run("MATCH (g:GraphRun) RETURN properties(g) AS p LIMIT 1")
         info = run[0]["p"] if run else {}
         return GraphBuild(
@@ -319,13 +341,16 @@ class Neo4jEntityStore:
         )
 
     def counts(self) -> dict[str, int]:
+        """Return the node and relationship counts by kind."""
         return {label: int(self._run(query, types=list(FACT_TYPES))[0]["n"]) for label, query in _COUNTS}
 
     def find(self, text: str) -> list[Entity]:
+        """Entities whose name or any alias matches the text."""
         wanted = clean_name(text)
         return [_entity(r["p"]) for r in self._run(_FIND, text=wanted)] if wanted else []
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         self._implicit(_CLEAR)
         self._run(_CLEAR_REFS)
         for statement in DROPS:

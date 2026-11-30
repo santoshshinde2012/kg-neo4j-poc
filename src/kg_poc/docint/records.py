@@ -8,12 +8,16 @@ from kg_poc.docint.model import DocumentRecord
 
 
 class RecordFactory:
+    """Builds the document record for a file from its entry, hash, type and title."""
+
     def __init__(self, acl: AclReader) -> None:
+        """Create the record factory."""
         self._acl = acl
 
     def create(
         self, entry: CorpusEntry, *, sha: str, doc_type: str, parser: str, title: str, masked: dict[str, int]
     ) -> DocumentRecord:
+        """Create the document record for an entry."""
         return DocumentRecord(
             id=f"{entry.key}@{entry.version}",
             key=entry.key,

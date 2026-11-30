@@ -44,15 +44,20 @@ def parse_tsv(tsv: str, width: int, height: int) -> list[OcrLine]:
 
 
 class TesseractOcr:
+    """OCR through the Tesseract program."""
+
     name = "tesseract"
 
     def __init__(self, binary: str | None = None) -> None:
+        """Create the tesseract OCR."""
         self._binary = shutil.which("tesseract") if binary is None else (binary or None)
 
     def available(self) -> bool:
+        """Return whether this tool can run on this machine."""
         return self._binary is not None
 
     def read(self, png: bytes) -> list[OcrLine]:
+        """Read the text lines in a PNG image."""
         if not self._binary:
             raise OcrUnavailableError("tesseract is not installed")
         with tempfile.TemporaryDirectory() as tmp:

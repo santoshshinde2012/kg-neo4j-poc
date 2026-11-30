@@ -20,6 +20,7 @@ _ABBREVIATIONS = ("Inc.", "Ltd.", "Corp.", "Co.", "No.", "St.")
 
 
 def stem(word: str) -> str:
+    """Reduce a word to a simple stem."""
     if len(word) > 4 and word.endswith("ies"):
         return word[:-3] + "y"
     if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
@@ -30,6 +31,7 @@ def stem(word: str) -> str:
 
 
 def terms(text: str) -> set[str]:
+    """Return the set of stemmed words in the text."""
     return {stem(t) for t in tokens(text) if t not in _FILLER}
 
 

@@ -1,5 +1,8 @@
-"""Pictures on a page: a whole-page picture without text is a scan (read with OCR); other pictures are figures, and a
-chart picture gives its numbers when they can be read."""
+"""Pictures on a page.
+
+Pictures on a page: a whole-page picture without text is a scan (read with OCR); other pictures are figures, and a
+chart picture gives its numbers when they can be read.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ _MIN_PIXELS = 48
 
 
 def _cover(view: PageView, p: PictureRef) -> float:
+    """Return the share of the page a picture covers."""
     return max(0.0, (p.right - p.left) * (p.bottom - p.top)) / ((view.width * view.height) or 1.0)
 
 
@@ -22,9 +26,11 @@ class ScanExtractor:
     name = "scan"
 
     def __init__(self, reader: PictureReader) -> None:
+        """Create the scan extractor."""
         self._reader = reader
 
     def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""
         if view.text_chars > _SCAN_MAX_CHARS:
             return []
         scans = [p for p in view.pictures if _cover(view, p) >= _SCAN_MIN_COVER]
@@ -40,12 +46,16 @@ class ScanExtractor:
 
 
 class PictureExtractor:
+    """Extracts the pictures and figures on a PDF page."""
+
     name = "picture"
 
     def __init__(self, reader: PictureReader) -> None:
+        """Create the picture extractor."""
         self._reader = reader
 
     def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""
         out: list[Block] = []
         for index, p in enumerate((p for p in view.pictures if p.name not in view.claimed_pictures), 1):
             if min(p.width_px, p.height_px) < _MIN_PIXELS:

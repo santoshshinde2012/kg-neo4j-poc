@@ -10,10 +10,12 @@ from kg_poc.docint.graph.model import Entity, Fact, GraphBuild
 
 
 def _names(build: GraphBuild) -> dict[str, str]:
+    """Map entity ids to display names."""
     return {e.id: e.name for e in build.entities}
 
 
 def build_summary(build: GraphBuild, problems: Sequence[str]) -> str:
+    """Format a one-screen summary of a graph build."""
     counts = build.counts()
     by_label: dict[str, int] = {}
     for e in build.entities:
@@ -42,6 +44,7 @@ def build_summary(build: GraphBuild, problems: Sequence[str]) -> str:
 
 
 def entity_table(entities: Sequence[Entity]) -> str:
+    """Format the entities as a table."""
     rows = [f"entities: {len(entities)}"]
     for e in entities:
         alias = f"  aliases: {', '.join(e.aliases)}" if e.aliases else ""
@@ -54,6 +57,7 @@ def entity_table(entities: Sequence[Entity]) -> str:
 
 
 def _fact_line(f: Fact, names: dict[str, str], outgoing: bool) -> str:
+    """Format one fact as a line."""
     other = names.get(f.target_id if outgoing else f.source_id, "?")
     kind = f"{f.type}:{f.related_kind}" if f.related_kind else f.type
     arrow = f"-[{kind}]->" if outgoing else f"<-[{kind}]-"
@@ -61,6 +65,7 @@ def _fact_line(f: Fact, names: dict[str, str], outgoing: bool) -> str:
 
 
 def entity_detail(build: GraphBuild, entity: Entity) -> str:
+    """Format everything known about one entity."""
     names = _names(build)
     group = {entity.id} | {e.id for e in build.entities if e.merged_into == entity.id}
     lines = [f"{entity.name}  [{entity.label}]  {entity.id}"]
@@ -75,6 +80,7 @@ def entity_detail(build: GraphBuild, entity: Entity) -> str:
 
 
 def _record(build: GraphBuild, entity_id: str) -> str:
+    """Format the stored record of one entity."""
     e = next((x for x in build.entities if x.id == entity_id), None)
     if e is None:
         return entity_id
@@ -84,6 +90,7 @@ def _record(build: GraphBuild, entity_id: str) -> str:
 
 
 def review_table(build: GraphBuild) -> str:
+    """Format the review queue as a table."""
     queue = [r for r in build.review if r.status == "open"]
     lines = [f"waiting for review: {len(queue)}"]
     for r in queue:
@@ -96,10 +103,12 @@ def review_table(build: GraphBuild) -> str:
 
 
 def communities_line(found: Sequence[Community]) -> str:
+    """Format a one-line count of communities."""
     return f"communities: {len(found)} built, {sum(c.size for c in found)} entities grouped"
 
 
 def communities_table(found: Sequence[Community], *, full: bool = False) -> str:
+    """Format the communities as a table."""
     if not found:
         return "no communities yet (run ./run.sh docs graph communities --refresh)"
     lines = [communities_line(found)]

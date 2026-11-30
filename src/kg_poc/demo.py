@@ -47,10 +47,12 @@ TEMPERATURE_Q = "Which appliances can cook Chicken wings in Convection mode, and
 
 
 def _step(title: str) -> None:
+    """Print a step heading."""
     print(f"\n==> {title}")
 
 
 def run_demo(app: App, datasets: Path) -> int:
+    """Run the guided demo and return the exit code."""
     _step("1/7 reset the POC database and create constraints and indexes")
     app.reset()
     app.releases.ensure_schema()

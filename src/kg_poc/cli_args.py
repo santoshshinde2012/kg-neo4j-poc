@@ -16,6 +16,8 @@ _RELEASE_ID = re.compile(r"^R\d{4,}$")
 
 
 def text_arg(limit: int, label: str) -> Callable[[str], str]:
+    """Return an argparse type that accepts text up to a length limit."""
+
     def parse(value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
@@ -30,18 +32,21 @@ def text_arg(limit: int, label: str) -> Callable[[str], str]:
 
 
 def release_id_arg(value: str) -> str:
+    """Validate a release id given on the command line."""
     if not _RELEASE_ID.match(value):
         raise argparse.ArgumentTypeError(f"'{value}' is not a release id (expected R0001, R0002, ...)")
     return value
 
 
 def dataset_name_arg(value: str) -> str:
+    """Validate a dataset name given on the command line."""
     if not (_NAME.match(value) or Path(value).is_dir()):
         raise argparse.ArgumentTypeError(f"'{value}' is not a dataset name (letters, digits, - _ .) or a folder")
     return value
 
 
 def dataset_path(settings: Settings, name: str) -> Path:
+    """Return the folder of a named dataset."""
     path = Path(name)
     if not path.is_dir():
         path = settings.data_dir / "datasets" / name

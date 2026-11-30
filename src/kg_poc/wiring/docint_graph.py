@@ -111,6 +111,7 @@ def build_graph_services(
     community_store: CommunityStore,
     clock: Clock,
 ) -> GraphServices:
+    """Connect the entity graph and community services."""
     service = build_graph_service(
         docs,
         store,

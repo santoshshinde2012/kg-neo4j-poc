@@ -1,5 +1,8 @@
-"""Text in a file is data. This screen finds passages that read like orders to a system, so a person reviews them at
-intake; the passage stays in the corpus as data and is never given to a model as an instruction."""
+"""Text in a file is data.
+
+This screen finds passages that read like orders to a system, so a person reviews them at intake; the passage stays
+in the corpus as data and is never given to a model as an instruction.
+"""
 
 from __future__ import annotations
 
@@ -25,12 +28,17 @@ _PATTERNS = tuple(
 
 @dataclass(frozen=True, slots=True)
 class Suspect:
+    """A block that looks like an instruction aimed at the model."""
+
     page: int
     excerpt: str
 
 
 class InstructionScreen:
+    """Flags text that tries to give the model instructions."""
+
     def scan(self, blocks: Sequence[Block]) -> list[Suspect]:
+        """Scan the blocks for instruction-like text and return the suspects."""
         out = []
         for b in blocks:
             texts = [b.text, b.caption, *(c for row in b.rows for c in row)]

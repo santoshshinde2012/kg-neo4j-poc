@@ -14,6 +14,8 @@ from enum import StrEnum
 
 
 class EntityKind(StrEnum):
+    """The entity kind values."""
+
     APPLIANCE = "Appliance"
     FEATURE = "Feature"
     FOOD = "Food"
@@ -30,11 +32,14 @@ class Entity:
     aliases: tuple[str, ...] = ()
 
     def all_names(self) -> tuple[str, ...]:
+        """Return the name and every alias."""
         return (self.name, *self.aliases)
 
 
 @dataclass(frozen=True, slots=True)
 class Appliance:
+    """An appliance and the manuals that describe it."""
+
     id: str
     name: str
     category: str
@@ -57,6 +62,7 @@ class Manual:
 
     @property
     def version_id(self) -> str:
+        """Return the id of this version of the manual."""
         return f"{self.doc_id}@{self.version}"
 
 
@@ -71,6 +77,7 @@ class EvidenceRef:
     row: int | None = None
 
     def short(self) -> str:
+        """Return a short label for the evidence."""
         row = f", row {self.row}" if self.row is not None else ""
         return f"{self.doc_version_id} p.{self.page} ({self.section}{row})"
 
@@ -84,6 +91,7 @@ class Qualifier:
 
     @property
     def resolved(self) -> bool:
+        """Return whether the qualifier is a known entity."""
         return bool(self.text)
 
 
@@ -99,6 +107,8 @@ class Passage:
 
 @dataclass(frozen=True, slots=True)
 class Page:
+    """One page of text from a manual."""
+
     number: int
     text: str
     reader: str

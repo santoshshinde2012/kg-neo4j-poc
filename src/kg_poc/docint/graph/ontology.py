@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class OntologyClass:
+    """A class of thing the graph may hold, such as Vendor or Contract."""
+
     name: str
     description: str
     id_kinds: tuple[str, ...] = ()  # strong ids that identify this kind of thing
@@ -14,6 +16,8 @@ class OntologyClass:
 
 @dataclass(frozen=True, slots=True)
 class RelationType:
+    """A relation the graph may hold, with the classes it may connect."""
+
     name: str
     description: str
     domain: tuple[str, ...]
@@ -22,21 +26,27 @@ class RelationType:
 
 @dataclass(frozen=True, slots=True)
 class Ontology:
+    """The small set of classes and relations the graph allows."""
+
     classes: tuple[OntologyClass, ...]
     relations: tuple[RelationType, ...]
     related_kinds: tuple[str, ...]  # the allowed values of the type property on RELATED_TO
 
     def has_class(self, name: str) -> bool:
+        """Return whether the class is defined."""
         return any(c.name == name for c in self.classes)
 
     def relation(self, name: str) -> RelationType | None:
+        """Return the relation type with this name, or None."""
         return next((r for r in self.relations if r.name == name), None)
 
     def allows(self, relation: str, source: str, target: str) -> bool:
+        """Return whether the relation may connect these two classes."""
         rel = self.relation(relation)
         return rel is not None and source in rel.domain and target in rel.range
 
     def class_names(self) -> list[str]:
+        """Return the names of all classes."""
         return [c.name for c in self.classes]
 
     def prompt(self) -> str:

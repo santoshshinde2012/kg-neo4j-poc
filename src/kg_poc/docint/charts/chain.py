@@ -14,9 +14,11 @@ class ChartChain:
     name = "chart-chain"
 
     def __init__(self, interpreters: Iterable[ChartInterpreter]) -> None:
+        """Create the chart chain."""
         self._interpreters = tuple(interpreters)
 
     def interpret(self, png: bytes, lines: Sequence[OcrLine]) -> ChartReading | None:
+        """Read the chart in the image into structured data, or return None."""
         for interpreter in self._interpreters:
             reading = interpreter.interpret(png, lines)
             if reading is not None:

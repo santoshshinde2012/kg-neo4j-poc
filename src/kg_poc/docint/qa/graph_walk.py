@@ -1,5 +1,8 @@
-"""A short walk over the entity graph. Every step has a limit, so one very connected node (a super node such as the
-buyer that is party to every contract) cannot flood the evidence."""
+"""A short walk over the entity graph.
+
+Every step has a limit, so one very connected node (a super node such as the buyer that is party to every contract)
+cannot flood the evidence.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +18,8 @@ FANOUT = 25  # most links followed out of one node
 
 @dataclass(frozen=True, slots=True)
 class WalkResult:
+    """The entities and facts reached by a walk of the graph."""
+
     facts: tuple[Fact, ...]
     truncated: tuple[str, ...]  # names of nodes whose links were cut at the limit
 
@@ -45,6 +50,7 @@ def walk(
     depth: int = MAX_DEPTH,
     fanout: int = FANOUT,
 ) -> WalkResult:
+    """Walk the graph from a starting entity within a depth and fan-out."""
     names = {e.id: e.name for e in build.entities}
     canon = {e.id: (e.merged_into or e.id) for e in build.entities}
     seen_nodes: set[str] = set()

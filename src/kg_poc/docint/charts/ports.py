@@ -11,6 +11,8 @@ from kg_poc.docint.ocr.ports import OcrLine
 
 @dataclass(frozen=True, slots=True)
 class ChartReading:
+    """The title, labels and values read from one chart."""
+
     points: tuple[tuple[str, float], ...]
     caption: str
     confidence: float  # 0 to 1
@@ -22,4 +24,5 @@ class ChartInterpreter(Protocol):
 
     name: str
 
-    def interpret(self, png: bytes, lines: Sequence[OcrLine]) -> ChartReading | None: ...
+    def interpret(self, png: bytes, lines: Sequence[OcrLine]) -> ChartReading | None:
+        """Read the chart in the image into structured data, or return None."""

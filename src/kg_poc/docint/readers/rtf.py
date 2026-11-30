@@ -13,6 +13,7 @@ _TOKEN = re.compile(r"\\([a-z]+|\*)(-?\d+)? ?|\\'([0-9a-f]{2})|\\([\\{}])|([{}])
 
 
 def rtf_to_text(source: str) -> str:
+    """Convert RTF source to plain text."""
     out: list[str] = []
     skip_depth = 0
     depth = 0
@@ -44,10 +45,13 @@ def rtf_to_text(source: str) -> str:
 
 
 class RtfReader:
+    """Reader for RTF files."""
+
     name = "rtf"
     file_types = frozenset({"rtf"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         text = rtf_to_text(read_text(path))
         paragraphs = [p.strip() for p in text.split("\n") if p.strip()]
         return ReadResult(tuple(Block(BlockKind.PARAGRAPH, p, parser=self.name) for p in paragraphs))

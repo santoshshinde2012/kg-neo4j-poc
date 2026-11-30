@@ -14,6 +14,7 @@ from kg_poc.release.manager import CandidateResult
 
 
 def ingest_report(report: IngestReport) -> str:
+    """Format the ingest report."""
     lines = [f"documents read: {len(report.documents_read)} {list(report.documents_read)}"]
     for doc, reader in sorted(report.readers_used.items()):
         lines.append(f"  reader {reader:<15} {doc}")
@@ -28,6 +29,7 @@ def ingest_report(report: IngestReport) -> str:
 
 
 def candidate(result: CandidateResult) -> str:
+    """Format a release candidate result."""
     m = result.manifest
     lines = [
         f"release {m.release_id}  dataset={m.dataset}  schema={m.schema_version}",
@@ -50,6 +52,7 @@ def candidate(result: CandidateResult) -> str:
 
 
 def releases(records: Sequence[ReleaseRecord]) -> str:
+    """Format the release list."""
     if not records:
         return "no releases"
     rows = [f"{'release':<8} {'status':<10} {'created_at':<26} dataset"]
@@ -61,10 +64,12 @@ def releases(records: Sequence[ReleaseRecord]) -> str:
 
 
 def history(events: Sequence[ReleaseEvent]) -> str:
+    """Format the release history."""
     return "\n".join(f"{e.at}  {e.action:<17} {e.release_id}  {e.detail}" for e in events) or "no events"
 
 
 def health(items: Sequence[HealthItem]) -> str:
+    """Format the health items."""
     lines = [f"{'[OK]' if i.ok else '[FAIL]':<6} {i.name:<15} {i.detail}" for i in items]
     lines.append("ready" if is_ready(items) else "NOT ready")
     return "\n".join(lines)

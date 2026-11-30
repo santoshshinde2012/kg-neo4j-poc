@@ -113,6 +113,7 @@ def scanner_for(settings: Settings) -> MalwareScanner | None:
 
 
 def redactor_for(settings: Settings) -> BlockRedactor:
+    """Choose the personal-data redactor named in the settings."""
     if settings.pii == "off":
         return NoRedaction()
     return PatternRedactor([d() for d in DEFAULT_PII_DETECTORS])
@@ -140,6 +141,7 @@ def pdf_extractors(pictures: PictureReader) -> list[ElementExtractor]:
 
 
 def picture_readers(pictures: PictureReader) -> list[BlockReader]:
+    """Build the picture readers for the available OCR and vision tools."""
     return [PdfBlockReader(pdf_extractors(pictures)), ImageReader(pictures)]
 
 
@@ -154,8 +156,10 @@ def build_docint_pipeline(
     redactor: BlockRedactor | None = None,
     converters: Iterable[Converter] | None = None,
 ) -> DocIntPipeline:
-    """The default corpus pipeline. Pass readers, front-door checks, a guard, an OCR engine or chart readers to swap
-    a part; the rest stays."""
+    """The default corpus pipeline.
+
+    Pass readers, front-door checks, a guard, an OCR engine or chart readers to swap a part; the rest stays.
+    """
     pictures = PictureReader(ocr or NoOcr(), ChartChain(charts if charts is not None else [OcrPairedChart()]))
     if readers is None:
         modern = [r() for r in DEFAULT_BLOCK_READERS]
@@ -180,4 +184,5 @@ def build_docint_pipeline(
 
 
 def read_guard_for(settings: Settings) -> ReadGuard:
+    """Choose the read guard named in the settings."""
     return ProcessGuard() if settings.read_guard == "process" else DirectGuard()

@@ -37,22 +37,30 @@ MAX_ARCHIVE_DEPTH = 3
 class FrontDoorPort(Protocol):
     """What the pipeline needs from the front door: look at one file and say whether it may go on."""
 
-    def inspect(self, path: Path) -> Intake: ...
+    def inspect(self, path: Path) -> Intake:
+        """What the front door says about one file (hash, true type, notes, and why it would be stopped)."""
 
 
 class ArchiveExpander(Protocol):
-    def expand(self, archive: Path, target: Path) -> list[Path]: ...
+    """Port for the archive expander."""
+
+    def expand(self, archive: Path, target: Path) -> list[Path]:
+        """Unpack the archive into the target folder and return the files."""
 
 
 class InstructionScan(Protocol):
     """Finds text that reads like an order to a system; such text is kept as data and flagged for review."""
 
-    def scan(self, blocks: Sequence[Block]) -> list[Suspect]: ...
+    def scan(self, blocks: Sequence[Block]) -> list[Suspect]:
+        """Scan the blocks for instruction-like text and return the suspects."""
 
 
 class DocIntPipeline:
-    """Front door, reader, then sections, chunks and artifacts. Every collaborator is passed in: this class only
-    sequences them and keeps the books (what was read, what was rejected and why)."""
+    """Front door, reader, then sections, chunks and artifacts.
+
+    Every collaborator is passed in: this class only sequences them and keeps the books (what was read, what was
+    rejected and why).
+    """
 
     def __init__(
         self,
@@ -66,6 +74,7 @@ class DocIntPipeline:
         acl: AclReader,
         max_chars: int = MAX_CHARS,
     ) -> None:
+        """Create the document int pipeline."""
         self._readers = readers
         self._front_door = front_door
         self._guard = guard
@@ -88,6 +97,7 @@ class DocIntPipeline:
         return reader.name, self._guard.run(reader, path)
 
     def build(self, entries: Sequence[CorpusEntry]) -> CorpusBuild:
+        """Read every entry and build the corpus."""
         with tempfile.TemporaryDirectory(prefix="kgdoc-") as scratch:
             run = _Run(_Accumulator(), Path(scratch))
             for entry in entries:
@@ -95,6 +105,7 @@ class DocIntPipeline:
         return run.out.result()
 
     def _one(self, entry: CorpusEntry, run: _Run, depth: int) -> None:
+        """Process one corpus entry."""
         try:
             intake = self._front_door.inspect(entry.path)
         except OSError as exc:
@@ -111,6 +122,7 @@ class DocIntPipeline:
             self._read(entry, intake.sha256, intake.doc_type, run)
 
     def _archive(self, entry: CorpusEntry, sha: str, run: _Run, depth: int) -> None:
+        """Expand an archive and process the files inside it."""
         if depth >= MAX_ARCHIVE_DEPTH:
             run.out.reject(entry.path, f"archives nested more than {MAX_ARCHIVE_DEPTH} deep", "front-door")
             return
@@ -136,6 +148,7 @@ class DocIntPipeline:
             self._one(child, run, depth + 1)
 
     def _read(self, entry: CorpusEntry, sha: str, doc_type: str, run: _Run) -> None:
+        """Read one file with the reader for its type."""
         try:
             reader = self._readers.reader_for(doc_type)
             result = self._guard.run(reader, entry.path)
@@ -187,7 +200,10 @@ class _Run:
 
 
 class _Accumulator:
+    """Collects the documents, parts and holds of one corpus build."""
+
     def __init__(self) -> None:
+        """Create the accumulator."""
         self.documents: list[DocumentRecord] = []
         self.sections: list[Section] = []
         self.chunks: list[Chunk] = []
@@ -197,9 +213,11 @@ class _Accumulator:
         self.notes: list[str] = []
 
     def reject(self, path: Path, reason: str, stage: str) -> None:
+        """Record a file that was held back and why."""
         self.rejected.append(Rejected(str(path), reason, stage))
 
     def add(self, record: DocumentRecord, parts: DocumentParts, warnings: Sequence[str]) -> None:
+        """Add a document's parts and warnings to the build."""
         self.documents.append(replace(record, metadata=(*record.metadata, *parts.metadata)))
         self.sections.extend(parts.sections)
         self.chunks.extend(parts.chunks)
@@ -207,6 +225,7 @@ class _Accumulator:
         self.review.extend(ReviewItem(record.id, w) for w in warnings)
 
     def result(self) -> CorpusBuild:
+        """Return the finished corpus build."""
         return CorpusBuild(
             tuple(self.documents),
             tuple(self.sections),

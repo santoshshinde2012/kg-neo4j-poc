@@ -9,10 +9,12 @@ from kg_poc.docint.model import Chunk, CorpusBuild, DocumentRecord
 
 
 def _valid(d: DocumentRecord) -> str:
+    """Format a document's validity dates."""
     return f"valid {d.valid_from or 'always'} to {d.valid_to or 'now'}"
 
 
 def ingest_summary(build: CorpusBuild, counts: dict[str, int], next_links: int, problems: Sequence[str]) -> str:
+    """Format a summary of an ingest."""
     lines = [f"documents read: {len(build.documents)}, sent to review: {len(build.rejected)}"]
     for d in build.documents:
         sections = sum(s.doc_id == d.id for s in build.sections)
@@ -31,11 +33,13 @@ def ingest_summary(build: CorpusBuild, counts: dict[str, int], next_links: int, 
 
 
 def documents_table(docs: Sequence[DocumentRecord], as_of: str | None) -> str:
+    """Format the documents as a table."""
     head = f"documents valid on {as_of}: {len(docs)}" if as_of else f"documents: {len(docs)}"
     return "\n".join([head, *(f"  {d.id:<22} {d.title}  ({_valid(d)})" for d in docs)])
 
 
 def document_detail(doc: DocumentRecord, chunks: Sequence[Chunk]) -> str:
+    """Format everything known about one document."""
     lines = [f"{doc.id}  {doc.title}  ({_valid(doc)}, parser {doc.parser}, sha256 {doc.sha256[:12]})"]
     if doc.acl:
         lines.append(f"  source access rules (stored, not enforced): {', '.join(doc.acl)}")

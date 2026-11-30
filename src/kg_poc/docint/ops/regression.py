@@ -1,5 +1,8 @@
-"""Compare with the last good run. A change to a prompt, model, chunk size or embedding goes live only when a golden
-run on the new setup is no worse than the run that was accepted before."""
+"""Compare with the last good run.
+
+A change to a prompt, model, chunk size or embedding goes live only when a golden run on the new setup is no worse
+than the run that was accepted before.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +18,8 @@ from kg_poc.docint.qa.terms import terms
 
 @dataclass(frozen=True, slots=True)
 class Snapshot:
+    """The answer to one question, saved to compare against later."""
+
     question: str
     as_of: str
     passed: bool
@@ -25,37 +30,52 @@ class Snapshot:
 
     @property
     def key(self) -> str:
+        """Return the key that identifies the snapshot's question."""
         return f"{self.question}|{self.as_of}"
 
 
 class LastGoodStore(Protocol):
-    def load(self) -> list[Snapshot] | None: ...
+    """Port for the store that keeps the last good answers."""
 
-    def save(self, snapshots: Sequence[Snapshot]) -> None: ...
+    def load(self) -> list[Snapshot] | None:
+        """Load the last good snapshots, or None when there are none."""
+
+    def save(self, snapshots: Sequence[Snapshot]) -> None:
+        """Save the snapshots."""
 
 
 class InMemoryLastGood:
+    """In-memory last-good answer store, for tests and the offline demo."""
+
     def __init__(self) -> None:
+        """Create the in-memory last good."""
         self._saved: list[Snapshot] | None = None
 
     def load(self) -> list[Snapshot] | None:
+        """Return the last good snapshots, or None when there are none."""
         return None if self._saved is None else list(self._saved)
 
     def save(self, snapshots: Sequence[Snapshot]) -> None:
+        """Save the snapshots."""
         self._saved = list(snapshots)
 
 
 class JsonLastGood:
+    """Last-good answer store kept in a JSON file."""
+
     def __init__(self, path: Path) -> None:
+        """Create the JSON last good."""
         self._path = path
 
     def load(self) -> list[Snapshot] | None:
+        """Load the last good snapshots from the file, or None when there are none."""
         if not self._path.is_file():
             return None
         rows = json.loads(self._path.read_text(encoding="utf-8"))
         return [Snapshot(**{**r, "sources": tuple(r["sources"]), "words": tuple(r["words"])}) for r in rows]
 
     def save(self, snapshots: Sequence[Snapshot]) -> None:
+        """Save the snapshots."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         rows = [
             {
@@ -73,6 +93,7 @@ class JsonLastGood:
 
 
 def snapshot(results: Sequence[Result]) -> list[Snapshot]:
+    """Reduce the results to a snapshot of each answer."""
     return [
         Snapshot(
             r.gold.question,
@@ -89,6 +110,8 @@ def snapshot(results: Sequence[Result]) -> list[Snapshot]:
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
+    """What changed between the last good answers and the current ones."""
+
     regressions: tuple[str, ...]
     changes: tuple[str, ...]  # differences that are not failures, for a person to look at
     fixed: tuple[str, ...]
@@ -96,6 +119,7 @@ class Comparison:
 
 
 def compare(last: Sequence[Snapshot] | None, now: Sequence[Snapshot]) -> Comparison:
+    """Compare the current snapshots with the last good ones."""
     failing = tuple(f"fails now: {s.question}" for s in now if not s.passed)
     if last is None:
         return Comparison(failing, (), (), baseline=True)
@@ -123,6 +147,7 @@ def compare(last: Sequence[Snapshot] | None, now: Sequence[Snapshot]) -> Compari
 
 
 def render(c: Comparison) -> str:
+    """Format the comparison as text."""
     lines = ["Compare with the last good run" + (" (none yet: this run is the baseline)" if c.baseline else ""), ""]
     lines += [f"  REGRESSION  {r}" for r in c.regressions] or ["  no regressions"]
     lines += [f"  changed     {x}" for x in c.changes]

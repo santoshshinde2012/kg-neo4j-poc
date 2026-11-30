@@ -22,13 +22,17 @@ _HIDDEN_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.IGN
 
 
 class _Cell:
+    """One table cell while a table is being read."""
+
     def __init__(self, colspan: int, rowspan: int) -> None:
+        """Create the cell."""
         self.text = ""
         self.colspan = colspan
         self.rowspan = rowspan
 
 
 def _span(value: str | None) -> int:
+    """Parse a rowspan or colspan value."""
     return int(value) if value and value.isdigit() and int(value) > 0 else 1
 
 
@@ -57,7 +61,10 @@ def expand_table(rows: list[list[_Cell]]) -> tuple[tuple[str, ...], ...]:
 
 
 class _Page(HTMLParser):
+    """HTML parser that collects blocks for one page."""
+
     def __init__(self) -> None:
+        """Create the page."""
         super().__init__(convert_charrefs=True)
         self.blocks: list[Block] = []
         self._skip = 0
@@ -82,6 +89,7 @@ class _Page(HTMLParser):
 
     # -- helpers
     def _emit(self, kind: BlockKind, text: str, **kw: object) -> None:
+        """Emit one block."""
         if kind in {BlockKind.CODE, BlockKind.LIST, BlockKind.TABLE}:
             text = text.strip("\n")
         else:
@@ -90,6 +98,7 @@ class _Page(HTMLParser):
             self.blocks.append(Block(kind, text, hidden=bool(self._hidden), parser="html", **kw))  # type: ignore[arg-type]
 
     def _flush_text(self) -> None:
+        """Emit the buffered text as a block."""
         text = "".join(self._text)
         self._text = []
         if not text.strip():
@@ -104,6 +113,7 @@ class _Page(HTMLParser):
             self._emit(BlockKind.PARAGRAPH, text)
 
     def _math_start(self, tag: str) -> bool:
+        """Return whether the tag starts a math element."""
         if tag == "math":
             self._flush_text()
             self._math, self._tex = [], []
@@ -112,6 +122,7 @@ class _Page(HTMLParser):
         return tag in {"math", "annotation"}
 
     def _math_end(self, tag: str) -> bool:
+        """Return whether the tag ends a math element."""
         if tag == "annotation":
             self._in_tex = False
         elif tag == "math" and self._math is not None:
@@ -121,6 +132,7 @@ class _Page(HTMLParser):
 
     # -- parser events
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:  # noqa: PLR0912
+        """Handle an opening tag."""
         a = {k: v or "" for k, v in attrs}
         if tag in _SKIP:
             self._skip += 1
@@ -169,12 +181,14 @@ class _Page(HTMLParser):
     _stack_hidden: list[str]
 
     def _form_field(self, tag: str, a: dict[str, str]) -> None:
+        """Read a form field from a tag."""
         if a.get("type") in {"hidden", "submit", "button"}:
             return
         name = self._labels.get(a.get("id", ""), a.get("name") or a.get("placeholder") or tag)
         self._fields.append((name, a.get("value", "") or a.get("checked", "") or ""))
 
     def handle_endtag(self, tag: str) -> None:  # noqa: PLR0912
+        """Handle a closing tag."""
         if tag in _SKIP:
             self._skip = max(0, self._skip - 1)
             return
@@ -228,6 +242,7 @@ class _Page(HTMLParser):
             self._hidden -= 1
 
     def handle_data(self, data: str) -> None:
+        """Handle text between tags."""
         if self._skip:
             return
         if self._math is not None:
@@ -242,23 +257,29 @@ class _Page(HTMLParser):
         self._text.append(data)
 
     def handle_comment(self, data: str) -> None:
+        """Keep an HTML comment as hidden text."""
         if data.strip():
             self._emit(BlockKind.COMMENT, data)
 
     def close_page(self) -> list[Block]:
+        """Finish the page and return its blocks."""
         self._flush_text()
         return self.blocks
 
 
 def parse_html(text: str) -> list[Block]:
+    """Parse HTML text into blocks."""
     page = _Page()
     page.feed(text)
     return page.close_page()
 
 
 class HtmlReader:
+    """Reader for HTML files."""
+
     name = "html"
     file_types = frozenset({"html"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         return ReadResult(tuple(parse_html(read_text(path))))

@@ -155,6 +155,7 @@ _INTEGRITY: Final = (
 
 
 def _instruction_props(u: UseInstruction) -> dict[str, Any]:
+    """Map an instruction to its node properties."""
     e = u.evidence
     return {
         "appliance_id": u.appliance_id,
@@ -181,6 +182,7 @@ def _instruction_props(u: UseInstruction) -> dict[str, Any]:
 
 
 def instruction_from_props(p: dict[str, Any]) -> UseInstruction:
+    """Rebuild an instruction from its node properties."""
     markers = list(p.get("qualifier_markers") or [])
     texts = list(p.get("qualifier_texts") or [])
     return UseInstruction(
@@ -210,6 +212,7 @@ def instruction_from_props(p: dict[str, Any]) -> UseInstruction:
 
 
 def _document_from_props(p: dict[str, Any]) -> Manual:
+    """Rebuild a manual from its node properties."""
     return Manual(
         doc_id=str(p["doc_id"]),
         version=str(p["version"]),
@@ -223,6 +226,7 @@ def _document_from_props(p: dict[str, Any]) -> Manual:
 
 
 def _entity_row(e: Entity) -> dict[str, Any]:
+    """Map an entity to its database row."""
     return {
         "id": e.id,
         "name": e.name,
@@ -232,6 +236,7 @@ def _entity_row(e: Entity) -> dict[str, Any]:
 
 
 def _appliance_row(p: Appliance) -> dict[str, Any]:
+    """Map an appliance entity to its database row."""
     return {
         "id": p.id,
         "name": p.name,
@@ -242,6 +247,7 @@ def _appliance_row(p: Appliance) -> dict[str, Any]:
 
 
 def _document_row(d: Manual) -> dict[str, Any]:
+    """Map a manual to its database row."""
     return {
         "version_id": d.version_id,
         "doc_id": d.doc_id,
@@ -256,6 +262,7 @@ def _document_row(d: Manual) -> dict[str, Any]:
 
 
 def _instruction_row(u: UseInstruction) -> dict[str, Any]:
+    """Map an instruction to its database row."""
     return {
         "assertion_id": u.assertion_id,
         "appliance_id": u.appliance_id,
@@ -270,20 +277,24 @@ class Neo4jGraphStore:
     """Implements GraphWriter, EntityLookup, GuidanceQuery and GraphInspector against one Neo4j database."""
 
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+        """Create the Neo4j graph store."""
         self._driver = driver
         self._db = database
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         for statement in SCHEMA:
             self._driver.execute_query(statement, database_=self._db)
         self._driver.execute_query("CALL db.awaitIndexes(120)", database_=self._db)
 
     def write(self, release_id: str, batch: GraphBatch) -> None:
+        """Write one release's nodes and relationships into the graph."""
         with self._driver.session(database=self._db) as session:
             session.execute_write(self._write_tx, release_id, batch)
 
     @staticmethod
     def _write_tx(tx: ManagedTransaction, rel: str, batch: GraphBatch) -> None:
+        """Write the batch inside one transaction."""
         # One transaction: a failed load leaves no partial release, and the completion marker is written last.
         for kind in (EntityKind.FEATURE, EntityKind.FOOD, EntityKind.MODE, EntityKind.APPLIANCE):
             rows = [_entity_row(e) for e in batch.entities if e.kind == kind]
@@ -296,42 +307,50 @@ class Neo4jGraphStore:
         tx.run(_MARK_COMPLETE, rel=rel, instructions=len(batch.instructions), entities=len(batch.entities)).consume()
 
     def delete_release(self, release_id: str) -> None:
+        """Delete everything stored for one release."""
         with self._driver.session(database=self._db) as session:
             session.run(_DELETE, rel=release_id, labels=_GRAPH_LABELS).consume()
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         with self._driver.session(database=self._db) as session:
             session.run(_RESET, labels=_GRAPH_LABELS).consume()
 
     def has_release(self, release_id: str) -> bool:
+        """Return whether anything is stored for the release."""
         records = self._driver.execute_query(_HAS_RELEASE, rel=release_id, database_=self._db).records
         return bool(records[0]["ok"])
 
     def find_entities(self, release_id: str, kind: EntityKind, name: str) -> list[Entity]:
+        """Find entities of one kind whose name matches the text."""
         records = self._driver.execute_query(
             _FIND_ENTITIES, rel=release_id, kind=kind.value, key=normalize(name), database_=self._db
         ).records
         return [Entity(kind=kind, id=r["id"], name=r["name"], aliases=tuple(r["aliases"])) for r in records]
 
     def appliance_name(self, release_id: str, appliance_id: str) -> str | None:
+        """Return the display name of an appliance, or None when it is unknown."""
         records = self._driver.execute_query(
             _APPLIANCE_NAME, rel=release_id, id=appliance_id, database_=self._db
         ).records
         return str(records[0]["name"]) if records else None
 
     def find_guidance(self, release_id: str, food_id: str, mode_id: str, region: str | None) -> list[UseInstruction]:
+        """Find the checked instructions for a food in a mode, filtered by region."""
         records = self._driver.execute_query(
             _FIND_GUIDANCE, rel=release_id, food=food_id, mode=mode_id, region=region, database_=self._db
         ).records
         return [instruction_from_props(dict(r["u"])) for r in records]
 
     def manuals_for_appliance(self, release_id: str, appliance_id: str) -> list[Manual]:
+        """Return the manuals that document an appliance."""
         records = self._driver.execute_query(
             _MANUALS_FOR_APPLIANCE, rel=release_id, id=appliance_id, database_=self._db
         ).records
         return [_document_from_props(dict(r["d"])) for r in records]
 
     def integrity(self, release_id: str) -> GraphIntegrity:
+        """Count the nodes and relationships of a release and list any broken links."""
         r = self._driver.execute_query(_INTEGRITY, rel=release_id, database_=self._db).records[0]
         return GraphIntegrity(
             instructions=int(r["instructions"]),
@@ -342,5 +361,6 @@ class Neo4jGraphStore:
         )
 
     def instructions(self, release_id: str) -> list[UseInstruction]:
+        """Return every use instruction stored for the release."""
         records = self._driver.execute_query(_ALL_INSTRUCTIONS, rel=release_id, database_=self._db).records
         return [instruction_from_props(dict(r["u"])) for r in records]

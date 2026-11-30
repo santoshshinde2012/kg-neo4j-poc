@@ -45,6 +45,7 @@ DEFAULT_READERS: tuple[Callable[[], DocumentReader], ...] = (MarkdownReader, Pdf
 def default_check_factories(
     inspector: GraphInspector, evidence: AssertionEvidence, passages: PassageRetriever, answerer: QuestionAnswerer
 ) -> list[CheckFactory]:
+    """Return the factories for the standard release gates."""
 
     def golden(_build: BuildResult, dataset_dir: Path) -> ReleaseCheck:
         return GoldenQuestionsCheck(load_golden(dataset_dir / "golden.json"), answerer)

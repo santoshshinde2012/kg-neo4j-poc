@@ -29,15 +29,20 @@ _EXPECTED_CONSTRAINTS: Final = sum(
 
 
 class Neo4jHealthProbe:
+    """Neo4j-backed health probe."""
+
     def __init__(self, driver: Driver, registry: ReleaseReader, database: str = "neo4j") -> None:
+        """Create the Neo4j health probe."""
         self._driver = driver
         self._registry = registry
         self._db = database
 
     def _rows(self, query: LiteralString, **params: Any) -> list[dict[str, Any]]:
+        """Run one read query and return its rows as dictionaries."""
         return [dict(r) for r in self._driver.execute_query(query, params, database_=self._db).records]
 
     def check(self) -> list[HealthItem]:
+        """Run the checks and return one item per result."""
         items: list[HealthItem] = []
         try:
             server = self._rows(_SERVER)[0]
@@ -50,6 +55,7 @@ class Neo4jHealthProbe:
         return items
 
     def _database(self) -> HealthItem:
+        """Check that the database answers a trivial query."""
         rows = self._rows(_DATABASE, db=self._db)
         if not rows:
             return HealthItem("database", False, f"'{self._db}' does not exist")
@@ -57,6 +63,7 @@ class Neo4jHealthProbe:
         return HealthItem("database", row["status"] == "online", f"{self._db} {row['status']} ({row['access']})")
 
     def _schema(self) -> HealthItem:
+        """Check that the expected constraints and indexes exist."""
         constraints = int(self._rows(_CONSTRAINTS)[0]["n"])
         indexes = self._rows(_INDEXES)
         offline = sorted(str(i["name"]) for i in indexes if i["state"] != "ONLINE")
@@ -72,6 +79,7 @@ class Neo4jHealthProbe:
         return HealthItem("schema", ok, detail)
 
     def _release(self) -> HealthItem:
+        """Check that the active release has complete graph and passage artifacts."""
         active = self._registry.active()
         if active is None:
             return HealthItem("active-release", False, "none yet (run ./run.sh seed)")
