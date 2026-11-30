@@ -1,4 +1,4 @@
-"""Rule-based question router (the hybrid design article, step 1).
+"""Rule-based question router.
 
 A model-backed router can implement QuestionRouter instead.
 """

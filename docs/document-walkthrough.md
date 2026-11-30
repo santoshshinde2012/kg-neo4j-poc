@@ -481,7 +481,7 @@ The whole knowledge graph:
 - The default embedder matches words, not meaning. A model embedder (`KG_EMBED_MODEL`) is optional and tested with a fake server only.
 - Communities on a corpus this small mostly follow the documents. Louvain is used; Leiden needs Graph Data Science.
 - OCR reads the scanned page only where an OCR engine is installed. Handwriting and equations in PDF files are not read.
-- Who may see which answer is not decided here. The source's access rules are copied as metadata; enforcement is the separate access-control article and proof of concept.
+- Who may see which answer is not decided here. The source's access rules are copied as metadata; enforcement is out of scope and not built here.
 
 ## Next steps
 

@@ -122,4 +122,4 @@ To regenerate every captured output, the Neo4j Browser snapshots and these guide
 ./scripts/capture_flow.sh
 ```
 
-Related: [the walkthrough](../walkthrough.md) follows one release of the appliance example; [article coverage](../stage-checklist.md) maps every article point and every stage box to its code and test.
+Related: [the walkthrough](../walkthrough.md) follows one release of the appliance example; [the stage checklist](../stage-checklist.md) maps every stage box to its code, command and test.

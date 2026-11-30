@@ -1,4 +1,4 @@
-"""Assertion-to-passage support check (the hybrid design article).
+"""Assertion-to-passage support check.
 
 A citation counts only if it supports this specific claim.
 """

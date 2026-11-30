@@ -1902,7 +1902,7 @@ are listed on the documents walkthrough. The limits below are real, and each one
 | **Neo4j Community edition** | One user database, one user with no roles, no online backup (the backup command stops the container), no cluster. Property existence and node key constraints are Enterprise only, so the contract is enforced in code, not by the database. | Move to Enterprise or AuraDB for roles, clustering, online backup and stronger constraints. |
 | **One node, plain Bolt** | A single server on the loopback address with a development password. No TLS, no secrets manager. | See the production steps below. |
 | **Release ids come from a count** | Two publishers working at the same moment could pick the same id. Rollback goes back one step only. | A single publisher service, or ids from a sequence. |
-| **Not modeled yet** | Permissions applied before retrieval (a separate article), validity over time (the document layer adds valid dates), withdrawal and correction of published answers, answer caches, and separate documents that a manual refers to. The last one is said out loud in `unchecked_sources`. | See the design notes. |
+| **Not modeled yet** | Permissions applied before retrieval (out of scope here), validity over time (the document layer adds valid dates), withdrawal and correction of published answers, answer caches, and separate documents that a manual refers to. The last one is said out loud in `unchecked_sources`. | See the design notes. |
 
 ### 13.3 When to use this approach, and when not to
 

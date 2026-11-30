@@ -1,13 +1,12 @@
-# Glossary: article terms and proof-of-concept terms
+# Glossary
 
-The two companion articles ("[title removed]", Article 1 and Article 2) use one vocabulary, and this proof of
-concept uses the names its code has. This page maps one to the other, so you can read an article sentence and find the
-file, the command and the guide. [Article coverage](stage-checklist.md) maps every point of the articles; this page
-maps the words.
+The words this proof of concept uses, what each one means here, and where to find it in the code, the commands and
+the guides. [Stage checklist](stage-checklist.md) lists every box of the seven stages with its code, command and test;
+this page explains the words.
 
 ## Sources and intake
 
-| Article term | In this proof of concept | Where to look |
+| Term | In this proof of concept | Where to look |
 |---|---|---|
 | Business sources | A corpus entry for each file, with a `manifest.json` that gives id, version, valid dates and access groups | [Flow guide 1](flow/01-business-sources.md), `src/kg_poc/docint/corpus.py` |
 | Front door | The intake step that runs before any reader: hash, true type, then every check | [Flow guide 2](flow/02-intake.md), `src/kg_poc/docint/frontdoor/door.py` |
@@ -19,7 +18,7 @@ maps the words.
 
 ## Extraction and understanding
 
-| Article term | In this proof of concept | Where to look |
+| Term | In this proof of concept | Where to look |
 |---|---|---|
 | Text and layout | Block readers for each file type, and a PDF reader that keeps lines, fonts and positions | [Document types](document-types.md), `src/kg_poc/docint/readers/` |
 | Tables, forms, equations | Typed blocks, and table, form and figure artifacts that keep their structure | [Flow guide 3](flow/03-content-extraction.md) |
@@ -32,7 +31,7 @@ maps the words.
 
 ## Graph
 
-| Article term | In this proof of concept | Where to look |
+| Term | In this proof of concept | Where to look |
 |---|---|---|
 | Ontology | A small fixed set of classes and relations that an extraction must fit | [Entity graph](entity-graph.md), `src/kg_poc/docint/graph/ontology.py` |
 | Entities and relations | Entities with mentions, and facts that carry their evidence chunk and a confidence | [Flow guide 5](flow/05-graph-building.md) |
@@ -43,7 +42,7 @@ maps the words.
 
 ## Stores and search
 
-| Article term | In this proof of concept | Where to look |
+| Term | In this proof of concept | Where to look |
 |---|---|---|
 | Knowledge graph, vector index, keyword index | One Neo4j database holds all three: nodes and relationships, the `chunk_vec` vector index and a full-text index | [Search](search.md) |
 | Hybrid retrieval | Keyword and vector hits joined by reciprocal rank fusion, then re-ranked | `src/kg_poc/docint/search/retrievers.py` |
@@ -51,7 +50,7 @@ maps the words.
 
 ## Answers and operations
 
-| Article term | In this proof of concept | Where to look |
+| Term | In this proof of concept | Where to look |
 |---|---|---|
 | Router | A rule router with five paths: simple fact, linked, sheet, counting and big picture | [Answers](answers.md), `src/kg_poc/docint/qa/router.py` |
 | Text-to-Cypher | A fixed planner and a guarded read-only runner with a time limit and a row cap, never free-form generation | `src/kg_poc/docint/qa/cypher.py` |

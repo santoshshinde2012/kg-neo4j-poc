@@ -11,7 +11,7 @@ The knowledge base and the graph live in one Neo4j database: the graph (nodes an
 | Graph, full-text and vector indexes in one database | Yes: `./run.sh verify` builds and queries all three | Nothing for this part |
 | Read-only database user for answering | No: Community has one administrator, so read-only is enforced per query by a guard (`Neo4jReadOnlyRunner`) | A real read-only role |
 | Clustering, online backup, rolling upgrades | No: backup is a stop-copy-start of one volume (`./run.sh backup`) | Yes |
-| Per-database or per-label access rules | Not used; access control is a separate article and proof of concept | Yes |
+| Per-database or per-label access rules | Not used; access control is not built here | Yes |
 | Graph Data Science (Leiden) | No: communities use Louvain written in Python (`src/kg_poc/docint/graph/communities/detect.py`) | Yes |
 
 If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/docint/search/ports.py` is the interface to implement, and the other stores stay.

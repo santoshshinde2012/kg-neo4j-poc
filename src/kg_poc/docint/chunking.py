@@ -1,6 +1,6 @@
 """Chunking in levels, not by blind length: Document, Section (follows the headings), Chunk, Table, Figure.
 
-Rules from the second article: never cut a table or a list in the middle; a table is kept whole and gets a short text
+Rules: never cut a table or a list in the middle; a table is kept whole and gets a short text
 summary that search can find; each chunk gets a "where am I" line (document title, section path, page); neighbors
 (previous and next) are linked by reading order; a little overlap carries the last sentence into the next text chunk;
 headers, footers and page numbers leave the text and stay as metadata; comments, notes and tracked changes are kept,

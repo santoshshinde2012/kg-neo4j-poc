@@ -1,4 +1,4 @@
-"""Reader registry (the strategy article).
+"""Reader registry.
 
 Every format needs a declared reader; unknown formats are reported, not guessed.
 """

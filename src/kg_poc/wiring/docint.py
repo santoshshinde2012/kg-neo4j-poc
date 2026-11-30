@@ -15,7 +15,7 @@ from kg_poc.wiring.docint_search import SearchServices
 
 @dataclass
 class DocIntServices:
-    """The article-shaped layer: a pipeline that builds a corpus, a store that keeps it, the entity graph, search."""
+    """The document layer: a pipeline that builds a corpus, a store that keeps it, the entity graph, search."""
 
     store: DocStore
     pipeline: DocIntPipeline

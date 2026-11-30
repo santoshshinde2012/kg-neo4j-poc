@@ -99,7 +99,7 @@ malware scanner: none installed (local signature check only)
 
 ## Step 3: Capture ACL
 
-The source's access rules are copied onto the document as metadata: what the manifest says, plus the owner and permission bits on disk. They are shown and stored, never enforced here; enforcing them is the job of the separate access-control article and POC.
+The source's access rules are copied onto the document as metadata: what the manifest says, plus the owner and permission bits on disk. They are shown and stored, never enforced here; enforcing them is out of scope and not built here.
 
 **Input**
 
