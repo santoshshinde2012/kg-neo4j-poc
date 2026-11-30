@@ -28,9 +28,6 @@ class Cause(StrEnum):
     NOT_ALLOWED = "the information is not available to this person"  # shown with the same reply as not found
 
 
-PATHS = ("simple_fact", "linked", "counting", "big_picture", "sheet")
-
-
 @dataclass(frozen=True, slots=True)
 class Route:
     """The path chosen for a question and why."""

@@ -210,7 +210,7 @@ def _run(page: Any, query: str) -> None:
     page.get_by_test_id("run-button").first.click()
     try:
         page.get_by_text("Started streaming").first.wait_for(timeout=20_000)
-    except Exception:
+    except Exception:  # Playwright timeouts and errors: keep a screenshot for debugging, then re-raise
         page.screenshot(path=str(OUT / "failure-debug.png"))
         raise
     page.wait_for_timeout(3500)  # let the force layout settle

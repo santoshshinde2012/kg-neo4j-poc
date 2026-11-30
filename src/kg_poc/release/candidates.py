@@ -83,7 +83,7 @@ class CandidateBuilder:
             self._graph_writer.write(release_id, build.batch)
             self._passage_writer.write(release_id, build.passages)
             report = ValidationReport(release_id, tuple(f(build, dataset_dir).run(release_id) for f in self._checks))
-        except Exception:
+        except Exception:  # any build or check failure abandons the half-written release, then re-raises
             self._abandon(release_id)
             raise
         summary = "; ".join(f"{r.name}={'ok' if r.passed else 'FAIL'}" for r in report.results)
@@ -107,5 +107,5 @@ class CandidateBuilder:
         for step in steps:
             try:
                 step()
-            except Exception:
+            except Exception:  # keep running the remaining clean-up steps; the failure is logged
                 log.exception("clean-up step failed for %s", release_id)

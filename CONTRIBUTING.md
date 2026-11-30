@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for taking a look. This is a small proof of concept, so the bar is simple: keep it clear, keep it tested, and
-keep every gate green.
+keep every gate green. Everyone taking part agrees to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Read first
 
