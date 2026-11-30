@@ -220,30 +220,39 @@ def _context(step: str) -> tuple[str, str]:
     raise ValueError(f"{step} is not in steps.tsv")
 
 
-def load() -> Trace:
-    lines = read_manual()
-    seed = read_output("05-seed")
+def _seed_report(seed: str) -> tuple[str, str, str, str]:
+    """(release id, document id, sha256, counts text) from the saved seed report."""
     release = re.search(r"^release (R\d{4})", seed, re.MULTILINE)
     sha = re.search(r"^\s+documents\s+(\S+) sha256:([0-9a-f]+)", seed, re.MULTILINE)
     counts = re.search(r"counts\s+(\{.*\})", seed)
     if not (release and sha and counts):
         raise ValueError("05-seed.txt does not look like a seed report")
+    return release.group(1), sha.group(1), sha.group(2), counts.group(1)
 
-    passages = tuple(
-        Passage(
-            r["passage"] or "",
-            r["kind"] or "",
-            int(r["page"] or 0),
-            r["section"] or "",
-            int(r["row"]) if r["row"] else None,
-            r["text"] or "",
-            passage_lines(
-                lines, r["passage"] or "", r["kind"] or "", int(r["page"] or 0), int(r["row"]) if r["row"] else None
-            ),
+
+def _load_passages(lines: tuple[str, ...]) -> tuple[Passage, ...]:
+    """The passages saved by the Cypher run, each with the manual lines it was made from."""
+    out = []
+    for r in cypher_table("09a-cypher-passages"):
+        row = int(r["row"]) if r["row"] else None
+        page = int(r["page"] or 0)
+        out.append(
+            Passage(
+                r["passage"] or "",
+                r["kind"] or "",
+                page,
+                r["section"] or "",
+                row,
+                r["text"] or "",
+                passage_lines(lines, r["passage"] or "", r["kind"] or "", page, row),
+            )
         )
-        for r in cypher_table("09a-cypher-passages")
-    )
-    facts = tuple(
+    return tuple(out)
+
+
+def _load_facts() -> tuple[Fact, ...]:
+    """The fact trace saved by the Cypher run."""
+    return tuple(
         Fact(
             int(r["row"] or 0),
             r["instruction"] or "",
@@ -258,6 +267,9 @@ def load() -> Trace:
         for r in cypher_table("09b-cypher-fact-trace")
     )
 
+
+def _load_held(lines: tuple[str, ...]) -> Held:
+    """The one row the ingest report held back for review."""
     held_line = re.search(
         r"^\s+- (\S+) p\.(\d+) \(([^,]+), row (\d+)\) \[([^\]]+)\]: (.+)$",
         read_output("04-ingest-report"),
@@ -267,7 +279,7 @@ def load() -> Trace:
         raise ValueError("04-ingest-report.txt shows no held row")
     held_row = int(held_line.group(4))
     held_id = f"{held_line.group(1)}:p{held_line.group(2)}:t1:r{held_row}"
-    held = Held(
+    return Held(
         held_id,
         held_row,
         _table_rows(lines, int(held_line.group(2)))[held_row - 1],
@@ -275,6 +287,33 @@ def load() -> Trace:
         held_line.group(6),
     )
 
+
+def _is_separator(line: str) -> bool:
+    """A Markdown table separator row, such as `|---|:--:|`."""
+    return line.startswith("|") and set(line.replace("|", "").strip()) <= {"-", ":", " "}
+
+
+def _table_header_line(lines: tuple[str, ...], first_row: int) -> int:
+    """The line number of the header row of the table that holds ``first_row``."""
+    return next(
+        n
+        for n in range(first_row, 0, -1)
+        if lines[n - 1].startswith("|") and not _is_separator(lines[n - 1]) and _is_separator(lines[n])
+    )
+
+
+def _section_heading_line(lines: tuple[str, ...], passages: tuple[Passage, ...], cited: Passage) -> int:
+    """The line number of the heading of the section that holds the cited passage."""
+    section = next(p for p in passages if p.section == cited.section and p.kind == "section")
+    number = int(section.passage_id.rsplit(":s", 1)[1])
+    return _sections(lines)[(cited.page, number)][0]
+
+
+def load() -> Trace:
+    """Read every saved output and the manual, and tie them into one trace."""
+    lines = read_manual()
+    release_id, document, sha256, counts = _seed_report(read_output("05-seed"))
+    passages = _load_passages(lines)
     answer = json.loads(read_output("18-ask-json"))
     finding = answer["findings"][0]
     cited = finding["citation"]["passage_id"]
@@ -282,40 +321,19 @@ def load() -> Trace:
     region, accessory = _context("17-ask-answered")
     answer_text = read_output("17-ask-answered")
     answer_line = next(ln.strip()[2:] for ln in answer_text.splitlines() if ln.startswith("  - "))
-
-    first_row = cited_passage.lines[0]
-    heading = _sections(lines)[
-        (
-            cited_passage.page,
-            int(
-                next(
-                    p for p in passages if p.section == cited_passage.section and p.kind == "section"
-                ).passage_id.rsplit(":s", 1)[1]
-            ),
-        )
-    ][0]
-    header = next(
-        n
-        for n in range(first_row, 0, -1)
-        if lines[n - 1].startswith("|")
-        and not set(lines[n - 1].replace("|", "").strip()) <= {"-", ":", " "}
-        and lines[n].startswith("|")
-        and set(lines[n].replace("|", "").strip()) <= {"-", ":", " "}
-    )
-
     q6 = _trace_rows(6)
     q7 = _trace_rows(7)
     return Trace(
         manual_file=str(V1_MANUAL.relative_to(ROOT)),
         manual_lines=lines,
-        document=sha.group(1),
-        sha256=sha.group(2),
-        release_id=release.group(1),
-        counts={k: int(v) for k, v in re.findall(r"'(\w+)': (\d+)", counts.group(1))},
+        document=document,
+        sha256=sha256,
+        release_id=release_id,
+        counts={k: int(v) for k, v in re.findall(r"'(\w+)': (\d+)", counts)},
         passages=passages,
-        facts=facts,
-        held=held,
-        gates=_gates(seed),
+        facts=_load_facts(),
+        held=_load_held(lines),
+        gates=_gates(read_output("05-seed")),
         question=answer["question"],
         region=region,
         accessory=accessory,
@@ -325,7 +343,10 @@ def load() -> Trace:
         answer_line=answer_line,
         supported=bool(finding["support"]["supported"]),
         evidence_lines=cited_passage.lines,
-        context_lines=(heading, header),
+        context_lines=(
+            _section_heading_line(lines, passages, cited_passage),
+            _table_header_line(lines, cited_passage.lines[0]),
+        ),
         graph_hits=tuple(str(r["u"]["assertion_id"]) for r in q6),  # type: ignore[index]
         search_ranked=tuple((str(r["p"]["passage_id"]), float(r["score"])) for r in q7),  # type: ignore[index, arg-type]
     )

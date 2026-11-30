@@ -81,7 +81,6 @@ convention = "google"
 "scripts/**" = ["T201", "D"]
 "scripts/docint_builders.py" = ["E501"]
 "scripts/docint_pdf_builders.py" = ["E501"]
-"scripts/flow_steps_content.py" = ["E501"]
 
 [tool.ruff.format]
 quote-style = "double"
