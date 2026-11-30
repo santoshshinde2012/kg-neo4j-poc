@@ -45,6 +45,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]  # the helper scripts import each other as top-level modules, as they do when run directly
 addopts = "-ra --strict-markers"
 markers = ["integration: tests that need the throwaway Neo4j test container (./run.sh integration)"]
 

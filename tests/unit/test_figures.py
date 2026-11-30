@@ -4,20 +4,18 @@ from __future__ import annotations
 
 import json
 import re
-import sys
 from pathlib import Path
 
 import pytest
 
+import render_release_graph
 from kg_poc.composition import App
 from kg_poc.domain.answers import AnswerStatus
 from kg_poc.release.faults import StaleTemperatureFault
+from visuals import concepts, diagrams, figures, icons
+from visuals.theme import LIGHT, THEMES
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import render_release_graph  # noqa: E402
-from visuals import concepts, diagrams, figures, icons  # noqa: E402
-from visuals.theme import LIGHT, THEMES  # noqa: E402
 
 IMAGES = ROOT / "docs" / "images"
 DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]

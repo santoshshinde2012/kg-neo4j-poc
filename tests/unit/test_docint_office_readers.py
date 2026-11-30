@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
 
+import docint_builders as build
 from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.model import Block, BlockKind
 from kg_poc.docint.readers.chart_xml import chart_block
@@ -19,8 +19,6 @@ from kg_poc.docint.readers.xmlsafe import PackageError, parse_xml
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import docint_builders as build  # noqa: E402
 
 
 def of(blocks: tuple[Block, ...], kind: BlockKind) -> list[Block]:
