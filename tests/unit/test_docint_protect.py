@@ -9,21 +9,15 @@ from pathlib import Path
 
 import pytest
 
+from kg_poc.adapters.docint.clamav import ClamAvScanner, clamav_available, clamav_ready
+from kg_poc.adapters.docint.ollama_http import http_post
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import build_app
 from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.acl import ChainedAcl, FileSystemAcl, ManifestAcl
 from kg_poc.docint.corpus import CorpusEntry, entries_from_folder
-from kg_poc.docint.frontdoor.scanners import (
-    ClamAvScanner,
-    ScannerCheck,
-    ScanVerdict,
-    StubScanner,
-    clamav_available,
-    clamav_ready,
-)
+from kg_poc.docint.frontdoor.scanners import ScannerCheck, ScanVerdict, StubScanner
 from kg_poc.docint.model import Block, BlockKind
-from kg_poc.docint.ollama_http import http_post
 from kg_poc.docint.privacy.redaction import (
     DEFAULT_PII_DETECTORS,
     CardNumberDetector,

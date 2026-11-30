@@ -467,7 +467,7 @@ EXTRACTION = [
             "Tesseract is not installed here, so only Apple Vision ran.",
             "Handwriting is not verified: there is no handwritten sample, and no result is claimed for one.",
         ),
-        ("src/kg_poc/docint/ocr/ports.py", "src/kg_poc/docint/ocr/apple_vision.py"),
+        ("src/kg_poc/docint/ocr/ports.py", "src/kg_poc/adapters/docint/apple_vision.py"),
         ("tests/unit/test_docint_pdf.py",),
     ),
     Step(
@@ -506,7 +506,7 @@ UNDERSTANDING = [
             "Photographs, diagrams without printed numbers and vector charts therefore stay captions or figures with no data.",
             "Set `KG_VISION_MODEL` to try one; see [configuration](../../configuration.md) and [production readiness](../../production-readiness.md).",
         ),
-        ("src/kg_poc/docint/charts/ollama.py", "src/kg_poc/docint/charts/chain.py"),
+        ("src/kg_poc/adapters/docint/ollama_chart.py", "src/kg_poc/docint/charts/chain.py"),
         ("tests/unit/test_docint_pdf.py",),
     ),
     Step(

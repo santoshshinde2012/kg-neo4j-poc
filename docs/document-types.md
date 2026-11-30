@@ -24,7 +24,7 @@ and a scanned page):
 | Password protection | Stops encrypted PDF, Office and ZIP files with a clear reason instead of a parse error. | `src/kg_poc/docint/frontdoor/checks.py` |
 | Duplicates | A file with the same hash as one already read goes to review, and so does a second file that would get the same document id and version. | `src/kg_poc/docint/pipeline.py` |
 | Archives | A ZIP is opened safely (no paths outside the folder, a file count limit, a size limit and a compression-ratio limit); each inner file goes back through the front door as a child of the archive. Archives inside archives stop at three levels. | `src/kg_poc/docint/archive.py` |
-| Isolation | Each read runs in a child process with a wall-clock limit (`KG_READ_GUARD=process`, the default), so one hostile or broken file fails alone. | `src/kg_poc/docint/guards.py` |
+| Isolation | Each read runs in a child process with a wall-clock limit (`KG_READ_GUARD=process`, the default), so one hostile or broken file fails alone. | `src/kg_poc/adapters/docint/process_guard.py` |
 
 Anything the door or a reader cannot handle goes to the review queue with the reason; the rest of the batch carries on.
 Legacy `.doc`, `.xls` and `.ppt` are converted to the current format first when a converter is installed: `textutil` on macOS handles `.doc`, LibreOffice handles all three. The result carries a "converted from .doc" warning because formatting may differ. With no converter the file goes to review and the reason says which one to install (`src/kg_poc/docint/readers/legacy.py`).

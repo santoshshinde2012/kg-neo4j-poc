@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from kg_poc.adapters.docint.process_guard import ProcessGuard, ReadTimeoutError
 from kg_poc.docint.archive import ArchiveError, ZipExpander
 from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.frontdoor import (
@@ -18,7 +19,6 @@ from kg_poc.docint.frontdoor import (
     SizeLimitCheck,
 )
 from kg_poc.docint.frontdoor.checks import EICAR
-from kg_poc.docint.guards import ProcessGuard, ReadTimeoutError
 from kg_poc.docint.model import BlockKind, ReadResult
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
 from kg_poc.docint.readers.html import HtmlReader

@@ -10,9 +10,9 @@ import json
 import urllib.error
 from typing import Any
 
+from kg_poc.adapters.docint.ollama_http import Post, http_post
 from kg_poc.docint.graph.model import ExtractedEntity, ExtractedRelation, ExtractionError, ExtractionResult
 from kg_poc.docint.graph.ontology import ONTOLOGY, Ontology
-from kg_poc.docint.ollama_http import Post, http_post
 
 _INSTRUCTIONS = (
     "Extract entities and relations from the text. Use only the classes and relations listed. "

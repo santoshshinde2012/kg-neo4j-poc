@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from kg_poc.adapters.docint.ollama_extractor import OllamaExtractor
 from kg_poc.cli import _parser, _run
 from kg_poc.cli_docs import docs_graph as _docs_graph
 from kg_poc.composition import App, build_app
@@ -18,7 +19,6 @@ from kg_poc.docint.graph.checker import OntologyChecker
 from kg_poc.docint.graph.evaluation import GoldItem, evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
 from kg_poc.docint.graph.extractors.gazetteer import load_gazetteer
-from kg_poc.docint.graph.extractors.llm import OllamaExtractor
 from kg_poc.docint.graph.extractors.rules import RuleExtractor
 from kg_poc.docint.graph.model import (
     Decision,

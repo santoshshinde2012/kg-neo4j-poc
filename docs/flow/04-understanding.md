@@ -64,7 +64,7 @@ OCR engine (KG_OCR=auto): AppleVisionOcr
 
 **Proof**
 
-- Code: `src/kg_poc/docint/charts/ollama.py`, `src/kg_poc/docint/charts/chain.py`
+- Code: `src/kg_poc/adapters/docint/ollama_chart.py`, `src/kg_poc/docint/charts/chain.py`
 - Test: `tests/unit/test_docint_pdf.py`
 
 ## Step 2: Unified doc model

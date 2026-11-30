@@ -17,11 +17,11 @@ from neo4j.exceptions import AuthError, ServiceUnavailable
 
 from kg_poc.adapters import neo4j_common
 from kg_poc.adapters.clock import FixedClock
+from kg_poc.adapters.docint import ollama_http
 from kg_poc.adapters.memory_graph import InMemoryGraphStore
 from kg_poc.cli import main
 from kg_poc.composition import App, build_app
 from kg_poc.config import DEV_PASSWORD, ConfigError, Settings
-from kg_poc.docint import ollama_http
 from kg_poc.domain.health import HealthItem, is_ready
 from kg_poc.domain.model import GraphBatch
 from kg_poc.domain.release import ReleaseStatus

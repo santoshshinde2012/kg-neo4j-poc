@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from kg_poc.adapters.docint.ollama_answers import OllamaWriter
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
@@ -22,7 +23,7 @@ from kg_poc.docint.ops.quality import measure
 from kg_poc.docint.ops.regression import InMemoryLastGood, JsonLastGood, compare, snapshot
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa.model import Cause, Claim, DocAnswer, Evidence, EvidenceItem, Route, Rung
-from kg_poc.docint.qa.writer import ClaimChecker, OllamaWriter
+from kg_poc.docint.qa.writer import ClaimChecker
 from kg_poc.docint.safety.injection import InstructionScreen
 from kg_poc.wiring.docint import DocIntServices
 from kg_poc.wiring.docint_ingest import build_docint_pipeline

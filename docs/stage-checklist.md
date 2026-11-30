@@ -29,7 +29,7 @@ box in [flow/README.md](flow/README.md).
 | 3 Content extraction | Charts | covered | `src/kg_poc/docint/charts/chain.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | Vector charts are not read |
 | 3 Content extraction | OCR | covered | `src/kg_poc/docint/ocr/ports.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | Apple Vision on macOS; Tesseract absent here; handwriting unverified |
 | 3 Content extraction | Tables | covered | `src/kg_poc/docint/pdf/tables.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | Ruled-only tables are not detected |
-| 4 Understanding | Vision model | covered | `src/kg_poc/docint/charts/ollama.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | Ollama vision tested with a fake post only |
+| 4 Understanding | Vision model | covered | `src/kg_poc/adapters/docint/ollama_chart.py` | `./run.sh docs ingest data/docint/types` | `tests/unit/test_docint_pdf.py` | Ollama vision tested with a fake post only |
 | 4 Understanding | Unified doc model | covered | `src/kg_poc/docint/model.py` | `./run.sh docs show --doc ACME-SUPPLY@1` | `tests/unit/test_docint_pipeline.py` | - |
 | 4 Understanding | Chunking | covered | `src/kg_poc/docint/chunking.py` | `./run.sh docs show --doc ACME-SUPPLY@1` | `tests/unit/test_docint_chunking.py` | - |
 | 4 Understanding | PII redaction | covered | `src/kg_poc/docint/privacy/redaction.py` | `./run.sh docs redact "Call Asha Rao on 98765 43210"` | `tests/unit/test_docint_protect.py` | - |

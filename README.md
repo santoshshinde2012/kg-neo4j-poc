@@ -317,7 +317,7 @@ a request whose pinned release becomes unreadable returns `evidence_unavailable`
 | Candidate, validate, switch, rollback | Six release gates; a failed candidate never serves; the pointer switches in one transaction; rollback restores the last good release | `test_full_flow_and_release_protocol_on_neo4j` |
 | Store substitutability | One contract suite runs against in-memory, file and Neo4j adapters; Neo4j answers equal in-memory answers | `test_contracts_in_memory.py`, `test_neo4j_adapters.py`, `test_neo4j_answers_match_in_memory_answers` |
 | Every extension point is a swap, not an edit | A new reader, extractor, validation rule, passage store, embedder and release gate each run through the real release flow | `tests/unit/test_extension_points.py` |
-| Core code never imports an adapter | Only `composition.py` names Neo4j, file or in-memory classes | `test_core_modules_import_no_adapter_driver_or_composition`, `test_only_the_composition_root_names_concrete_adapters` |
+| Core code never imports an adapter | Only `composition.py` and `wiring/` name Neo4j, file or in-memory classes | `test_core_modules_import_no_adapter_driver_or_composition`, `test_only_the_composition_root_and_wiring_name_concrete_adapters` |
 | Hostile input is data | Cypher and Lucene syntax in names and topics returns `unknown_name` and changes nothing | `test_hostile_input_is_data_not_query` |
 
 ## Results at a glance

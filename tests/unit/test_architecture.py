@@ -39,10 +39,25 @@ def test_domain_depends_only_on_the_standard_library_and_itself() -> None:
         assert not outside, f"{path.relative_to(SRC)} imports {outside}"
 
 
-def test_only_the_composition_root_names_concrete_adapters() -> None:
+def test_only_the_composition_root_and_wiring_name_concrete_adapters() -> None:
     importers = {
-        p.name
+        str(p.relative_to(SRC))
         for p in SRC.rglob("*.py")
         if "adapters" not in p.parts and any(m.startswith("kg_poc.adapters") for m in _imports(p))
     }
-    assert importers == {"composition.py"}
+    assert {i for i in importers if not i.startswith("wiring/")} == {"composition.py"}
+
+
+# Network and child processes are the document-intelligence core's side effects. They live in kg_poc.adapters.docint,
+# so the core stays testable without a model server, ClamAV, Tesseract or LibreOffice. Reading local files stays in
+# the core on purpose: reading a document from disk is what its readers are for.
+DOCINT_FORBIDDEN = ("subprocess", "urllib", "http", "socket", "ssl", "multiprocessing", "resource")
+
+
+def test_docint_core_opens_no_network_connection_and_starts_no_process() -> None:
+    offenders = {}
+    for path in sorted((SRC / "docint").rglob("*.py")):
+        bad = sorted(m for m in _imports(path) if m.split(".")[0] in DOCINT_FORBIDDEN)
+        if bad:
+            offenders[str(path.relative_to(SRC))] = bad
+    assert not offenders, offenders
