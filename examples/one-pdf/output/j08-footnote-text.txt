@@ -1,0 +1,6 @@
+chunk, page, text
+"VENDOR-REVIEW@1:c004", 1, "Table 1. Spend and risk by vendor.
+
+Orion Ltd carries the highest risk because it is a single source for sensors.¹ The notice terms are in the supply agreement
+
+¹ Orion Ltd is written Orion Limited in older contracts."

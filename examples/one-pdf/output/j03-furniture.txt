@@ -1,0 +1,2 @@
+{"kind": "header", "page": 1, "box": [0.05, 0.04, 0.2, 0.05], "text": "ACME Vendor Review", "parser": "pdf"}
+{"kind": "footer", "page": 1, "box": [0.05, 0.96, 0.19, 0.97], "text": "Confidential - Page 1", "parser": "pdf"}

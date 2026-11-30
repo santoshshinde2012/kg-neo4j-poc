@@ -1,0 +1,4 @@
+chunk, page, text, mentions
+"VENDOR-REVIEW@1:c010", 4, "Disputes go to the buyer first. ADDENDUM 3 TO THE SUPPLY AGREEMENT
+
+Renewal notice must be given 90 days before expiry. Late notice renews the contract for one year.", 0

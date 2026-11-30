@@ -16,6 +16,7 @@ from . import fonts
 from .approach import approach
 from .canvas import Box, Canvas
 from .flow_stage import FLOW_FIGURES, STEP_FIGURES
+from .journey import journey
 from .stage_map import stage_map
 from .theme import CARD_H, Theme
 from .walk_steps import WALK_FIGURES
@@ -1144,6 +1145,7 @@ def document_trace(t: Theme) -> Canvas:
 
 FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "stage-map": stage_map,
+    "one-pdf-journey": journey,
     "approach": approach,
     **FLOW_FIGURES,
     **STEP_FIGURES,

@@ -1,0 +1,11 @@
+{
+  "documents": [
+    {
+      "file": "vendor-review.pdf",
+      "key": "VENDOR-REVIEW",
+      "title": "Vendor Review",
+      "version": "1",
+      "valid_from": "2026-11-01"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+section, table, page, box, summary_chunk, entities, rows
+"2. Spend by vendor", "VENDOR-REVIEW@1:a1", 1, [0.0524, 0.2564, 0.7967, 0.3479], "VENDOR-REVIEW@1:c003", ["Globex", "ABC Ltd", "Orion Ltd"], "{\"rows\": [[\"Vendor\", \"Region\", \"Spend\", \"Risk\"], [\"ABC Ltd\", \"EU\", \"4.5\", \"Low\"], [\"Globex\", \"US\", \"3.0\", \"Medium\"], [\"Orion Ltd\", \"APAC\", \"1.2\", \"High\"]]}"

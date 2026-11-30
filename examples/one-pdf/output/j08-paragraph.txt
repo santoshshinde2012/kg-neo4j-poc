@@ -1,0 +1,2 @@
+section, chunk, page, box, text
+"Vendor risk review", "VENDOR-REVIEW@1:c001", 1, [0.0524, 0.0952, 0.8072, 0.1083], "This review covers the three vendors under the supply agreement. Spend is in USD millions."

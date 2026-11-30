@@ -1,0 +1,10 @@
+3 result(s) for 'renewal notice' (hybrid)
+1. VENDOR-REVIEW@1 p.4  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 4)>  score 0.0328
+   found by: vector #1, keyword #1
+   Disputes go to the buyer first. ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. 
+2. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.0323
+   found by: vector #2, keyword #2
+   Table 1. Spend and risk by vendor.  Orion Ltd carries the highest risk because it is a single source for sensors.¹ The n
+3. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.0317
+   found by: vector #3, keyword #3
+   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Pri

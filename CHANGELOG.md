@@ -7,6 +7,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **One PDF into a knowledge graph** (`docs/one-pdf-journey.md`): one four-page sample PDF (`examples/one-pdf/`) with
+  headings, a list, a table, a chart picture, captions, a footnote, a link, two columns, an equation, a vector chart and a
+  scanned page, followed from intake to the graph in Neo4j, with one traced example for each content type, an honest
+  coverage table, a journey diagram, and Neo4j Browser screenshots with the Cypher to reproduce them. Written from
+  real output by `scripts/capture_one_pdf.sh` and `scripts/sync_one_pdf.py`; new probe commands `intake`, `links` and
+  `ocr --page`.
 - A docs index (`docs/README.md`), a configuration reference with every environment variable, a troubleshooting page,
   a glossary of the project's terms, and a code-structure page that shows which package implements
   which stage. Tests check that the index links every page, that every relative link and anchor resolves, and that the
