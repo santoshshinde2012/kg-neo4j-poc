@@ -1,6 +1,6 @@
 """One icon per concept, everywhere.
 
-Every figure asks for an icon by concept key, never by raw icon name. `tests/unit/test_docs.py` checks that no two
+Every figure asks for an icon by concept key, never by raw icon name. `tests/docs/test_docs.py` checks that no two
 concepts share an icon, so the same picture always means the same thing across the README and the docs.
 Icons are Tabler (MIT), vendored in assets/vendor/tabler-icons.
 """

@@ -2,7 +2,7 @@
 
 Every command the proof of concept has, with its arguments. `./run.sh` is the entry point: it starts Neo4j when a
 command needs it and then calls the Python command line (`kgpoc`). This page is generated from the argument parser, and
-`tests/unit/test_docs_accuracy.py` checks that every command in a bash block of the docs parses.
+`tests/docs/test_docs_accuracy.py` checks that every command in a bash block of the docs parses.
 
 ## Global options and exit status
 
