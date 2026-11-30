@@ -1923,7 +1923,7 @@ what else a real deployment needs:
 - [What a real deployment still needs](operations.md#what-a-real-deployment-still-needs): TLS, secrets, roles, backups,
   monitoring, upgrades, sizing.
 - [Not covered yet](design-notes.md#not-covered-yet): what the design leaves out and why.
-- [Production readiness](../README.md#production-readiness) and [limits](../README.md#limits) in the README.
+- [Production readiness](reference.md#production-readiness) and [limits](reference.md#limits) in the README.
 - [Operations guide](operations.md) for day-to-day running, and [the use case](use-case.md) for the larger demo.
 - [Rollout phases, gates and the 17 open decisions](rollout.md), and [infrastructure, scaling and cost](infrastructure.md).
 - [The documents walkthrough](document-walkthrough.md) and [the seven flow guides](flow/README.md) for the document layer.

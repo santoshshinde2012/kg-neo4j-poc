@@ -77,6 +77,6 @@ ClamAV or LibreOffice skip when the tool is missing.
 
 ## Related
 
-- [The README configuration section](../README.md#configuration) is the short version.
+- [The README configuration section](reference.md#configuration) is the short version.
 - [The troubleshooting page](troubleshooting.md) lists what each error message means.
 - [Operations](operations.md) covers secrets, TLS, backup and upgrades.

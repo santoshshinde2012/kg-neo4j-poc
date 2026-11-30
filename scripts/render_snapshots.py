@@ -1,9 +1,9 @@
-"""Render the README terminal snapshots and findings tables from the real files in results/.
+"""Render the terminal snapshots and findings tables from the real files in results/.
 
 Nothing is typed in by hand: every number comes from results/sample-demo-output.txt, results/full-run-output.txt or
 results/walkthrough/. Terminals are drawn as SVG (text outlined from JetBrains Mono, so no font is needed) in one
 window frame with one theme, plus a 2x PNG. The findings tables are written to results/findings.md, and a unit test
-checks that the README contains them verbatim.
+checks that the README and the docs pages it links contain them verbatim.
 
     uv run python scripts/render_snapshots.py
 """

@@ -3,7 +3,7 @@
 This is a proof of concept that runs on one machine. The parts that cost the most to fix later (configuration, failure
 handling, repeatable writes, reproducible builds) are built the way a deployment needs them, and the parts that need real
 infrastructure are listed here with a concrete recommendation, not hidden. The short table of the same ground is in the
-[README](../README.md#production-readiness); the day-to-day commands are in the [operations guide](operations.md).
+[README](reference.md#production-readiness); the day-to-day commands are in the [operations guide](operations.md).
 
 Everything on this page was checked on a Mac with Docker Desktop. Nothing here needs a hosted service, and nothing on this
 page adds one.
