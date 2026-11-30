@@ -1,0 +1,7 @@
+chunk, page, score, text
+"VENDOR-REVIEW@1:c010", 4, 1.0, "Disputes go to the buyer first. ADDENDUM 3 TO THE SUPPLY AGR"
+"VENDOR-REVIEW@1:c009", 3, 0.723, "Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders a"
+"VENDOR-REVIEW@1:c001", 1, 0.671, "This review covers the three vendors under the supply agreem"
+"VENDOR-REVIEW@1:c008", 2, 0.664, "Each vendor gets a score from spend and incidents.
+
+score = "

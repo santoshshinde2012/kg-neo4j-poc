@@ -1,0 +1,6 @@
+[ANSWER]  route: sheet (a value in a table is read from the table itself)
+
+Globex, Spend: 3.0 (table with columns Vendor, Region, Spend, Risk) [E1]
+
+Sources:
+  [E1] Vendor Review 1, page 1 (valid from 2026-11-01, box (0.1, 0.3, 0.8, 0.3))

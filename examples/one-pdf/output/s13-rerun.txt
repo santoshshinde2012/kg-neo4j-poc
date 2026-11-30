@@ -1,0 +1,7 @@
+read 1 file(s): 1 new, 0 changed; 0 unchanged
+  new      vendor-review.pdf  (VENDOR-REVIEW@1)
+stored: 1 document(s), 0 sent to review
+
+  entity graph rebuilt: 15 entities, 5 facts
+  communities rebuilt: 2
+  search index: embedded 10 chunks with hashing-256 (256 dimensions); 0 hidden chunks left out

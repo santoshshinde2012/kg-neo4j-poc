@@ -1,0 +1,6 @@
+[ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+This review covers the three vendors under the supply agreement. [E1]
+
+Sources:
+  [E1] Vendor Review 1, page 1, Vendor risk review (valid from 2026-11-01, box (0.1, 0.1, 0.8, 0.1))

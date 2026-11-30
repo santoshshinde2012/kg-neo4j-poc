@@ -49,10 +49,21 @@ def _query(name: str) -> str:
     return (QUERIES / f"{name}.cypher").read_text(encoding="utf-8").strip().rstrip(";")
 
 
+_SCHEMA_CAPTIONS = {label: {"captions": ["name"], "size": 54} for label in STYLES}
+
 SHOTS = (
     wb.Shot("one-pdf-lexical", "one-pdf", _query("view-lexical")),
     wb.Shot("one-pdf-entities-in-chunks", "one-pdf", _query("view-entities-in-chunks")),
     wb.Shot("one-pdf-entity-network", "one-pdf", _query("view-entity-network")),
+    wb.Shot("one-pdf-schema", "one-pdf", _query("view-schema"), style=_SCHEMA_CAPTIONS),
+    wb.Shot("one-pdf-communities", "one-pdf", _query("view-communities")),
+    wb.Shot("one-pdf-keyword", "one-pdf", _query("view-keyword")),
+    wb.Shot("one-pdf-vector", "one-pdf", _query("view-vector")),
+    wb.Shot("one-pdf-expansion", "one-pdf", _query("view-expansion")),
+    wb.Shot("one-pdf-citation-path", "one-pdf", _query("view-citation-path")),
+    wb.Shot("one-pdf-keyword-table", "one-pdf", _query("keyword"), view="table"),
+    wb.Shot("one-pdf-vector-table", "one-pdf", _query("retrieval-vector"), view="table"),
+    wb.Shot("one-pdf-expansion-table", "one-pdf", _query("retrieval-expansion"), view="table"),
 )
 
 

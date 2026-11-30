@@ -288,7 +288,7 @@ def _page_two(pdf: FPDF, chart: Path) -> None:
     pdf.cell(0, 8, "score = 0.6 * spend + 0.4 * incidents", new_x="LMARGIN", new_y="NEXT")
 
 
-def _page_three(pdf: FPDF) -> None:
+def _page_three(pdf: FPDF, notice_days: int) -> None:
     """A heading and one text block set in two columns."""
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 9, "5. Terms in two columns", new_x="LMARGIN", new_y="NEXT")
@@ -299,7 +299,8 @@ def _page_three(pdf: FPDF) -> None:
         "Spare sensors are held at the site."
     )
     right = (
-        "ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 90 days written notice. "
+        "ABC Ltd supplies Widget-X in the EU region. "
+        f"Either party may end the agreement with {notice_days} days written notice. "
         "Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. "
         "Disputes go to the buyer first."
     )
@@ -309,11 +310,12 @@ def _page_three(pdf: FPDF) -> None:
         cols.write(right)
 
 
-def build_one_pdf_review(path: Path, work: Path) -> Path:
+def build_one_pdf_review(path: Path, work: Path, notice_days: int = 90) -> Path:
     """One four-page vendor review that holds every content type the reader meets.
 
     Page 1: heading, paragraph, list, table with caption, footnote and a link. Page 2: picture chart with caption, a
     drawn (vector) chart and an equation line. Page 3: two columns. Page 4: a scanned page with no text layer.
+    `notice_days` is the notice period written on page 3 (version 2 of the sample says 60).
     """
     chart = chart_png(work / "journey-chart.png")
     scan = scan_png(work / "journey-scan.png")
@@ -325,7 +327,7 @@ def build_one_pdf_review(path: Path, work: Path) -> Path:
     pdf.add_page()
     _page_two(pdf, chart)
     pdf.add_page()
-    _page_three(pdf)
+    _page_three(pdf, notice_days)
     pdf.add_page()
     pdf.image(str(scan), x=0, y=0, w=210, h=297)
     pdf.output(str(path))

@@ -2,26 +2,58 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shlex
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+
+from kg_poc.composition import App, build_app
+from kg_poc.config import Settings
+from kg_poc.docint.corpus import entries_from_folder
+from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import flow_probe  # noqa: E402
 import make_one_pdf_sample  # noqa: E402
+import one_pdf_probe  # noqa: E402
 import sync_one_pdf  # noqa: E402
 
 DOC = ROOT / "docs" / "one-pdf-journey.md"
 OUTPUT = ROOT / "examples" / "one-pdf" / "output"
 QUERIES = ROOT / "examples" / "one-pdf" / "queries"
-PDF = ROOT / "examples" / "one-pdf" / "input" / "vendor-review.pdf"
+EXAMPLE = ROOT / "examples" / "one-pdf"
+PDF = EXAMPLE / "input" / "vendor-review.pdf"
+GOLD = EXAMPLE / "gold"
+BROWSER = ROOT / "scripts" / "capture_one_pdf_browser.py"
 PROBE = "uv run python scripts/flow_probe.py"
 CYPHER = "docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain <"
-NOT_SHOWN = {"j01-pages"}  # writes an image, not text
+NOT_SHOWN = {"s01-pages"}  # writes an image, not text
+EXPECTED_EXIT = {"s12-entity-eval": "1"}  # fails on purpose: the scanned page's obligation is a known miss
+STAGES = [
+    "the input PDF and its content types",
+    "scan and intake",
+    "parse into typed elements",
+    "chunk and write the document graph",
+    "embed and index",
+    "extract entities and relations",
+    "resolve entities",
+    "load and schema in Neo4j",
+    "present and visualize the graph",
+    "retrieve",
+    "answer with citations",
+    "evaluate",
+    "re-run, update and remove",
+]
+FIGURES = [
+    "one-pdf-journey",
+    *(f"one-pdf-{k}" for k in ("input", "scan", "parse", "chunk", "embed", "extract", "resolve", "load", "present")),
+    *(f"one-pdf-{k}" for k in ("retrieve", "answer", "evaluate", "lifecycle")),
+]
 TYPES = [
     "Headings and sections",
     "Paragraphs",
@@ -37,13 +69,25 @@ TYPES = [
     "Vector charts",
     "Header and footer",
 ]
-IMAGES = [
-    "images/one-pdf-journey-light.svg",
-    "images/one-pdf-journey-dark.svg",
-    "images/one-pdf/input-pages.png",
-    "images/one-pdf/one-pdf-lexical.png",
-    "images/one-pdf/one-pdf-entities-in-chunks.png",
-    "images/one-pdf/one-pdf-entity-network.png",
+TYPES_BY_QUESTION = [
+    "Paragraph and heading",
+    "List",
+    "Table",
+    "Figure (picture chart)",
+    "Caption",
+    "Footnote",
+    "Link",
+    "Two columns",
+    "Scanned page",
+    "Equation",
+    "Vector chart",
+    "Header and footer",
+]
+SHOTS = [
+    "input-pages",
+    *(f"one-pdf-{k}" for k in ("lexical", "entities-in-chunks", "entity-network", "schema", "communities")),
+    *(f"one-pdf-{k}" for k in ("keyword", "vector", "expansion", "citation-path")),
+    *(f"one-pdf-{k}-table" for k in ("keyword", "vector", "expansion")),
 ]
 
 
@@ -77,11 +121,11 @@ def test_the_document_shows_exactly_what_the_last_run_saved() -> None:
     assert sync_one_pdf.render(_doc()) == _doc(), "run scripts/sync_one_pdf.py"
 
 
-def test_every_captured_step_exited_zero_and_is_shown_with_its_command() -> None:
+def test_every_captured_step_exited_as_expected_and_is_shown_with_its_command() -> None:
     codes = dict(line.split("\t") for line in (OUTPUT / "exit-codes.tsv").read_text("utf-8").splitlines())
     steps = _steps()
     assert set(codes) == set(steps)
-    assert {n: c for n, c in codes.items() if c != "0"} == {}
+    assert {n: c for n, c in codes.items() if c != "0"} == EXPECTED_EXIT
     shown = _shown_commands()
     for name, args in steps.items():
         if name in NOT_SHOWN:
@@ -95,26 +139,63 @@ def test_the_document_shows_only_steps_that_were_captured() -> None:
     assert set(re.findall(r"<!-- output: ([\w-]+) -->", _doc())) == set(_steps()) - NOT_SHOWN
 
 
+def test_step_names_start_with_the_stage_they_belong_to_in_order() -> None:
+    numbers = [int(name[1:3]) for name in _steps() if name[0] == "s"]
+    assert set(numbers) == set(range(1, 14)) - {9}, "stage 9 is the screenshots, taken by the browser script"
+    assert numbers == sorted(numbers) or numbers[-1] == 13, numbers
+
+
+def _screenshot_queries() -> set[str]:
+    return {f"{name}.cypher" for name in re.findall(r'_query\("([\w-]+)"\)', BROWSER.read_text("utf-8"))}
+
+
 def test_every_query_file_is_used_by_a_step_or_a_screenshot_and_named_in_the_document() -> None:
     used = {Path(a).name for args in _steps().values() for a in args if a.endswith(".cypher")}
-    used |= {"view-lexical.cypher", "view-entities-in-chunks.cypher", "view-entity-network.cypher"}
+    used |= _screenshot_queries()
     assert {p.name for p in QUERIES.glob("*.cypher")} == used
     for name in used:
         assert name in _doc(), name
 
 
 def test_the_figures_and_screenshots_exist_and_are_shown() -> None:
-    for image in IMAGES:
-        assert (ROOT / "docs" / image).is_file(), image
-        assert f"({image})" in _doc() or f'"{image}"' in _doc(), image
-    assert (ROOT / "docs" / "images" / "one-pdf-journey-light.png").is_file()
-    assert (ROOT / "docs" / "images" / "one-pdf-journey-dark.png").is_file()
+    for key in FIGURES:
+        for theme in ("light", "dark"):
+            assert (ROOT / "docs" / "images" / f"{key}-{theme}.svg").is_file(), key
+            assert (ROOT / "docs" / "images" / f"{key}-{theme}.png").is_file(), key
+            assert f"images/{key}-{theme}.svg" in _doc(), key
+    for name in SHOTS:
+        folder = "images/one-pdf/"
+        assert (ROOT / "docs" / folder / f"{name}.png").is_file(), name
+        assert f"({folder}{name}.png)" in _doc() or f'"{folder}{name}.png"' in _doc(), name
 
 
-def test_the_sample_pdf_is_rebuilt_byte_for_byte(tmp_path: Path) -> None:
-    make_one_pdf_sample.main(tmp_path)
-    assert (tmp_path / "vendor-review.pdf").read_bytes() == PDF.read_bytes()
-    assert (tmp_path / "manifest.json").read_bytes() == (PDF.parent / "manifest.json").read_bytes()
+def test_every_screenshot_of_the_script_is_listed_here() -> None:
+    taken = set(re.findall(r'wb\.Shot\("([\w-]+)"', BROWSER.read_text("utf-8")))
+    assert taken == {n for n in SHOTS if n != "input-pages"}
+
+
+def test_the_page_has_the_thirteen_stages_in_order() -> None:
+    heads = re.findall(r"^## Stage (\d+): (.+)$", _doc(), re.M)
+    assert [(int(n), t) for n, t in heads] == list(enumerate(STAGES, 1))
+    for n, title in enumerate(STAGES, 1):
+        assert f"(#stage-{n}-" in _doc(), title
+
+
+def test_the_sample_pdf_and_its_second_version_are_rebuilt_byte_for_byte(tmp_path: Path) -> None:
+    make_one_pdf_sample.main(tmp_path / "input", tmp_path / "update")
+    for folder, name in (("input", "input"), ("update", "update")):
+        for file in ("vendor-review.pdf", "manifest.json"):
+            assert (tmp_path / name / file).read_bytes() == (EXAMPLE / folder / file).read_bytes(), (folder, file)
+    manifest = json.loads((EXAMPLE / "update" / "manifest.json").read_text("utf-8"))["documents"][0]
+    assert (manifest["key"], manifest["version"], manifest["valid_from"]) == ("VENDOR-REVIEW", "2", "2026-12-01")
+
+
+def test_the_gold_files_are_valid_and_cover_the_sample() -> None:
+    for name in ("answers", "search", "entities", "content-types"):
+        assert json.loads((GOLD / f"{name}.json").read_text("utf-8")), name
+    types = json.loads((GOLD / "content-types.json").read_text("utf-8"))["questions"]
+    assert len(types) == 12
+    assert {q["type"] for q in types} == {t.lower() for t in TYPES_BY_QUESTION}
 
 
 def test_the_coverage_table_names_every_content_type_once() -> None:
@@ -125,23 +206,68 @@ def test_the_coverage_table_names_every_content_type_once() -> None:
         assert rows[name].startswith("not handled"), name
 
 
+def test_the_content_type_by_stage_table_has_every_type_in_the_same_order() -> None:
+    table = _doc().split("## Content types at every stage")[1].split("## What it does not do")[0]
+    names = [m[1] for m in re.finditer(r"^\| ([^|]+?) \|", table, re.M)][1:]
+    assert names == TYPES
+
+
 def test_the_numbers_in_the_text_are_the_saved_ones() -> None:
-    source = _saved("j03-source")
-    assert re.search(r"blocks: 27 \(", source)
+    assert re.search(r"blocks: 27 \(", _saved("s03-source"))
     assert "27 elements" in _doc()
-    assert len(_saved("j03-headings").splitlines()) == 6
+    assert len(_saved("s03-headings").splitlines()) == 6
     assert "Six headings were found" in _doc()
-    assert len(re.findall(r"VENDOR-REVIEW@1:c\d{3}", _saved("j04-chunk-list"))) == 10
+    assert len(re.findall(r"VENDOR-REVIEW@1:c\d{3}", _saved("s04-chunk-list"))) == 10
     assert "Ten chunks." in _doc()
-    assert len(_saved("j08-columns").splitlines()) == 11  # the header and ten entities
+    assert len(_saved("s08-trace-columns").splitlines()) == 11  # the header and ten entities
     assert "All ten\nentities of the page" in _doc()
-    assert re.search(r"Mention\W+21\b", _saved("j06-counts"))
-    assert re.search(r"Entity\W+15\b", _saved("j06-counts"))
-    assert len(_saved("j05-communities").splitlines()) == 3  # the header and two communities
+    assert re.search(r"Mention\W+21\b", _saved("s08-counts"))
+    assert re.search(r"Entity\W+15\b", _saved("s08-counts"))
+    assert "21 mentions became 15 entities" in _doc()
+    assert "mentions 21, facts 5" in _saved("s06-build")
+    assert len(_saved("s07-communities").splitlines()) == 3  # the header and two communities
+    assert len(_saved("s08-constraints").splitlines()) == 10  # the header and nine rules
+    assert "10 chunks" in _saved("s04-ingest")
+
+
+def test_the_retrieval_and_answer_claims_are_the_saved_ones() -> None:
+    hybrid = _saved("s10-search-hybrid")
+    assert "vector #10, keyword #2" in hybrid
+    assert "ranked chunk `c010` tenth" in _doc()
+    assert "p.3 c009" in _saved("s11-cite")
+    assert _saved("s11-ask-decline").startswith("[COULD NOT ANSWER]")
+    assert _saved("s11-ask-missed").startswith("[COULD NOT ANSWER]")
+    for route in ("simple_fact", "linked", "counting", "sheet", "big_picture"):
+        assert any(f"route: {route}" in _saved(n) for n in _steps() if n.startswith("s11-ask-")), route
+    rows = {line.split("  ")[0].strip(): line for line in _saved("s11-by-type").splitlines()[1:]}
+    assert list(rows) == [t.lower() for t in TYPES_BY_QUESTION]
+    for kind in ("link", "equation", "header and footer"):
+        assert " DECLINE " in rows[kind], kind
+
+
+def test_the_evaluation_claims_are_the_saved_ones() -> None:
+    assert "BELOW FLOOR" in _saved("s12-entity-eval")
+    assert "Obligation" in _saved("s12-entity-eval").split("missed:")[1]
+    assert "6 of 6 as expected" in _saved("s12-ask-eval")
+    assert "2 of 2 as expected" in _saved("s12-canary")
+    rerank = next(line for line in _saved("s12-search-eval").splitlines() if line.startswith("rerank (no context)"))
+    assert rerank.split()[-2:] == ["1.00", "1.00"]
+
+
+def test_the_lifecycle_restores_the_graph_it_started_from() -> None:
+    assert _saved("s13-counts-again") == _saved("s08-counts")
+    assert [line.split(", ")[0] for line in _saved("s13-counts-none").splitlines()[1:]] == ['"GraphRun"']
+    two = _saved("s13-counts-two")
+    assert '"Document", 2' in two
+    assert "VENDOR-REVIEW@2" in _saved("s13-versions")
+    assert "1 unchanged" in _saved("s13-reingest-same")
+    assert "Why: the documents disagree" in _saved("s13-ask-versions")
+    assert "[E1] Vendor Review 1" in _saved("s13-ask-as-of")
+    assert "VENDOR-REVIEW@2" in _saved("s13-audit")
 
 
 def test_every_chunk_id_named_in_the_text_exists() -> None:
-    ids = set(re.findall(r"c\d{3}", _saved("j04-chunk-list")))
+    ids = set(re.findall(r"c\d{3}", _saved("s04-chunk-list")))
     prose = re.sub(r"<!-- output.*?```\n(?:.*?\n)*?```", "", _doc(), flags=re.S)
     named = set(re.findall(r"`(c\d{3})`", prose))
     assert named
@@ -150,9 +276,66 @@ def test_every_chunk_id_named_in_the_text_exists() -> None:
 
 def test_the_page_names_no_outside_publication_and_uses_no_em_dash() -> None:
     forbidden = re.compile("|".join(["arti" + "cle", "medi" + r"um\.com", "bl" + "og"]), re.I)
-    for path in [DOC, *QUERIES.glob("*.cypher"), ROOT / "scripts" / "capture_one_pdf.sh"]:
+    files = [DOC, *QUERIES.glob("*.cypher"), *GOLD.glob("*.json"), ROOT / "scripts" / "capture_one_pdf.sh", BROWSER]
+    for path in [*files, ROOT / "scripts" / "one_pdf_probe.py", ROOT / "scripts" / "visuals" / "one_pdf_stages.py"]:
         assert not forbidden.search(path.read_text("utf-8")), path.name
     assert "\u2014" not in _doc()
+
+
+@pytest.fixture
+def pdf_app() -> Iterator[App]:
+    """The sample PDF read, chunked, indexed and graphed in memory (no OCR here, so the scanned page is empty)."""
+    with build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct")) as app:
+        assert app.docint is not None
+        app.docint.store.write(build_docint_pipeline().build(entries_from_folder(EXAMPLE / "input")))
+        app.docint.search.indexer.index_all()
+        app.docint.graph.service.build()
+        yield app
+
+
+def test_the_cite_probe_names_the_document_page_chunk_and_box(pdf_app: App) -> None:
+    text = one_pdf_probe.cite(pdf_app, "Who supplies Sensor-Y?")
+    assert "rung: ANSWER" in text
+    assert "path: linked" in text
+    assert "VENDOR-REVIEW@1 p.3 c009 box (" in text
+    assert "<5. Terms in two columns>" in text
+
+
+def test_the_cite_probe_shows_related_chunks_for_a_decline(pdf_app: App) -> None:
+    text = one_pdf_probe.cite(pdf_app, "What is the capital of France?")
+    assert "rung: DECLINE" in text
+    assert "[E" not in text
+
+
+def test_the_by_type_probe_asks_one_question_for_each_content_type(pdf_app: App) -> None:
+    questions = json.loads((GOLD / "content-types.json").read_text("utf-8"))["questions"]
+    lines = one_pdf_probe.by_type(pdf_app, questions).splitlines()
+    assert len(lines) == 13
+    assert lines[0].split()[:3] == ["content", "type", "rung"]
+    by_type = {q["type"]: line for q, line in zip(questions, lines[1:], strict=True)}
+    assert "p.1 c001" in by_type["paragraph and heading"]
+    assert "p.1 c003" in by_type["table"]
+    assert "p.3 c009" in by_type["two columns"]
+    for kind in ("link", "equation", "header and footer"):
+        assert " DECLINE " in by_type[kind], kind
+
+
+def test_the_probe_main_runs_both_commands(
+    pdf_app: App, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _Keep:
+        def __enter__(self) -> App:
+            return pdf_app
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+    assert one_pdf_probe.main(["cite", "Who supplies Sensor-Y?"], make_app=_Keep) == 0  # type: ignore[arg-type]
+    assert "c009" in capsys.readouterr().out
+    assert one_pdf_probe.main(["by-type", str(GOLD / "content-types.json")], make_app=_Keep) == 0  # type: ignore[arg-type]
+    assert "scanned page" in capsys.readouterr().out
+    monkeypatch.setattr(one_pdf_probe, "build_app", lambda _settings: pdf_app)
+    assert isinstance(one_pdf_probe._app(), App)
 
 
 def test_the_probe_intake_and_links_commands_read_the_sample(capsys: pytest.CaptureFixture[str]) -> None:

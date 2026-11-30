@@ -1,0 +1,8 @@
+read 1 file(s): 1 new, 0 changed; 0 unchanged
+  new      vendor-review.pdf  (VENDOR-REVIEW@2)
+  missing  VENDOR-REVIEW@1  (no file in the folder; --prune removes it)
+stored: 1 document(s), 0 sent to review
+
+  entity graph rebuilt: 16 entities, 10 facts
+  communities rebuilt: 2
+  search index: embedded 20 chunks with hashing-256 (256 dimensions); 0 hidden chunks left out

@@ -1,0 +1,4 @@
+question: Who supplies Sensor-Y?
+rung: ANSWER   path: linked
+answer: Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]
+  [E1] fact   VENDOR-REVIEW@1 p.3 c009 box (0.1, 0.1, 0.9, 0.2)  <5. Terms in two columns>

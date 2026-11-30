@@ -1,0 +1,1 @@
+deleted VENDOR-REVIEW@2; removed: Document 1, Section 6, Chunk 10, Table 1, Figure 1, Mention 21, Entity 1, Fact 5

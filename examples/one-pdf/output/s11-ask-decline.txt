@@ -1,0 +1,6 @@
+[COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+I could not find this. I looked in documents (rerank search).
+  Why: the information is not in the documents
+
+Ask with other words, name the document, or send the file that holds the answer.
