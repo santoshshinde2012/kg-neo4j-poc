@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- Stated that the workflow has 61 sections: seven README stages, the docs index, seven stage guides, 33 step guides
+  and 13 one-PDF stages.
+
+
 ## [1.2.2] - 2026-11-30
 
 Documentation release: every workflow section now shows the part of the graph it inserts or reads, as Neo4j Browser draws

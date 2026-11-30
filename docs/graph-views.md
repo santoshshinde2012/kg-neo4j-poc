@@ -4,7 +4,9 @@ See also: [one PDF into a knowledge graph](one-pdf-journey.md), [the flow guides
 
 Every stage that writes to Neo4j or reads from it shows a picture of the graph as Neo4j Browser draws it, the Cypher query
 that makes the picture, and a count of the nodes and relationships it draws. This page is the index of those views and the
-steps to open each of them yourself. Every picture comes in a light and a dark version that follow the reader's theme.
+steps to open each of them yourself. The workflow has 61 sections (seven README stages, the docs index, seven stage guides,
+33 step guides and 13 one-PDF stages). A section that never touches the graph says so. Every picture comes in a light and
+a dark version that follow the reader's theme.
 
 <p align="center">
   <picture>
