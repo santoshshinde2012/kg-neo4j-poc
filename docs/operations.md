@@ -228,4 +228,4 @@ There is no metrics server. Everything an alert needs is a command with an exit 
   </picture>
 </p>
 
-See the "Production readiness" table in the [README](../README.md#production-readiness).
+See the "Production readiness" table in the [README](../README.md#production-readiness) and the [production readiness page](production-readiness.md), which has the checklist and a recommendation for each swap.

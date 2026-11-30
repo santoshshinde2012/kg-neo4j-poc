@@ -1,0 +1,10 @@
+{"file": "vendor-review.pptx", "extension": ".pptx", "true_type": "pptx", "notes": [], "stopped": null}
+{"file": "vendor-risk-review.pdf", "extension": ".pdf", "true_type": "pdf", "notes": [], "stopped": null}
+{"file": "supply-agreement.docx", "extension": ".docx", "true_type": "docx", "notes": [], "stopped": null}
+{"file": "vendor-spend.xlsx", "extension": ".xlsx", "true_type": "xlsx", "notes": [], "stopped": null}
+{"file": "notes.txt", "extension": ".txt", "true_type": "text", "notes": [], "stopped": null}
+{"file": "spend-export.csv", "extension": ".csv", "true_type": "csv", "notes": [], "stopped": null}
+{"file": "vendor-catalog.json", "extension": ".json", "true_type": "json", "notes": [], "stopped": null}
+{"file": "vendor-feed.xml", "extension": ".xml", "true_type": "xml", "notes": [], "stopped": null}
+{"file": "vendor-onboarding.html", "extension": ".html", "true_type": "html", "notes": [], "stopped": null}
+{"file": "acme-supply-agreement-v2.md", "extension": ".md", "true_type": "markdown", "notes": [], "stopped": null}

@@ -32,11 +32,11 @@ def render(text: str) -> str:
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     stale = []
-    for guide in [*sorted(GUIDES.glob("*.md")), WALKTHROUGH]:
+    for guide in [*sorted(GUIDES.glob("*.md")), *sorted(GUIDES.glob("*/*.md")), WALKTHROUGH]:
         text = guide.read_text(encoding="utf-8")
         fresh = render(text)
         if fresh != text:
-            stale.append(guide.name)
+            stale.append(str(guide.relative_to(GUIDES)) if guide != WALKTHROUGH else guide.name)
             if not check:
                 guide.write_text(fresh, encoding="utf-8")
     if stale and check:

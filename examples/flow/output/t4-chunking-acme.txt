@@ -1,0 +1,15 @@
+ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown, sha256 ca24ee627ddc)
+  source access rules (stored, not enforced): group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
+  masked before indexing: 1 email, 1 phone
+  c001 p.1 text  <Acme Supply Agreement > 1. Parties (page 1)>
+      This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supp
+  c002 p.1 text  <Acme Supply Agreement > 2. Products and price (page 1)>
+      The Supplier delivers the products below at these unit prices. Prices are in US dollars and are fixed for the 
+  c003 p.1 table_summary  <Acme Supply Agreement > 2. Products and price (page 1)>
+      Table with 2 rows. Columns: Product, Unit price (USD), Minimum order. Widget-X | 13.50 | 500 Sensor-Y | 38.00 
+  c004 p.1 text  <Acme Supply Agreement > 3. Notice period (page 1)>
+      Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named i
+  c005 p.2 text  <Acme Supply Agreement > 4. Approval and vendor list (page 2)>
+      Orders above USD 10,000 need approval as per Policy 4.2. The approved vendor list is in Annex B.
+  c006 p.2 text  <Acme Supply Agreement > 5. Delivery (page 2)>
+      The Supplier delivers within 14 days of an order. Late delivery is reported to the Customer's buyer the same d

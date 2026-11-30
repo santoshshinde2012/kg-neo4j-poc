@@ -1,0 +1,2 @@
+{"kind": "figure", "page": 1, "text": "", "points": [["ABC Ltd", 10.0], ["Globex", 5.5]], "caption": "Line chart titled 'Spend' with 1 series.", "parser": "xlsx-chart"}
+{"kind": "figure", "page": 1, "text": "", "caption": "Picture: Company logo", "parser": "xlsx"}
