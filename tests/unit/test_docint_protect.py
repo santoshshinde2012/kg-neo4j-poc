@@ -197,7 +197,6 @@ def test_settings_choose_the_scanner_and_the_masking() -> None:
 
 def test_the_redact_command_and_the_document_detail(capsys: pytest.CaptureFixture[str]) -> None:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     assert _run(_parser().parse_args(["docs", "redact", "Mail bob.lee@abc.example now"]), app) == 0
     out = capsys.readouterr().out
     assert "Mail [email]@abc.example now" in out

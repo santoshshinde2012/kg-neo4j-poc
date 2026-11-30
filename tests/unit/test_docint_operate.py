@@ -38,7 +38,6 @@ IN_MEMORY = 13  # the last two golden questions count rows with Cypher and need 
 @pytest.fixture
 def app() -> App:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     app.docint.store.write(sample_build())
     app.docint.search.indexer.index_all()
     app.docint.graph.service.build()
@@ -47,7 +46,6 @@ def app() -> App:
 
 
 def _d(app: App) -> DocIntServices:
-    assert app.docint is not None
     return app.docint
 
 

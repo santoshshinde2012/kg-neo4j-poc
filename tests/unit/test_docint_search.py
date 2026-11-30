@@ -98,14 +98,12 @@ def test_a_filter_hides_comments_and_other_versions() -> None:
 @pytest.fixture
 def search_app() -> App:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     app.docint.store.write(sample_build())
     app.docint.search.indexer.index_all()
     return app
 
 
 def test_every_mode_finds_the_right_chunk_and_a_date_picks_the_version(search_app: App) -> None:
-    assert search_app.docint is not None
     svc = search_app.docint.search.service
     assert svc.modes == ["keyword", "vector", "hybrid", "rerank"]
     for mode in svc.modes:
@@ -123,7 +121,6 @@ def test_every_mode_finds_the_right_chunk_and_a_date_picks_the_version(search_ap
 
 
 def test_indexing_saves_the_model_name_per_chunk_and_leaves_hidden_chunks_out(search_app: App) -> None:
-    assert search_app.docint is not None
     store = search_app.docint.store
     chunks = [c for d in store.documents() for c in store.chunks(d.id)]
     assert {c.embedding_model for c in chunks if not c.hidden} == {"hashing-256"}
@@ -131,7 +128,6 @@ def test_indexing_saves_the_model_name_per_chunk_and_leaves_hidden_chunks_out(se
 
 
 def test_the_where_am_i_line_raises_recall_in_every_mode(search_app: App) -> None:
-    assert search_app.docint is not None
     s = search_app.docint.search
     questions, k = load_questions(CORPUS.parent / "gold" / "search.json")
     rows = {r.strategy: r for r in compare_context(s.variants, s.docs, questions, k)}

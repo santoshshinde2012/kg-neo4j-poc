@@ -111,8 +111,6 @@ def _docs_ask(args: argparse.Namespace, services: DocIntServices, data_dir: Path
 def run_docs(args: argparse.Namespace, app: App) -> int:
     """Run a `docs` subcommand and return the exit code."""
     services = app.docint
-    if services is None:  # pragma: no cover - build_app always wires it
-        raise ValueError("the document-intelligence services are not wired")
     store = services.store
     match args.docs_action:
         case "ingest":

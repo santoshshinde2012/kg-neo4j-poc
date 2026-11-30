@@ -286,7 +286,6 @@ def test_the_page_names_no_outside_publication_and_uses_no_em_dash() -> None:
 def pdf_app() -> Iterator[App]:
     """The sample PDF read, chunked, indexed and graphed in memory (no OCR here, so the scanned page is empty)."""
     with build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct")) as app:
-        assert app.docint is not None
         app.docint.store.write(build_docint_pipeline().build(entries_from_folder(EXAMPLE / "input")))
         app.docint.search.indexer.index_all()
         app.docint.graph.service.build()

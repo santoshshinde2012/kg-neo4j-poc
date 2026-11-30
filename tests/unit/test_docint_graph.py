@@ -456,13 +456,11 @@ def test_references_resolve_by_date_stay_in_the_document_and_unknown_ones_are_re
 @pytest.fixture
 def graph_app() -> App:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     app.docint.store.write(sample_build())
     return app
 
 
 def test_build_is_repeatable_decisions_stick_and_undo_keeps_both_entities(graph_app: App) -> None:
-    assert graph_app.docint is not None
     svc = graph_app.docint.graph.service
     first = svc.build()
     assert svc.build().counts() == first.counts()
@@ -490,7 +488,6 @@ def test_build_is_repeatable_decisions_stick_and_undo_keeps_both_entities(graph_
 
 def test_an_empty_corpus_and_a_failing_model_are_reported_not_hidden() -> None:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     with pytest.raises(ValueError, match="corpus is empty"):
         app.docint.graph.service.build()
     from kg_poc.docint.graph.resolution.layers import LayeredResolver as Resolver
@@ -514,7 +511,6 @@ def test_an_empty_corpus_and_a_failing_model_are_reported_not_hidden() -> None:
 
 
 def test_hidden_comments_never_become_mentions(graph_app: App) -> None:
-    assert graph_app.docint is not None
     build = graph_app.docint.graph.service.build()
     hidden = {c.id for d in graph_app.docint.store.documents() for c in graph_app.docint.store.chunks(d.id) if c.hidden}
     assert hidden
@@ -553,7 +549,6 @@ def test_the_graph_commands_walk_the_whole_flow(graph_app: App, capsys: pytest.C
 def test_check_reports_problems_and_a_merged_name_shows_its_canonical_entity(
     graph_app: App, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert graph_app.docint is not None
     graph = graph_app.docint.graph
     graph.service.build()
     args = _parser().parse_args(["docs", "graph", "show", "--name", "Globex Incorporated"])
@@ -574,7 +569,6 @@ def test_the_sample_vendor_file_exists_for_the_resolution_demo() -> None:
 def test_the_marked_sample_gives_precision_and_recall_per_class_and_catches_a_worse_extractor(
     graph_app: App, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert graph_app.docint is not None
     build = graph_app.docint.graph.service.build()
     gold, floor = load_gold(CORPUS.parent / "gold" / "entities.json")
     result = evaluate(build, gold, floor)
