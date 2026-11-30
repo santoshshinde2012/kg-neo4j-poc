@@ -5,7 +5,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
 ### Added
+
+- **A workflow-first README.** The README now follows the end-to-end workflow: the approach, the stage map and the
+  thirteen-step journey, then each of the seven stages with its light and dark diagram, one line and a link to its
+  guide, then the release workflow. The long material moved to `docs/overview.md` and `docs/reference.md`, and
+  `docs/README.md` is a map of the workflow with what each walkthrough is for and an index of every diagram.
+- `scripts/README.md`: the naming rules, a table of every script group and the shell conventions.
+- An `IngestService` (`docint/ops/ingest.py`) and an ordered failure table (`cli_failure.py`) for the CLI.
+- `docint/ports.py` splits the document store into `DocReader`, `DocWriter` and `DocInspector`; `DocStore` is their
+  combination.
 
 - **One PDF, from the file to a cited answer** (`docs/one-pdf-journey.md`): one four-page sample PDF (`examples/one-pdf/`)
   with headings, a list, a table, a chart picture, captions, a footnote, a link, two columns, an equation, a vector chart
@@ -46,6 +57,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The captured outputs and snapshots in the flow guides and the walkthrough were refreshed from a new run. Only
   timestamps, ids and timings differ from the 1.1.0 capture.
 - Test counts and coverage in the README come from a new `./run.sh verify`.
+- The project title and description are plain and consistent across the repository and its metadata.
+- Document-intelligence I/O (Ollama, ClamAV, converters, Tesseract, Apple Vision) moved from `docint/` into
+  `adapters/docint/`; the document layer is now required in the composition root and a test keeps the core free of
+  adapter imports.
+- The release, docs, graph and ops commands dispatch through handler tables instead of long if-chains; the answer
+  composer and the integrity rules are tables too. Behaviour is unchanged.
+- `Settings` choices (backend, log level and format, read guard, OCR engine, malware scanner, PII mode) are `Literal`
+  types and the allowed values come from them.
+- `scripts/visuals/diagrams.py` is a short registry over one module per set of figures; the docs tests moved to
+  `tests/docs/`; the one-PDF figures moved to `docs/images/one-pdf/`.
 
 ## [1.1.0] - 2026-11-30
 
