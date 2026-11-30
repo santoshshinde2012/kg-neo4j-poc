@@ -105,15 +105,15 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-30
 
 ```text
 stage            result    time  detail
-check            PASS        0s  mypy strict: 328 source files
-unit             PASS       43s  1099 passed, coverage 94%
+check            PASS        1s  mypy strict: 333 source files
+unit             PASS       45s  1119 passed, coverage 94%
 reset+up         PASS       30s  
 seed             PASS        8s  
 demo             PASS        4s  
 health           PASS        1s  ready
 offline-demo     PASS        1s  
-integration      PASS       67s  28 passed, coverage 97%
-total            PASS      154s  Neo4j is still up with the demo data loaded
+integration      PASS       70s  28 passed, coverage 97%
+total            PASS      160s  Neo4j is still up with the demo data loaded
 ```
 
 ### Where to read next
@@ -425,12 +425,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="images/test-summary.svg" alt="Terminal: ruff, mypy strict, 1099 unit tests and 28 integration tests passing" width="760">
+  <img src="images/test-summary.svg" alt="Terminal: ruff, mypy strict, 1119 unit tests and 28 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 1099 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 1119 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 28 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -453,11 +453,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   329 files already formatted
-$ mypy (strict)         Success: no issues found in 328 source files
-unit                    1099 passed in 33.04s, coverage 94%
-integration             28 passed in 35.94s, coverage 97% with the unit data
-total elapsed           154 s
+$ ruff format --check   334 files already formatted
+$ mypy (strict)         Success: no issues found in 333 source files
+unit                    1119 passed in 35.46s, coverage 94%
+integration             28 passed in 38.07s, coverage 97% with the unit data
+total elapsed           160 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -550,7 +550,7 @@ kg-neo4j-poc/
     cli.py, cli_release.py, cli_docs.py, cli_ops.py, cli_args.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/, docs/             1099 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/, docs/             1119 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
