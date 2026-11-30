@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: If you use or refer to this project, please cite it using these metadata.
 type: software
 title: "Graph Plus Documents: cited answers from a Neo4j graph and document passages"
-version: 1.1.0
+version: 1.2.0
 authors:
   - family-names: Shinde
     given-names: Santosh
