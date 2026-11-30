@@ -84,6 +84,8 @@ the part of it that the stage inserts, with the Cypher query that draws it and a
 The same sample goes through every stage in the [document flow](docs/flow/README.md), with the real input, command and
 output of each step. [One PDF into a knowledge graph](docs/one-pdf-journey.md) follows a single file through all thirteen
 steps. The [stage checklist](docs/stage-checklist.md) maps every box to its code, command and test.
+Altogether there are 61 workflow sections: the seven README stages, the [docs index](docs/README.md), the seven stage
+guides and 33 step guides in the document flow, and the 13 one-PDF stages.
 
 ### How the seven stages and the thirteen steps line up
 
