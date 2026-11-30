@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Graph plus documents: a local Neo4j proof of concept for appliance-manual questions.
+# Graph Plus Documents: cited answers from a Neo4j graph and document passages (a local proof of concept).
 set -euo pipefail
 cd "$(dirname "$0")"
 

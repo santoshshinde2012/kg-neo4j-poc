@@ -42,7 +42,9 @@ Runner = Callable[[argparse.Namespace, App], int]
 
 def _parser() -> argparse.ArgumentParser:
     """Build the top-level argument parser with every command group."""
-    p = argparse.ArgumentParser(prog="kgpoc", description="Graph plus documents for appliance-manual questions.")
+    p = argparse.ArgumentParser(
+        prog="kgpoc", description="Graph Plus Documents: cited answers from a graph and passages"
+    )
     p.add_argument("--offline", action="store_true", help="use in-memory stores (no Neo4j); state lasts one command")
     p.add_argument("--log-level", choices=LOG_LEVELS, help="stderr log level (default: KG_LOG_LEVEL or WARNING)")
     sub = p.add_subparsers(dest="command", required=True)

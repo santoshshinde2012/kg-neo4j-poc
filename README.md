@@ -4,7 +4,7 @@
 
 <h1>Graph Plus Documents</h1>
 
-<p><strong>Cited answers from a Neo4j graph and manual passages, released like software.</strong><br>
+<p><strong>Cited answers from a Neo4j graph and document passages, released like software.</strong><br>
 A local proof of concept: runs on a laptop, needs no API keys.</p>
 
 <p>
