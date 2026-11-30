@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: If you use or refer to this project, please cite it using these metadata.
 type: software
-title: "Graph Plus Documents: A Local Neo4j Proof of Concept"
+title: "Graph Plus Documents: cited answers from a Neo4j graph and document passages"
 version: 1.1.0
 authors:
   - family-names: Shinde
@@ -11,10 +11,12 @@ authors:
 repository-code: "https://github.com/santoshshinde2012/kg-neo4j-poc"
 url: "https://github.com/santoshshinde2012/kg-neo4j-poc"
 abstract: >-
-  A local proof of concept where a Neo4j graph answers which appliances, foods,
-  modes and manual versions connect, and manual passages say what the manual
-  states. Every answer is checked against a supporting passage, asks for missing
-  context, and comes from one validated release with rollback.
+  A local proof of concept that answers questions from a Neo4j graph plus
+  passages from documents. The graph says which appliances, foods, modes and
+  manual versions connect, the passages say what the documents state, and a
+  document-intelligence layer reads PDFs, tables, scans and contracts into the
+  same store. Every answer is checked against a supporting passage, asks for
+  missing context, and comes from one validated release with rollback.
 keywords:
   - knowledge-graph
   - neo4j
