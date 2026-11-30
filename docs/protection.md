@@ -14,7 +14,7 @@ The front door runs a chain of checks, in order (size, local signatures, passwor
 
 ## Source access rules are captured, not enforced
 
-At intake each document gets the access rules of its source as metadata: the `acl` list in `manifest.json` (for example `["group:procurement"]`) and the owner and permission bits of the file (`fs-owner:`, `fs-mode:`). `docs show --doc ID` prints them. Nothing in this proof of concept decides who may see an answer; that is a separate access-control proof of concept, and it can read these values.
+At intake each document gets the access rules of its source as metadata: the `acl` list in `manifest.json` (for example `["group:procurement"]`) and the owner and permission bits of the file (`fs-owner:`, `fs-mode:`). `docs show --doc ID` prints them. Nothing in this proof of concept decides who may see an answer; access control is out of scope and not built here, and a future access layer can read these values.
 
 ## Personal data is masked before the indexes
 

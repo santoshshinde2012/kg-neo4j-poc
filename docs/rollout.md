@@ -26,7 +26,7 @@ How each gate maps to a command, so nobody argues about what "passes" means:
 
 ## Decision register
 
-Seventeen questions the sources leave open. For each one the register says what this proof of concept assumes, so the team can see what changes when it decides differently. The owner column is empty on purpose: it is the first thing to fill.
+Seventeen questions that stay open until the team decides. For each one the register says what this proof of concept assumes, so the team can see what changes when it decides differently. The owner column is empty on purpose: it is the first thing to fill.
 
 | No. | Decision | Why it matters | What the POC assumes today | Owner |
 |---|---|---|---|---|
@@ -58,6 +58,6 @@ Seventeen questions the sources leave open. For each one the register says what 
 
 ## Limits of this page
 
-- The phase names and gate thresholds are a proposal. The sources ask for four gates and a phase 0 to 4 rollout; the numbers (30 questions, 18 of 20 answers, and so on) are starting points that decision 11 replaces.
+- The phase names and gate thresholds are a proposal. The proposal is four gates and a phase 0 to 4 rollout; the numbers (30 questions, 18 of 20 answers, and so on) are starting points that decision 11 replaces.
 - No rollout was run. The commands named here are the ones this repository has and tests.
-- Access control is not part of this repository. Gate 3 assumes the separate access-control proof of concept are in place.
+- Access control is not part of this repository. Gate 3 assumes an access-control layer is in place before real documents are loaded.

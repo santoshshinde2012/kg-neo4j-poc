@@ -1,6 +1,6 @@
 """Born-digital PDF reader using the embedded text layer (pypdf).
 
-Source 053 describes rendering each page for a multimodal model. This reader is the offline, deterministic
+A multimodal model that looks at each rendered page is not used here. This reader is the offline, deterministic
 substitute for simple born-digital pages only: a page with no text layer (a scan) is returned empty and the pipeline
 reports it, instead of pretending it was read.
 """

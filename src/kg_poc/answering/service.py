@@ -1,4 +1,4 @@
-"""The question-answering workflow (the hybrid design source, "Practical Walk-through: answering one question").
+"""The question-answering workflow.
 
 route -> pin one release -> hand the question to the handler for its intent -> add what every answer carries.
 Pinning, name resolution and each intent live in their own classes; this one only sequences them.

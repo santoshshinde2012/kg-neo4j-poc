@@ -19,7 +19,7 @@ reference you can open when you need it.
 | [CLI reference](cli.md) | find every command and option |
 | [Configuration reference](configuration.md) | find every environment variable, default and accepted value |
 | [Troubleshooting](troubleshooting.md) | fix an error message or a held file |
-| [Glossary](glossary.md) | map an source term to the name this code uses |
+| [Glossary](glossary.md) | look up a term used in the docs and the code |
 | [Code structure](architecture.md) | see which package implements which stage |
 | [Document types](document-types.md) | see which file types are read, and how |
 
@@ -43,7 +43,7 @@ reference you can open when you need it.
 |---|---|
 | [Rollout](rollout.md) | phases, gates and the register of open decisions |
 | [Infrastructure](infrastructure.md) | sizing, scaling, cost and security mapping |
-| [Source coverage](stage-checklist.md) | every point of the two sources and where this project shows it |
+| [Stage checklist](stage-checklist.md) | every box of the seven stages with its code, command and test |
 
 ## Project files
 

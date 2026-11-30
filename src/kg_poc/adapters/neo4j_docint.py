@@ -1,4 +1,4 @@
-"""Neo4j corpus store: the lexical graph of the document layer (Document, Section, Chunk, Table, Figure, Form).
+"""Neo4j corpus store: the lexical graph (Document, Section, Chunk, Table, Figure, Form).
 
 Every write is a MERGE on an id, so re-running a batch never duplicates. Uniqueness constraints work in Community;
 the "existence" rules (a Chunk must have a page) are checked by ``problems()`` after each write instead.

@@ -1,7 +1,7 @@
 """Entities, evidence identity and the scoped use-instruction assertion.
 
-Everything here is an immutable value object. The use instruction is a record in its own right (the hybrid design
-source, "The ontology is a contract"): appliance, food, mode, temperature, unit, accessory, cook time and footnotes
+Everything here is an immutable value object. The use instruction is a record in its own right (an ontology contract):
+appliance, food, mode, temperature, unit, accessory, cook time and footnotes
 stay together with one source location, instead of being flattened into independent appliance-to-food and
 appliance-to-mode edges.
 """

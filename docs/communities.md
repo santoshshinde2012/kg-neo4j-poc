@@ -29,7 +29,7 @@ The router sends overview questions to the big-picture path. `StoredCommunities`
 
 ## Limits
 
-- The grouping is Louvain. Leiden fixes a rare case where Louvain leaves a poorly connected group; it is not in the Community edition and is not implemented here.
+- The grouping is Louvain. Leiden is a related method that fixes a rare case where Louvain leaves a poorly connected group; it is not in the Community edition and is not implemented here.
 - Reports are extractive and short. A model-written report would be another `CommunitySummarizer`; it is not exercised here.
 - On this small corpus the groups mostly follow documents. A larger corpus gives groups that cross documents.
-- Reports are built over everything; building them per access level belongs to the separate access-control source.
+- Reports are built over everything; building them per access level would need access control, which is not built here.

@@ -1,6 +1,6 @@
 """Integrity rules for a corpus, enforced in code because Community has no existence constraints.
 
-The second source suggests Enterprise existence constraints for rules such as "every Chunk must have a page". Neo4j
+Enterprise existence constraints would enforce rules such as "every Chunk must have a page". Neo4j
 Community cannot enforce those, so the same rules run as a check after every write, in memory and in Neo4j.
 """
 

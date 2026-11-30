@@ -1,4 +1,4 @@
-"""Consolidation.
+"""Consolidation: merging table fragments that continue across pages.
 
 Fragments merge only when they are compatible: same document version, identical column meanings, consecutive pages,
 and the continuation starts its page. A matching header alone never authorizes a merge across documents or gaps.

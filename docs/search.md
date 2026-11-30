@@ -38,7 +38,7 @@ The vector index is created with the server's defaults. On the Neo4j used here, 
 | hybrid | 0.71 | 1.00 |
 | rerank | 0.86 | 1.00 |
 
-On this small corpus the line lifts every mode, and fusion with re-rank gives the best order of the right chunk (mean reciprocal rank 0.96). That confirms the source claim on our own files; it is a sample of 14 questions with a hashing embedder, not a benchmark, so the size of the lift will differ with real documents and a real embedding model.
+On this small corpus the line lifts every mode, and fusion with re-rank gives the best order of the right chunk (mean reciprocal rank 0.96). That shows the benefit of the context line on our own files; it is a sample of 14 questions with a hashing embedder, not a benchmark, so the size of the lift will differ with real documents and a real embedding model.
 
 ## Limits
 

@@ -8,7 +8,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - A docs index (`docs/README.md`), a configuration reference with every environment variable, a troubleshooting page,
-  a glossary that maps source terms to project terms, and a code-structure page that shows which package implements
+  a glossary of the project's terms, and a code-structure page that shows which package implements
   which stage. Tests check that the index links every page, that every relative link and anchor resolves, and that the
   configuration page names every variable the code reads.
 - Google-style docstrings on every module, class, method and function in `src/`, enforced by ruff (`D` rules with the
@@ -26,6 +26,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `scripts/restore_drill.sh` and a recorded run: backup, change, restore, and a check that the change is gone.
 
 ### Changed
+
+- The docs describe the project on its own terms. The old coverage page and its test are removed, the box-by-box
+  checklist stays as `docs/stage-checklist.md`, the glossary is a plain glossary of the project's terms, and
+  docstrings, help text and the README no longer point at outside writing.
 
 - The Neo4j container runs as its own unprivileged user from the first process (`user: "7474:7474"`).
 - The Neo4j password is no longer part of the text form of the settings.
@@ -86,7 +90,7 @@ reviews, PDFs with tables, charts and scanned pages), with every claim cited and
 
 ### Known limits
 
-- Access control is out of scope here.
+- Access control is out of scope here (not built here).
 - Leiden needs the Graph Data Science library, so communities use Louvain.
 - The official ClamAV signatures are not bundled; run `freshclam`. Detection is tested with a one-line signature database.
 - Handwriting, vector charts and equations in PDF files are not read.

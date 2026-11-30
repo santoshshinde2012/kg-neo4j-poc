@@ -23,9 +23,7 @@ from kg_poc.wiring.docint_graph import GraphServices
 
 def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Add the `docs` command group to the parser."""
-    docs = sub.add_parser(
-        "docs", help="the document corpus: contracts, vendors and policies as sections and chunks"
-    )
+    docs = sub.add_parser("docs", help="the document corpus: contracts, vendors and policies as sections and chunks")
     ds = docs.add_subparsers(dest="docs_action", required=True)
     ing = ds.add_parser(
         "ingest", help="read a folder (default: data/docint/corpus), build sections and chunks, store them"

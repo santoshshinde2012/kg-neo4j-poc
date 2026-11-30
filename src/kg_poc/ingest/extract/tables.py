@@ -1,6 +1,6 @@
 """Deterministic cooking-guide table extractor.
 
-This is the offline default for the schema-specific parsing task in the hybrid design source, step 3. A model-backed
+This is the offline default for schema-specific table parsing. A model-backed
 extractor can implement the same ``TableExtractor`` port; consolidation, validation and evidence checks stay unchanged.
 Only tables whose header matches the ontology's cooking-guide header are parsed. Other tables remain document evidence.
 """

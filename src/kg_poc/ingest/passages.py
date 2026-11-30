@@ -1,8 +1,7 @@
 """Passage building: section passages plus one contextual passage per cooking-guide row.
 
 A row passage keeps the column headers, the row's cells verbatim and the full text of every footnote the row cites,
-so retrieval returns a temperature together with its conditions (the PDF-to-graph source, "keep the footnote with
-the row").
+so retrieval returns a temperature together with its conditions (the footnote stays with the row).
 """
 
 from __future__ import annotations

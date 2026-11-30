@@ -7,9 +7,9 @@ technical findings that came up while building it.
 
 ## Why kitchen appliances and their manuals
 
-The patterns this project demonstrates come from a knowledge graph source series ("Graph Plus Documents", "From PDF
-Pages to Graph Facts" and "[title removed]"). The example needed to keep every pattern intact while
-being something any reader understands without domain knowledge. Ovens, air fryers and their user manuals fit:
+The patterns this project demonstrates are a graph for relationship questions, passages for document questions, a
+table parsed with its footnotes, and a release that is validated before it serves. The example needed to keep every
+pattern intact while being something any reader understands without domain knowledge. Ovens, air fryers and their user manuals fit:
 
 - Everyone has read a cooking guide table: food, mode, temperature, time, which accessory to use, and a footnote such
   as "Preheat the oven for 10 minutes first."
@@ -66,7 +66,7 @@ nothing here is cooking advice.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/ingest-pipeline-dark.svg">
-    <img src="images/ingest-pipeline-light.svg" alt="Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and build the graph and the passages. Not in this first slice: permissions, time validity, OCR and images, and hosted models; the document layer adds the middle two and permissions are a separate project." width="900">
+    <img src="images/ingest-pipeline-light.svg" alt="Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and build the graph and the passages. Not in this first slice: permissions, time validity, OCR and images, and hosted models; the document layer adds the middle two and permissions are not built." width="900">
   </picture>
 </p>
 
