@@ -12,7 +12,7 @@ import render_release_graph
 from kg_poc.composition import App
 from kg_poc.domain.answers import AnswerStatus
 from kg_poc.release.faults import StaleTemperatureFault
-from visuals import concepts, diagrams, figures, icons
+from visuals import concepts, diagrams, figures, icons, model_figures, release_figures
 from visuals.theme import LIGHT, THEMES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -122,14 +122,14 @@ def test_no_figure_has_a_title_and_every_figure_has_a_description() -> None:
 
 def test_the_status_figure_shows_exactly_the_real_answer_statuses() -> None:
     """The cards take their labels from the enum, so a renamed or added status changes (or breaks) the figure."""
-    assert set(diagrams.STATUS_ICONS) == set(AnswerStatus)
-    assert len(set(diagrams.STATUS_ICONS.values())) == len(AnswerStatus)
+    assert set(model_figures.STATUS_ICONS) == set(AnswerStatus)
+    assert len(set(model_figures.STATUS_ICONS.values())) == len(AnswerStatus)
 
 
 def test_the_gate_figure_lists_the_real_gates_in_order_with_the_real_blocking_flags(memory_app: App) -> None:
     result = memory_app.releases.publish(ROOT / "examples" / "walkthrough" / "toaster-v1")
     real = [(r.name, r.blocking) for r in result.validation.results]
-    drawn = [(label.lower().replace(" ", "-"), blocking) for label, _, blocking in diagrams.GATES]
+    drawn = [(label.lower().replace(" ", "-"), blocking) for label, _, blocking in release_figures.GATES]
     assert drawn == real
 
 
@@ -139,7 +139,7 @@ def test_the_release_story_failing_gates_are_the_ones_the_stale_fault_fails(memo
     bad = memory_app.releases.publish(v2, [StaleTemperatureFault("TO-100", "200")])
     names = [r.name for r in bad.validation.results]
     failing = frozenset(i for i, r in enumerate(bad.validation.results) if not r.passed)
-    story = diagrams._story("R0001", "R0002", "R0003", "200 °C", "180 °C")
+    story = release_figures._story("R0001", "R0002", "R0003", "200 °C", "180 °C")
     assert story[1].failing == failing, [names[i] for i in failing]
     assert not bad.activated
     assert [s.release for s in story] == ["R0001", "R0002", "R0003", "R0001"]
