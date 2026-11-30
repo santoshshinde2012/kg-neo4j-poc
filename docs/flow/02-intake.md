@@ -15,6 +15,12 @@ same two thread files go through here, plus a few small files made on the spot t
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** The files of the folder.
+- **Out:** An accepted file with its hash, true type and access rules, or a review item with a reason.
+- **Command:** `./run.sh docs ingest <folder>`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -59,6 +65,12 @@ malware scanner: none installed (local signature check only)
 {"file": "renamed-scan.png", "true_type": "pdf", "sha256": "d7cff0c0ce44", "notes": ["the extension says '.png' but the content is pdf"], "stopped": null}
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step checks the bytes of a file before it is read; nothing is written to Neo4j.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/frontdoor/types.py`
@@ -91,6 +103,12 @@ malware scanner: none installed (local signature check only)
 ```
 
 > ClamAV is not installed on this machine, so the first line says so and only the local signature check ran. The ClamAV adapter is tested against a fake program.
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step scans the bytes of a file before it is read; nothing is written to Neo4j.
+<!-- graph:end -->
 
 **Proof**
 
@@ -131,10 +149,26 @@ The rules captured for each document:
 {"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"]}
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The access rules are only captured here; they are stored later as a property of the Document node, which the view of the unified document model shows.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/acl.py`
 - Test: `tests/unit/test_docint_protect.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. Detect type | not applicable, see the step | - | - |
+| 2. Malware scan | not applicable, see the step | - | - |
+| 3. Capture ACL | not applicable, see the step | - | - |
+<!-- stage-graph:end -->
 
 ## Advantages
 

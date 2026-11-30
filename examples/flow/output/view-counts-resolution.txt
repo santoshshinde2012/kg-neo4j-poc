@@ -1,0 +1,12 @@
+Nodes drawn: 13
+  Chunk           3
+  Mention         3
+  Section         3
+  Document        2
+  Entity          2
+Relationships drawn: 13
+  HAS_CHUNK       3
+  HAS_MENTION     3
+  HAS_SECTION     3
+  RESOLVES_TO     3
+  SAME_AS         1

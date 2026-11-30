@@ -200,6 +200,20 @@ step s6-chunks-cypher cypher "$Q/chunks.cypher"
 step s6-keyword-cypher cypher "$Q/keyword.cypher"
 step s6-keyword-search ./run.sh docs search "notice period" --mode keyword --limit 3
 step t6-keyword-code ./run.sh docs search "Widget-X" --mode keyword --limit 3
+# What each Neo4j Browser view draws, counted from the same query (the guides show it beside the picture)
+step view-counts-lexical uv run python scripts/view_counts.py "$Q/view-lexical.cypher"
+step view-counts-chunks uv run python scripts/view_counts.py "$Q/view-chunks.cypher"
+step view-counts-schema uv run python scripts/view_counts.py "$Q/view-schema.cypher"
+step view-counts-entity-graph uv run python scripts/view_counts.py "$Q/view-entity-graph.cypher"
+step view-counts-resolution uv run python scripts/view_counts.py "$Q/view-resolution.cypher"
+step view-counts-communities uv run python scripts/view_counts.py "$Q/view-communities.cypher"
+step view-counts-knowledge-graph uv run python scripts/view_counts.py "$Q/view-knowledge-graph.cypher"
+step view-counts-vector uv run python scripts/view_counts.py "$Q/view-vector.cypher"
+step view-counts-provenance uv run python scripts/view_counts.py "$Q/view-provenance.cypher"
+step view-counts-keyword uv run python scripts/view_counts.py "$Q/view-keyword.cypher"
+step view-counts-hybrid uv run python scripts/view_counts.py "$Q/view-hybrid.cypher"
+step view-counts-citation uv run python scripts/view_counts.py "$Q/view-citation.cypher"
+step view-counts-monitoring uv run python scripts/view_counts.py "$Q/view-monitoring.cypher"
 if [ -z "$ONLY" ]; then
   echo "==> neo4j browser screenshots"
   uv run --with playwright --with pillow python scripts/capture_flow_browser.py ||

@@ -46,6 +46,10 @@ The rules captured for each document:
 {"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"]}
 ```
 
+## In the graph
+
+Not applicable: The access rules are only captured here; they are stored later as a property of the Document node, which the view of the unified document model shows.
+
 ## What to notice
 
 - The contract has two group rules from the manifest and two file-system rules; the PDF has only the file-system rules.

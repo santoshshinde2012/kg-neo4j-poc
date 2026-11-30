@@ -16,6 +16,12 @@ Neo4j.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** The typed blocks.
+- **Out:** One document model and masked chunks, written to Neo4j with their where-am-I lines.
+- **Command:** `./run.sh docs ingest <folder>`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -61,6 +67,12 @@ OCR engine (KG_OCR=auto): AppleVisionOcr
 ```
 
 > The Ollama vision path is tested with a fake HTTP post only; no model was run for this guide.
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The vision model reads a picture and returns text in memory; the text is stored later in a Figure node, which the view of the unified document model shows.
+<!-- graph:end -->
 
 **Proof**
 
@@ -110,6 +122,34 @@ Two documents, their sections, the access rules and the masked-data counts:
   VENDOR-RISK-REVIEW@1:s4  level 2  page 2  3. Spend by region
 note: acme-supply-agreement-v2.md: masked 1 email, 1 phone before indexing (the source file is unchanged)
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-lexical-graph-dark.png">
+    <img src="../images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="700">
+  </picture>
+</p>
+
+The unified document model as stored: each document, its sections, and the chunks, tables and figures on them. Query `examples/flow/queries/view-lexical.cypher`; counted from it:
+
+<!-- output: view-counts-lexical -->
+```text
+Nodes drawn: 27
+  Chunk          13
+  Section         9
+  Document        2
+  Table           2
+  Figure          1
+Relationships drawn: 25
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_TABLE       2
+  HAS_FIGURE      1
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -183,6 +223,30 @@ VENDOR-RISK-REVIEW@1  Vendor Risk Review  (valid 2026-11-01 to now, parser pdf, 
       ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. Late notice renews the
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-chunks-dark.png">
+    <img src="../images/flow/flow-chunks-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to numbered yellow chunk nodes." width="700">
+  </picture>
+</p>
+
+The chunks of each document hang from the section they came from, in reading order. Query `examples/flow/queries/view-chunks.cypher`; counted from it:
+
+<!-- output: view-counts-chunks -->
+```text
+Nodes drawn: 24
+  Chunk          13
+  Section         9
+  Document        2
+Relationships drawn: 22
+  HAS_CHUNK      13
+  HAS_SECTION     9
+```
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/chunking.py`
@@ -223,10 +287,27 @@ chunk, text_as_stored
 
 > Names are not detected as personal data by the pattern masker; a named-entity model would be the next step.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The masking changes the text of a chunk before it is written, so the graph never holds the original; it adds no node or relationship of its own.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/privacy/redaction.py`
 - Test: `tests/unit/test_docint_protect.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. Vision model | not applicable, see the step | - | - |
+| 2. Unified doc model | `flow-lexical-graph` | 27 | 25 |
+| 3. Chunking | `flow-chunks` | 24 | 22 |
+| 4. PII redaction | not applicable, see the step | - | - |
+<!-- stage-graph:end -->
 
 ## Advantages
 

@@ -88,6 +88,37 @@ chunk, kind, page, where_am_i
 "VENDOR-RISK-REVIEW@1:c007", "text", 3, "Vendor Risk Review > Vendor risk review > 3. Spend by region (page 3)"
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-provenance-dark.png">
+    <img src="../../images/flow/flow-provenance-light.png" alt="Neo4j Browser graph. One yellow chunk node joined to its grey section node and its blue document node." width="760">
+  </picture>
+</p>
+
+The trail from one chunk back to its section and the exact document version that holds it. Query `examples/flow/queries/view-provenance.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-provenance.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-provenance.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-provenance -->
+```text
+Nodes drawn: 3
+  Chunk           1
+  Document        1
+  Section         1
+Relationships drawn: 2
+  HAS_CHUNK       1
+  HAS_SECTION     1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - `ACME-SUPPLY@2` is a version: a new version is a new document, so old answers still point to the text they used.

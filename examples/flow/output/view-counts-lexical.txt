@@ -1,0 +1,11 @@
+Nodes drawn: 27
+  Chunk          13
+  Section         9
+  Document        2
+  Table           2
+  Figure          1
+Relationships drawn: 25
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_TABLE       2
+  HAS_FIGURE      1

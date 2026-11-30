@@ -16,6 +16,12 @@ database.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** The chunks in Neo4j.
+- **Out:** Entities and relations with their evidence, merges that can be undone, and communities.
+- **Command:** `./run.sh docs graph build`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -92,6 +98,48 @@ Relations:
 - RELATED_TO (Organization|Person|Department|Contract|Clause|Obligation|Policy|Regulation|Product|Project|Location|Amount|Risk -> Organization|Person|Department|Contract|Clause|Obligation|Policy|Regulation|Product|Project|Location|Amount|Risk): Any other link; its type property says which
 RELATED_TO needs a type from: located_in, owns, part_of, mitigates, costs, listed_in, works_for, refers_to
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-schema-dark.png">
+    <img src="../images/flow/flow-schema-light.png" alt="Neo4j Browser schema graph with one node for each label: Document, Section, Chunk, Table, Figure, Mention, Entity, Community and GraphRun, joined by arrows named after the relationship types." width="700">
+  </picture>
+</p>
+
+The ontology as the database holds it: one node for each label and one arrow for each relationship type. Query `examples/flow/queries/view-schema.cypher`; counted from it:
+
+<!-- output: view-counts-schema -->
+```text
+Nodes drawn: 9
+  Chunk             1
+  Community         1
+  Document          1
+  Entity            1
+  Figure            1
+  GraphRun          1
+  Mention           1
+  Section           1
+  Table             1
+Relationships drawn: 15
+  SUMMARIZES        2
+  HAS_CHUNK         1
+  HAS_CLAUSE        1
+  HAS_FIGURE        1
+  HAS_MENTION       1
+  HAS_OBLIGATION    1
+  HAS_SECTION       1
+  HAS_TABLE         1
+  IN_COMMUNITY      1
+  NEXT              1
+  PARTY_TO          1
+  RESOLVES_TO       1
+  SAME_AS           1
+  SUPPLIES          1
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -198,9 +246,32 @@ relation, source, target
 
 The lexical graph of the PDF (Document, Section, Chunk, Table, Figure) in Neo4j Browser:
 
-![The lexical graph of the PDF (Document, Section, Chunk, Table, Figure) in Neo4j Browser (Neo4j Browser snapshot)](../images/flow/flow-lexical-graph.png)
-
 > Organizations are found by a legal suffix, by a name in `data/docint/vocabulary.json` (so Globex and Orion are organizations without one), or by a "<Name> supplies <goods>" line. A list is read as Risk entities only inside a risk register. The vocabulary is a hand-kept list: a vendor that is in neither the list nor such a line is missed. A model-based extractor would do better; it is tested with a fake post only.
+
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-entity-graph-dark.png">
+    <img src="../images/flow/flow-entity-graph-light.png" alt="Neo4j Browser graph of purple entity nodes joined by arrows named after the relation, such as PARTY_TO, SUPPLIES and HAS_OBLIGATION." width="700">
+  </picture>
+</p>
+
+The facts between entities: who is party to what, what supplies what, what carries which clause or obligation. Query `examples/flow/queries/view-entity-graph.cypher`; counted from it:
+
+<!-- output: view-counts-entity-graph -->
+```text
+Nodes drawn: 15
+  Entity           15
+Relationships drawn: 13
+  HAS_CLAUSE        6
+  SUPPLIES          3
+  PARTY_TO          2
+  HAS_OBLIGATION    1
+  SAME_AS           1
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -268,11 +339,36 @@ ABC Ltd  [Organization]  organization:abc-ltd
 
 The mentions in both documents that resolve to the merged organization, in Neo4j Browser:
 
-![The mentions in both documents that resolve to the merged organization, in Neo4j Browser (Neo4j Browser snapshot)](../images/flow/flow-resolution.png)
-
 All the facts between entities in Neo4j Browser:
 
-![All the facts between entities in Neo4j Browser (Neo4j Browser snapshot)](../images/flow/flow-entity-graph.png)
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-resolution-dark.png">
+    <img src="../images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Grey mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="700">
+  </picture>
+</p>
+
+The mentions in both documents merged into one organization, with the SAME_AS link between its two names. Query `examples/flow/queries/view-resolution.cypher`; counted from it:
+
+<!-- output: view-counts-resolution -->
+```text
+Nodes drawn: 13
+  Chunk           3
+  Mention         3
+  Section         3
+  Document        2
+  Entity          2
+Relationships drawn: 13
+  HAS_CHUNK       3
+  HAS_MENTION     3
+  HAS_SECTION     3
+  RESOLVES_TO     3
+  SAME_AS         1
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -332,14 +428,45 @@ community, title, entities
 
 The community and its entities in Neo4j Browser:
 
-![The community and its entities in Neo4j Browser (Neo4j Browser snapshot)](../images/flow/flow-communities.png)
-
 > Only one community forms on two documents; on a larger corpus there are more. Louvain stands in for Graph Data Science's Leiden, which is not in Neo4j Community.
+
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-communities-dark.png">
+    <img src="../images/flow/flow-communities-light.png" alt="Neo4j Browser graph. Purple entity nodes point with IN_COMMUNITY to a red community node." width="700">
+  </picture>
+</p>
+
+Each community node with the entities that belong to it. Query `examples/flow/queries/view-communities.cypher`; counted from it:
+
+<!-- output: view-counts-communities -->
+```text
+Nodes drawn: 7
+  Entity          6
+  Community       1
+Relationships drawn: 6
+  IN_COMMUNITY    6
+```
+<!-- graph:end -->
 
 **Proof**
 
 - Code: `src/kg_poc/docint/graph/communities/service.py`, `src/kg_poc/docint/graph/communities/detect.py`
 - Test: `tests/unit/test_docint_communities.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. Ontology | `flow-schema` | 9 | 15 |
+| 2. Entities and relations | `flow-entity-graph` | 15 | 13 |
+| 3. Entity resolution | `flow-resolution` | 13 | 13 |
+| 4. Communities and reports | `flow-communities` | 7 | 6 |
+<!-- stage-graph:end -->
 
 ## Advantages
 

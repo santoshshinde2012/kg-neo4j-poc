@@ -84,6 +84,10 @@ warning: converted from .doc with textutil; formatting may differ
 {"kind": "paragraph", "page": 1, "text": "• Bullet one", "parser": "docx"}
 ```
 
+## In the graph
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+
 ## What to notice
 
 - The deleted `45 days` is a `tracked_change` block and the comment is a `comment` block, both `hidden`; the visible text says `30 days`.

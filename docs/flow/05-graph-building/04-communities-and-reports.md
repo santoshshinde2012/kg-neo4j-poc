@@ -63,7 +63,34 @@ community, title, entities
 "C001", "Acme Supply Agreement / Acme Corp", 6
 ```
 
-![The community and its entities (Neo4j Browser snapshot)](../../images/flow/flow-communities.png)
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-communities-dark.png">
+    <img src="../../images/flow/flow-communities-light.png" alt="Neo4j Browser graph. Purple entity nodes point with IN_COMMUNITY to a red community node." width="760">
+  </picture>
+</p>
+
+Each community node with the entities that belong to it. Query `examples/flow/queries/view-communities.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-communities.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-communities.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-communities -->
+```text
+Nodes drawn: 7
+  Entity          6
+  Community       1
+Relationships drawn: 6
+  IN_COMMUNITY    6
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
 
 ## What to notice
 

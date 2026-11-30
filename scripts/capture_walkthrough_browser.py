@@ -18,18 +18,19 @@ Screenshots are single theme (the Browser's own light theme) and are saved as op
 from __future__ import annotations
 
 import argparse
-import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import browser_style
 from localenv import env
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images" / "walkthrough"
 
-VIEWPORT = {"width": 1440, "height": 900}
+VIEWPORT = {"width": 1440, "height": 900}  # table views
 SCALE = 2
+MARGIN = 44  # css pixels of canvas kept around the graph
 STYLE_KEY = "nx.v1.nx.graphStyling"
 
 PATH_RELS = "FOR_FOOD|IN_MODE|FOR_APPLIANCE|STATED_IN"
@@ -52,7 +53,7 @@ NODE_STYLES: dict[str, dict[str, Any]] = {
     "ActivePointer": {"color": "#EF4444", "size": 50, "captions": ["release_id"]},
     "ReleaseEvent": {"color": "#CBD5E1", "size": 38, "captions": ["action"]},
 }
-REL_TYPES = ("NAMES", "HAS_FEATURE", "HAS_MANUAL", "FOR_APPLIANCE", "FOR_FOOD", "IN_MODE", "STATED_IN")
+REL_TYPES: tuple[str, ...] = ("NAMES", "HAS_FEATURE", "HAS_MANUAL", "FOR_APPLIANCE", "FOR_FOOD", "IN_MODE", "STATED_IN")
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +71,9 @@ class Shot:
     query: str
     view: str = "graph"  # "graph" or "table"
     style: dict[str, dict[str, Any]] = field(default_factory=dict)  # label -> style keys to change for this shot
+    layout: str = "force"  # "force" or "hierarchical"
+    themed: bool = False  # True: one picture for the Browser's light theme and one for its dark theme
+    size: tuple[int, int] = (1400, 1000)  # the browser window of a graph view; a big graph needs a big one
 
 
 SHOTS: tuple[Shot, ...] = (
@@ -154,23 +158,7 @@ STATES = ("seeded", "switched", "rolled")
 
 
 def styling_json(overrides: dict[str, dict[str, Any]] | None = None) -> str:
-    overrides = overrides or {}
-    node_styles = {}
-    for label, base in NODE_STYLES.items():
-        s = {**base, **overrides.get(label, {})}
-        node_styles[label] = {
-            "color": s["color"],
-            "size": s["size"],
-            "captions": [{"type": "property", "captionKey": key} for key in s["captions"]],
-        }
-    return json.dumps(
-        {
-            "nodeStyles": json.dumps(node_styles),
-            "relStyles": json.dumps({t: {} for t in REL_TYPES}),
-            "stylingPriorityOrder": json.dumps(list(NODE_STYLES)),
-            "_persist": json.dumps({"version": 1, "rehydrated": True}),
-        }
-    )
+    return browser_style.styling_json(NODE_STYLES, tuple(REL_TYPES), overrides)
 
 
 def _dismiss(page: Any) -> None:
@@ -246,9 +234,93 @@ def _optimize(path: Path) -> None:
         quantized.save(path, optimize=True)
 
 
-def _shoot(browser: Any, shot: Shot, target: Target, *, debug: bool) -> None:
-    """One shot in a fresh browser context, so its node styling (set before the page loads) is its own."""
-    context = browser.new_context(viewport=VIEWPORT, device_scale_factor=SCALE)
+_OVERLAYS = ("Toggle graph details panel", "Select gesture", "Zoom in", "Zoom out", "Zoom to fit", "Select layout")
+
+
+def _canvas_box(page: Any) -> dict[str, float]:
+    box = page.locator("canvas").first.bounding_box()
+    if box is None:
+        raise SystemExit("could not find the graph canvas")
+    return dict(box)
+
+
+def _choose_layout(page: Any, layout: str) -> None:
+    if layout != "hierarchical":
+        return
+    page.get_by_role("button", name="Select layout").click()
+    page.get_by_text("Hierarchical layout").first.click()
+    page.wait_for_timeout(1500)
+
+
+def _settle(page: Any, box: dict[str, float]) -> bytes:
+    """Wait until two looks at the canvas, half a second apart, are the same (the force layout has stopped)."""
+    clip = {"x": box["x"], "y": box["y"], "width": box["width"], "height": box["height"]}
+    last = page.screenshot(clip=clip)
+    for _ in range(24):
+        page.wait_for_timeout(500)
+        now = page.screenshot(clip=clip)
+        if now == last:
+            return bytes(now)
+        last = now
+    return bytes(last)
+
+
+def _mask_overlays(page: Any, box: dict[str, float]) -> list[tuple[float, float, float, float]]:
+    """The Browser's controls drawn over the canvas, as boxes relative to the canvas, to paint over."""
+    out = []
+    for name in _OVERLAYS:
+        button = page.get_by_role("button", name=name)
+        if button.count() == 0 or not button.first.is_visible():
+            continue
+        b = button.first.bounding_box()
+        if b is None:
+            continue
+        out.append(
+            (
+                b["x"] - box["x"] - 14,
+                b["y"] - box["y"] - 14,
+                b["x"] - box["x"] + b["width"] + 14,
+                b["y"] - box["y"] + b["height"] + 14,
+            )
+        )
+    return out
+
+
+def _graph_only(png: bytes, masks: list[tuple[float, float, float, float]], path: Path) -> None:
+    """Paint over the controls, then crop to the graph with an even margin."""
+    import io  # noqa: PLC0415
+
+    from PIL import Image, ImageChops, ImageDraw  # noqa: PLC0415
+
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    background = img.getpixel((6, 6))
+    draw = ImageDraw.Draw(img)
+    for x0, y0, x1, y1 in masks:
+        draw.rectangle((x0 * SCALE, y0 * SCALE, x1 * SCALE, y1 * SCALE), fill=background)
+    edge = 6 * SCALE  # the canvas draws a hairline along its border; it is not part of the graph
+    for rect in (
+        (0, 0, img.width, edge),
+        (0, img.height - edge, img.width, img.height),
+        (0, 0, edge, img.height),
+        (img.width - edge, 0, img.width, img.height),
+    ):
+        draw.rectangle(rect, fill=background)
+    diff = (
+        ImageChops.difference(img, Image.new("RGB", img.size, background))
+        .convert("L")
+        .point(lambda v: 255 if v > 14 else 0)
+    )
+    bbox = diff.getbbox()
+    if bbox is None:
+        raise SystemExit(f"the graph for {path.name} is empty")
+    pad = MARGIN * SCALE
+    left, top = max(bbox[0] - pad, 0), max(bbox[1] - pad, 0)
+    right, bottom = min(bbox[2] + pad, img.width), min(bbox[3] + pad, img.height)
+    img.crop((left, top, right, bottom)).save(path)
+
+
+def _open(browser: Any, shot: Shot, target: Target, theme: str, viewport: dict[str, int]) -> Any:
+    context = browser.new_context(viewport=viewport, device_scale_factor=SCALE, color_scheme=theme)
     context.add_init_script(f"window.localStorage.setItem({STYLE_KEY!r}, {styling_json(shot.style)!r});")
     page = context.new_page()
     page.goto(target.http_url, wait_until="domcontentloaded", timeout=60_000)
@@ -258,18 +330,42 @@ def _shoot(browser: Any, shot: Shot, target: Target, *, debug: bool) -> None:
     _collapse_sidebar(page)
     _run(page, shot.query)
     _dismiss(page)
+    return page
+
+
+def _shoot(browser: Any, shot: Shot, target: Target, *, debug: bool) -> None:
+    """One shot in a fresh browser context per theme, so its node styling (set before the page loads) is its own.
+
+    A graph view is the canvas alone, cropped to the graph, in a fixed viewport at 2x; a table view is the Browser's
+    result frame. The node counts a reader wants are in the document, beside the picture, and come from the same query.
+    """
     if shot.view == "table":
+        page = _open(browser, shot, target, "light", VIEWPORT)
         page.get_by_role("tab", name="Table").first.click()
         page.wait_for_timeout(800)
-    else:
+        path = OUT / f"{shot.name}.png"
+        page.screenshot(path=str(path), clip=_clip(page))
+        _optimize(path)
+        print(f"wrote {path.relative_to(ROOT)}")
+        page.context.close()
+        return
+    for theme in ("light", "dark") if shot.themed else ("light",):
+        page = _open(browser, shot, target, theme, {"width": shot.size[0], "height": shot.size[1]})
+        page.get_by_role("button", name="Toggle graph details panel").click()
+        page.wait_for_timeout(600)
+        _choose_layout(page, shot.layout)
         _fit(page)
-    path = OUT / f"{shot.name}.png"
-    page.screenshot(path=str(path), clip=_clip(page))
-    if debug:
-        page.screenshot(path=str(OUT / f"{shot.name}-debug.png"))
-    _optimize(path)
-    print(f"wrote {path.relative_to(ROOT)}")
-    context.close()
+        box = _canvas_box(page)
+        png = _settle(page, box)
+        masks = _mask_overlays(page, box)
+        name = f"{shot.name}-{theme}" if shot.themed else shot.name
+        path = OUT / f"{name}.png"
+        _graph_only(png, masks, path)
+        if debug:
+            page.screenshot(path=str(OUT / f"{name}-debug.png"))
+        _optimize(path)
+        print(f"wrote {path.relative_to(ROOT)}")
+        page.context.close()
 
 
 def capture(state: str, names: set[str] | None, target: Target, *, debug: bool) -> None:

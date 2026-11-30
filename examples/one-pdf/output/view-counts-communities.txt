@@ -1,0 +1,5 @@
+Nodes drawn: 8
+  Entity          6
+  Community       2
+Relationships drawn: 6
+  IN_COMMUNITY    6

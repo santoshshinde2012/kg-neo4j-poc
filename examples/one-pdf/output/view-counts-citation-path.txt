@@ -1,0 +1,12 @@
+Nodes drawn: 6
+  Entity          2
+  Chunk           1
+  Document        1
+  Mention         1
+  Section         1
+Relationships drawn: 5
+  HAS_CHUNK       1
+  HAS_MENTION     1
+  HAS_SECTION     1
+  RESOLVES_TO     1
+  SUPPLIES        1

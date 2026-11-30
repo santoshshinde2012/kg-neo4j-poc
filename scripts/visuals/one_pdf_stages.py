@@ -318,7 +318,7 @@ def extract(t: Theme) -> Canvas:
 def resolve(t: Theme) -> Canvas:
     """Two names for one thing are merged in layers, with a link that can be undone."""
     left_w, layer_w = 172, 176
-    cluster = Box(left_w + 52, 0, 2 * layer_w + 3 * 14, 40 + 2 * CARD_H + 12 + 16)
+    cluster = Box(left_w + 52, 0, 2 * layer_w + 3 * 14, 40 + 3 * CARD_H + 2 * 12 + 16)
     right = Box(cluster.right + 52, 0, 188, 3 * CARD_H + 2 * 28)
     height = max(cluster.h, right.h)
     c = Canvas(
@@ -326,9 +326,9 @@ def resolve(t: Theme) -> Canvas:
         height,
         t,
         label=(
-            "Resolve. A mention in the text and a name in a footnote go through four layers: strong id, normalized "
-            "name, a judge and a review queue. A match becomes a SAME_AS link to one canonical entity, which can join "
-            "a community."
+            "Resolve. A mention in the text and a name in a footnote go through five layers: exact name, strong id, "
+            "candidate pairs, a judge and a review queue. A match becomes a SAME_AS link to one canonical entity, "
+            "which can join a community."
         ),
     )
     cluster = Box(cluster.x, height / 2 - cluster.h / 2, cluster.w, cluster.h)
@@ -337,12 +337,13 @@ def resolve(t: Theme) -> Canvas:
     c.card(a, "Orion Ltd", "mention")
     c.card(b, "Orion Limited", "footnote")
     c.cluster(cluster, "Layers", "resolve")
-    inner = [(cluster.x + 14 + (i % 2) * (layer_w + 14), cluster.y + 40 + (i // 2) * (CARD_H + 12)) for i in range(4)]
+    inner = [(cluster.x + 14 + (i % 2) * (layer_w + 14), cluster.y + 40 + (i // 2) * (CARD_H + 12)) for i in range(5)]
     for (x, y), (label, icon) in zip(
         inner,
         [
+            ("Exact name", "normalize"),
             ("Strong id", "strong-id"),
-            ("Normalized name", "normalize"),
+            ("Candidate pairs", "candidate"),
             ("Judge", "judge"),
             ("Review queue", "review-queue"),
         ],

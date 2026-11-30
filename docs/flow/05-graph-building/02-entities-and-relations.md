@@ -97,7 +97,37 @@ Orion  [Organization]  organization:orion
   -[SUPPLIES]-> sensors  (0.60, c002 of VENDOR-RISK-REVIEW@1)  "- Orion supplies sensors"
 ```
 
-![The lexical graph of the PDF: document, sections, chunks, table and figure (Neo4j Browser snapshot)](../../images/flow/flow-lexical-graph.png)
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-entity-graph-dark.png">
+    <img src="../../images/flow/flow-entity-graph-light.png" alt="Neo4j Browser graph of purple entity nodes joined by arrows named after the relation, such as PARTY_TO, SUPPLIES and HAS_OBLIGATION." width="760">
+  </picture>
+</p>
+
+The facts between entities: who is party to what, what supplies what, what carries which clause or obligation. Query `examples/flow/queries/view-entity-graph.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-entity-graph.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-entity-graph.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-entity-graph -->
+```text
+Nodes drawn: 15
+  Entity           15
+Relationships drawn: 13
+  HAS_CLAUSE        6
+  SUPPLIES          3
+  PARTY_TO          2
+  HAS_OBLIGATION    1
+  SAME_AS           1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
 
 ## What to notice
 

@@ -11,69 +11,60 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import browser_style
 import capture_walkthrough_browser as wb
 from localenv import env
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images" / "flow"
 
-STYLES = {
-    "Document": {"color": "#4C8DFF", "size": 60, "captions": ["id"]},
-    "Section": {"color": "#94A3B8", "size": 40, "captions": ["title"]},
-    "Chunk": {"color": "#FFD166", "size": 40, "captions": ["id"]},
-    "Table": {"color": "#34C38F", "size": 46, "captions": ["id"]},
-    "Figure": {"color": "#E879A6", "size": 46, "captions": ["id"]},
-    "Mention": {"color": "#CBD5E1", "size": 30, "captions": ["text"]},
-    "Entity": {"color": "#A78BFA", "size": 48, "captions": ["name"]},
-    "Community": {"color": "#EF4444", "size": 62, "captions": ["title"]},
-}
-RELS = (
-    "HAS_SECTION",
-    "HAS_CHUNK",
-    "HAS_TABLE",
-    "HAS_FIGURE",
-    "HAS_MENTION",
-    "RESOLVES_TO",
-    "SAME_AS",
-    "PARTY_TO",
-    "HAS_CLAUSE",
-    "HAS_OBLIGATION",
-    "SUPPLIES",
-    "IN_COMMUNITY",
-    "NEXT",
-)
-RELATIONS = "PARTY_TO|HAS_CLAUSE|HAS_OBLIGATION|SUPPLIES|GOVERNED_BY|RELATED_TO|SAME_AS"
+STYLES = browser_style.DOCUMENT_STYLES
+RELS = browser_style.DOCUMENT_RELATIONS
+QUERIES = ROOT / "examples" / "flow" / "queries"
+
+
+def _query(name: str) -> str:
+    return (QUERIES / f"{name}.cypher").read_text(encoding="utf-8").strip().rstrip(";")
+
+
+# One shot per view that a step guide shows. Each is drawn for the light and the dark theme; the layout is hierarchical
+# where the graph is a tree and force based where it is a network.
+# Clause names such as "Acme Supply Agreement: Notice period" are long; a bigger circle shows more of them.
+LONG_NAMES = {"Entity": {"size": 96}, "Community": {"size": 110}}
 
 SHOTS = (
+    wb.Shot("flow-lexical-graph", "flow", _query("view-lexical"), themed=True, layout="hierarchical"),
+    wb.Shot("flow-chunks", "flow", _query("view-chunks"), themed=True, layout="hierarchical"),
     wb.Shot(
-        "flow-lexical-graph",
+        "flow-schema",
         "flow",
-        "MATCH p = (d:Document {id: 'VENDOR-RISK-REVIEW@1'})-[:HAS_SECTION|HAS_CHUNK|HAS_TABLE|HAS_FIGURE*1..2]->()\n"
-        "RETURN p",
+        _query("view-schema"),
+        style=browser_style.SCHEMA_STYLES,
+        themed=True,
+        layout="hierarchical",
+        size=(1000, 1700),
     ),
     wb.Shot(
-        "flow-entity-graph",
-        "flow",
-        f"MATCH p = (a:Entity)-[:{RELATIONS}]->(b:Entity)\nRETURN p",
+        "flow-entity-graph", "flow", _query("view-entity-graph"), style=LONG_NAMES, themed=True, layout="hierarchical"
     ),
+    wb.Shot("flow-resolution", "flow", _query("view-resolution"), themed=True),
     wb.Shot(
-        "flow-resolution",
-        "flow",
-        "MATCH p = (d:Document)-[:HAS_SECTION]->(:Section)-[:HAS_CHUNK]->(:Chunk)-[:HAS_MENTION]->(:Mention)"
-        "-[:RESOLVES_TO]->(e:Entity)\nWHERE e.name IN ['ABC Ltd', 'ABC Limited']\n"
-        "OPTIONAL MATCH q = (e)-[:SAME_AS]-(:Entity)\nRETURN p, q",
-    ),
-    wb.Shot(
-        "flow-communities",
-        "flow",
-        "MATCH p = (e:Entity)-[:IN_COMMUNITY]->(c:Community)\nRETURN p",
+        "flow-communities", "flow", _query("view-communities"), style=LONG_NAMES, themed=True, layout="hierarchical"
     ),
     wb.Shot(
         "flow-knowledge-graph",
         "flow",
-        "MATCH p = ()-[r:HAS_SECTION|HAS_CHUNK|HAS_MENTION|RESOLVES_TO|SAME_AS|PARTY_TO|HAS_CLAUSE|IN_COMMUNITY]->()\n"
-        "RETURN p",
+        _query("view-knowledge-graph"),
+        style=browser_style.WHOLE_GRAPH_SIZES,
+        themed=True,
+        size=(1600, 1100),
     ),
+    wb.Shot("flow-vector", "flow", _query("view-vector"), themed=True, layout="hierarchical"),
+    wb.Shot("flow-provenance", "flow", _query("view-provenance"), themed=True, layout="hierarchical"),
+    wb.Shot("flow-keyword", "flow", _query("view-keyword"), themed=True, layout="hierarchical"),
+    wb.Shot("flow-hybrid", "flow", _query("view-hybrid"), themed=True, layout="hierarchical"),
+    wb.Shot("flow-citation", "flow", _query("view-citation"), themed=True),
+    wb.Shot("flow-monitoring", "flow", _query("view-monitoring"), themed=True),
 )
 
 
@@ -91,7 +82,7 @@ def main() -> None:
 
     wb.NODE_STYLES.clear()
     wb.NODE_STYLES.update(STYLES)
-    wb.REL_TYPES = RELS  # type: ignore[assignment]
+    wb.REL_TYPES = RELS
     wb.OUT = OUT
     OUT.mkdir(parents=True, exist_ok=True)
     target = wb.Target(args.http_url, args.host, args.user, args.password)

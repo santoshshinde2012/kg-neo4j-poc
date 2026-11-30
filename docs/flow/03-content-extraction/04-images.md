@@ -43,6 +43,10 @@ Pictures inside a workbook: the logo is a figure with only its alt text, and the
 {"kind": "figure", "page": 1, "text": "", "caption": "Picture: Company logo", "parser": "xlsx"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - `Picture: Company logo` is a figure with a caption and nothing else: there was nothing to read, and it is still counted.

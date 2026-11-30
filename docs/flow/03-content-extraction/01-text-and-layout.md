@@ -64,6 +64,10 @@ The same step on page 1 of the thread's PDF, which also has a running header and
 {"kind": "footer", "page": 1, "box": [0.05, 0.96, 0.19, 0.97], "text": "Confidential - Page 1", "parser": "pdf"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - The title is a level 1 heading because of its font size, not because of a word in it.

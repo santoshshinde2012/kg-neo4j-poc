@@ -23,6 +23,12 @@ the sample of that kind in `data/docint/types/`.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** The PPT, PDF, DOCX and DOC, Excel, text, CSV, JSON, XML, HTML and Markdown files of a folder.
+- **Out:** Files with a format and a reader chosen, ready for intake.
+- **Command:** `./run.sh docs ingest <folder>`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -72,6 +78,12 @@ data/docint/types/vendor-review.pptx
 
 > A legacy `.ppt` needs LibreOffice to convert first; it is not installed here, so only the fake-runner test covers it.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/readers/pptx.py`
@@ -107,6 +119,12 @@ Fourteen blocks of seven kinds, from one reader:
 examples/flow/input/vendor-risk-review.pdf
   true type: pdf   reader: pdf   blocks: 14 (figure 1, footer 1, header 1, heading 4, list 1, paragraph 5, table 1)
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
 
 **Proof**
 
@@ -154,6 +172,12 @@ warning: converted from .doc with textutil; formatting may differ
 
 > `textutil` exists on macOS only. Elsewhere LibreOffice does the same job; if neither is installed the file goes to review with a hint.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/readers/docx.py`, `src/kg_poc/docint/readers/legacy.py`
@@ -191,6 +215,12 @@ data/docint/types/vendor-spend.xlsx
 ```
 
 > A legacy `.xls` needs LibreOffice to convert first.
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
 
 **Proof**
 
@@ -232,6 +262,12 @@ One reader, three block kinds:
 data/docint/types/notes.txt
   true type: text   reader: plain-text   blocks: 3 (heading 1, list 1, paragraph 1)
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
 
 **Proof**
 
@@ -280,6 +316,12 @@ data/docint/types/vendor-catalog.json
 data/docint/types/vendor-feed.xml
   true type: xml   reader: xml   blocks: 1 (table 1)
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
 
 **Proof**
 
@@ -346,10 +388,30 @@ data/docint/types/risk-scoring.md
   true type: markdown   reader: markdown   blocks: 4 (equation 1, heading 1, paragraph 2)
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/readers/html.py`, `src/kg_poc/docint/readers/markdown.py`
 - Test: `tests/unit/test_docint_text_readers.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. PPT | not applicable, see the step | - | - |
+| 2. PDF | not applicable, see the step | - | - |
+| 3. DOCX, DOC | not applicable, see the step | - | - |
+| 4. Excel | not applicable, see the step | - | - |
+| 5. Text | not applicable, see the step | - | - |
+| 6. CSV, JSON, XML | not applicable, see the step | - | - |
+| 7. HTML, MD | not applicable, see the step | - | - |
+<!-- stage-graph:end -->
 
 ## Advantages
 

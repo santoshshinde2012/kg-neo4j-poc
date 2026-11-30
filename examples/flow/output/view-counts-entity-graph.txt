@@ -1,0 +1,8 @@
+Nodes drawn: 15
+  Entity           15
+Relationships drawn: 13
+  HAS_CLAUSE        6
+  SUPPLIES          3
+  PARTY_TO          2
+  HAS_OBLIGATION    1
+  SAME_AS           1

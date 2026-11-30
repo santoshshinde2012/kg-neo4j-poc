@@ -1,0 +1,4 @@
+Nodes drawn: 3
+  Document        2
+  GraphRun        1
+Relationships drawn: 0

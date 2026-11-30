@@ -1,0 +1,7 @@
+Nodes drawn: 12
+  Chunk           5
+  Section         5
+  Document        2
+Relationships drawn: 10
+  HAS_CHUNK       5
+  HAS_SECTION     5

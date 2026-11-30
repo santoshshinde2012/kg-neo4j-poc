@@ -5,6 +5,33 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-11-30
+
+Documentation release: every workflow section now shows the part of the graph it inserts or reads, as Neo4j Browser draws
+it. No change to the code that runs.
+
+### Added
+
+- A picture of the inserted graph, with the Cypher query that draws it and a count of its nodes and relationships, for
+  every stage that writes to Neo4j or reads from it: the whole graph, the schema, the document map, the chunks that carry
+  a vector, the entities in their chunks, the entity network, the merged mentions, the communities, the keyword, vector
+  and hybrid hits, the citation path, the document versions and the before and after of an update and a delete. A stage
+  that never touches the graph says so in one line.
+- A views guide (`docs/graph-views.md`) with the legend, the steps to open each view in Neo4j Browser and an index of all
+  views, and two Browser style files (`examples/neo4j-browser/`) written from one style table
+  (`scripts/browser_style.py`) so every picture uses the same colors.
+- Every workflow section is complete: In and Out, command, real output, light and dark diagram, graph view, limits and
+  previous and next links, in the README stages, the seven flow stage guides, the 33 step guides and the 13 one-PDF
+  stages. `scripts/section_checklist.py` prints the checklist and a test enforces it.
+- `scripts/view_counts.py` counts what a view draws from the same Cypher.
+
+### Changed
+
+- All Neo4j Browser screenshots were taken again with one fixed window, 2x scale, a settled layout, the graph cropped
+  with no Browser chrome, readable captions and a light and a dark version.
+- The resolve figure now shows the five resolution layers: exact name, strong id, candidate pairs, a judge and a review
+  queue.
+
 ## [1.2.1] - 2026-11-30
 
 Documentation and saved-output refresh for 1.2.0. No change to the code that runs.

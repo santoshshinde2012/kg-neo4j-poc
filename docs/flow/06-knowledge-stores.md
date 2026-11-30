@@ -15,6 +15,12 @@ when it was valid) and a keyword index (the exact word). This guide queries each
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** The chunks and the entity graph.
+- **Out:** The stored graph, a vector index, a keyword index and the provenance of every chunk.
+- **Command:** `./run.sh docs index`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -75,7 +81,38 @@ label, nodes
 
 The whole graph in Neo4j Browser: documents (blue), sections, chunks (yellow), mentions, entities (purple) and the community (red):
 
-![The whole graph in Neo4j Browser: documents (blue), sections, chunks (yellow), mentions, entities (purple) and the community (red) (Neo4j Browser snapshot)](../images/flow/flow-knowledge-graph.png)
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-knowledge-graph-dark.png">
+    <img src="../images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="700">
+  </picture>
+</p>
+
+The whole stored graph at once: documents, sections, chunks, mentions, entities, facts and the community. Query `examples/flow/queries/view-knowledge-graph.cypher`; counted from it:
+
+<!-- output: view-counts-knowledge-graph -->
+```text
+Nodes drawn: 75
+  Mention        31
+  Entity         19
+  Chunk          13
+  Section         9
+  Document        2
+  Community       1
+Relationships drawn: 99
+  HAS_MENTION    31
+  RESOLVES_TO    31
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_CLAUSE      6
+  IN_COMMUNITY    6
+  PARTY_TO        2
+  SAME_AS         1
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -140,6 +177,30 @@ A vector search:
 ```
 
 > The hashing embedder shares words, not meaning: a question phrased with other words can miss. Use a real embedding model for that.
+
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-vector-dark.png">
+    <img src="../images/flow/flow-vector-light.png" alt="Neo4j Browser graph. Four yellow chunk nodes hang from grey section nodes and blue document nodes." width="700">
+  </picture>
+</p>
+
+The four chunks the vector index finds nearest to one chunk, each on the section and document it belongs to. Query `examples/flow/queries/view-vector.cypher`; counted from it:
+
+<!-- output: view-counts-vector -->
+```text
+Nodes drawn: 8
+  Chunk           4
+  Section         3
+  Document        1
+Relationships drawn: 7
+  HAS_CHUNK       4
+  HAS_SECTION     3
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -221,6 +282,30 @@ chunk, kind, page, where_am_i
 "VENDOR-RISK-REVIEW@1:c007", "text", 3, "Vendor Risk Review > Vendor risk review > 3. Spend by region (page 3)"
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-provenance-dark.png">
+    <img src="../images/flow/flow-provenance-light.png" alt="Neo4j Browser graph. One yellow chunk node joined to its grey section node and its blue document node." width="700">
+  </picture>
+</p>
+
+The trail from one chunk back to its section and the exact document version that holds it. Query `examples/flow/queries/view-provenance.cypher`; counted from it:
+
+<!-- output: view-counts-provenance -->
+```text
+Nodes drawn: 3
+  Chunk           1
+  Document        1
+  Section         1
+Relationships drawn: 2
+  HAS_CHUNK       1
+  HAS_SECTION     1
+```
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/adapters/neo4j_docint.py`, `src/kg_poc/docint/model.py`
@@ -265,10 +350,45 @@ The same through the CLI:
    ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. Late notice renews the contract 
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-keyword-dark.png">
+    <img src="../images/flow/flow-keyword-light.png" alt="Neo4j Browser graph. Yellow chunk nodes hang from grey section nodes and blue document nodes." width="700">
+  </picture>
+</p>
+
+The chunks the keyword index ranks highest for notice (at most three), with their sections and documents. Query `examples/flow/queries/view-keyword.cypher`; counted from it:
+
+<!-- output: view-counts-keyword -->
+```text
+Nodes drawn: 6
+  Chunk           2
+  Document        2
+  Section         2
+Relationships drawn: 4
+  HAS_CHUNK       2
+  HAS_SECTION     2
+```
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/search/retrievers.py`, `src/kg_poc/docint/search/memory_index.py`
 - Test: `tests/unit/test_docint_search.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. Knowledge graph | `flow-knowledge-graph` | 75 | 99 |
+| 2. Vector index | `flow-vector` | 8 | 7 |
+| 3. Provenance and versions | `flow-provenance` | 3 | 2 |
+| 4. Keyword index | `flow-keyword` | 6 | 4 |
+<!-- stage-graph:end -->
 
 ## Advantages
 

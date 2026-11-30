@@ -44,9 +44,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         140.5 ms
-  cost per 1,000 pages    $0.025728 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00001286 (ingest compute spread over the questions asked)
+  p95 answer time         254.0 ms
+  cost per 1,000 pages    $0.017383 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000869 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -92,6 +92,34 @@ $ ./run.sh docs reingest <copy> --dry-run
 would read 1 file(s): 0 new, 1 changed; 1 unchanged
   changed  acme-supply-agreement-v2.md  (ACME-SUPPLY@2)
 ```
+
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-monitoring-dark.png">
+    <img src="../../images/flow/flow-monitoring-light.png" alt="Neo4j Browser graph. Blue document nodes, one for each loaded document version, and light blue graph run nodes." width="760">
+  </picture>
+</p>
+
+The records that monitoring and re-ingest read: one document node for each version loaded, and the build runs. Query `examples/flow/queries/view-monitoring.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-monitoring.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-monitoring.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-monitoring -->
+```text
+Nodes drawn: 3
+  Document        2
+  GraphRun        1
+Relationships drawn: 0
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
 
 ## What to notice
 

@@ -16,6 +16,12 @@ a scanned page 3. The commands below print real blocks as JSON lines.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** The accepted files.
+- **Out:** Typed blocks (text, tables, figures, equations, forms and OCR text), each with a page and a box.
+- **Command:** `./run.sh docs ingest <folder>`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -68,6 +74,12 @@ Headings with a level, paragraphs, a list, and the page furniture kept apart:
 {"kind": "footer", "page": 1, "box": [0.05, 0.96, 0.19, 0.97], "text": "Confidential - Page 1", "parser": "pdf"}
 ```
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/pdf/text.py`, `src/kg_poc/docint/pdf/furniture.py`
@@ -112,6 +124,12 @@ The equation as its own block:
 
 > A PDF equation comes out as ordinary text, if at all.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/readers/markdown.py`, `src/kg_poc/docint/readers/docx.py`, `src/kg_poc/docint/readers/html.py`, `src/kg_poc/docint/readers/pptx.py`
@@ -139,6 +157,12 @@ The fields and their values:
 ```text
 {"kind": "form_field", "page": 1, "text": "", "rows": [["vendor_name", "ABC Ltd"], ["insured", "checked"]], "parser": "pdf-form"}
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
 
 **Proof**
 
@@ -168,6 +192,12 @@ One figure block from the image reader:
 data/docint/types/spend-chart.png
   true type: png   reader: image   blocks: 1 (figure 1)
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
 
 **Proof**
 
@@ -205,6 +235,12 @@ The figure block: its box, three data points, and the caption:
 
 > Charts drawn as vector graphics are not read as charts, and values that are not printed on a picture cannot be recovered.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/charts/chain.py`, `src/kg_poc/docint/charts/ocr_paired.py`
@@ -237,6 +273,12 @@ OCR engine (KG_OCR=auto): AppleVisionOcr
 
 > Tesseract is not installed here, so only Apple Vision was run. Handwriting is not verified.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/ocr/ports.py`, `src/kg_poc/adapters/docint/apple_vision.py`
@@ -267,10 +309,30 @@ One table block, as text and as rows:
 
 > A table drawn only with ruled lines and no aligned text is not detected.
 
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/pdf/tables.py`
 - Test: `tests/unit/test_docint_pdf.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. Text and layout | not applicable, see the step | - | - |
+| 2. Equations | not applicable, see the step | - | - |
+| 3. Forms | not applicable, see the step | - | - |
+| 4. Images | not applicable, see the step | - | - |
+| 5. Charts | not applicable, see the step | - | - |
+| 6. OCR | not applicable, see the step | - | - |
+| 7. Tables | not applicable, see the step | - | - |
+<!-- stage-graph:end -->
 
 ## Advantages
 

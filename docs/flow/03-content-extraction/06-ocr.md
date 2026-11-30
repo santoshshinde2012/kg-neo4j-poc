@@ -61,6 +61,10 @@ OCR engine (KG_OCR=auto): AppleVisionOcr
 {"kind": "paragraph", "page": 3, "box": [0.09, 0.18, 0.82, 0.25], "text": "Renewal notice must be given 90 days before expiry. Late notice renews the contract for one year.", "ocr_confidence": 1.0, "parser": "picture-scan"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - `parser: picture-scan` marks text that came from OCR, with `ocr_confidence` for each line.

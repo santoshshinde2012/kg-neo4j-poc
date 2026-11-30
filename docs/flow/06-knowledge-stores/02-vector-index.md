@@ -80,6 +80,37 @@ A search that uses other words, `terminate the agreement`; the notice clause is 
    This review covers the three vendors under the supply agreement. Spend is in USD millions.
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-vector-dark.png">
+    <img src="../../images/flow/flow-vector-light.png" alt="Neo4j Browser graph. Four yellow chunk nodes hang from grey section nodes and blue document nodes." width="760">
+  </picture>
+</p>
+
+The four chunks the vector index finds nearest to one chunk, each on the section and document it belongs to. Query `examples/flow/queries/view-vector.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-vector.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-vector.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-vector -->
+```text
+Nodes drawn: 8
+  Chunk           4
+  Section         3
+  Document        1
+Relationships drawn: 7
+  HAS_CHUNK       4
+  HAS_SECTION     3
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - The vector store keeps the model name `hashing-256` with each vector, so vectors from different models are never mixed.

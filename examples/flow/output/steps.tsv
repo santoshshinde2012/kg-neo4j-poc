@@ -80,6 +80,19 @@ s6-chunks-cypher	cypher	examples/flow/queries/chunks.cypher
 s6-keyword-cypher	cypher	examples/flow/queries/keyword.cypher
 s6-keyword-search	./run.sh	docs	search	notice period	--mode	keyword	--limit	3
 t6-keyword-code	./run.sh	docs	search	Widget-X	--mode	keyword	--limit	3
+view-counts-lexical	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-lexical.cypher
+view-counts-chunks	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-chunks.cypher
+view-counts-schema	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-schema.cypher
+view-counts-entity-graph	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-entity-graph.cypher
+view-counts-resolution	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-resolution.cypher
+view-counts-communities	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-communities.cypher
+view-counts-knowledge-graph	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-knowledge-graph.cypher
+view-counts-vector	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-vector.cypher
+view-counts-provenance	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-provenance.cypher
+view-counts-keyword	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-keyword.cypher
+view-counts-hybrid	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-hybrid.cypher
+view-counts-citation	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-citation.cypher
+view-counts-monitoring	uv	run	python	scripts/view_counts.py	examples/flow/queries/view-monitoring.cypher
 s7-hybrid-out	./run.sh	docs	search	notice period	--mode	hybrid	--limit	3
 t7-hybrid-widget	./run.sh	docs	search	Widget-X price	--mode	hybrid	--limit	3
 s7-ask-answer	ask	Which vendor carries the highest risk?

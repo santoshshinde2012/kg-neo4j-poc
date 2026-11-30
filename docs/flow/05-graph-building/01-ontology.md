@@ -76,6 +76,55 @@ Relations:
 RELATED_TO needs a type from: located_in, owns, part_of, mitigates, costs, listed_in, works_for, refers_to
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-schema-dark.png">
+    <img src="../../images/flow/flow-schema-light.png" alt="Neo4j Browser schema graph with one node for each label: Document, Section, Chunk, Table, Figure, Mention, Entity, Community and GraphRun, joined by arrows named after the relationship types." width="760">
+  </picture>
+</p>
+
+The ontology as the database holds it: one node for each label and one arrow for each relationship type. Query `examples/flow/queries/view-schema.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-schema.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-schema.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-schema -->
+```text
+Nodes drawn: 9
+  Chunk             1
+  Community         1
+  Document          1
+  Entity            1
+  Figure            1
+  GraphRun          1
+  Mention           1
+  Section           1
+  Table             1
+Relationships drawn: 15
+  SUMMARIZES        2
+  HAS_CHUNK         1
+  HAS_CLAUSE        1
+  HAS_FIGURE        1
+  HAS_MENTION       1
+  HAS_OBLIGATION    1
+  HAS_SECTION       1
+  HAS_TABLE         1
+  IN_COMMUNITY      1
+  NEXT              1
+  PARTY_TO          1
+  RESOLVES_TO       1
+  SAME_AS           1
+  SUPPLIES          1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - Each class has a one-line meaning so a model or a rule knows what belongs there.

@@ -64,6 +64,10 @@ A native chart in a workbook: exact points from the chart's own data, no reading
 {"kind": "figure", "page": 1, "text": "", "caption": "Picture: Company logo", "parser": "xlsx"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - `parser: picture` points were read from the picture; `xlsx-chart` points are exact. The parser tells you which.

@@ -1,0 +1,16 @@
+Nodes drawn: 75
+  Mention        31
+  Entity         19
+  Chunk          13
+  Section         9
+  Document        2
+  Community       1
+Relationships drawn: 99
+  HAS_MENTION    31
+  RESOLVES_TO    31
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_CLAUSE      6
+  IN_COMMUNITY    6
+  PARTY_TO        2
+  SAME_AS         1

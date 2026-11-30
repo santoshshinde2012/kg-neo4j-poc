@@ -82,6 +82,37 @@ ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown,
       The Supplier delivers within 14 days of an order. Late delivery is reported to the Customer's buyer the same d
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-chunks-dark.png">
+    <img src="../../images/flow/flow-chunks-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to numbered yellow chunk nodes." width="760">
+  </picture>
+</p>
+
+The chunks of each document hang from the section they came from, in reading order. Query `examples/flow/queries/view-chunks.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-chunks.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-chunks.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-chunks -->
+```text
+Nodes drawn: 24
+  Chunk          13
+  Section         9
+  Document        2
+Relationships drawn: 22
+  HAS_CHUNK      13
+  HAS_SECTION     9
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - Each chunk starts with `<Document > Section (page N)>`, which helps retrieval when the chunk's own words are short.

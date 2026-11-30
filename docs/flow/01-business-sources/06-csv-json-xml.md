@@ -80,6 +80,10 @@ The XML in the same shape, with the attribute as `@id`:
 {"kind": "table", "page": 1, "text": "path | value\n/feed/vendor@id | V1\n/feed/vendor/name | ABC Ltd\n/feed/vendor/status | approved\n/feed/vendor@i...", "rows": [["path", "value"], ["/feed/vendor@id", "V1"], ["/feed/vendor/name", "ABC Ltd"], ["/feed/vendor/status", "approved"], ["/feed/vendor@id", "V2"], ["/feed/vendor/name", "Orion"], ["/feed/vendor/status", "review"]], "parser": "xml"}
 ```
 
+## In the graph
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+
 ## What to notice
 
 - A CSV row stays a row; a JSON or XML tree becomes rows of `path | value`, so `vendors[0].name | ABC Ltd` can be found by a keyword.

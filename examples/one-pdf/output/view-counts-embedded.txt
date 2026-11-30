@@ -1,0 +1,3 @@
+Nodes drawn: 10
+  Chunk          10
+Relationships drawn: 0

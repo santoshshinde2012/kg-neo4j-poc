@@ -18,24 +18,78 @@ screenshots are taken from the same run, and each names the Cypher query in `exa
 
 ## Contents
 
-1. [The journey at a glance](#the-journey-at-a-glance)
+1. [The inserted graph at a glance](#the-inserted-graph-at-a-glance)
+2. [The journey at a glance](#the-journey-at-a-glance)
    - [How the thirteen stages map to the seven](#how-the-thirteen-stages-map-to-the-seven-stages-of-the-flow)
-2. [Stage 1: the input PDF and its content types](#stage-1-the-input-pdf-and-its-content-types)
-3. [Stage 2: scan and intake](#stage-2-scan-and-intake)
-4. [Stage 3: parse into typed elements](#stage-3-parse-into-typed-elements)
-5. [Stage 4: chunk and write the document graph](#stage-4-chunk-and-write-the-document-graph)
-6. [Stage 5: embed and index](#stage-5-embed-and-index)
-7. [Stage 6: extract entities and relations](#stage-6-extract-entities-and-relations)
-8. [Stage 7: resolve entities](#stage-7-resolve-entities)
-9. [Stage 8: load and schema in Neo4j](#stage-8-load-and-schema-in-neo4j)
-10. [Stage 9: present and visualize the graph](#stage-9-present-and-visualize-the-graph)
-11. [Stage 10: retrieve](#stage-10-retrieve)
-12. [Stage 11: answer with citations](#stage-11-answer-with-citations)
-13. [Stage 12: evaluate](#stage-12-evaluate)
-14. [Stage 13: re-run, update and remove](#stage-13-re-run-update-and-remove)
-15. [Content types at every stage](#content-types-at-every-stage)
-16. [What it does not do](#what-it-does-not-do)
-17. [Run it yourself](#run-it-yourself)
+3. [Stage 1: the input PDF and its content types](#stage-1-the-input-pdf-and-its-content-types)
+4. [Stage 2: scan and intake](#stage-2-scan-and-intake)
+5. [Stage 3: parse into typed elements](#stage-3-parse-into-typed-elements)
+6. [Stage 4: chunk and write the document graph](#stage-4-chunk-and-write-the-document-graph)
+7. [Stage 5: embed and index](#stage-5-embed-and-index)
+8. [Stage 6: extract entities and relations](#stage-6-extract-entities-and-relations)
+9. [Stage 7: resolve entities](#stage-7-resolve-entities)
+10. [Stage 8: load and schema in Neo4j](#stage-8-load-and-schema-in-neo4j)
+11. [Stage 9: present and visualize the graph](#stage-9-present-and-visualize-the-graph)
+12. [Stage 10: retrieve](#stage-10-retrieve)
+13. [Stage 11: answer with citations](#stage-11-answer-with-citations)
+14. [Stage 12: evaluate](#stage-12-evaluate)
+15. [Stage 13: re-run, update and remove](#stage-13-re-run-update-and-remove)
+16. [Content types at every stage](#content-types-at-every-stage)
+17. [What it does not do](#what-it-does-not-do)
+18. [Run it yourself](#run-it-yourself)
+
+## The inserted graph at a glance
+
+This is the graph that the one PDF leaves in Neo4j, drawn by Neo4j Browser: the document, its sections, chunks, table and
+figure, the mentions, the entities and the facts between them, and the communities. Each stage below shows the part of it
+that the stage inserts, with the query that draws it and a count of what is drawn.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+  </picture>
+</p>
+
+Everything in one picture. Query `examples/one-pdf/queries/view-whole-graph.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-whole-graph.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-whole-graph.cypher
+```
+
+What the picture draws, counted from the same query (the same table is under stage 9):
+
+<!-- output: view-counts-whole-graph -->
+```text
+Nodes drawn: 57
+  Mention        21
+  Entity         15
+  Chunk          10
+  Section         6
+  Community       2
+  Document        1
+  Figure          1
+  Table           1
+Relationships drawn: 72
+  HAS_MENTION    21
+  RESOLVES_TO    21
+  HAS_CHUNK      10
+  HAS_SECTION     6
+  IN_COMMUNITY    6
+  SUPPLIES        5
+  HAS_FIGURE      1
+  HAS_TABLE       1
+  SAME_AS         1
+```
+
+| Label | Color | Caption | Inserted in |
+|---|---|---|---|
+| `Document`, `Section`, `Chunk`, `Table`, `Figure` | blue, grey, yellow, green, pink | title, title, order, label, label | [Stage 4](#stage-4-chunk-and-write-the-document-graph) |
+| `Mention`, `Entity` | light grey, purple | the words, name | [Stage 6](#stage-6-extract-entities-and-relations) |
+| `SAME_AS` links, `Community` | (arrow), red | (type), title | [Stage 7](#stage-7-resolve-entities) |
+
+The views guide has the [steps to open each view yourself](graph-views.md#open-a-view-yourself).
 
 ## The journey at a glance
 
@@ -135,6 +189,12 @@ examples/one-pdf/input/manifest.json  (189 bytes, sha256 26af709453da)
 The manifest is what makes this a versioned document: the id is `VENDOR-REVIEW@1`, and `valid_from` says when it starts to
 apply. Stage 13 adds a second version.
 
+**Limits.** The manifest is read as written: nothing checks that its version or valid-from date is true, and a folder is read as a whole.
+
+### In the graph
+
+Not applicable: the stage only reads a file and a manifest from disk, so nothing is in Neo4j yet and there is no graph to draw.
+
 ## Stage 2: scan and intake
 
 Stage 2 of 13. **In:** The file. **Out:** Its hash, its true type and its access rules, or a review item with a reason. Previous: [Stage 1](#stage-1-the-input-pdf-and-its-content-types). Next: [Stage 3](#stage-3-parse-into-typed-elements). Flow guide: [Intake](flow/02-intake.md). [Contents](#contents).
@@ -174,6 +234,12 @@ uv run python scripts/flow_probe.py acl examples/one-pdf/input
 Honest notes: no ClamAV is installed on this machine, so the malware scan is the local signature check only (the scanner
 line says so), see [protection](protection.md). The access rules are stored and not enforced; nothing in the answer path
 filters by them.
+
+**Limits.** No ClamAV is installed here, so the malware scan is the local signature check; the access rules are stored and not enforced.
+
+### In the graph
+
+Not applicable: the stage checks the file before it is read, so nothing is in Neo4j yet; the access rules are stored later on the `Document` node, which the stage 4 view shows.
 
 ## Stage 3: parse into typed elements
 
@@ -364,6 +430,12 @@ uv run python scripts/flow_probe.py blocks examples/one-pdf/input/vendor-review.
 {"kind": "footer", "page": 1, "box": [0.05, 0.96, 0.19, 0.97], "text": "Confidential - Page 1", "parser": "pdf"}
 ```
 
+**Limits.** Links are not handled (the address is ignored), the equation is plain text, the numbers of a vector chart come out as loose paragraphs, the two columns become one paragraph, and a table drawn only with ruled lines and no aligned text is not read.
+
+### In the graph
+
+Not applicable: the stage turns the file into typed elements in memory, before anything is written, so there is no graph to draw until stage 4.
+
 ## Stage 4: chunk and write the document graph
 
 Stage 4 of 13. **In:** The typed elements. **Out:** Sections and chunks, written to Neo4j with their "where am I" lines. Previous: [Stage 3](#stage-3-parse-into-typed-elements). Next: [Stage 5](#stage-5-embed-and-index). Flow guide: [Understanding](flow/04-understanding.md). [Contents](#contents).
@@ -468,6 +540,42 @@ n, level, page, section, chunks, tables, figures
 The six sections all hang directly from the document (`HAS_SECTION`); the heading level is a property, not a nesting of
 nodes. The nesting only shows in the "where am I" line.
 
+**Limits.** Captions and footnotes are plain paragraphs, not linked to their figure, table or marker, and a figure is one node whose picture is not understood (there is no vision model).
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-lexical-dark.png">
+    <img src="images/one-pdf/one-pdf-lexical-light.png" alt="Neo4j Browser graph. The blue document node leads to six grey section nodes, which lead to numbered yellow chunk nodes, a green table node and a pink figure node." width="900">
+  </picture>
+</p>
+
+The document at the top, its six sections below it, and the chunks, the table and the figure on the sections they belong to. This is the map of the file, and it is what stage 4 inserted. Query `examples/one-pdf/queries/view-lexical.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-lexical.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-lexical.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-lexical -->
+```text
+Nodes drawn: 19
+  Chunk          10
+  Section         6
+  Document        1
+  Figure          1
+  Table           1
+Relationships drawn: 18
+  HAS_CHUNK      10
+  HAS_SECTION     6
+  HAS_FIGURE      1
+  HAS_TABLE       1
+```
+
+
 ## Stage 5: embed and index
 
 Stage 5 of 13. **In:** The chunks. **Out:** A vector and a full-text entry for each chunk. Previous: [Stage 4](#stage-4-chunk-and-write-the-document-graph). Next: [Stage 6](#stage-6-extract-entities-and-relations). Flow guide: [Knowledge stores](flow/06-knowledge-stores.md). [Contents](#contents).
@@ -517,6 +625,32 @@ chunk, model, dimensions, first_values
 ```
 
 **Limits.** The embedder is a hashing stand-in that matches words and not meaning, so a question worded differently from the text can miss; a real embedding model plugs in through the same port. The keyword index needs the exact word.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-embedded-dark.png">
+    <img src="images/one-pdf/one-pdf-embedded-light.png" alt="Neo4j Browser graph of the ten numbered yellow chunk nodes that carry a vector. They are not joined to each other because the picture draws only the nodes that were given the vector." width="900">
+  </picture>
+</p>
+
+Stage 5 adds a vector (and a keyword entry) to each chunk. It adds no node and no relationship, so the picture draws the ten chunk nodes that now carry a vector. Query `examples/one-pdf/queries/view-embedded.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-embedded.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-embedded.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-embedded -->
+```text
+Nodes drawn: 10
+  Chunk          10
+Relationships drawn: 0
+```
+
 
 ## Stage 6: extract entities and relations
 
@@ -601,6 +735,67 @@ ontology has no class for them. The extractor is rule based and offline, so it f
 with a legal suffix, "X supplies Y", amounts, a few regulations, notice periods "N days written notice") and misses the
 rest. Stage 12 shows one such miss.
 
+**Limits.** The extractor is rule based and offline: it finds what its rules describe and misses the rest, as the scanned page shows. A model-based extractor can replace it through the same interface; none is bundled.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-entities-in-chunks-dark.png">
+    <img src="images/one-pdf/one-pdf-entities-in-chunks-light.png" alt="Neo4j Browser graph. The blue document node leads to grey sections, then to numbered yellow chunks, then to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd, Widget-X, Priya Nair, GDPR and USD 10,000." width="900">
+  </picture>
+</p>
+
+The path from the document to each entity it mentions, through the section, the chunk and the mention. Reading it from an entity back to the document is how a fact is traced to its page. Only four chunks have entities (`c002`, `c003`, `c004` and `c009`), so only they appear. Query `examples/one-pdf/queries/view-entities-in-chunks.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-entities-in-chunks.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-entities-in-chunks.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-entities-in-chunks -->
+```text
+Nodes drawn: 44
+  Mention        21
+  Entity         15
+  Chunk           4
+  Section         3
+  Document        1
+Relationships drawn: 49
+  HAS_MENTION    21
+  RESOLVES_TO    21
+  HAS_CHUNK       4
+  HAS_SECTION     3
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-entity-network-dark.png">
+    <img src="images/one-pdf/one-pdf-entity-network-light.png" alt="Neo4j Browser graph of purple entity nodes. Orion Limited points to Orion Ltd, which supplies Sensor-Y and sensors. ABC Ltd supplies bearings and Widget-X. Globex supplies seals." width="900">
+  </picture>
+</p>
+
+Only the entities and the relations between them: three suppliers with what they supply, and the merge of `Orion Limited` into `Orion Ltd` (`SAME_AS`). Query `examples/one-pdf/queries/view-entity-network.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-entity-network.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-entity-network.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-entity-network -->
+```text
+Nodes drawn: 9
+  Entity          9
+Relationships drawn: 6
+  SUPPLIES        5
+  SAME_AS         1
+```
+
+
 ## Stage 7: resolve entities
 
 Stage 7 of 13. **In:** The extracted entities. **Out:** Merged entities, links that can be undone, and a review queue. Previous: [Stage 6](#stage-6-extract-entities-and-relations). Next: [Stage 8](#stage-8-load-and-schema-in-neo4j). Flow guide: [Graph building](flow/05-graph-building.md). [Contents](#contents).
@@ -608,7 +803,7 @@ Stage 7 of 13. **In:** The extracted entities. **Out:** Merged entities, links t
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-resolve-dark.svg">
-    <img src="images/one-pdf/one-pdf-resolve-light.svg" alt="Resolve. A mention in the text and a name in a footnote go through four layers: strong id, normalized name, a judge and a review queue. A match becomes a SAME_AS link to one canonical entity, which can join a community." width="900">
+    <img src="images/one-pdf/one-pdf-resolve-light.svg" alt="Resolve. A mention in the text and a name in a footnote go through five layers: exact name, strong id, candidate pairs, a judge and a review queue. A match becomes a SAME_AS link to one canonical entity, which can join a community." width="900">
   </picture>
 </p>
 
@@ -667,11 +862,61 @@ community, title, entities
 Each community is one supplier with the named product and the plain-noun product it supplies. `Globex` and `seals` are a
 pair of two, which is too small to form a community, so the two groups hold six of the entities.
 
+**Limits.** The judge is rule based, a pair it cannot decide goes to a review queue (empty here), and one PDF has no cross-document links to merge.
+
+### In the graph
+
 <p align="center">
-  <img src="images/one-pdf/one-pdf-communities.png" alt="Neo4j Browser showing two red community nodes. Orion Ltd, Sensor-Y and sensors are joined to the first community, and ABC Ltd, Widget-X and bearings to the second. The results panel counts eight nodes and six relationships." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-same-as-dark.png">
+    <img src="images/one-pdf/one-pdf-same-as-light.png" alt="Neo4j Browser graph. Five grey mention nodes point with RESOLVES_TO to two purple entity nodes, Orion Ltd and Orion Limited, which are joined by SAME_AS." width="900">
+  </picture>
 </p>
 
-Query `examples/one-pdf/queries/view-communities.cypher`: each entity points to its community with `IN_COMMUNITY`.
+The mentions that were merged: five mentions resolve to two entities, joined by a `SAME_AS` link that can be undone. Query `examples/one-pdf/queries/view-same-as.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-same-as.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-same-as.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-same-as -->
+```text
+Nodes drawn: 7
+  Mention         5
+  Entity          2
+Relationships drawn: 6
+  RESOLVES_TO     5
+  SAME_AS         1
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-communities-dark.png">
+    <img src="images/one-pdf/one-pdf-communities-light.png" alt="Neo4j Browser graph. Two red community nodes. Orion Ltd, Sensor-Y and sensors belong to one, and ABC Ltd, Widget-X and bearings to the other." width="900">
+  </picture>
+</p>
+
+Each entity points to its community with `IN_COMMUNITY`. Each community is one supplier with the named product and the plain-noun product it supplies. Query `examples/one-pdf/queries/view-communities.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-communities.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-communities.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-communities -->
+```text
+Nodes drawn: 8
+  Entity          6
+  Community       2
+Relationships drawn: 6
+  IN_COMMUNITY    6
+```
+
 
 ## Stage 8: load and schema in Neo4j
 
@@ -801,12 +1046,7 @@ The shape, in one line each:
   so every entity is traceable to a chunk, a page and a box.
 - Entities are joined by `SUPPLIES` and `SAME_AS`, and each grouped entity belongs to a `Community` (`IN_COMMUNITY`).
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-schema.png" alt="Neo4j Browser showing the schema of the database. Document points to Section, Section to Chunk, Table and Figure, Chunk to Mention, Mention to Entity, and Entity to Community. The results panel counts nine nodes and twelve relationships." width="900">
-</p>
-
-Query `examples/one-pdf/queries/view-schema.cypher` (`CALL db.schema.visualization()`) draws the schema above from the live
-database. The small `GraphRun` node has no relationship to the others.
+The picture of this schema, drawn from the live database, is under "In the graph" at the end of this stage.
 
 The document node, with the hash that identifies this exact file:
 
@@ -1062,6 +1302,53 @@ score = 0.6 * spend + 0.4 * incidents
 The equation is searchable text and nothing more. The stray `1.2` at the end is the last number of the vector chart
 (Figure 2), which the reader ordered after the equation.
 
+**Limits.** Deleting every document leaves the `GraphRun` record of the last build, and one PDF has no cross-document links.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-schema-dark.png">
+    <img src="images/one-pdf/one-pdf-schema-light.png" alt="Neo4j Browser schema graph with one node for each label: Document, Section, Chunk, Table, Figure, Mention, Entity, Community and GraphRun, joined by arrows for the relationship types. GraphRun has no arrow to the others." width="900">
+  </picture>
+</p>
+
+The schema drawn from the live database with `CALL db.schema.visualization()`: one node for each label and one arrow for each relationship type. The small `GraphRun` node has no relationship to the others. Query `examples/one-pdf/queries/view-schema.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-schema.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-schema.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-schema -->
+```text
+Nodes drawn: 9
+  Chunk           1
+  Community       1
+  Document        1
+  Entity          1
+  Figure          1
+  GraphRun        1
+  Mention         1
+  Section         1
+  Table           1
+Relationships drawn: 12
+  SUMMARIZES      2
+  HAS_CHUNK       1
+  HAS_FIGURE      1
+  HAS_MENTION     1
+  HAS_SECTION     1
+  HAS_TABLE       1
+  IN_COMMUNITY    1
+  NEXT            1
+  RESOLVES_TO     1
+  SAME_AS         1
+  SUPPLIES        1
+```
+
+
 ## Stage 9: present and visualize the graph
 
 Stage 9 of 13. **In:** The graph in Neo4j. **Out:** Pictures of it in Neo4j Browser, each with the Cypher that makes it. Previous: [Stage 8](#stage-8-load-and-schema-in-neo4j). Next: [Stage 10](#stage-10-retrieve). Flow guide: [Knowledge stores](flow/06-knowledge-stores.md). [Contents](#contents).
@@ -1073,57 +1360,107 @@ Stage 9 of 13. **In:** The graph in Neo4j. **Out:** Pictures of it in Neo4j Brow
   </picture>
 </p>
 
-The graph is in Neo4j, and Neo4j Browser is the viewer. Start it with `./run.sh up` and open <http://localhost:17474>
-(user `neo4j`, password `kgpoc-local-only`; the password is for this local container only). Paste a query from
-`examples/one-pdf/queries/` and press run. Every picture on this page is a screenshot of the real Browser, each from the
-query named under it. `scripts/capture_one_pdf_browser.py` takes them from the live database. Besides the three views
-below there are the communities (stage 7), the schema (stage 8) and the citation path (stage 11).
+The graph is in Neo4j, and Neo4j Browser is the viewer. Every picture on this page is a screenshot of the real Browser, drawn
+from the query named beside it, and `scripts/capture_one_pdf_browser.py` takes them from the live database. The stages
+above and below each show the part of the graph they insert or read; this stage shows all of it, and how to open every
+view yourself.
 
-### The document: sections, chunks, the table and the figure
+### Open the views yourself
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-lexical.png" alt="Neo4j Browser showing the document node in the middle, joined to six section nodes, which are joined to ten chunk nodes, one table node and one figure node. The results panel counts 19 nodes and 18 relationships." width="900">
-</p>
+1. Start Neo4j with `./run.sh up`, then load the sample: `./run.sh docs ingest examples/one-pdf/input`,
+   `./run.sh docs index` and `./run.sh docs graph build`.
+2. Open <http://localhost:17474> and connect to `bolt://localhost:17687` (user `neo4j`, password `kgpoc-local-only`; the
+   password is for this local container only).
+3. Load the style so the colors match the pictures: type `:style` and press run, click the upload icon at the top right of
+   the frame, choose `examples/neo4j-browser/documents.grass` (or `documents-schema.grass` for the schema) and click Import in the
+   preview. It sets the color and the size of every label. `scripts/browser_style.py` writes both files.
+4. Paste a query from the table below and press run (Ctrl+Enter or Cmd+Enter).
+5. To show a name on a node, click the label in the overview panel under the graph and pick the caption property: `title`
+   for a document, section and community, `order` for a chunk, `name` for a mention and an entity.
+6. For a tree such as the document map, open the layout menu at the top right of the graph and choose Hierarchical layout;
+   for a network leave the force layout and wait until it stops moving. Then press Zoom to fit.
+7. Neo4j Browser follows the system theme, so the same query looks like the light or the dark pictures on this page.
 
-```bash
-docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-lexical.cypher
-```
+The colors are the same in every picture of this page, the flow guides and the [views guide](graph-views.md):
 
-Query `examples/one-pdf/queries/view-lexical.cypher`: the document at the centre, its six sections around it, and the
-chunks, the table and the figure on the sections they belong to. This is the map of the file.
+| Label | Color | Caption |
+|---|---|---|
+| `Document` | blue | title and version |
+| `Section` | grey | title |
+| `Chunk` | yellow | order |
+| `Table` and `Figure` | green and pink | their label |
+| `Mention` | light grey | the words in the text |
+| `Entity` | purple | name |
+| `Community` | red | title |
+| `GraphRun` | pale blue | id |
 
-### From the document down to the entities
+### All the views
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-entities-in-chunks.png" alt="Neo4j Browser showing the document node joined to sections, then chunks, then small mention nodes, then purple entity nodes such as Orion Ltd, ABC Ltd, Widget-X, Priya Nair, GDPR and USD 10,000. The results panel counts 44 nodes and 49 relationships." width="900">
-</p>
-
-```bash
-docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-entities-in-chunks.cypher
-```
-
-Query `examples/one-pdf/queries/view-entities-in-chunks.cypher`: the path from the document to each entity it mentions,
-through the section, the chunk and the mention. Reading it from an entity back to the document is how a fact is traced to
-its page. Only four chunks have entities (`c002`, `c003`, `c004` and `c009`), so only they appear.
-
-### The entity network
-
-<p align="center">
-  <img src="images/one-pdf/one-pdf-entity-network.png" alt="Neo4j Browser showing nine purple entity nodes. Orion Limited points to Orion Ltd, which supplies Sensor-Y and sensors. ABC Ltd supplies bearings and Widget-X. Globex supplies seals. The results panel counts nine nodes and six relationships." width="900">
-</p>
-
-```bash
-docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-entity-network.cypher
-```
-
-Query `examples/one-pdf/queries/view-entity-network.cypher`: only the entities and the relations between them. Three
-suppliers with what they supply, and the merge `Orion Limited` to `Orion Ltd` (`SAME_AS`).
+| View | What it shows | Query | Shown in |
+|---|---|---|---|
+| `one-pdf-whole-graph` | Everything inserted: document, sections, chunks, table, figure, mentions, entities, facts, communities | `view-whole-graph.cypher` | [Stage 9](#stage-9-present-and-visualize-the-graph) |
+| `one-pdf-embedded` | The chunks that carry a vector | `view-embedded.cypher` | [Stage 5](#stage-5-embed-and-index) |
+| `one-pdf-lexical` | Document, sections, chunks, table and figure | `view-lexical.cypher` | [Stage 4](#stage-4-chunk-and-write-the-document-graph) |
+| `one-pdf-entities-in-chunks` | Document down to the entities, through section, chunk and mention | `view-entities-in-chunks.cypher` | [Stage 6](#stage-6-extract-entities-and-relations) |
+| `one-pdf-entity-network` | Entities and the facts between them | `view-entity-network.cypher` | [Stage 6](#stage-6-extract-entities-and-relations) |
+| `one-pdf-same-as` | Mentions merged into one entity by `SAME_AS` | `view-same-as.cypher` | [Stage 7](#stage-7-resolve-entities) |
+| `one-pdf-communities` | Entities and their communities | `view-communities.cypher` | [Stage 7](#stage-7-resolve-entities) |
+| `one-pdf-schema` | The schema, one node for each label | `view-schema.cypher` | [Stage 8](#stage-8-load-and-schema-in-neo4j) |
+| `one-pdf-keyword` | Chunks the keyword search ranks highest | `view-keyword.cypher` | [Stage 10](#stage-10-retrieve) |
+| `one-pdf-vector` | Chunks nearest to one chunk by vector | `view-vector.cypher` | [Stage 10](#stage-10-retrieve) |
+| `one-pdf-expansion` | The walk from an entity over `SUPPLIES` and `SAME_AS` | `view-expansion.cypher` | [Stage 10](#stage-10-retrieve) |
+| `one-pdf-citation-path` | The citation followed back to the PDF | `view-citation-path.cypher` | [Stage 11](#stage-11-answer-with-citations) |
+| `one-pdf-versions-two` | Both versions after the update | `view-versions.cypher` | [Stage 13](#stage-13-re-run-update-and-remove) |
+| `one-pdf-versions-one` | Version 1 alone after version 2 is deleted | `view-versions.cypher` | [Stage 13](#stage-13-re-run-update-and-remove) |
 
 ### Tables and raw rows
 
 Every Browser result also has a Table tab and a Raw tab for the same query, and `cypher-shell` prints the same rows in a
-terminal, which is how the outputs on this page were captured. Browser colors the labels and sizes the nodes by label; the
-style is set by the screenshot script and is not stored in the database.
+terminal, which is how the outputs on this page were captured.
+
+**Limits.** Colors, captions and sizes in Neo4j Browser come from a style file and are not stored in the database; the Browser draws what a query returns, so a large graph needs a narrower query.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+  </picture>
+</p>
+
+Everything the one PDF inserted, in one picture: the document, its sections, chunks, table and figure, the mentions, the entities, the facts between them and the communities. The facts are the arrows between entities (`SUPPLIES`, `SAME_AS`), not a node of their own. Query `examples/one-pdf/queries/view-whole-graph.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-whole-graph.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-whole-graph.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-whole-graph -->
+```text
+Nodes drawn: 57
+  Mention        21
+  Entity         15
+  Chunk          10
+  Section         6
+  Community       2
+  Document        1
+  Figure          1
+  Table           1
+Relationships drawn: 72
+  HAS_MENTION    21
+  RESOLVES_TO    21
+  HAS_CHUNK      10
+  HAS_SECTION     6
+  IN_COMMUNITY    6
+  SUPPLIES        5
+  HAS_FIGURE      1
+  HAS_TABLE       1
+  SAME_AS         1
+```
+
 
 ## Stage 10: retrieve
 
@@ -1180,12 +1517,8 @@ Orion Ltd carries the highest risk"
   <img src="images/one-pdf/one-pdf-keyword-table.png" alt="Neo4j Browser table of the keyword search for the word notice. Three rows: chunk c010 with score 0.71, chunk c004 with 0.45 and chunk c009 with 0.28, each with the first words of its text." width="900">
 </p>
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-keyword.png" alt="Neo4j Browser graph of the keyword search for renewal notice. Three yellow chunk nodes, two grey section nodes and the blue document node, joined by HAS_SECTION and HAS_CHUNK. The results panel counts six nodes and five relationships." width="900">
-</p>
-
 Queries `examples/one-pdf/queries/keyword.cypher` (the table) and `examples/one-pdf/queries/view-keyword.cypher` (the
-graph): the hits are chunks, and the graph shows where in the document each one sits.
+graph, drawn under "In the graph" at the end of this stage): the hits are chunks, and the graph shows where in the document each one sits.
 
 ### Vector
 
@@ -1211,12 +1544,8 @@ score = "
   <img src="images/one-pdf/one-pdf-vector-table.png" alt="Neo4j Browser table of the four chunks nearest to chunk c010 by vector. Chunk c010 is first with score 1.0, then c009 with 0.723, c001 with 0.671 and c008 with 0.664, each with page and the first words of its text." width="900">
 </p>
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-vector.png" alt="Neo4j Browser graph of the four chunks nearest to chunk c010 by vector. Four yellow chunk nodes hang from three grey section nodes and the blue document node. The results panel counts eight nodes and seven relationships." width="900">
-</p>
-
 Queries `examples/one-pdf/queries/retrieval-vector.cypher` (the table) and `examples/one-pdf/queries/view-vector.cypher`
-(the graph). With the question itself, through the tool:
+(the graph, drawn under "In the graph" at the end of this stage). With the question itself, through the tool:
 
 ```bash
 ./run.sh docs search "approval limit for orders" --mode vector --limit 3
@@ -1300,15 +1629,95 @@ hops, neighbour, type, evidence_chunks
   <img src="images/one-pdf/one-pdf-expansion-table.png" alt="Neo4j Browser table of the neighbours of Sensor-Y. At one step Orion Ltd with four evidence chunks, at two steps Orion Limited with one chunk and sensors with one chunk." width="900">
 </p>
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-expansion.png" alt="Neo4j Browser graph with four purple entity nodes. Sensor-Y is joined to Orion Ltd by SUPPLIES, Orion Ltd to sensors by SUPPLIES, and Orion Limited to Orion Ltd by SAME_AS. The results panel counts four nodes and three relationships." width="900">
-</p>
-
 Queries `examples/one-pdf/queries/retrieval-expansion.cypher` (the table) and `examples/one-pdf/queries/view-expansion.cypher`
-(the graph). A search for "Sensor-Y" finds page 3. The walk adds "Orion Ltd" and, through the merge, "Orion Limited", whose
+(the graph, drawn under "In the graph" at the end of this stage). A search for "Sensor-Y" finds page 3. The walk adds "Orion Ltd" and, through the merge, "Orion Limited", whose
 only mention is the footnote chunk on page 1.
 
 How well each mode does is measured in stage 12.
+
+**Limits.** The embedder is a hashing stand-in: it matches words, not meaning, so "What is the notice period?" is declined although the PDF holds the answer.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-keyword-dark.png">
+    <img src="images/one-pdf/one-pdf-keyword-light.png" alt="Neo4j Browser graph of the keyword search hits. Three numbered yellow chunk nodes hang from grey section nodes and the blue document node." width="900">
+  </picture>
+</p>
+
+The three chunks the keyword search ranks highest, each on the section and document it sits in. Query `examples/one-pdf/queries/view-keyword.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-keyword.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-keyword.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-keyword -->
+```text
+Nodes drawn: 6
+  Chunk           3
+  Section         2
+  Document        1
+Relationships drawn: 5
+  HAS_CHUNK       3
+  HAS_SECTION     2
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-vector-dark.png">
+    <img src="images/one-pdf/one-pdf-vector-light.png" alt="Neo4j Browser graph of the four chunks nearest to chunk 10 by vector. Numbered yellow chunk nodes hang from grey section nodes and the blue document node." width="900">
+  </picture>
+</p>
+
+The four chunks nearest to chunk `c010` by vector, each on its section and document. Query `examples/one-pdf/queries/view-vector.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-vector.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-vector.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-vector -->
+```text
+Nodes drawn: 8
+  Chunk           4
+  Section         3
+  Document        1
+Relationships drawn: 7
+  HAS_CHUNK       4
+  HAS_SECTION     3
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-expansion-dark.png">
+    <img src="images/one-pdf/one-pdf-expansion-light.png" alt="Neo4j Browser graph of purple entity nodes. Sensor-Y is joined to Orion Ltd by SUPPLIES, Orion Ltd to sensors by SUPPLIES, and Orion Limited to Orion Ltd by SAME_AS." width="900">
+  </picture>
+</p>
+
+The walk from `Sensor-Y` over `SUPPLIES` and `SAME_AS`, up to two steps. Query `examples/one-pdf/queries/view-expansion.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-expansion.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-expansion.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-expansion -->
+```text
+Nodes drawn: 4
+  Entity          4
+Relationships drawn: 3
+  SUPPLIES        2
+  SAME_AS         1
+```
+
 
 ## Stage 11: answer with citations
 
@@ -1447,12 +1856,7 @@ answer: Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotter
 
 `E1` is a fact (a `SUPPLIES` edge); it names the document version, page 3, chunk `c009` and the box on the page.
 
-<p align="center">
-  <img src="images/one-pdf/one-pdf-citation-path.png" alt="Neo4j Browser showing the citation path in the graph. The document node leads to the section Terms in two columns, then to a chunk, then to the mention Orion Ltd, then to the entity Orion Ltd, which supplies the entity Sensor-Y. The results panel counts six nodes and five relationships." width="900">
-</p>
-
-Query `examples/one-pdf/queries/view-citation-path.cypher`: the same answer as a path from the document to the entity, the
-way a citation is followed back to the PDF. Open page 3 of the PDF at the box in the citation and the sentence is there.
+The same answer drawn as a path is under "In the graph" at the end of this stage.
 
 ### Declining, and the questions it misses
 
@@ -1531,6 +1935,43 @@ Read it as an honest map. The paragraph, table, figure, caption, footnote, two-c
 and cited. The list is answered with a warning. The link, the equation and the header and footer decline: their content
 did not reach a chunk (the link address, the footer) or has no way to be read as a formula (the equation, which is found
 only as related text).
+
+**Limits.** An answer is built only from retrieved evidence, so a question the rules or the stand-in embedder miss is declined, as the notice period question below shows.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-citation-path-dark.png">
+    <img src="images/one-pdf/one-pdf-citation-path-light.png" alt="Neo4j Browser graph of the citation path. The blue document node leads to the section Terms in two columns, then to chunk 9, then to the mention Orion Ltd and the entity Orion Ltd, which supplies the entity Sensor-Y." width="900">
+  </picture>
+</p>
+
+The same answer as a path from the document to the entity, the way a citation is followed back to the PDF. Open page 3 of the PDF at the box in the citation and the sentence is there. Query `examples/one-pdf/queries/view-citation-path.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-citation-path.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-citation-path.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-citation-path -->
+```text
+Nodes drawn: 6
+  Entity          2
+  Chunk           1
+  Document        1
+  Mention         1
+  Section         1
+Relationships drawn: 5
+  HAS_CHUNK       1
+  HAS_MENTION     1
+  HAS_SECTION     1
+  RESOLVES_TO     1
+  SUPPLIES        1
+```
+
 
 ## Stage 12: evaluate
 
@@ -1656,9 +2097,9 @@ Operations metrics
     partial               0 (0%)
     declined              5 (24%)
   thumbs-up rate          no votes yet
-  p95 answer time         183.8 ms
-  cost per 1,000 pages    $0.021382 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000407 (ingest compute spread over the questions asked)
+  p95 answer time         134.4 ms
+  cost per 1,000 pages    $0.023472 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000447 (ingest compute spread over the questions asked)
   graph health            Entity 15, Canonical 14, Mention 21, SAME_AS 1, Fact 5, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -1668,6 +2109,10 @@ Operations metrics
 `p95 answer time` and the cost lines vary from run to run; this is one run.
 
 **Limits.** The gold files are small and made for this one PDF, so the scores show that the checks work and say little about quality on other documents. The entity check fails on purpose, and the canary and metrics vary from run to run.
+
+### In the graph
+
+Not applicable: the evaluation reads the finished graph and the gold files and writes scores, not nodes or relationships, so there is nothing to draw.
 
 ## Stage 13: re-run, update and remove
 
@@ -1880,8 +2325,8 @@ Both deletes are in the audit trail (times are UTC):
 <!-- output: s13-audit -->
 ```text
 audit trail: 2 events
-  2026-11-30T13:30:29+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
-  2026-11-30T13:30:32+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-11-30T15:30:32+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-11-30T15:31:03+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
 ```
 
 Loading the original folder again brings the graph back, the same as before:
@@ -1942,6 +2387,65 @@ label, nodes
 "Section", 6
 "Table", 1
 ```
+
+**Limits.** Version 1 keeps answering after version 2 is loaded unless it has a `valid_to` or is deleted, and deleting every document leaves the `GraphRun` record of the last build.
+
+### In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-versions-two-dark.png">
+    <img src="images/one-pdf/one-pdf-versions-two-light.png" alt="Neo4j Browser graph after the update. Two blue document nodes, version 1 and version 2, each with its own grey section nodes and numbered yellow chunk nodes." width="900">
+  </picture>
+</p>
+
+After the update: both versions of the document are in the graph, each with its own sections and chunks. This is the "before" of the removal below. Query `examples/one-pdf/queries/view-versions.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-versions.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-versions.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-versions-two -->
+```text
+Nodes drawn: 34
+  Chunk          20
+  Section        12
+  Document        2
+Relationships drawn: 32
+  HAS_CHUNK      20
+  HAS_SECTION    12
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-versions-one-dark.png">
+    <img src="images/one-pdf/one-pdf-versions-one-light.png" alt="Neo4j Browser graph after version 2 is deleted. One blue document node, version 1, with its grey section nodes and numbered yellow chunk nodes." width="900">
+  </picture>
+</p>
+
+After version 2 is deleted: only version 1 is left, so every node of version 2 is gone and version 1 is untouched. This is the "after". Query `examples/one-pdf/queries/view-versions.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/view-versions.cypher
+uv run python scripts/view_counts.py examples/one-pdf/queries/view-versions.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-versions-one -->
+```text
+Nodes drawn: 17
+  Chunk          10
+  Section         6
+  Document        1
+Relationships drawn: 16
+  HAS_CHUNK      10
+  HAS_SECTION     6
+```
+
 
 ## Content types at every stage
 

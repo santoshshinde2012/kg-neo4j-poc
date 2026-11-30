@@ -442,25 +442,50 @@ label, nodes
 "Table", 2
 ```
 
-The lexical graph of the PDF: Document, Section, Chunk, Table and Figure:
+The unified document model as stored: Document, Section, Chunk, Table and Figure (query `examples/flow/queries/view-lexical.cypher`):
 
-![The lexical graph of the PDF: Document, Section, Chunk, Table and Figure: (Neo4j Browser snapshot)](images/flow/flow-lexical-graph.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-lexical-graph-dark.png">
+    <img src="images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
+  </picture>
+</p>
 
-The facts between entities:
+The facts between entities (query `examples/flow/queries/view-entity-graph.cypher`):
 
-![The facts between entities: (Neo4j Browser snapshot)](images/flow/flow-entity-graph.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-entity-graph-dark.png">
+    <img src="images/flow/flow-entity-graph-light.png" alt="Neo4j Browser graph of purple entity nodes joined by arrows named after the relation, such as PARTY_TO, SUPPLIES and HAS_OBLIGATION." width="760">
+  </picture>
+</p>
 
-The mentions in both documents that resolve to the merged organization:
+The mentions in both documents that resolve to the merged organization (query `examples/flow/queries/view-resolution.cypher`):
 
-![The mentions in both documents that resolve to the merged organization: (Neo4j Browser snapshot)](images/flow/flow-resolution.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-resolution-dark.png">
+    <img src="images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Grey mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="760">
+  </picture>
+</p>
 
-The community and its entities:
+The community and its entities (query `examples/flow/queries/view-communities.cypher`):
 
-![The community and its entities: (Neo4j Browser snapshot)](images/flow/flow-communities.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-communities-dark.png">
+    <img src="images/flow/flow-communities-light.png" alt="Neo4j Browser graph. Purple entity nodes point with IN_COMMUNITY to a red community node." width="760">
+  </picture>
+</p>
 
-The whole knowledge graph:
+The whole knowledge graph (query `examples/flow/queries/view-knowledge-graph.cypher`; the counts are in [the knowledge graph step](flow/06-knowledge-stores/01-knowledge-graph.md)):
 
-![The whole knowledge graph: (Neo4j Browser snapshot)](images/flow/flow-knowledge-graph.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-knowledge-graph-dark.png">
+    <img src="images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
+  </picture>
+</p>
 
 ## Advantages, and where you saw each one
 

@@ -1,0 +1,11 @@
+Nodes drawn: 44
+  Mention        21
+  Entity         15
+  Chunk           4
+  Section         3
+  Document        1
+Relationships drawn: 49
+  HAS_MENTION    21
+  RESOLVES_TO    21
+  HAS_CHUNK       4
+  HAS_SECTION     3
