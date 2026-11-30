@@ -1,5 +1,5 @@
 """The stage map: business sources, intake, content extraction, understanding, graph building, knowledge stores and
-use, drawn left to right and matching the stage checklist in docs/article-coverage.md box for box.
+use, drawn left to right and matching the stage checklist in docs/stage-checklist.md box for box.
 
 Rules as everywhere: no title, no stage numbers, no text on connectors, Tabler icons, Inter labels.
 """

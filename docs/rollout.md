@@ -22,11 +22,11 @@ How each gate maps to a command, so nobody argues about what "passes" means:
 | 1 | golden answers, parse failures, expert agreement | `./run.sh docs ask-eval`, `./run.sh docs show`, a reviewed sample of `./run.sh docs ask` output |
 | 2 | declines, injection, personal data, deletion, canary | `./run.sh docs quality`, `./run.sh docs redact`, `./run.sh docs delete DOC_ID`, `./run.sh docs canary` |
 | 3 | restore drill, rollback drill, cost, answer mix | `./run.sh backup`, `./run.sh restore FILE --yes`, `./run.sh release rollback`, `./run.sh docs metrics` |
-| 4 | the sign-off meeting | the record of gates 1 to 3 and `docs/article-coverage.md` |
+| 4 | the sign-off meeting | the record of gates 1 to 3 and `docs/stage-checklist.md` |
 
 ## Decision register
 
-Seventeen questions the articles leave open. For each one the register says what this proof of concept assumes, so the team can see what changes when it decides differently. The owner column is empty on purpose: it is the first thing to fill.
+Seventeen questions that stay open until the team decides. For each one the register says what this proof of concept assumes, so the team can see what changes when it decides differently. The owner column is empty on purpose: it is the first thing to fill.
 
 | No. | Decision | Why it matters | What the POC assumes today | Owner |
 |---|---|---|---|---|
@@ -58,6 +58,6 @@ Seventeen questions the articles leave open. For each one the register says what
 
 ## Limits of this page
 
-- The phase names and gate thresholds are a proposal. The articles ask for four gates and a phase 0 to 4 rollout; the numbers (30 questions, 18 of 20 answers, and so on) are starting points that decision 11 replaces.
+- The phase names and gate thresholds are a proposal. The proposal is four gates and a phase 0 to 4 rollout; the numbers (30 questions, 18 of 20 answers, and so on) are starting points that decision 11 replaces.
 - No rollout was run. The commands named here are the ones this repository has and tests.
-- Access control is not part of this repository. Gate 3 assumes the separate access-control article and proof of concept are in place.
+- Access control is not part of this repository. Gate 3 assumes an access-control layer is in place before real documents are loaded.

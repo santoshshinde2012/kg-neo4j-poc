@@ -658,7 +658,7 @@ def ingest_pipeline(t: Theme) -> Canvas:
         label=(
             "Covered in this slice: discover, read pages, parse the table, merge pages, resolve names, validate, and "
             "build the graph and the passages. Not in this first slice: permissions, time validity, OCR and images, "
-            "and hosted models; the document layer adds the middle two and permissions are a separate article."
+            "and hosted models; the document layer adds the middle two and permissions are not built."
         ),
     )
     vrow(

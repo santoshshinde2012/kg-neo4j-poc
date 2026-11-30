@@ -1,4 +1,4 @@
-"""The first-slice build (the hybrid design article).
+"""The first-slice build.
 
 Discover, extract pages, parse facts, consolidate, build two outputs.
 

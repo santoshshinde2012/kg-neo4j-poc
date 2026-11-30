@@ -20,7 +20,7 @@ from visuals.flow_stage import step_figure_name  # noqa: E402
 
 GUIDES = ROOT / "docs" / "flow"
 OUTPUT = ROOT / "examples" / "flow" / "output"
-COVERAGE = (ROOT / "docs" / "article-coverage.md").read_text(encoding="utf-8")
+COVERAGE = (ROOT / "docs" / "stage-checklist.md").read_text(encoding="utf-8")
 CHECKLIST = re.compile(r"^\| ([1-7] [A-Za-z ]+) \| ([^|]+) \| (?:covered|partial) \|", re.M)
 STAGES = [
     ("01-business-sources", "1 Business sources"),

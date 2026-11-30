@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC = (ROOT / "docs" / "article-coverage.md").read_text(encoding="utf-8")
+DOC = (ROOT / "docs" / "stage-checklist.md").read_text(encoding="utf-8")
 FIGURE = (ROOT / "scripts" / "visuals" / "stage_map.py").read_text(encoding="utf-8")
 ROW = re.compile(
     r"^\| ([1-7] [A-Za-z ]+) \| ([^|]+) \| (covered|partial) \| (.+?) \| `(.+?)` \| `(.+?)` \| (.+) \|$", re.M

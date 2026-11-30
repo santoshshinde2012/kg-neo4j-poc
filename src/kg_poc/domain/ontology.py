@@ -1,4 +1,4 @@
-"""The ontology contract (the hybrid design article).
+"""The ontology contract.
 
 Entity types, required fields, units and the only permitted relationships.
 

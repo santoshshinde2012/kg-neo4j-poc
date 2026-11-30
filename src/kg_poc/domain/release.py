@@ -1,4 +1,4 @@
-"""Release manifest and validation results (the hybrid design article, "Publish a release, not a reload")."""
+"""Release manifest and validation results."""
 
 from __future__ import annotations
 

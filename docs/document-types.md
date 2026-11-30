@@ -4,7 +4,7 @@ What the corpus layer reads, how, and where it stops. Every file goes through th
 true type turns it into typed blocks (paragraph, heading, list, table, figure, form field, comment, note, tracked
 change, equation, code, header, footer) with file, page, box (where on the page), parser and a confidence where the text
 came from a picture. The blocks become sections, chunks and Table, Figure and Form nodes. See
-[article-coverage.md](article-coverage.md) for the article points these answer.
+[stage-checklist.md](stage-checklist.md) for the code, command and test behind each box.
 
 Try it on the sample folder (it holds one file of every type, including a mixed PDF with text, a table, a chart picture
 and a scanned page):

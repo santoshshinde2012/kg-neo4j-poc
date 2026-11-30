@@ -1,6 +1,6 @@
 """Typed blocks and the lexical graph: Document, Section, Chunk, and Table, Figure and Form artifacts.
 
-The words are the article's own. A block is what a reader finds in a file; a chunk is what search returns. Each block
+A block is what a reader finds in a file; a chunk is what search returns. Each block
 and chunk carries its provenance: file, page, box (where on the page), parser and a "where am I" line.
 """
 
