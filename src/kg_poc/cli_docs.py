@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
 
-from kg_poc.cli_ops import OPS_ACTIONS, Stopwatch, add_ops_parser, record_ingest, run_ops
+from kg_poc.cli_ops import OPS_ACTIONS, OPS_HANDLERS, Stopwatch, add_ops_parser, record_ingest
 from kg_poc.composition import App
 from kg_poc.docint import report as docint_report
 from kg_poc.docint.corpus import entries_from_folder
@@ -17,7 +18,6 @@ from kg_poc.docint.qa import render as qa_render
 from kg_poc.docint.search import report as search_report
 from kg_poc.docint.search.evaluation import compare_context, load_questions
 from kg_poc.docint.search.evaluation import render as render_search_eval
-from kg_poc.wiring.docint import DocIntServices
 from kg_poc.wiring.docint_graph import GraphServices
 
 
@@ -74,132 +74,222 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     gs.add_parser("prune", help="remove mentions, entities and facts whose evidence chunk is gone")
 
 
-def _docs_find(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
-    """Handle `docs find`: search the chunks."""
-    match args.docs_action:
-        case "redact":
-            masked, found = services.redactor.redact(args.text)
-            print(masked)
-            print("masked: " + (", ".join(f"{n} {k}" for k, n in sorted(found.items())) or "nothing"))
-        case "index":
-            print(search_report.index_summary(services.search.indexer.index_all()))
-        case "search":
-            hits = services.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of)
-            print(search_report.hits_table(args.query, args.mode, hits))
-        case "search-eval":
-            path = Path(args.questions) if args.questions else data_dir / "docint" / "gold" / "search.json"
-            questions, k = load_questions(path)
-            rows = compare_context(services.search.variants, services.search.docs, questions, k)
-            print(render_search_eval(rows, len(questions), k))
-        case _:
-            return _docs_ask(args, services, data_dir)
+def _data_dir(app: App) -> Path:
+    """The data directory of this run."""
+    return app.settings.data_dir
+
+
+def _ingest(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs ingest`: read a folder, build sections and chunks, store them."""
+    services = app.docint
+    store = services.store
+    folder = Path(args.folder) if args.folder else _data_dir(app) / "docint" / "corpus"
+    if not folder.is_dir():
+        raise ValueError(f"'{folder}' is not a folder")
+    store.ensure_schema()
+    watch = Stopwatch()
+    entries = entries_from_folder(folder)
+    build = services.pipeline.build(entries)
+    store.write(build)
+    record_ingest(services, build, watch.seconds(), len(entries))
+    problems = store.problems()
+    print(docint_report.ingest_summary(build, store.counts(), store.next_links(), problems))
+    return 0 if build.documents and not problems else 1
+
+
+def _show(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs show`: list documents, or one document's chunks."""
+    store = app.docint.store
+    if args.doc:
+        found = [d for d in store.documents() if d.id == args.doc]
+        if not found:
+            raise ValueError(f"no document '{args.doc}' (run ./run.sh docs ingest first)")
+        print(docint_report.document_detail(found[0], store.chunks(found[0].id)))
+    else:
+        print(docint_report.documents_table(store.documents(args.as_of), args.as_of))
     return 0
 
 
-def _docs_ask(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+def _check(_args: argparse.Namespace, app: App) -> int:
+    """Handle `docs check`: the integrity rules for the stored corpus."""
+    problems = app.docint.store.problems()
+    print("integrity: ok" if not problems else "\n".join(["integrity: problems", *(f"  - {p}" for p in problems)]))
+    return 1 if problems else 0
+
+
+def _graph(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs graph ...`."""
+    return docs_graph(args, app.docint.graph, _data_dir(app))
+
+
+def _redact(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs redact`: show what personal-data masking does to a text."""
+    masked, found = app.docint.redactor.redact(args.text)
+    print(masked)
+    print("masked: " + (", ".join(f"{n} {k}" for k, n in sorted(found.items())) or "nothing"))
+    return 0
+
+
+def _index(_args: argparse.Namespace, app: App) -> int:
+    """Handle `docs index`: embed the stored chunks and fill the vector index."""
+    print(search_report.index_summary(app.docint.search.indexer.index_all()))
+    return 0
+
+
+def _search(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs search`: find chunks."""
+    hits = app.docint.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of)
+    print(search_report.hits_table(args.query, args.mode, hits))
+    return 0
+
+
+def _search_eval(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs search-eval`: the same questions with and without the where-am-I line."""
+    path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "search.json"
+    questions, k = load_questions(path)
+    search = app.docint.search
+    print(render_search_eval(compare_context(search.variants, search.docs, questions, k), len(questions), k))
+    return 0
+
+
+def _ask(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask`: answer a question over the documents."""
-    if args.docs_action == "ask":
-        answer = services.qa.answerer.ask(args.question, as_of=args.as_of)
-        print(qa_render.to_json(answer) if args.json else qa_render.render(answer))
-        return 0
-    path = Path(args.questions) if args.questions else data_dir / "docint" / "gold" / "answers.json"
-    results = qa_eval.run(services.ops.evaluator, qa_eval.load(path))
+    answer = app.docint.qa.answerer.ask(args.question, as_of=args.as_of)
+    print(qa_render.to_json(answer) if args.json else qa_render.render(answer))
+    return 0
+
+
+def _ask_eval(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs ask-eval`: run the golden questions and score them."""
+    path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "answers.json"
+    results = qa_eval.run(app.docint.ops.evaluator, qa_eval.load(path))
     print(qa_eval.render(results))
     return 0 if all(r.passed for r in results) else 1
 
 
+def _ops_handler(action: str) -> DocsHandler:
+    """Adapt an operations handler, which takes the services and data directory, to the `docs` handler shape."""
+    handler = OPS_HANDLERS[action]
+    return lambda args, app: handler(args, app.docint, _data_dir(app))
+
+
+DocsHandler = Callable[[argparse.Namespace, App], int]
+
+DOCS_HANDLERS: dict[str, DocsHandler] = {
+    "ingest": _ingest,
+    "show": _show,
+    "check": _check,
+    "graph": _graph,
+    "redact": _redact,
+    "index": _index,
+    "search": _search,
+    "search-eval": _search_eval,
+    "ask": _ask,
+    "ask-eval": _ask_eval,
+    **{action: _ops_handler(action) for action in OPS_ACTIONS},
+}
+
+
 def run_docs(args: argparse.Namespace, app: App) -> int:
-    """Run a `docs` subcommand and return the exit code."""
-    services = app.docint
-    store = services.store
-    match args.docs_action:
-        case "ingest":
-            folder = Path(args.folder) if args.folder else app.settings.data_dir / "docint" / "corpus"
-            if not folder.is_dir():
-                raise ValueError(f"'{folder}' is not a folder")
-            store.ensure_schema()
-            watch = Stopwatch()
-            entries = entries_from_folder(folder)
-            build = services.pipeline.build(entries)
-            store.write(build)
-            record_ingest(services, build, watch.seconds(), len(entries))
-            problems = store.problems()
-            print(docint_report.ingest_summary(build, store.counts(), store.next_links(), problems))
-            return 0 if build.documents and not problems else 1
-        case "show":
-            if args.doc:
-                found = [d for d in store.documents() if d.id == args.doc]
-                if not found:
-                    raise ValueError(f"no document '{args.doc}' (run ./run.sh docs ingest first)")
-                print(docint_report.document_detail(found[0], store.chunks(found[0].id)))
-            else:
-                print(docint_report.documents_table(store.documents(args.as_of), args.as_of))
-        case "check":
-            problems = store.problems()
-            print(
-                "integrity: ok" if not problems else "\n".join(["integrity: problems", *(f"  - {p}" for p in problems)])
-            )
-            return 1 if problems else 0
-        case "graph":
-            return docs_graph(args, services.graph, app.settings.data_dir)
-        case action if action in OPS_ACTIONS:
-            return run_ops(args, services, app.settings.data_dir)
-        case "redact" | "index" | "search" | "search-eval" | "ask" | "ask-eval":
-            return _docs_find(args, services, app.settings.data_dir)
+    """Run a `docs` subcommand and return the exit code. To add one, add a parser entry and a handler above."""
+    return DOCS_HANDLERS[args.docs_action](args, app)
+
+
+def _graph_build(_args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph build`: extract, check and resolve entities, store the graph."""
+    graph.writer.ensure_schema()
+    build = graph.service.build()
+    problems = graph.integrity.problems()
+    print(graph_report.build_summary(build, problems))
+    print(graph_report.communities_line(graph.communities.refresh()))
+    return 1 if problems else 0
+
+
+def _graph_communities(args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph communities`."""
+    groups = graph.communities.refresh() if args.refresh else graph.communities.communities()
+    print(graph_report.communities_table(groups, full=args.full))
     return 0
+
+
+def _graph_show(args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph show`: entity counts and merges, or one entity with its facts."""
+    build = graph.reader.load()
+    if not args.name:
+        print(graph_report.entity_table(build.entities))
+        return 0
+    found = graph.reader.find(args.name)
+    if not found:
+        raise ValueError(f"no entity named '{args.name}' (run ./run.sh docs graph build first)")
+    canonical = [e for e in found if not e.merged_into] or [
+        next(x for x in build.entities if x.id == found[0].merged_into)
+    ]
+    print("\n\n".join(graph_report.entity_detail(build, e) for e in canonical))
+    return 0
+
+
+def _graph_review(_args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph review`: the pairs the judge could not decide."""
+    print(graph_report.review_table(graph.reader.load()))
+    return 0
+
+
+def _graph_decide(args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph decide`: answer a review question."""
+    first, _, second = args.pair.partition("~")
+    if not second:
+        raise ValueError("a pair is two entity ids joined by ~, as shown by 'docs graph review'")
+    build = graph.service.decide(first, second, args.verdict)
+    print(graph_report.build_summary(build, graph.integrity.problems()))
+    print(graph_report.communities_line(graph.communities.refresh()))
+    return 0
+
+
+def _graph_undo(args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph undo`: take back a merge."""
+    print(graph_report.build_summary(graph.service.undo(args.same_as), graph.integrity.problems()))
+    print(graph_report.communities_line(graph.communities.refresh()))
+    return 0
+
+
+def _graph_check(_args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph check`: the integrity rules for the entity graph."""
+    problems = graph.integrity.problems()
+    lines = ["graph integrity: problems", *(f"  - {p}" for p in problems)] if problems else ["graph integrity: ok"]
+    print("\n".join(lines))
+    return 1 if problems else 0
+
+
+def _graph_eval(args: argparse.Namespace, graph: GraphServices, data_dir: Path) -> int:
+    """Handle `docs graph eval`: precision and recall per class against the marked sample."""
+    path = Path(args.gold) if args.gold else data_dir / "docint" / "gold" / "entities.json"
+    gold, floor = load_gold(path)
+    result = evaluate(graph.reader.load(), gold, floor)
+    print(render_evaluation(result))
+    return 0 if result.passed else 1
+
+
+def _graph_prune(_args: argparse.Namespace, graph: GraphServices, _data_dir: Path) -> int:
+    """Handle `docs graph prune`: remove what lost its evidence."""
+    print(f"removed {graph.integrity.prune()} items that lost their evidence")
+    return 0
+
+
+GraphHandler = Callable[[argparse.Namespace, GraphServices, Path], int]
+
+GRAPH_HANDLERS: dict[str, GraphHandler] = {
+    "build": _graph_build,
+    "communities": _graph_communities,
+    "show": _graph_show,
+    "review": _graph_review,
+    "decide": _graph_decide,
+    "undo": _graph_undo,
+    "check": _graph_check,
+    "eval": _graph_eval,
+    "prune": _graph_prune,
+}
 
 
 def docs_graph(args: argparse.Namespace, graph: GraphServices, data_dir: Path | None = None) -> int:
-    """Run a `docs graph` subcommand and return the exit code."""
-    match args.graph_action:
-        case "build":
-            graph.writer.ensure_schema()
-            build = graph.service.build()
-            problems = graph.integrity.problems()
-            print(graph_report.build_summary(build, problems))
-            print(graph_report.communities_line(graph.communities.refresh()))
-            return 1 if problems else 0
-        case "communities":
-            groups = graph.communities.refresh() if args.refresh else graph.communities.communities()
-            print(graph_report.communities_table(groups, full=args.full))
-        case "show":
-            build = graph.reader.load()
-            if not args.name:
-                print(graph_report.entity_table(build.entities))
-                return 0
-            found = graph.reader.find(args.name)
-            if not found:
-                raise ValueError(f"no entity named '{args.name}' (run ./run.sh docs graph build first)")
-            canonical = [e for e in found if not e.merged_into] or [
-                next(x for x in build.entities if x.id == found[0].merged_into)
-            ]
-            print("\n\n".join(graph_report.entity_detail(build, e) for e in canonical))
-        case "review":
-            print(graph_report.review_table(graph.reader.load()))
-        case "decide":
-            first, _, second = args.pair.partition("~")
-            if not second:
-                raise ValueError("a pair is two entity ids joined by ~, as shown by 'docs graph review'")
-            build = graph.service.decide(first, second, args.verdict)
-            print(graph_report.build_summary(build, graph.integrity.problems()))
-            print(graph_report.communities_line(graph.communities.refresh()))
-        case "undo":
-            print(graph_report.build_summary(graph.service.undo(args.same_as), graph.integrity.problems()))
-            print(graph_report.communities_line(graph.communities.refresh()))
-        case "check":
-            problems = graph.integrity.problems()
-            print(
-                "graph integrity: ok"
-                if not problems
-                else "\n".join(["graph integrity: problems", *(f"  - {p}" for p in problems)])
-            )
-            return 1 if problems else 0
-        case "eval":
-            path = Path(args.gold) if args.gold else (data_dir or Path("data")) / "docint" / "gold" / "entities.json"
-            gold, floor = load_gold(path)
-            result = evaluate(graph.reader.load(), gold, floor)
-            print(render_evaluation(result))
-            return 0 if result.passed else 1
-        case "prune":
-            print(f"removed {graph.integrity.prune()} items that lost their evidence")
-    return 0
+    """Run a `docs graph` subcommand and return the exit code. To add one, add a parser entry and a handler above."""
+    return GRAPH_HANDLERS[args.graph_action](args, graph, data_dir or Path("data"))

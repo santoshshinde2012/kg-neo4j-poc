@@ -6,6 +6,7 @@ import argparse
 import json
 import time
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 from kg_poc.docint.corpus import entries_from_folder
@@ -18,21 +19,6 @@ from kg_poc.docint.ops.metrics import render_report
 from kg_poc.docint.ops.reingest import render_plan
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.wiring.docint import DocIntServices
-from kg_poc.wiring.docint_ops import OpsServices
-
-OPS_ACTIONS = (
-    "audit",
-    "gaps",
-    "gap-close",
-    "report",
-    "feedback",
-    "metrics",
-    "quality",
-    "canary",
-    "compare",
-    "delete",
-    "reingest",
-)
 
 
 def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
@@ -105,47 +91,93 @@ class Stopwatch:
         return time.perf_counter() - self._start
 
 
-def run_ops(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
-    """Run an operations subcommand and return the exit code."""
-    ops = services.ops
-    path = Path(getattr(args, "questions", None) or data_dir / "docint" / "gold" / "answers.json")
-    match args.docs_action:
-        case "audit":
-            events = ops.auditor.events(args.action)
-            print(f"audit trail: {len(events)} events")
-            for e in events:
-                print(f"  {e.at}  {e.actor:<8} {e.action:<9} {e.subject}  {json.dumps(e.detail, sort_keys=True)}")
-        case "gaps":
-            entries = ops.gaps.entries()
-            print(
-                weekly_review(
-                    entries if args.all else [e for e in entries if e.status == "open"], ops.clock.now_iso(), args.days
-                )
-            )
-        case "gap-close":
-            if not ops.gaps.close(args.gap_id):
-                raise ValueError(f"no open gap '{args.gap_id}' (see ./run.sh docs gaps)")
-            ops.auditor.log("gap-close", args.gap_id)
-            print(f"closed {args.gap_id}")
-        case "report" | "feedback":
-            print(_feedback(args, ops))
-        case "metrics":
-            print(render_report(ops.metrics.report(ops.auditor.events(), ops.clock.now_iso())))
-        case "quality":
-            print(quality_report.render(quality_report.measure(qa_eval.run(ops.evaluator, qa_eval.load(path)))))
-        case "canary":
-            results = ops.canary.run(qa_eval.load(path))
-            print(canary_report.render(results))
-            return 0 if results and all(r.passed for r in results) else 1
-        case "compare":
-            return _compare(args, services, path)
-        case "reingest":
-            return _reingest(args, services, data_dir)
-        case "delete":
-            done = ops.deletion.delete(args.doc_id, actor=args.by)
-            removed = ", ".join(f"{k} {n}" for k, n in done.removed.items()) or "nothing else"
-            print(f"deleted {done.doc_id}; removed: {removed}")
+def _gold_path(args: argparse.Namespace, data_dir: Path) -> Path:
+    """The golden-questions file named on the command line, or the default one."""
+    return Path(getattr(args, "questions", None) or data_dir / "docint" / "gold" / "answers.json")
+
+
+def _audit(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs audit`: print the audit trail."""
+    events = services.ops.auditor.events(args.action)
+    print(f"audit trail: {len(events)} events")
+    for e in events:
+        print(f"  {e.at}  {e.actor:<8} {e.action:<9} {e.subject}  {json.dumps(e.detail, sort_keys=True)}")
     return 0
+
+
+def _gaps(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs gaps`: the weekly review of unanswered questions."""
+    ops = services.ops
+    entries = ops.gaps.entries()
+    shown = entries if args.all else [e for e in entries if e.status == "open"]
+    print(weekly_review(shown, ops.clock.now_iso(), args.days))
+    return 0
+
+
+def _gap_close(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs gap-close`."""
+    ops = services.ops
+    if not ops.gaps.close(args.gap_id):
+        raise ValueError(f"no open gap '{args.gap_id}' (see ./run.sh docs gaps)")
+    ops.auditor.log("gap-close", args.gap_id)
+    print(f"closed {args.gap_id}")
+    return 0
+
+
+def _report(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs report`: tell the system an answer was wrong or missing."""
+    entry = services.ops.feedback.report(args.answer_id, args.note)
+    print(f"thank you: {entry.id} is in the gap log ({entry.reason.value})")
+    return 0
+
+
+def _feedback(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs feedback`: record a thumbs up or down."""
+    services.ops.feedback.thumb(args.answer_id, args.vote == "up")
+    print(f"recorded a thumbs {args.vote} for {args.answer_id}")
+    return 0
+
+
+def _metrics(_args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs metrics`."""
+    ops = services.ops
+    print(render_report(ops.metrics.report(ops.auditor.events(), ops.clock.now_iso())))
+    return 0
+
+
+def _quality(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs quality`: faithfulness, context precision and recall, answer relevance."""
+    results = qa_eval.run(services.ops.evaluator, qa_eval.load(_gold_path(args, data_dir)))
+    print(quality_report.render(quality_report.measure(results)))
+    return 0
+
+
+def _canary(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs canary`: ask the canary questions; 1 when one fails."""
+    results = services.ops.canary.run(qa_eval.load(_gold_path(args, data_dir)))
+    print(canary_report.render(results))
+    return 0 if results and all(r.passed for r in results) else 1
+
+
+def _compare_command(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs compare`."""
+    return _compare(args, services, _gold_path(args, data_dir))
+
+
+def _delete(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
+    """Handle `docs delete`: delete one document and everything only it supported."""
+    done = services.ops.deletion.delete(args.doc_id, actor=args.by)
+    removed = ", ".join(f"{k} {n}" for k, n in done.removed.items()) or "nothing else"
+    print(f"deleted {done.doc_id}; removed: {removed}")
+    return 0
+
+
+OpsHandler = Callable[[argparse.Namespace, DocIntServices, Path], int]
+
+
+def run_ops(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Run an operations subcommand and return the exit code. To add one, add a parser entry and a handler above."""
+    return OPS_HANDLERS[args.docs_action](args, services, data_dir)
 
 
 def _compare(args: argparse.Namespace, services: DocIntServices, path: Path) -> int:
@@ -183,10 +215,17 @@ def _reingest(args: argparse.Namespace, services: DocIntServices, data_dir: Path
     return 0
 
 
-def _feedback(args: argparse.Namespace, ops: OpsServices) -> str:
-    """Handle `docs feedback`: record a thumbs up or down."""
-    if args.docs_action == "report":
-        entry = ops.feedback.report(args.answer_id, args.note)
-        return f"thank you: {entry.id} is in the gap log ({entry.reason.value})"
-    ops.feedback.thumb(args.answer_id, args.vote == "up")
-    return f"recorded a thumbs {args.vote} for {args.answer_id}"
+OPS_HANDLERS: dict[str, OpsHandler] = {
+    "audit": _audit,
+    "gaps": _gaps,
+    "gap-close": _gap_close,
+    "report": _report,
+    "feedback": _feedback,
+    "metrics": _metrics,
+    "quality": _quality,
+    "canary": _canary,
+    "compare": _compare_command,
+    "delete": _delete,
+    "reingest": _reingest,
+}
+OPS_ACTIONS = tuple(OPS_HANDLERS)
