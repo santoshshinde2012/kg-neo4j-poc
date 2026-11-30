@@ -131,17 +131,11 @@ def build_two_column_pdf(path: Path) -> Path:
     return path
 
 
-def build_form_pdf(path: Path, work: Path) -> Path:
-    base = work / "form-base.pdf"
-    pdf = FPDF(format="A4")
-    pdf.set_creation_date(FIXED)
-    pdf.add_page()
-    pdf.set_font("Helvetica", "", 12)
-    pdf.cell(0, 10, "Vendor onboarding form", new_x="LMARGIN", new_y="NEXT")
-    pdf.output(str(base))
+def _add_form_fields(base: Path, path: Path, fields: tuple[tuple[str, str, str], ...], top: int = 700) -> Path:
+    """Copy ``base`` to ``path`` with one widget per (name, kind, value) field, 30 points apart from ``top`` down."""
     writer = PdfWriter(clone_from=str(base))
     refs: list[IndirectObject] = []
-    for name, kind, value in (("vendor_name", "/Tx", "ABC Ltd"), ("insured", "/Btn", "/Yes")):
+    for name, kind, value in fields:
         widget = DictionaryObject(
             {
                 NameObject("/Type"): NameObject("/Annot"),
@@ -150,7 +144,7 @@ def build_form_pdf(path: Path, work: Path) -> Path:
                 NameObject("/T"): TextStringObject(name),
                 NameObject("/V"): NameObject(value) if kind == "/Btn" else TextStringObject(value),
                 NameObject("/Rect"): ArrayObject(
-                    [FloatObject(x) for x in (50, 700 - 30 * len(refs), 250, 720 - 30 * len(refs))]
+                    [FloatObject(x) for x in (50, top - 30 * len(refs), 250, top + 20 - 30 * len(refs))]
                 ),
             }
         )
@@ -160,3 +154,43 @@ def build_form_pdf(path: Path, work: Path) -> Path:
     with path.open("wb") as handle:
         writer.write(handle)
     return path
+
+
+def build_form_pdf(path: Path, work: Path) -> Path:
+    """A one-page onboarding form with a text field and a checked box."""
+    base = work / "form-base.pdf"
+    pdf = FPDF(format="A4")
+    pdf.set_creation_date(FIXED)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "", 12)
+    pdf.cell(0, 10, "Vendor onboarding form", new_x="LMARGIN", new_y="NEXT")
+    pdf.output(str(base))
+    return _add_form_fields(base, path, (("vendor_name", "/Tx", "ABC Ltd"), ("insured", "/Btn", "/Yes")))
+
+
+def build_page_features_pdf(path: Path, work: Path) -> Path:
+    """One page with an equation line, a table, a chart picture and two form fields, to show each extraction box."""
+    base = work / "features-base.pdf"
+    chart = chart_png(work / "features-chart.png")
+    pdf = FPDF(format="A4")
+    pdf.set_creation_date(FIXED)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.cell(0, 11, "Vendor scoring page", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 11)
+    pdf.multi_cell(0, 6, "Each vendor gets a score from spend and incidents.")
+    pdf.ln(1)
+    pdf.cell(0, 8, "score = 0.6 * spend + 0.4 * incidents", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    with pdf.table(col_widths=(60, 30, 30, 40)) as table:
+        for row in (
+            ("Vendor", "Region", "Spend", "Risk"),
+            ("ABC Ltd", "EU", "4.5", "Low"),
+            ("Orion", "APAC", "1.2", "High"),
+        ):
+            r = table.row()
+            for cell in row:
+                r.cell(cell)
+    pdf.image(str(chart), x=30, y=80, w=100)
+    pdf.output(str(base))
+    return _add_form_fields(base, path, (("vendor_name", "/Tx", "Orion"), ("reviewed", "/Btn", "/Yes")), top=300)

@@ -1,0 +1,1 @@
+{"kind": "table", "page": 1, "box": [0.05, 0.13, 0.77, 0.2], "text": "Vendor | Region | Spend | Risk\nABC Ltd | EU | 4.5 | Low\nOrion | APAC | 1.2 | High", "rows": [["Vendor", "Region", "Spend", "Risk"], ["ABC Ltd", "EU", "4.5", "Low"], ["Orion", "APAC", "1.2", "High"]], "parser": "pdf-table"}

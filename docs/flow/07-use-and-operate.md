@@ -16,6 +16,19 @@ metrics, the gap log and re-ingest.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [Hybrid retrieval](07-use-and-operate/01-hybrid-retrieval.md) | Keyword and vector results are combined by reciprocal rank fusion, and the best are re-ranked. |
+| 2 | [LLM answers with citations](07-use-and-operate/02-llm-answers-with-citations.md) | A router picks a path (simple fact, table, linked, whole collection), evidence is gathered, and claims are written and checked against their evidence. |
+| 3 | [Business users](07-use-and-operate/03-business-users.md) | A person gets the answer text, the rung, the sources with page and version, and one tap to say it was good or wrong. |
+| 4 | [Monitoring and re-ingest](07-use-and-operate/04-monitoring-and-reingest.md) | Metrics, the gap log and the audit trail show how the system is doing. |
+<!-- steps:end -->
+
 ## Step 1: Hybrid retrieval
 
 Keyword and vector results are combined by reciprocal rank fusion, and the best are re-ranked. Each result carries its where-am-I line and score.
@@ -210,7 +223,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
 <!-- output: s7-users-out -->
 ```text
 {
-  "answer_id": "A0001-740000",
+  "answer_id": "A0001-111000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -219,7 +232,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 56.2,
+  "elapsed_ms": 65.71,
   "evidence": [
     {
       "id": "E1",
@@ -231,9 +244,9 @@ The answer's fields, a thumbs-up, and a report on the decline:
   ]
 }
 
-$ ./run.sh docs feedback A0001-740000 up
-recorded a thumbs up for A0001-740000
-$ ./run.sh docs report A0001-991000 "the contract should say"
+$ ./run.sh docs feedback A0001-111000 up
+recorded a thumbs up for A0001-111000
+$ ./run.sh docs report A0001-059000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```
 
@@ -279,9 +292,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         188.5 ms
-  cost per 1,000 pages    $0.028989 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00001449 (ingest compute spread over the questions asked)
+  p95 answer time         148.7 ms
+  cost per 1,000 pages    $0.025994 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00001300 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)

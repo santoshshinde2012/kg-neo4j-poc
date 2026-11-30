@@ -1,0 +1,3 @@
+{"kind": "heading", "page": 1, "level": 1, "text": "1. VENDOR NOTES", "parser": "plain-text"}
+{"kind": "paragraph", "page": 1, "text": "Orion is a single source for sensors.", "parser": "plain-text"}
+{"kind": "list", "page": 1, "text": "- renew in March\n- review spend", "parser": "plain-text"}

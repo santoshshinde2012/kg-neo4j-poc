@@ -1,0 +1,9 @@
+data/docint/types/vendor-spend.xlsx  (3,145 bytes)
+  a zip container with 10 parts, for example: xl/workbook.xml, xl/_rels/workbook.xml.rels, xl/sharedStrings.xml, xl/worksheets/sheet1.xml
+  raw text runs (6):
+  | Vendor
+  | Spend
+  | ABC Ltd
+  | Globex
+  | Total
+  | Internal only
