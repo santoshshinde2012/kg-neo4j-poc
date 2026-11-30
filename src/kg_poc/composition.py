@@ -38,6 +38,7 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint import ollama_http
 from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
 from kg_poc.docint.graph.communities.ports import CommunityStore
 from kg_poc.docint.graph.communities.service import StoredCommunities
@@ -161,6 +162,7 @@ def build_app(
     problems = settings.problems()
     if problems:
         raise ConfigError("invalid settings:\n  - " + "\n  - ".join(problems))
+    ollama_http.configure(settings.ollama_timeout, settings.ollama_retries)
     driver: Driver | None = None
     try:
         if settings.backend == "neo4j":

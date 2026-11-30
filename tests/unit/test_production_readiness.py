@@ -6,6 +6,9 @@ from __future__ import annotations
 import ast
 import json
 import logging
+import urllib.error
+import urllib.request
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,6 +21,7 @@ from kg_poc.adapters.memory_graph import InMemoryGraphStore
 from kg_poc.cli import main
 from kg_poc.composition import App, build_app
 from kg_poc.config import DEV_PASSWORD, ConfigError, Settings
+from kg_poc.docint import ollama_http
 from kg_poc.domain.health import HealthItem, is_ready
 from kg_poc.domain.model import GraphBatch
 from kg_poc.domain.release import ReleaseStatus
@@ -370,3 +374,116 @@ def test_no_adapter_formats_cypher_text() -> None:
                 assert not any(k in rendered for k in ("MATCH", "MERGE", "CREATE", "RETURN", "DELETE")), (
                     f"{path.name}:{node.lineno} builds Cypher with an f-string"
                 )
+
+
+# --- calls to the model service ----------------------------------------------------------------------------------
+
+
+class _Reply:
+    """A stand-in for the object `urlopen` returns."""
+
+    def __init__(self, payload: object) -> None:
+        self._payload = json.dumps(payload).encode()
+
+    def __enter__(self) -> _Reply:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self, *_: object) -> bytes:
+        return self._payload
+
+
+def _http_error(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError("http://localhost:11434/api", code, "failed", None, None)  # type: ignore[arg-type]
+
+
+def _scripted_urlopen(monkeypatch: pytest.MonkeyPatch, steps: list[object]) -> dict[str, object]:
+    seen: dict[str, object] = {"calls": 0, "pauses": []}
+
+    def urlopen(_request: object, timeout: float) -> _Reply:
+        seen["calls"] = int(str(seen["calls"])) + 1
+        seen["timeout"] = timeout
+        step = steps.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        return _Reply(step)
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(ollama_http, "_sleep", cast("list[float]", seen["pauses"]).append)
+    return seen
+
+
+def test_a_model_call_that_fails_to_connect_is_tried_again_with_a_doubling_wait(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = _scripted_urlopen(monkeypatch, [urllib.error.URLError("refused"), TimeoutError(), {"ok": True}])
+    ollama_http.configure(timeout=7.0, retries=2, first_wait=0.5)
+    try:
+        assert ollama_http.http_post("http://localhost:11434/api", {}) == {"ok": True}
+    finally:
+        ollama_http.configure(ollama_http.DEFAULT_TIMEOUT_S, ollama_http.DEFAULT_RETRIES)
+    assert seen["calls"] == 3
+    assert seen["timeout"] == 7.0
+    assert seen["pauses"] == [0.5, 1.0]
+
+
+def test_a_model_call_gives_up_after_the_retries_and_raises_the_last_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _scripted_urlopen(monkeypatch, [_http_error(503), _http_error(503), _http_error(500)])
+    ollama_http.configure(timeout=5.0, retries=2, first_wait=0.1)
+    try:
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            ollama_http.http_post("http://localhost:11434/api", {})
+    finally:
+        ollama_http.configure(ollama_http.DEFAULT_TIMEOUT_S, ollama_http.DEFAULT_RETRIES)
+    assert caught.value.code == 500
+    assert seen["calls"] == 3
+
+
+def test_a_rejected_model_request_is_not_repeated(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _scripted_urlopen(monkeypatch, [_http_error(400), {"ok": True}])
+    with pytest.raises(urllib.error.HTTPError):
+        ollama_http.http_post("http://localhost:11434/api", {})
+    assert seen["calls"] == 1
+    assert seen["pauses"] == []
+
+
+def test_zero_retries_means_one_try(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _scripted_urlopen(monkeypatch, [urllib.error.URLError("refused"), {"ok": True}])
+    ollama_http.configure(timeout=5.0, retries=0)
+    try:
+        with pytest.raises(urllib.error.URLError):
+            ollama_http.http_post("http://localhost:11434/api", {})
+    finally:
+        ollama_http.configure(ollama_http.DEFAULT_TIMEOUT_S, ollama_http.DEFAULT_RETRIES)
+    assert seen["calls"] == 1
+
+
+def test_the_model_call_limits_are_settings_with_checks() -> None:
+    base = {"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "memory-keyword"}
+    settings = Settings.from_env({**base, "KG_OLLAMA_TIMEOUT": "30", "KG_OLLAMA_RETRIES": "5"})
+    assert (settings.ollama_timeout, settings.ollama_retries) == (30.0, 5)
+    assert Settings.from_env(base).ollama_retries == ollama_http.DEFAULT_RETRIES
+    with pytest.raises(ConfigError) as caught:
+        Settings.from_env({**base, "KG_OLLAMA_TIMEOUT": "0", "KG_OLLAMA_RETRIES": "-1"})
+    assert "KG_OLLAMA_TIMEOUT" in str(caught.value)
+    assert "KG_OLLAMA_RETRIES" in str(caught.value)
+
+
+def test_build_app_applies_the_model_call_limits() -> None:
+    settings = replace(
+        Settings(backend="memory", passage_store="memory-keyword"), ollama_timeout=12.0, ollama_retries=4
+    )
+    try:
+        with build_app(settings):
+            assert ollama_http.policy().timeout == 12.0
+            assert ollama_http.policy().retries == 4
+    finally:
+        ollama_http.configure(ollama_http.DEFAULT_TIMEOUT_S, ollama_http.DEFAULT_RETRIES)
+
+
+def test_the_password_is_not_in_the_text_form_of_the_settings() -> None:
+    settings = replace(Settings(), neo4j_password="a-very-secret-value")
+    assert "a-very-secret-value" not in repr(settings)
+    assert "a-very-secret-value" not in str(settings)

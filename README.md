@@ -529,6 +529,7 @@ total            PASS      153s  Neo4j is still up with the demo data loaded
 | look up a command and its options | [docs/cli.md](docs/cli.md) |
 | look up a setting, its default and its accepted values | [docs/configuration.md](docs/configuration.md) |
 | fix an error message or a held file | [docs/troubleshooting.md](docs/troubleshooting.md) |
+| see what is production-grade, what a deployment would swap and the checklist | [docs/production-readiness.md](docs/production-readiness.md) |
 | map an article term to the name the code uses | [docs/glossary.md](docs/glossary.md) |
 | see which package implements which stage | [docs/architecture.md](docs/architecture.md) |
 | run it, back it up, monitor it | [docs/operations.md](docs/operations.md) and [docs/running.md](docs/running.md) |
@@ -791,6 +792,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_LOG_LEVEL` / `KG_LOG_FORMAT` | `WARNING` / `text` | stderr logs: `DEBUG`, `INFO`, `WARNING`, `ERROR`; `text` or `json` (the CLI also takes `--log-level`) |
 | `KG_READ_GUARD` | `process` | how document readers run: `process` (a child process with a time and CPU limit, so one bad file fails alone) or `direct` |
 | `KG_OCR` | `auto` | text from scans and pictures: `auto` picks Apple Vision on a Mac, else Tesseract, else none; or name `tesseract`, `apple-vision` (macOS) or `none` |
+| `KG_OLLAMA_TIMEOUT` / `KG_OLLAMA_RETRIES` | `180` / `2` | seconds one model call may take, and the tries after the first for a failure that may pass (no connection, timeout, 429, 5xx) |
 | `KG_VISION_MODEL` / `KG_OLLAMA_URL` | empty / `http://localhost:11434` | an Ollama vision model that reads charts in pictures; empty means off |
 | `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search; empty means the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations; empty means the rule extractor |
@@ -1021,7 +1023,7 @@ kg-neo4j-poc/
 
 This is a local proof of concept. It is built so that the parts that cost the most to retrofit (configuration, failure
 handling, idempotent writes, reproducible builds) are already right, and so that the gaps are listed instead of
-hidden. The details of each "does" cell are in the [operations guide](docs/running.md).
+hidden. The details of each "does" cell are in the [operations guide](docs/running.md); the checklist with honest statuses and the swaps a deployment needs are in [production readiness](docs/production-readiness.md).
 
 <p align="center">
   <picture>

@@ -1,0 +1,28 @@
+$ ./run.sh release list
+release  status     created_at                 dataset
+R0001    active     2026-11-30T05:03:00+00:00  v1
+$ ./run.sh backup <tmp>/drill.tar.gz
+
+==> stopping neo4j for a consistent copy (Community edition has no online backup)
+backup written: <tmp>/drill.tar.gz (576K)
+    [PASS] golden-questions      7/7 passed
+  activated: readers now use R0002 (previous: R0001)
+$ ./run.sh release list
+release  status     created_at                 dataset
+R0001    retired    2026-11-30T05:03:00+00:00  v1
+R0002    active     2026-11-30T05:08:39+00:00  v2
+$ ./run.sh restore <tmp>/drill.tar.gz --yes
+
+==> stopping neo4j and replacing the demo volume with drill.tar.gz
+constraints and indexes are in place
+Neo4j is up: bolt://localhost:17687  (browser: http://localhost:17474)
+$ ./run.sh release list
+release  status     created_at                 dataset
+R0001    active     2026-11-30T05:03:00+00:00  v1
+$ ./run.sh health
+[OK]   server          Neo4j Kernel 2026.10.2 community
+[OK]   database        neo4j online (read-write)
+[OK]   schema          13/13 constraints, 18 indexes
+[OK]   active-release  R0001 (v1), graph and passage artifacts complete
+ready
+restore drill passed: the data is what it was when the backup was taken

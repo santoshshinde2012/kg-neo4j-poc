@@ -298,7 +298,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "neo4j", specifier = ">=6.4,<7" },
-    { name = "pillow", specifier = ">=11" },
+    { name = "pillow", specifier = ">=11,<14" },
     { name = "pypdf", specifier = ">=7.2,<8" },
 ]
 
