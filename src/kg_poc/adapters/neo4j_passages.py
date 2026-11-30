@@ -37,7 +37,7 @@ _RESET: Final = (
     "MATCH (n) WHERE n:Passage OR n:PassageArtifact CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 1000 ROWS"
 )
 # Cypher 25 SEARCH clause (full-text since Neo4j 2026.09; the procedure form is deprecated). Full-text SEARCH has no
-# inner WHERE, so the release and document-version filter post-filters a generous top-k. See README "Limits".
+# inner WHERE, so the release and document-version filter post-filters a generous top-k. See docs/reference.md "Limits".
 SEARCH_TOP_K: Final = 10_000
 _SEARCH: Final = (
     "CYPHER 25 "

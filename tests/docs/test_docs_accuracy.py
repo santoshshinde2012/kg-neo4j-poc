@@ -11,6 +11,7 @@ import pytest
 
 from kg_poc.cli import _parser
 from kg_poc.domain.answers import AnswerStatus
+from tests.helpers import project_text
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]
@@ -103,7 +104,7 @@ def _gate_names() -> set[str]:
 
 
 def test_the_readme_lists_exactly_the_gates_the_code_has() -> None:
-    readme = _text(ROOT / "README.md")
+    readme = project_text()
     section = readme[readme.index("| Gate | Blocking | Checks |") :].split("\n\n", 1)[0]
     documented = set(re.findall(r"^\| `([a-z-]+)` \|", section, re.M))
     assert documented == _gate_names()
@@ -126,7 +127,7 @@ def test_gate_names_in_the_docs_are_real_gates(doc: Path) -> None:
 
 def test_the_readme_documents_every_answer_status_and_the_docs_name_no_other() -> None:
     statuses = {s.value for s in AnswerStatus}
-    readme = _text(ROOT / "README.md")
+    readme = project_text()
     assert not [s for s in statuses if f"| `{s}` |" not in readme]
     for doc in DOCS:
         named = {
@@ -154,7 +155,7 @@ def test_every_setting_named_in_the_docs_is_a_real_setting(doc: Path) -> None:
 
 
 def _layout_names() -> list[str]:
-    readme = _text(ROOT / "README.md")
+    readme = project_text()
     block = readme[readme.index("kg-neo4j-poc/\n  run.sh") :].split("```", 1)[0]
     names: list[str] = []
     for line in block.splitlines()[1:]:
@@ -178,7 +179,7 @@ def test_every_name_in_the_readme_project_layout_exists_in_the_repo() -> None:
 
 
 def test_the_test_counts_and_manual_counts_in_the_layout_match_the_repo() -> None:
-    layout = _text(ROOT / "README.md")
+    layout = project_text()
     unit = re.search(r"(\d+) passed", json.loads((ROOT / "results/summary.json").read_text())["unit"])
     integration = re.search(r"(\d+) passed", json.loads((ROOT / "results/summary.json").read_text())["integration"])
     assert unit is not None
@@ -189,7 +190,7 @@ def test_the_test_counts_and_manual_counts_in_the_layout_match_the_repo() -> Non
 
 
 def test_every_error_message_in_the_troubleshooting_table_exists_in_the_code() -> None:
-    readme = _text(ROOT / "README.md")
+    readme = project_text()
     table = readme[readme.index("| Symptom | Fix |") :].split("\n\n", 1)[0]
     source = "".join(p.read_text(encoding="utf-8") for p in [ROOT / "run.sh", *sorted((ROOT / "src").rglob("*.py"))])
     missing: list[str] = []
@@ -220,7 +221,7 @@ def test_the_output_blocks_in_the_readme_are_real_saved_output() -> None:
         "warnings:", "Note: ", "Unchecked: ",
     )  # fmt: skip
     stale: list[str] = []
-    for lang, body in FENCE.findall(_text(ROOT / "README.md")):
+    for lang, body in FENCE.findall(project_text()):
         if lang != "text" or ("Status:" not in body and "validation:" not in body):
             continue
         stale.extend(line for line in body.splitlines() if line.startswith(starts) and line not in saved)
@@ -261,7 +262,7 @@ def test_the_keyword_arguments_in_the_readme_extension_recipes_exist() -> None:
     from kg_poc.ingest.validate import DEFAULT_RULES, ContractValidator
     from kg_poc.wiring.v1 import DEFAULT_READERS, build_pipeline
 
-    recipes = _text(ROOT / "README.md")
+    recipes = project_text()
     build_app_params = set(inspect.signature(build_app).parameters)
     build_pipeline_params = set(inspect.signature(build_pipeline).parameters)
     for call, params in (("build_app", build_app_params), ("build_pipeline", build_pipeline_params)):

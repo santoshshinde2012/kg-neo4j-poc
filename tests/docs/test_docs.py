@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers import project_text
+
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]
 LINK = re.compile(
@@ -73,7 +75,7 @@ def test_every_run_sh_command_in_the_docs_exists() -> None:
 
 
 def test_every_command_is_in_the_readme_and_in_help() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = project_text()
     help_text = subprocess.run(  # noqa: S603 - the repository's own script
         [str(ROOT / "run.sh"), "help"], capture_output=True, text=True, check=True
     ).stdout
@@ -107,7 +109,7 @@ def test_every_setting_in_env_example_is_read_by_the_code_and_documented() -> No
             *sorted((ROOT / "tests").rglob("*.py")),
         ]
     )
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = project_text()
     assert settings, "no settings found in .env.example"
     unused = sorted(s for s in settings if s not in sources)
     undocumented = sorted(s for s in settings if s not in readme)
@@ -153,7 +155,7 @@ def test_any_mermaid_block_starts_with_a_known_diagram_type() -> None:
 
 def test_the_findings_tables_in_the_readme_are_the_generated_ones() -> None:
     generated = (ROOT / "results" / "findings.md").read_text(encoding="utf-8").split("\n\n", 1)[1].strip()
-    assert generated in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert generated in project_text()
 
 
 def test_the_readme_badges_match_the_saved_results() -> None:
@@ -162,7 +164,7 @@ def test_the_readme_badges_match_the_saved_results() -> None:
     summary = json.loads((ROOT / "results" / "summary.json").read_text(encoding="utf-8"))
     unit = int(re.match(r"(\d+) passed", summary["unit"]).group(1))  # type: ignore[union-attr]
     integration = int(re.match(r"(\d+) passed", summary["integration"]).group(1))  # type: ignore[union-attr]
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = project_text()
     assert f"tests-{unit}_unit_%2B_{integration}_integration" in readme
 
 

@@ -22,6 +22,12 @@ V1 = DATASETS / "v1"
 V2 = DATASETS / "v2"
 
 
+def project_text() -> str:
+    """The README with the two pages it hands the long reference material to, read as one text."""
+    pages = (ROOT / "README.md", ROOT / "docs" / "overview.md", ROOT / "docs" / "reference.md")
+    return "\n".join(p.read_text(encoding="utf-8") for p in pages)
+
+
 def doc(version: str = "1", appliance_id: str = "AP-1") -> Manual:
     return Manual(
         doc_id="MAN-T",
