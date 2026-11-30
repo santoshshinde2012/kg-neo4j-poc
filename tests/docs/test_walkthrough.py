@@ -16,7 +16,7 @@ import sync_walkthrough
 import walkthrough_trace as wt
 from kg_poc.composition import App
 from kg_poc.release.faults import StaleTemperatureFault
-from tests.unit.test_docs_accuracy import FENCE
+from tests.docs.test_docs_accuracy import FENCE
 
 ROOT = Path(__file__).resolve().parents[2]
 

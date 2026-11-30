@@ -280,7 +280,7 @@ case "$cmd" in
     mkdir -p results
     # Coverage (with the minimum from pyproject.toml) applies to a full run; extra pytest arguments skip it.
     if [ "$#" -eq 0 ]; then cov=(--cov --cov-report=term); else cov=(); fi
-    uv run --locked pytest tests/unit -q "${cov[@]}" "$@" 2>&1 | tee results/unit-output.txt
+    uv run --locked pytest tests/unit tests/docs -q "${cov[@]}" "$@" 2>&1 | tee results/unit-output.txt
     exit "${PIPESTATUS[0]}"
     ;;
   integration)
