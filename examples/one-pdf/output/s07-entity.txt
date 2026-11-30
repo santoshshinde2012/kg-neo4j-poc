@@ -1,0 +1,5 @@
+Orion Ltd  [Organization]  organization:orion-ltd
+  also written as: Orion Limited
+  5 mentions, confidence 0.90
+  -[SUPPLIES]-> sensors  (0.60, c002 of VENDOR-REVIEW@1)  "- Orion Ltd supplies sensors"
+  -[SUPPLIES]-> Sensor-Y  (0.90, c009 of VENDOR-REVIEW@1)  "Orion Ltd supplies Sensor-Y for the Rotterdam site"

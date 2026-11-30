@@ -1,0 +1,3 @@
+audit trail: 2 events
+  2026-11-30T11:30:22+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-11-30T11:30:25+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}

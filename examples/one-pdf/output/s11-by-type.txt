@@ -1,0 +1,13 @@
+content type            rung     path         cited                             question
+paragraph and heading   ANSWER   simple_fact  p.1 c001                          What does the vendor risk review cover?
+list                    WARNING  linked       p.1 c002                          Who supplies bearings?
+table                   ANSWER   sheet        p.1 c003                          What is the spend of Globex?
+figure (picture chart)  ANSWER   simple_fact  p.2 c007, p.2 c006, p.1 c003      What is the spend in the EU region?
+caption                 ANSWER   simple_fact  p.2 c005, p.2 c007                What does Figure 1 show?
+footnote                ANSWER   simple_fact  p.1 c004                          What is Orion Limited?
+link                    DECLINE  simple_fact  none; related p.1 c001, p.4 c010  Where is the supply agreement link?
+two columns             ANSWER   simple_fact  p.3 c009                          Who is the contact for Rotterdam?
+scanned page            ANSWER   simple_fact  p.4 c010                          How many days before expiry must renewal notice be given?
+equation                DECLINE  simple_fact  none; related p.2 c008            How is the score calculated from spend and incidents?
+vector chart            ANSWER   simple_fact  p.2 c007                          What does Figure 2 draw?
+header and footer       DECLINE  simple_fact  none                              What does the footer say?

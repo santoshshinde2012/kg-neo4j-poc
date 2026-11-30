@@ -1,0 +1,7 @@
+graph run graph-ee67cdf24d (extractor rules, cache hits 0)
+entities: Amount 1, Location 2, Obligation 2, Organization 3, Person 1, Product 5, Regulation 1
+mentions 42, facts 10, SAME_AS 1, REFERS_TO 0, waiting for review 0
+  same: Orion Limited = Orion Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:orion-limited>organization:orion-ltd]
+left out by the checker: 0
+integrity: ok (4 rules)
+communities: 2 built, 6 entities grouped

@@ -1,0 +1,6 @@
+[ANSWER]  route: linked (the answer needs links between things, so search is followed by a short graph walk)
+
+Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]
+
+Sources:
+  [E1] Vendor Review 1, page 3, 5. Terms in two columns (valid from 2026-11-01, box (0.1, 0.1, 0.9, 0.2))

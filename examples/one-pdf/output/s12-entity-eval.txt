@@ -1,0 +1,10 @@
+class          precision  recall  (marked sample, floor 0.90)
+Amount              1.00    1.00
+Location            1.00    1.00
+Obligation          1.00    0.50  BELOW FLOOR
+Organization        1.00    1.00
+Person              1.00    1.00
+Product             1.00    1.00
+Regulation          1.00    1.00
+  missed: VENDOR-REVIEW@1: Obligation '90 days before expiry'
+evaluation: below the floor

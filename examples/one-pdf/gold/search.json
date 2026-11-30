@@ -1,0 +1,11 @@
+{
+  "about": "Questions with the chunk that answers them, for the one-PDF sample. Run: ./run.sh docs search-eval examples/one-pdf/gold/search.json",
+  "k": 3,
+  "questions": [
+    {"q": "renewal notice before expiry", "expect": ["VENDOR-REVIEW@1|Terms in two columns (page 4)"]},
+    {"q": "Orion Ltd supplies Sensor-Y", "expect": ["VENDOR-REVIEW@1|Terms in two columns (page 3)"]},
+    {"q": "spend and risk by vendor", "expect": ["VENDOR-REVIEW@1|Spend by vendor"]},
+    {"q": "spend by region chart", "expect": ["VENDOR-REVIEW@1|Spend by region"]},
+    {"q": "score from spend and incidents", "expect": ["VENDOR-REVIEW@1|Scoring"]}
+  ]
+}

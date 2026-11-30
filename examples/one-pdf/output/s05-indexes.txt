@@ -1,4 +1,3 @@
 name, type, on, state
 "chunk_text", "FULLTEXT", ["Chunk"], "ONLINE"
 "chunk_vec", "VECTOR", ["Chunk"], "ONLINE"
-"entity_names", "FULLTEXT", ["Entity"], "ONLINE"
