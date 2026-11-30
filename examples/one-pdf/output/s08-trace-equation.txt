@@ -1,0 +1,6 @@
+chunk, page, text, mentions
+"VENDOR-REVIEW@1:c008", 2, "Each vendor gets a score from spend and incidents.
+
+score = 0.6 * spend + 0.4 * incidents
+
+1.2", 0

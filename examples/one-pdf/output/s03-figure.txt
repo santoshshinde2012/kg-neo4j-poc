@@ -1,0 +1,12 @@
+{"kind": "heading", "page": 2, "level": 2, "box": [0.05, 0.06, 0.26, 0.07], "text": "3. Spend by region", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.05, 0.09, 0.57, 0.1], "text": "Figure 1 shows the spend in each region. Europe is the largest.", "parser": "pdf"}
+{"kind": "figure", "page": 2, "box": [0.14, 0.17, 0.62, 0.38], "text": "", "points": [["EU", 4.5], ["US", 3.0], ["APAC", 1.2]], "caption": "Chart read from the picture by pairing printed numbers with their labels; check against the image.", "ocr_confidence": 1.0, "parser": "picture"}
+{"kind": "paragraph", "page": 2, "box": [0.05, 0.38, 0.29, 0.39], "text": "Figure 1. Spend by region (USD m).", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.05, 0.42, 0.63, 0.43], "text": "Figure 2 draws the same numbers as shapes and text, not as a picture.", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.17, 0.47, 0.19, 0.48], "text": "4.5", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.33, 0.51, 0.36, 0.52], "text": "3.0", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.16, 0.61, 0.54, 0.63], "text": "EU US APAC", "parser": "pdf"}
+{"kind": "heading", "page": 2, "level": 2, "box": [0.05, 0.68, 0.17, 0.69], "text": "4. Scoring", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.05, 0.7, 0.48, 0.72], "text": "Each vendor gets a score from spend and incidents.", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.05, 0.73, 0.35, 0.74], "text": "score = 0.6 * spend + 0.4 * incidents", "parser": "pdf"}
+{"kind": "paragraph", "page": 2, "box": [0.5, 0.56, 0.52, 0.57], "text": "1.2", "parser": "pdf"}

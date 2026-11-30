@@ -7,6 +7,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **One PDF, from the file to a cited answer** (`docs/one-pdf-journey.md`): one four-page sample PDF (`examples/one-pdf/`)
+  with headings, a list, a table, a chart picture, captions, a footnote, a link, two columns, an equation, a vector chart
+  and a scanned page, followed through thirteen stages: input, scan, parse, chunk, embed, extract, resolve, load into
+  Neo4j (constraints, indexes, schema), present, retrieve (keyword, vector, hybrid, re-rank, graph expansion), answer with
+  page and chunk citations, evaluate (entity, search and answer checks, one failing on purpose), and re-run, update to a
+  second version and remove. Each stage has a code-made diagram in light and dark; the Neo4j Browser screenshots each come
+  with the Cypher that makes them. A content-type coverage table says what is handled, partly handled and not handled.
+  Written from real output by `scripts/capture_one_pdf.sh` and `scripts/sync_one_pdf.py`; new probe commands `intake`,
+  `links` and `ocr --page` (`scripts/flow_probe.py`) and `cite` and `by-type` (`scripts/one_pdf_probe.py`).
 - A docs index (`docs/README.md`), a configuration reference with every environment variable, a troubleshooting page,
   a glossary of the project's terms, and a code-structure page that shows which package implements
   which stage. Tests check that the index links every page, that every relative link and anchor resolves, and that the

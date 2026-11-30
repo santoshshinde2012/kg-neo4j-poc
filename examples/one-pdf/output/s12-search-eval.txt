@@ -1,0 +1,10 @@
+5 questions, right chunk in the top 3
+strategy                      recall    mrr
+keyword (no context)            1.00   0.90
+vector (no context)             1.00   0.90
+hybrid (no context)             1.00   0.90
+rerank (no context)             1.00   1.00
+keyword (with context)          1.00   0.87
+vector (with context)           1.00   0.90
+hybrid (with context)           1.00   0.90
+rerank (with context)           1.00   1.00

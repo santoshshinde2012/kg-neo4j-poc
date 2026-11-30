@@ -1,0 +1,21 @@
+{
+  "about": "Mentions of the one-PDF sample marked right by reading the PDF, plus one that is on the page and the rules do not find. Run: ./run.sh docs graph eval examples/one-pdf/gold/entities.json",
+  "floor": 0.9,
+  "items": [
+    {"doc": "VENDOR-REVIEW@1", "label": "Organization", "name": "ABC Ltd", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Organization", "name": "Globex", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Organization", "name": "Orion Ltd", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Organization", "name": "Orion Limited", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Product", "name": "Widget-X", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Product", "name": "Sensor-Y", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Product", "name": "bearings", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Product", "name": "seals", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Product", "name": "sensors", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Person", "name": "Priya Nair", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Regulation", "name": "GDPR", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Amount", "name": "USD 10,000", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Location", "name": "EU", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Obligation", "name": "90 days written notice", "right": true},
+    {"doc": "VENDOR-REVIEW@1", "label": "Obligation", "name": "90 days before expiry", "right": true}
+  ]
+}

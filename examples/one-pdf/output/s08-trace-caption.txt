@@ -1,0 +1,10 @@
+chunk, page, text, mentions
+"VENDOR-REVIEW@1:c007", 2, "Figure 1. Spend by region (USD m).
+
+Figure 2 draws the same numbers as shapes and text, not as a picture.
+
+4.5
+
+3.0
+
+EU US APAC", 0

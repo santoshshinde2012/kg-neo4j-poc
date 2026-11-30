@@ -6,11 +6,13 @@ The flow guides in docs/flow/ capture these outputs (scripts/capture_flow.sh). E
     uv run python scripts/flow_probe.py describe FILE...      name, size, hash and the first lines of a text file
     uv run python scripts/flow_probe.py peek FILE             the raw text inside a Word, PowerPoint, Excel or PDF file
     uv run python scripts/flow_probe.py detect FILE...        the true type found from the content, beside the extension
+    uv run python scripts/flow_probe.py intake FILE...        the malware scanner, hash, true type and any stop reason
+    uv run python scripts/flow_probe.py links FILE            the link addresses stored in a PDF, by page
     uv run python scripts/flow_probe.py source FILE...        true type, reader and the kinds of block found
     uv run python scripts/flow_probe.py blocks FILE [--kinds a,b] [--page N]   the blocks themselves, as JSON lines
     uv run python scripts/flow_probe.py intake-demo [--only detect|malware]   the front door on files made on the spot
     uv run python scripts/flow_probe.py acl FOLDER            the access rules captured for each document
-    uv run python scripts/flow_probe.py ocr FILE              the OCR engine and what it read on page 3
+    uv run python scripts/flow_probe.py ocr FILE [--page N]   the OCR engine and what it read on a page (default 3)
     uv run python scripts/flow_probe.py legacy                a .doc made with textutil and read back
     uv run python scripts/flow_probe.py vision FILE           which chart readers are active and what they found
     uv run python scripts/flow_probe.py ontology              the classes and relations extraction may use
@@ -32,6 +34,8 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+
+from pypdf import PdfReader
 
 from kg_poc.composition import build_app
 from kg_poc.config import Settings
@@ -143,6 +147,36 @@ def cmd_detect(files: list[Path]) -> int:
             intake = app.docint.pipeline.inspect(path)
             row = {"file": path.name, "extension": path.suffix or "none", "true_type": intake.doc_type}
             print(json.dumps({**row, "notes": list(intake.notes), "stopped": intake.stop_reason}))
+    return 0
+
+
+def cmd_intake(files: list[Path]) -> int:
+    """Print the scanner in use, then the hash, true type and any stop reason the front door finds for each file."""
+    settings = _settings()
+    scanner = scanner_for(settings)
+    print(f"malware scanner: {scanner.name if scanner else 'none installed (local signature check only)'}")
+    with build_app(settings) as app:
+        assert app.docint is not None
+        for path in files:
+            intake = app.docint.pipeline.inspect(path)
+            row = {"file": path.name, "true_type": intake.doc_type, "sha256": intake.sha256[:12]}
+            print(json.dumps({**row, "notes": list(intake.notes), "stopped": intake.stop_reason}))
+    return 0
+
+
+def cmd_links(path: Path) -> int:
+    """Print every link address stored in a PDF (link annotations), by page. The readers do not use them."""
+    reader = PdfReader(str(path))
+    found = 0
+    for number, page in enumerate(reader.pages, 1):
+        for annotation in page.get("/Annots") or []:
+            action = annotation.get_object().get("/A")
+            uri = action.get_object().get("/URI") if action is not None else None
+            if uri:
+                found += 1
+                print(json.dumps({"page": number, "uri": str(uri)}))
+    if not found:
+        print("no link addresses in this file")
     return 0
 
 
@@ -266,10 +300,10 @@ def cmd_acl(folder: Path) -> int:
     return 0
 
 
-def cmd_ocr(path: Path) -> int:
+def cmd_ocr(path: Path, page: int = 3) -> int:
     settings = _settings()
     print(f"OCR engine (KG_OCR={settings.ocr_engine}): {type(ocr_for(settings)).__name__}")
-    return cmd_blocks(path, set(), 3)
+    return cmd_blocks(path, set(), page)
 
 
 def cmd_ontology() -> int:
@@ -313,6 +347,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("describe").add_argument("files", nargs="+", type=Path)
     sub.add_parser("detect").add_argument("files", nargs="+", type=Path)
     sub.add_parser("peek").add_argument("file", type=Path)
+    sub.add_parser("intake").add_argument("files", nargs="+", type=Path)
+    sub.add_parser("links").add_argument("file", type=Path)
     sub.add_parser("source").add_argument("files", nargs="+", type=Path)
     b = sub.add_parser("blocks")
     b.add_argument("file", type=Path)
@@ -320,7 +356,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--page", type=int)
     sub.add_parser("intake-demo").add_argument("--only", choices=("detect", "malware", "all"), default="all")
     sub.add_parser("acl").add_argument("folder", type=Path)
-    sub.add_parser("ocr").add_argument("file", type=Path)
+    o = sub.add_parser("ocr")
+    o.add_argument("file", type=Path)
+    o.add_argument("--page", type=int, default=3)
     sub.add_parser("legacy")
     sub.add_parser("vision").add_argument("file", type=Path)
     sub.add_parser("ontology")
@@ -334,11 +372,13 @@ def main(argv: list[str] | None = None) -> int:
         "describe": lambda: cmd_describe(a.files),
         "detect": lambda: cmd_detect(a.files),
         "peek": lambda: cmd_peek(a.file),
+        "intake": lambda: cmd_intake(a.files),
+        "links": lambda: cmd_links(a.file),
         "source": lambda: cmd_source(a.files),
         "blocks": lambda: cmd_blocks(a.file, {k for k in a.kinds.split(",") if k}, a.page),
         "intake-demo": lambda: cmd_intake_demo(a.only),
         "acl": lambda: cmd_acl(a.folder),
-        "ocr": lambda: cmd_ocr(a.file),
+        "ocr": lambda: cmd_ocr(a.file, a.page),
         "legacy": cmd_legacy,
         "vision": lambda: cmd_vision(a.file),
         "ontology": cmd_ontology,

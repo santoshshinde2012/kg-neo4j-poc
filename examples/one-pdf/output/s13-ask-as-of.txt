@@ -1,0 +1,6 @@
+[ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+Either party may end the agreement with 90 days written notice. [E1]
+
+Sources:
+  [E1] Vendor Review 1, page 3, 5. Terms in two columns (valid from 2026-11-01, box (0.1, 0.1, 0.9, 0.2))

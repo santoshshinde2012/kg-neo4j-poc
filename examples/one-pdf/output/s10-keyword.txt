@@ -1,0 +1,8 @@
+chunk, score, text
+"VENDOR-REVIEW@1:c010", 0.71, "Disputes go to the buyer first. ADDENDUM 3 TO THE SUPPLY AGREEMENT
+
+Re"
+"VENDOR-REVIEW@1:c004", 0.45, "Table 1. Spend and risk by vendor.
+
+Orion Ltd carries the highest risk"
+"VENDOR-REVIEW@1:c009", 0.28, "Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 1"

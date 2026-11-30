@@ -1,0 +1,19 @@
+Operations metrics
+
+  documents stored        1
+  parse failures          0 of 1 files read
+    by file type          none
+  files in review         0 (from the last ingest)
+  freshness               0.0 days since the last ingest
+  questions               21
+    answered              16 (76%)
+    partial               0 (0%)
+    declined              5 (24%)
+  thumbs-up rate          no votes yet
+  p95 answer time         148.4 ms
+  cost per 1,000 pages    $0.019521 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000372 (ingest compute spread over the questions asked)
+  graph health            Entity 15, Canonical 14, Mention 21, SAME_AS 1, Fact 5, REFERS_TO 0, Review 0
+    duplicate-looking     0
+    super nodes           0 (more than 50 facts)
+    no evidence           0 entities with no mention

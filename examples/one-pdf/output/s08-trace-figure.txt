@@ -1,0 +1,2 @@
+section, figure, page, box, quality, data, summary_chunk
+"3. Spend by region", "VENDOR-REVIEW@1:a2", 2, [0.1429, 0.1683, 0.619, 0.3788], 1.0, "{\"caption\": \"Chart read from the picture by pairing printed numbers with their labels; check against the image.\", \"points\": [[\"EU\", 4.5], [\"US\", 3.0], [\"APAC\", 1.2]]}", "VENDOR-REVIEW@1:c006"

@@ -1,0 +1,11 @@
+{
+  "about": "Golden questions for the one-PDF sample, with what a good result looks like, including one with no answer. Run: ./run.sh docs ask-eval examples/one-pdf/gold/answers.json",
+  "questions": [
+    {"question": "Who supplies Sensor-Y?", "canary": true, "rungs": ["ANSWER"], "path": "linked", "contains": ["Orion Ltd"], "doc": "VENDOR-REVIEW@1"},
+    {"question": "How many organizations are in the documents?", "rungs": ["ANSWER"], "path": "counting", "contains": ["ABC Ltd", "Globex", "Orion Ltd"]},
+    {"question": "What is the spend of Globex?", "rungs": ["ANSWER"], "path": "sheet", "contains": ["3.0"], "doc": "VENDOR-REVIEW@1"},
+    {"question": "How many days before expiry must renewal notice be given?", "rungs": ["ANSWER"], "path": "simple_fact", "contains": ["90 days"], "doc": "VENDOR-REVIEW@1"},
+    {"question": "Give an overview across all documents", "rungs": ["ANSWER"], "path": "big_picture", "contains": ["Orion Ltd"]},
+    {"question": "What is the capital of France?", "canary": true, "rungs": ["DECLINE"], "cause": "NOT_IN_DOCUMENTS"}
+  ]
+}

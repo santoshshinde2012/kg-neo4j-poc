@@ -1,0 +1,2 @@
+{"kind": "heading", "page": 3, "level": 2, "box": [0.05, 0.06, 0.33, 0.07], "text": "5. Terms in two columns", "parser": "pdf"}
+{"kind": "paragraph", "page": 3, "box": [0.05, 0.08, 0.95, 0.16], "text": "Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement....", "parser": "pdf"}

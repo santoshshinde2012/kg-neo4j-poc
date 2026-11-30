@@ -1,0 +1,11 @@
+chunk, kind, page, where_am_i
+"VENDOR-REVIEW@1:c001", "text", 1, "Vendor Review > Vendor risk review (page 1)"
+"VENDOR-REVIEW@1:c002", "text", 1, "Vendor Review > Vendor risk review > 1. Vendors in scope (page 1)"
+"VENDOR-REVIEW@1:c003", "table_summary", 1, "Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)"
+"VENDOR-REVIEW@1:c004", "text", 1, "Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)"
+"VENDOR-REVIEW@1:c005", "text", 2, "Vendor Review > Vendor risk review > 3. Spend by region (page 2)"
+"VENDOR-REVIEW@1:c006", "figure_summary", 2, "Vendor Review > Vendor risk review > 3. Spend by region (page 2)"
+"VENDOR-REVIEW@1:c007", "text", 2, "Vendor Review > Vendor risk review > 3. Spend by region (page 2)"
+"VENDOR-REVIEW@1:c008", "text", 2, "Vendor Review > Vendor risk review > 4. Scoring (page 2)"
+"VENDOR-REVIEW@1:c009", "text", 3, "Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)"
+"VENDOR-REVIEW@1:c010", "text", 4, "Vendor Review > Vendor risk review > 5. Terms in two columns (page 4)"

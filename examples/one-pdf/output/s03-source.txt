@@ -1,0 +1,2 @@
+examples/one-pdf/input/vendor-review.pdf
+  true type: pdf   reader: pdf   blocks: 27 (figure 1, footer 1, header 1, heading 6, list 1, paragraph 16, table 1)

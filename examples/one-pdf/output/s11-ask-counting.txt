@@ -1,0 +1,9 @@
+[ANSWER]  route: counting (counting, listing or filtering is a query, not a reading)
+
+3 things of type Organization: ABC Ltd; Globex; Orion Ltd [E1, E2, E3, E4]
+
+Sources:
+  [E1] query result
+  [E2] Vendor Review 1, page 1, 1. Vendors in scope (valid from 2026-11-01, box (0.1, 0.2, 0.3, 0.2))
+  [E3] Vendor Review 1, page 1, 1. Vendors in scope (valid from 2026-11-01, box (0.1, 0.2, 0.3, 0.2))
+  [E4] Vendor Review 1, page 1, 1. Vendors in scope (valid from 2026-11-01, box (0.1, 0.2, 0.3, 0.2))

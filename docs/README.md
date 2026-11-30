@@ -10,6 +10,7 @@ reference you can open when you need it.
 | [Walkthrough](walkthrough.md) | run the first slice end to end: ingest, gates, release, questions, rollback |
 | [Document walkthrough](document-walkthrough.md) | run the document layer on a mixed PDF and a contract, with every answer-ladder rung |
 | [Flow guides](flow/README.md) | follow one sample through the seven stages: one guide per stage and one per box (33 step guides) |
+| [One PDF into a knowledge graph](one-pdf-journey.md) | follow ONE PDF with every content type (headings, tables, figures, scans, equations and more) through thirteen stages, from file to graph, search, a cited answer, checks and removal |
 | [Running it](running.md) | install, start, stop and reset the local setup |
 
 ## Reference

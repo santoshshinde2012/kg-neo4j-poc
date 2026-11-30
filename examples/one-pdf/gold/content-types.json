@@ -1,0 +1,17 @@
+{
+  "about": "One question for each content type of the one-PDF sample. Run: uv run python scripts/one_pdf_probe.py by-type examples/one-pdf/gold/content-types.json",
+  "questions": [
+    {"type": "paragraph and heading", "question": "What does the vendor risk review cover?"},
+    {"type": "list", "question": "Who supplies bearings?"},
+    {"type": "table", "question": "What is the spend of Globex?"},
+    {"type": "figure (picture chart)", "question": "What is the spend in the EU region?"},
+    {"type": "caption", "question": "What does Figure 1 show?"},
+    {"type": "footnote", "question": "What is Orion Limited?"},
+    {"type": "link", "question": "Where is the supply agreement link?"},
+    {"type": "two columns", "question": "Who is the contact for Rotterdam?"},
+    {"type": "scanned page", "question": "How many days before expiry must renewal notice be given?"},
+    {"type": "equation", "question": "How is the score calculated from spend and incidents?"},
+    {"type": "vector chart", "question": "What does Figure 2 draw?"},
+    {"type": "header and footer", "question": "What does the footer say?"}
+  ]
+}

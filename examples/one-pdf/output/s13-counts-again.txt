@@ -1,0 +1,10 @@
+label, nodes
+"Chunk", 10
+"Community", 2
+"Document", 1
+"Entity", 15
+"Figure", 1
+"GraphRun", 1
+"Mention", 21
+"Section", 6
+"Table", 1

@@ -1,0 +1,2 @@
+chunk, model, dimensions, first_values
+"VENDOR-REVIEW@1:c009", "hashing-256", 256, [0.079, 0.079, -0.159, 0.0, 0.0, 0.0]
