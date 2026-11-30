@@ -74,6 +74,10 @@ PDF: the same equation. There is no `equation` block, only a paragraph:
 {"kind": "paragraph", "page": 1, "box": [0.05, 0.1, 0.35, 0.11], "text": "score = 0.6 * spend + 0.4 * incidents", "parser": "pdf"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - Markdown, Word, HTML (MathML) and PowerPoint give `kind: equation`; the PDF gives `kind: paragraph`.

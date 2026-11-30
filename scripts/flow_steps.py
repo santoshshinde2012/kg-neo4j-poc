@@ -12,12 +12,14 @@ command that ran.
 
 from __future__ import annotations
 
+import re
 import shlex
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from flow_steps_content import COMMANDS, CONTENT, STAGE_FILES, Step
+from flow_views import NOT_IN_THE_GRAPH, STAGE_FACTS, STAGE_NOT_IN_THE_GRAPH, STAGE_VIEW, VIEWS, View
 from visuals.flow_stage import SPECS, STEP_SLUGS, step_figure_name
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,6 +81,64 @@ def command_for(name: str) -> list[str]:
             return ["./run.sh docs ask " + shlex.quote(args[1])]
         return [" ".join(shlex.quote(a) for a in args)]
     raise KeyError(name)
+
+
+def picture(view: View, prefix: str, width: int = 760) -> str:
+    """The screenshot of a view for the light and the dark theme (prefix is the path from the page to docs/)."""
+    return "\n".join(
+        [
+            '<p align="center">',
+            "  <picture>",
+            f'    <source media="(prefers-color-scheme: dark)" srcset="{prefix}images/flow/{view.name}-dark.png">',
+            f'    <img src="{prefix}images/flow/{view.name}-light.png" alt="{view.alt}" width="{width}">',
+            "  </picture>",
+            "</p>",
+        ]
+    )
+
+
+def counts_fence(view: View) -> str:
+    text = (OUTPUT / f"{view.counts}.txt").read_text(encoding="utf-8").rstrip("\n")
+    return f"<!-- output: {view.counts} -->\n```text\n{text}\n```"
+
+
+def counted(view: View) -> tuple[int, int]:
+    """The nodes and relationships a view draws, from the saved count."""
+    text = (OUTPUT / f"{view.counts}.txt").read_text(encoding="utf-8")
+    nodes = re.search(r"Nodes drawn: (\d+)", text)
+    rels = re.search(r"Relationships drawn: (\d+)", text)
+    assert nodes is not None, view.counts
+    assert rels is not None, view.counts
+    return int(nodes[1]), int(rels[1])
+
+
+def graph_section(page: Page, prefix: str) -> str:
+    """The "In the graph" section of a step guide: a picture, its query and its count, or one line saying why not."""
+    key = (page.folder, page.slug)
+    if key not in VIEWS:
+        return f"## In the graph\n\nNot applicable: {NOT_IN_THE_GRAPH[key]}"
+    view = VIEWS[key]
+    query = f"examples/flow/queries/{view.query}.cypher"
+    return "\n".join(
+        [
+            "## In the graph",
+            "",
+            picture(view, prefix),
+            "",
+            f"{view.shows} Query `{query}`:",
+            "",
+            "```bash",
+            CYPHER + query,
+            *command_for(view.counts),
+            "```",
+            "",
+            "What the picture draws, counted from the same query:",
+            "",
+            counts_fence(view),
+            "",
+            f"To open it in Neo4j Browser yourself, follow [the views guide]({prefix}graph-views.md).",
+        ]
+    )
 
 
 def _fence(name: str) -> str:
@@ -149,8 +209,7 @@ def render(page: Page, everything: list[Page]) -> str:
     out += [*seen, "```", "", "## Output", ""]
     for cap in s.outputs:
         out += [cap.caption, "", _fence(cap.name), ""]
-    for png, caption in s.snapshots:
-        out += [f"![{caption} (Neo4j Browser snapshot)](../../images/flow/{png})", ""]
+    out += [graph_section(page, "../../"), ""]
     out += ["## What to notice", ""]
     out += [f"- {line}" for line in s.notice]
     out += ["", "## Limits", ""]
@@ -183,6 +242,150 @@ def with_block(text: str, block: str) -> str:
     return head + BEGIN + "\n" + block + "\n" + END + rest.split(END, 1)[1]
 
 
+STEP_HEAD = re.compile(r"^## Step (\d+): .+$", re.M)
+GRAPH_BEGIN, GRAPH_END = "<!-- graph:begin -->", "<!-- graph:end -->"
+FACTS_BEGIN, FACTS_END = "<!-- stage-facts:begin -->", "<!-- stage-facts:end -->"
+SUMMARY_BEGIN, SUMMARY_END = "<!-- stage-graph:begin -->", "<!-- stage-graph:end -->"
+
+
+def stage_step_block(page: Page) -> str:
+    """The short graph block inside a step of a stage guide (the step guide has the whole section)."""
+    key = (page.folder, page.slug)
+    if key not in VIEWS:
+        return f"**In the graph**\n\nNot applicable: {NOT_IN_THE_GRAPH[key]}"
+    view = VIEWS[key]
+    return "\n".join(
+        [
+            "**In the graph**",
+            "",
+            picture(view, "../", 700),
+            "",
+            f"{view.shows} Query `examples/flow/queries/{view.query}.cypher`; counted from it:",
+            "",
+            counts_fence(view),
+        ]
+    )
+
+
+def _replace_between(text: str, begin: str, end: str, block: str, anchor: str) -> str:
+    """Put block between the markers; the first time, put the markers (and the block) before anchor."""
+    wrapped = f"{begin}\n{block}\n{end}\n"
+    if begin in text:
+        head, rest = text.split(begin, 1)
+        return head + wrapped + rest.split(end + "\n", 1)[1]
+    index = text.index(anchor)
+    return text[:index] + wrapped + "\n" + text[index:]
+
+
+def stage_guide(stage: str, text: str, everything: list[Page]) -> str:
+    """A stage guide with the old snapshots removed and its in, out, graph blocks written."""
+    folder = STAGE_FILES[stage]
+    pages_of = [p for p in everything if p.stage == stage]
+    text = re.sub(r"^!\[[^\n]*\(Neo4j Browser snapshot\)\]\(\.\./images/flow/[\w-]+\.png\)\n\n?", "", text, flags=re.M)
+    facts = STAGE_FACTS[folder]
+    text = _replace_between(
+        text,
+        FACTS_BEGIN,
+        FACTS_END,
+        f"- **In:** {facts.inputs}\n- **Out:** {facts.outputs}\n- **Command:** {facts.command}",
+        "## The step guides",
+    )
+    # one graph block in each step section
+    heads = list(STEP_HEAD.finditer(text))
+    out = [text[: heads[0].start()]]
+    for i, head in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        section = text[head.start() : end]
+        tail = ""
+        if i + 1 == len(heads):
+            cut = section.index("\n## ")
+            section, tail = section[:cut], section[cut:]
+        section = _replace_between(section, GRAPH_BEGIN, GRAPH_END, stage_step_block(pages_of[i]), "**Proof**")
+        out.append(section + tail)
+    text = "".join(out)
+    rows = ["| Step | Picture | Nodes drawn | Relationships drawn |", "|---|---|---|---|"]
+    for page in pages_of:
+        key = (page.folder, page.slug)
+        if key in VIEWS:
+            nodes, rels = counted(VIEWS[key])
+            rows.append(f"| {page.number}. {page.title} | `{VIEWS[key].name}` | {nodes} | {rels} |")
+        else:
+            rows.append(f"| {page.number}. {page.title} | not applicable, see the step | - | - |")
+    summary = "## In the graph\n\n" + "\n".join(rows)
+    return _replace_between(text, SUMMARY_BEGIN, SUMMARY_END, summary, "## Advantages")
+
+
+STAGE_BEGIN, STAGE_END = "<!-- stage:begin -->", "<!-- stage:end -->"
+
+
+def first_limit(folder: str) -> str:
+    """The first bullet of the Limits section of a stage guide."""
+    text = (FLOW / f"{folder}.md").read_text(encoding="utf-8")
+    return re.search(r"^## Limits\n\n- (.+)$", text, re.M)[1]  # type: ignore[index]
+
+
+def readme_block(stage: str, number: int) -> str:
+    """What the README says under one stage: in, out, command, the real output, the graph, the limit and the way on."""
+    folder = STAGE_FILES[stage]
+    facts = STAGE_FACTS[folder]
+    names = [SPECS[s].panel for s in STAGE_FILES]
+
+    def anchor(n: int) -> str:
+        return f"#{n}-{names[n - 1].lower().replace(' ', '-')}"
+
+    view = STAGE_VIEW[folder]
+    lines = [
+        f"- **In:** {facts.inputs}",
+        f"- **Out:** {facts.outputs}",
+        f"- **Command:** {facts.command}",
+        f"- **Real input and output:** [the {names[number - 1]} guide](docs/flow/{folder}.md) and its step guides.",
+    ]
+    if view is None:
+        lines.append(f"- **In Neo4j:** Not applicable: {STAGE_NOT_IN_THE_GRAPH[folder]}")
+    else:
+        lines.append(
+            f"- **In Neo4j:** {view.shows} Query `examples/flow/queries/{view.query}.cypher`; counted from it, the "
+            f"picture draws {{nodes}} nodes and {{rels}} relationships."
+        )
+        nodes, rels = counted(view)
+        lines[-1] = lines[-1].format(nodes=nodes, rels=rels)
+    lines.append(f"- **Limits:** {first_limit(folder)} More in [the guide](docs/flow/{folder}.md#limits).")
+    nav = []
+    nav.append(
+        f"Previous: [{names[number - 2]}]({anchor(number - 1)})."
+        if number > 1
+        else "Previous: [the workflow at a glance](#the-workflow-at-a-glance)."
+    )
+    nav.append(
+        f"Next: [{names[number]}]({anchor(number + 1)})."
+        if number < len(names)
+        else "Next: [the release workflow around it](#the-release-workflow-around-it)."
+    )
+    lines.append("- " + " ".join(nav))
+    block = "\n".join(lines)
+    if view is not None:
+        block += "\n\n" + picture(view, "docs/", 760)
+    return block
+
+
+def readme_text(text: str) -> str:
+    """The README with each stage's block written under its heading."""
+    for number, stage in enumerate(STAGE_FILES, 1):
+        heading = f"### {number}. {SPECS[stage].panel}\n"
+        start = text.index(heading)
+        ends = [i for i in (text.find("\n### ", start + 1), text.find("\n## ", start + 1)) if i != -1]
+        end = min(ends) + 1
+        section = text[start:end]
+        block = readme_block(stage, number)
+        if STAGE_BEGIN in section:
+            head, rest = section.split(STAGE_BEGIN, 1)
+            section = head + f"{STAGE_BEGIN}\n{block}\n{STAGE_END}\n" + rest.split(STAGE_END + "\n", 1)[1]
+        else:
+            section = section.rstrip("\n") + f"\n\n{STAGE_BEGIN}\n{block}\n{STAGE_END}\n\n"
+        text = text[:start] + section + text[end:]
+    return text
+
+
 def hand_written(everything: list[Page]) -> dict[Path, str]:
     """The stage pages and the flow index, with their step tables brought up to date."""
     out = {}
@@ -190,7 +393,9 @@ def hand_written(everything: list[Page]) -> dict[Path, str]:
         path = FLOW / f"{folder}.md"
         text = path.read_text(encoding="utf-8")
         table = "Each box has its own guide, with a real input, the exact command, the real output and the proof:\n\n"
-        out[path] = with_block(text, table + stage_table(stage, everything, ""))
+        out[path] = stage_guide(stage, with_block(text, table + stage_table(stage, everything, "")), everything)
+    readme = ROOT / "README.md"
+    out[readme] = readme_text(readme.read_text(encoding="utf-8"))
     index = FLOW / "README.md"
     lists = []
     for stage in STAGE_FILES:

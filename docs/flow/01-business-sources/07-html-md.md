@@ -92,6 +92,10 @@ The Markdown note as blocks:
 {"kind": "paragraph", "page": 1, "text": "A score above 7 means a review.", "parser": "markdown"}
 ```
 
+## In the graph
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+
 ## What to notice
 
 - The style rule is gone, `ACME portal` is a `header` and `Updated by procurement` a `footer`, so neither reaches an answer.

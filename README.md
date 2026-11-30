@@ -69,6 +69,18 @@ file to a cited answer and its removal.
   </picture>
 </p>
 
+And this is the graph that one PDF leaves in Neo4j, as Neo4j Browser draws it: the document, its sections and chunks, the
+table and the figure, the mentions, the entities and the facts between them, and the communities. Every stage below shows
+the part of it that the stage inserts, with the Cypher query that draws it and a count of what is drawn; the
+[views guide](docs/graph-views.md) has the steps to open each one yourself.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/one-pdf/one-pdf-whole-graph-dark.png">
+    <img src="docs/images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+  </picture>
+</p>
+
 The same sample goes through every stage in the [document flow](docs/flow/README.md), with the real input, command and
 output of each step. [One PDF into a knowledge graph](docs/one-pdf-journey.md) follows a single file through all thirteen
 steps. The [stage checklist](docs/stage-checklist.md) maps every box to its code, command and test.
@@ -104,6 +116,16 @@ Each stage is one guide in [docs/flow/](docs/flow/README.md), with one page per 
 
 PPT, PDF, DOCX, DOC, Excel, text, CSV, JSON, XML, HTML and Markdown arrive as they are, each with a reader of its own. Guide: [Business sources](docs/flow/01-business-sources.md).
 
+<!-- stage:begin -->
+- **In:** The PPT, PDF, DOCX and DOC, Excel, text, CSV, JSON, XML, HTML and Markdown files of a folder.
+- **Out:** Files with a format and a reader chosen, ready for intake.
+- **Command:** `./run.sh docs ingest <folder>`
+- **Real input and output:** [the Business sources guide](docs/flow/01-business-sources.md) and its step guides.
+- **In Neo4j:** Not applicable: Stage 1 only reads files, so it has no picture of the graph.
+- **Limits:** A legacy `.xls` or `.ppt` needs LibreOffice, which is not installed here, so that path is tested with a fake runner only. More in [the guide](docs/flow/01-business-sources.md#limits).
+- Previous: [the workflow at a glance](#the-workflow-at-a-glance). Next: [Intake](#2-intake).
+<!-- stage:end -->
+
 ### 2. Intake
 
 <p align="center">
@@ -114,6 +136,16 @@ PPT, PDF, DOCX, DOC, Excel, text, CSV, JSON, XML, HTML and Markdown arrive as th
 </p>
 
 The front door detects the real type, scans for malware and captures the access rules, so a file is accepted or sent to review before anything reads it. Guide: [Intake](docs/flow/02-intake.md).
+
+<!-- stage:begin -->
+- **In:** The files of the folder.
+- **Out:** An accepted file with its hash, true type and access rules, or a review item with a reason.
+- **Command:** `./run.sh docs ingest <folder>`
+- **Real input and output:** [the Intake guide](docs/flow/02-intake.md) and its step guides.
+- **In Neo4j:** Not applicable: Stage 2 checks the file before it is read, so it has no picture of the graph.
+- **Limits:** Without ClamAV only local signatures are checked; install ClamAV for a real scan. More in [the guide](docs/flow/02-intake.md#limits).
+- Previous: [Business sources](#1-business-sources). Next: [Content extraction](#3-content-extraction).
+<!-- stage:end -->
 
 ### 3. Content extraction
 
@@ -126,6 +158,16 @@ The front door detects the real type, scans for malware and captures the access 
 
 Readers turn each accepted file into typed blocks: text with layout, tables, forms, equations, images, charts and OCR for scans. Guide: [Content extraction](docs/flow/03-content-extraction.md).
 
+<!-- stage:begin -->
+- **In:** The accepted files.
+- **Out:** Typed blocks (text, tables, figures, equations, forms and OCR text), each with a page and a box.
+- **Command:** `./run.sh docs ingest <folder>`
+- **Real input and output:** [the Content extraction guide](docs/flow/03-content-extraction.md) and its step guides.
+- **In Neo4j:** Not applicable: Stage 3 works in memory before the write, so it has no picture of the graph.
+- **Limits:** OCR quality depends on the engine and the scan; low-confidence lines are flagged, not corrected. More in [the guide](docs/flow/03-content-extraction.md#limits).
+- Previous: [Intake](#2-intake). Next: [Understanding](#4-understanding).
+<!-- stage:end -->
+
 ### 4. Understanding
 
 <p align="center">
@@ -136,6 +178,23 @@ Readers turn each accepted file into typed blocks: text with layout, tables, for
 </p>
 
 Blocks become one document model, are cut into chunks that keep their place, and have personal data masked before any index sees the text. Guide: [Understanding](docs/flow/04-understanding.md).
+
+<!-- stage:begin -->
+- **In:** The typed blocks.
+- **Out:** One document model and masked chunks, written to Neo4j with their where-am-I lines.
+- **Command:** `./run.sh docs ingest <folder>`
+- **Real input and output:** [the Understanding guide](docs/flow/04-understanding.md) and its step guides.
+- **In Neo4j:** The unified document model as stored: each document, its sections, and the chunks, tables and figures on them. Query `examples/flow/queries/view-lexical.cypher`; counted from it, the picture draws 27 nodes and 25 relationships.
+- **Limits:** Masking is pattern-based: it finds emails, phones and ids, not names. More in [the guide](docs/flow/04-understanding.md#limits).
+- Previous: [Content extraction](#3-content-extraction). Next: [Graph building](#5-graph-building).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-lexical-graph-dark.png">
+    <img src="docs/images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
+  </picture>
+</p>
+<!-- stage:end -->
 
 ### 5. Graph building
 
@@ -148,6 +207,23 @@ Blocks become one document model, are cut into chunks that keep their place, and
 
 An ontology, entity extraction, five-layer entity resolution and community reports turn the chunks into an entity graph. Guide: [Graph building](docs/flow/05-graph-building.md).
 
+<!-- stage:begin -->
+- **In:** The chunks in Neo4j.
+- **Out:** Entities and relations with their evidence, merges that can be undone, and communities.
+- **Command:** `./run.sh docs graph build`
+- **Real input and output:** [the Graph building guide](docs/flow/05-graph-building.md) and its step guides.
+- **In Neo4j:** The facts between entities: who is party to what, what supplies what, what carries which clause or obligation. Query `examples/flow/queries/view-entity-graph.cypher`; counted from it, the picture draws 15 nodes and 13 relationships.
+- **Limits:** The rule-based extractor is narrow; the checker keeps it honest but cannot make it find more. More in [the guide](docs/flow/05-graph-building.md#limits).
+- Previous: [Understanding](#4-understanding). Next: [Knowledge stores](#6-knowledge-stores).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-entity-graph-dark.png">
+    <img src="docs/images/flow/flow-entity-graph-light.png" alt="Neo4j Browser graph of purple entity nodes joined by arrows named after the relation, such as PARTY_TO, SUPPLIES and HAS_OBLIGATION." width="760">
+  </picture>
+</p>
+<!-- stage:end -->
+
 ### 6. Knowledge stores
 
 <p align="center">
@@ -159,6 +235,23 @@ An ontology, entity extraction, five-layer entity resolution and community repor
 
 One Neo4j database holds the knowledge graph, the vector index, the keyword index and the provenance and versions. Guide: [Knowledge stores](docs/flow/06-knowledge-stores.md).
 
+<!-- stage:begin -->
+- **In:** The chunks and the entity graph.
+- **Out:** The stored graph, a vector index, a keyword index and the provenance of every chunk.
+- **Command:** `./run.sh docs index`
+- **Real input and output:** [the Knowledge stores guide](docs/flow/06-knowledge-stores.md) and its step guides.
+- **In Neo4j:** The whole stored graph at once: documents, sections, chunks, mentions, entities, facts and the community. Query `examples/flow/queries/view-knowledge-graph.cypher`; counted from it, the picture draws 75 nodes and 99 relationships.
+- **Limits:** Neo4j Community has no read-only database user, so read-only is enforced per query by the code. More in [the guide](docs/flow/06-knowledge-stores.md#limits).
+- Previous: [Graph building](#5-graph-building). Next: [Use and operate](#7-use-and-operate).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-knowledge-graph-dark.png">
+    <img src="docs/images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
+  </picture>
+</p>
+<!-- stage:end -->
+
 ### 7. Use and operate
 
 <p align="center">
@@ -169,6 +262,23 @@ One Neo4j database holds the knowledge graph, the vector index, the keyword inde
 </p>
 
 Hybrid retrieval and cited answers sit on the ladder of answer, warning, partial answer or no answer, with audit, gaps, metrics and re-ingest to run it. Guide: [Use and operate](docs/flow/07-use-and-operate.md).
+
+<!-- stage:begin -->
+- **In:** A question, or a file that changed.
+- **Out:** A checked answer with its citations, or only what changed rebuilt.
+- **Command:** `./run.sh docs ask "<question>"`
+- **Real input and output:** [the Use and operate guide](docs/flow/07-use-and-operate.md) and its step guides.
+- **In Neo4j:** The place an answer cites: the document version, the section Spend by vendor, and the chunk and table in it. Query `examples/flow/queries/view-citation.cypher`; counted from it, the picture draws 5 nodes and 4 relationships.
+- **Limits:** Router, writer and re-ranker are rule-based by default; a language model would handle more phrasings, and is tested with fake posts only. More in [the guide](docs/flow/07-use-and-operate.md#limits).
+- Previous: [Knowledge stores](#6-knowledge-stores). Next: [the release workflow around it](#the-release-workflow-around-it).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-citation-dark.png">
+    <img src="docs/images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the grey section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="760">
+  </picture>
+</p>
+<!-- stage:end -->
 
 ## The release workflow around it
 

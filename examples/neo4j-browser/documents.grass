@@ -1,0 +1,117 @@
+node.Document {
+  color: #4C8DFF;
+  caption: "{title}";
+  diameter: 146px;
+}
+
+node.Section {
+  color: #94A3B8;
+  caption: "{title}";
+  diameter: 108px;
+}
+
+node.Chunk {
+  color: #FFD166;
+  caption: "{order}";
+  diameter: 112px;
+}
+
+node.Table {
+  color: #34C38F;
+  caption: "<type>";
+  diameter: 108px;
+}
+
+node.Figure {
+  color: #E879A6;
+  caption: "<type>";
+  diameter: 108px;
+}
+
+node.Mention {
+  color: #CBD5E1;
+  caption: "{name}";
+  diameter: 105px;
+}
+
+node.Entity {
+  color: #A78BFA;
+  caption: "{name}";
+  diameter: 123px;
+}
+
+node.Community {
+  color: #EF4444;
+  caption: "{title}";
+  diameter: 157px;
+}
+
+node.GraphRun {
+  color: #D3E8FF;
+  caption: "{id}";
+  diameter: 86px;
+}
+
+relationship.HAS_SECTION {
+  shaft-width: 1px;
+}
+
+relationship.HAS_CHUNK {
+  shaft-width: 1px;
+}
+
+relationship.HAS_TABLE {
+  shaft-width: 1px;
+}
+
+relationship.HAS_FIGURE {
+  shaft-width: 1px;
+}
+
+relationship.HAS_MENTION {
+  shaft-width: 1px;
+}
+
+relationship.RESOLVES_TO {
+  shaft-width: 1px;
+}
+
+relationship.SAME_AS {
+  shaft-width: 1px;
+}
+
+relationship.SUPPLIES {
+  shaft-width: 1px;
+}
+
+relationship.PARTY_TO {
+  shaft-width: 1px;
+}
+
+relationship.GOVERNED_BY {
+  shaft-width: 1px;
+}
+
+relationship.RELATED_TO {
+  shaft-width: 1px;
+}
+
+relationship.HAS_CLAUSE {
+  shaft-width: 1px;
+}
+
+relationship.HAS_OBLIGATION {
+  shaft-width: 1px;
+}
+
+relationship.IN_COMMUNITY {
+  shaft-width: 1px;
+}
+
+relationship.SUMMARIZES {
+  shaft-width: 1px;
+}
+
+relationship.NEXT {
+  shaft-width: 1px;
+}

@@ -1,0 +1,6 @@
+Nodes drawn: 7
+  Mention         5
+  Entity          2
+Relationships drawn: 6
+  RESOLVES_TO     5
+  SAME_AS         1

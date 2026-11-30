@@ -21,7 +21,7 @@ IMAGES = ROOT / "docs" / "images"
 DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]
 PICTURE = re.compile(
     r'<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="(?P<dark>[^"]+)">\s*'
-    r'<img src="(?P<light>[^"]+)" alt="(?P<alt>[^"]*)" width="(?P<width>\d+)">\s*</picture>'
+    r'<img src="(?P<light>[^"]+-light\.svg)" alt="(?P<alt>[^"]*)" width="(?P<width>\d+)">\s*</picture>'
 )
 IMG = re.compile(r"<img [^>]*>")
 GRAPHS = {

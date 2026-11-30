@@ -64,6 +64,10 @@ One table per sheet, plus comments and figures. A block marked `hidden` is kept 
 {"kind": "table", "page": 1, "text": "Secret\nhidden value", "rows": [["Secret"], ["hidden value"]], "hidden": true, "parser": "xlsx"}
 ```
 
+## In the graph
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+
 ## What to notice
 
 - `Total | 15.5` is a formula; the caption says the last calculated value was kept and no formula was run.

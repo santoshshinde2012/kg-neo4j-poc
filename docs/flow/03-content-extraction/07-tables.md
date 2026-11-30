@@ -55,6 +55,10 @@ A larger table, from page 1 of the thread's PDF:
 {"kind": "table", "page": 1, "box": [0.05, 0.26, 0.8, 0.35], "text": "Vendor | Region | Spend | Risk\nABC Ltd | EU | 4.5 | Low\nGlobex | US | 3.0 | Medium\nOrion | APAC | 1.2 | High", "rows": [["Vendor", "Region", "Spend", "Risk"], ["ABC Ltd", "EU", "4.5", "Low"], ["Globex", "US", "3.0", "Medium"], ["Orion", "APAC", "1.2", "High"]], "parser": "pdf-table"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - `rows` keep the cells apart, so `Orion | APAC | 1.2 | High` is one row, not a sentence.

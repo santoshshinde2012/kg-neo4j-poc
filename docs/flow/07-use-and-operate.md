@@ -16,6 +16,12 @@ metrics, the gap log and re-ingest.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+<!-- stage-facts:begin -->
+- **In:** A question, or a file that changed.
+- **Out:** A checked answer with its citations, or only what changed rebuilt.
+- **Command:** `./run.sh docs ask "<question>"`
+<!-- stage-facts:end -->
+
 ## The step guides
 
 <!-- steps:begin -->
@@ -60,6 +66,30 @@ The top three chunks:
    found by: vector #3
    This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supply of Widg
 ```
+
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-hybrid-dark.png">
+    <img src="../images/flow/flow-hybrid-light.png" alt="Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its grey section node and blue document node." width="700">
+  </picture>
+</p>
+
+The best keyword hits with the five chunks nearest to the top one by vector, each on its section and document. Query `examples/flow/queries/view-hybrid.cypher`; counted from it:
+
+<!-- output: view-counts-hybrid -->
+```text
+Nodes drawn: 12
+  Chunk           5
+  Section         5
+  Document        2
+Relationships drawn: 10
+  HAS_CHUNK       5
+  HAS_SECTION     5
+```
+<!-- graph:end -->
 
 **Proof**
 
@@ -195,6 +225,32 @@ Sources:
 
 > The default writer and router are rule-based. A question phrased with words the page does not use can decline even when the page has the answer: that is the checker being strict, not a bug.
 
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-citation-dark.png">
+    <img src="../images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the grey section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="700">
+  </picture>
+</p>
+
+The place an answer cites: the document version, the section Spend by vendor, and the chunk and table in it. Query `examples/flow/queries/view-citation.cypher`; counted from it:
+
+<!-- output: view-counts-citation -->
+```text
+Nodes drawn: 5
+  Chunk           2
+  Document        1
+  Section         1
+  Table           1
+Relationships drawn: 4
+  HAS_CHUNK       2
+  HAS_SECTION     1
+  HAS_TABLE       1
+```
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/qa/service.py`, `src/kg_poc/docint/qa/policy.py`
@@ -223,7 +279,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
 <!-- output: s7-users-out -->
 ```text
 {
-  "answer_id": "A0001-185000",
+  "answer_id": "A0001-154000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -232,7 +288,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 52.79,
+  "elapsed_ms": 45.33,
   "evidence": [
     {
       "id": "E1",
@@ -244,13 +300,19 @@ The answer's fields, a thumbs-up, and a report on the decline:
   ]
 }
 
-$ ./run.sh docs feedback A0001-185000 up
-recorded a thumbs up for A0001-185000
-$ ./run.sh docs report A0001-332000 "the contract should say"
+$ ./run.sh docs feedback A0001-154000 up
+recorded a thumbs up for A0001-154000
+$ ./run.sh docs report A0001-427000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```
 
 > Command line only. A web screen would call the same service.
+
+<!-- graph:begin -->
+**In the graph**
+
+Not applicable: Users and their roles are kept in a store outside the graph, and an answer is only read from it; nothing about users is written to Neo4j.
+<!-- graph:end -->
 
 **Proof**
 
@@ -292,9 +354,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         140.5 ms
-  cost per 1,000 pages    $0.025728 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00001286 (ingest compute spread over the questions asked)
+  p95 answer time         254.0 ms
+  cost per 1,000 pages    $0.017383 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000869 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -343,10 +405,42 @@ would read 1 file(s): 0 new, 1 changed; 1 unchanged
 
 > Both re-ingest runs are dry runs, so the guide leaves the data as it was. Drop `--dry-run` to apply.
 
+<!-- graph:begin -->
+**In the graph**
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-monitoring-dark.png">
+    <img src="../images/flow/flow-monitoring-light.png" alt="Neo4j Browser graph. Blue document nodes, one for each loaded document version, and light blue graph run nodes." width="700">
+  </picture>
+</p>
+
+The records that monitoring and re-ingest read: one document node for each version loaded, and the build runs. Query `examples/flow/queries/view-monitoring.cypher`; counted from it:
+
+<!-- output: view-counts-monitoring -->
+```text
+Nodes drawn: 3
+  Document        2
+  GraphRun        1
+Relationships drawn: 0
+```
+<!-- graph:end -->
+
 **Proof**
 
 - Code: `src/kg_poc/docint/ops/metrics.py`, `src/kg_poc/docint/ops/reingest.py`, `src/kg_poc/docint/ops/gaps.py`
 - Test: `tests/unit/test_docint_stages.py`
+
+<!-- stage-graph:begin -->
+## In the graph
+
+| Step | Picture | Nodes drawn | Relationships drawn |
+|---|---|---|---|
+| 1. Hybrid retrieval | `flow-hybrid` | 12 | 10 |
+| 2. LLM answers with citations | `flow-citation` | 5 | 4 |
+| 3. Business users | not applicable, see the step | - | - |
+| 4. Monitoring and re-ingest | `flow-monitoring` | 3 | 0 |
+<!-- stage-graph:end -->
 
 ## Advantages
 

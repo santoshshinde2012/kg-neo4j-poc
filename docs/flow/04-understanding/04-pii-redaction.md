@@ -45,6 +45,10 @@ chunk, text_as_stored
 "ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Priya Nair ([email]@acme.example, [phone])."
 ```
 
+## In the graph
+
+Not applicable: The masking changes the text of a chunk before it is written, so the graph never holds the original; it adds no node or relationship of its own.
+
 ## What to notice
 
 - `[email]` and `[phone]` replace the values; the domain part `@acme.example` stays because only the address pattern is masked.

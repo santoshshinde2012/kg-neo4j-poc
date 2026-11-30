@@ -57,7 +57,45 @@ label, nodes
 "Table", 2
 ```
 
-![The whole graph: documents, sections, chunks, mentions, entities and the community (Neo4j Browser snapshot)](../../images/flow/flow-knowledge-graph.png)
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-knowledge-graph-dark.png">
+    <img src="../../images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
+  </picture>
+</p>
+
+The whole stored graph at once: documents, sections, chunks, mentions, entities, facts and the community. Query `examples/flow/queries/view-knowledge-graph.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-knowledge-graph.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-knowledge-graph.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-knowledge-graph -->
+```text
+Nodes drawn: 75
+  Mention        31
+  Entity         19
+  Chunk          13
+  Section         9
+  Document        2
+  Community       1
+Relationships drawn: 99
+  HAS_MENTION    31
+  RESOLVES_TO    31
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_CLAUSE      6
+  IN_COMMUNITY    6
+  PARTY_TO        2
+  SAME_AS         1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
 
 ## What to notice
 

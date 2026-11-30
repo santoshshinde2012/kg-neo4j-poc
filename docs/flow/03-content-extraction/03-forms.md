@@ -47,6 +47,10 @@ One `form_field` block with the fields and their values:
 {"kind": "form_field", "page": 1, "text": "", "rows": [["vendor_name", "Orion"], ["reviewed", "checked"]], "parser": "pdf-form"}
 ```
 
+## In the graph
+
+Not applicable: The step runs before anything is written to Neo4j, on the content in memory, so there is no graph to draw.
+
 ## What to notice
 
 - A text field gives its text, a checked box gives `checked`.

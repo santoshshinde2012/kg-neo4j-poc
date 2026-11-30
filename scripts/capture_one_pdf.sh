@@ -136,6 +136,20 @@ step s12-quality ./run.sh docs quality "$G/answers.json"
 step s12-canary ./run.sh docs canary "$G/answers.json"
 step s12-metrics ./run.sh docs metrics
 
+# ---- 9 Present: what each Neo4j Browser view draws, counted from the same query -------------------------------------
+step view-counts-whole-graph uv run python scripts/view_counts.py "$Q/view-whole-graph.cypher"
+step view-counts-schema uv run python scripts/view_counts.py "$Q/view-schema.cypher"
+step view-counts-embedded uv run python scripts/view_counts.py "$Q/view-embedded.cypher"
+step view-counts-lexical uv run python scripts/view_counts.py "$Q/view-lexical.cypher"
+step view-counts-entities-in-chunks uv run python scripts/view_counts.py "$Q/view-entities-in-chunks.cypher"
+step view-counts-entity-network uv run python scripts/view_counts.py "$Q/view-entity-network.cypher"
+step view-counts-same-as uv run python scripts/view_counts.py "$Q/view-same-as.cypher"
+step view-counts-communities uv run python scripts/view_counts.py "$Q/view-communities.cypher"
+step view-counts-keyword uv run python scripts/view_counts.py "$Q/view-keyword.cypher"
+step view-counts-vector uv run python scripts/view_counts.py "$Q/view-vector.cypher"
+step view-counts-expansion uv run python scripts/view_counts.py "$Q/view-expansion.cypher"
+step view-counts-citation-path uv run python scripts/view_counts.py "$Q/view-citation-path.cypher"
+
 # ---- 9 Present: Neo4j Browser screenshots of the live graph (before the update below adds a second version) ---------
 echo "==> neo4j browser screenshots"
 uv run --with playwright --with pillow python scripts/capture_one_pdf_browser.py ||
@@ -149,10 +163,16 @@ step s13-index ./run.sh docs index
 step s13-graph ./run.sh docs graph build
 step s13-versions ./run.sh docs show
 step s13-counts-two cypher "$Q/counts.cypher"
+step view-counts-versions-two uv run python scripts/view_counts.py "$Q/view-versions.cypher"
+uv run --with playwright --with pillow python scripts/capture_one_pdf_browser.py --only one-pdf-versions-two ||
+  echo "warning: could not capture the version 2 view" >&2
 step s13-ask-versions ./run.sh docs ask "How many days written notice may either party give to end the agreement?"
 step s13-ask-as-of ./run.sh docs ask "How many days written notice may either party give to end the agreement?" --as-of 2026-11-15
 step s13-delete-v2 ./run.sh docs delete VENDOR-REVIEW@2
 step s13-counts-one cypher "$Q/counts.cypher"
+step view-counts-versions-one uv run python scripts/view_counts.py "$Q/view-versions.cypher"
+uv run --with playwright --with pillow python scripts/capture_one_pdf_browser.py --only one-pdf-versions-one ||
+  echo "warning: could not capture the version 1 view" >&2
 step s13-delete-v1 ./run.sh docs delete VENDOR-REVIEW@1
 step s13-counts-none cypher "$Q/counts.cypher"
 step s13-audit ./run.sh docs audit --action delete

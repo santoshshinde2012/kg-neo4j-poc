@@ -136,6 +136,39 @@ Sources:
   [E1] query result
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-citation-dark.png">
+    <img src="../../images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the grey section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="760">
+  </picture>
+</p>
+
+The place an answer cites: the document version, the section Spend by vendor, and the chunk and table in it. Query `examples/flow/queries/view-citation.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-citation.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-citation.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-citation -->
+```text
+Nodes drawn: 5
+  Chunk           2
+  Document        1
+  Section         1
+  Table           1
+Relationships drawn: 4
+  HAS_CHUNK       2
+  HAS_SECTION     1
+  HAS_TABLE       1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - Each claim ends with a citation such as a chunk id, a page and a version, so a person can open the page.

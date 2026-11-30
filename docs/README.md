@@ -26,6 +26,28 @@ Start at [the README](../README.md) for the short tour, or at the stage you care
 All seven are listed with their 33 box guides in [the document flow](flow/README.md); every box has its own diagram
 (`images/step-<stage>-<box>-*`). [The stage checklist](stage-checklist.md) maps every box to its code, command and test.
 
+## The inserted graph in Neo4j Browser
+
+Each stage that writes to Neo4j or reads from it shows a picture of the graph, its Cypher query and a count of what is
+drawn. [The views guide](graph-views.md) lists all of them and has the steps to open each one in Neo4j Browser.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+  </picture>
+</p>
+
+| Stage | Neo4j Browser view |
+|---|---|
+| 1. Business sources | not applicable: files are only read |
+| 2. Intake | not applicable: the file is checked before it is read |
+| 3. Content extraction | not applicable: it works in memory before the write |
+| 4. Understanding | [the unified document model and the chunks](flow/04-understanding.md#in-the-graph) |
+| 5. Graph building | [the schema, the entity graph, the merges and the communities](flow/05-graph-building.md#in-the-graph) |
+| 6. Knowledge stores | [the whole graph, the vector and keyword hits and the provenance](flow/06-knowledge-stores.md#in-the-graph) |
+| 7. Use and operate | [the hybrid hits, the citation path and the document versions](flow/07-use-and-operate.md#in-the-graph) |
+
 ## How the seven stages and the thirteen steps map to each other
 
 The document flow describes the architecture in seven stages; the one-PDF page follows one file in thirteen. This table is the key between them.

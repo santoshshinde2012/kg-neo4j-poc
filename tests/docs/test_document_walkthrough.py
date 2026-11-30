@@ -27,7 +27,7 @@ def test_each_step_has_a_diagram_input_command_and_output() -> None:
         for label in ("**Input**", "**Run**", "**Output**"):
             assert label in step, (number, label)
         assert "```bash" in step, number
-        assert "<!-- output: " in step or "(Neo4j Browser snapshot)" in step, number
+        assert "<!-- output: " in step or "images/flow/flow-" in step, number
 
 
 def test_each_step_diagram_exists_in_both_themes() -> None:

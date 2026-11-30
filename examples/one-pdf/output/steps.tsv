@@ -68,6 +68,18 @@ s12-ask-eval	./run.sh	docs	ask-eval	examples/one-pdf/gold/answers.json
 s12-quality	./run.sh	docs	quality	examples/one-pdf/gold/answers.json
 s12-canary	./run.sh	docs	canary	examples/one-pdf/gold/answers.json
 s12-metrics	./run.sh	docs	metrics
+view-counts-whole-graph	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-whole-graph.cypher
+view-counts-schema	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-schema.cypher
+view-counts-embedded	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-embedded.cypher
+view-counts-lexical	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-lexical.cypher
+view-counts-entities-in-chunks	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-entities-in-chunks.cypher
+view-counts-entity-network	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-entity-network.cypher
+view-counts-same-as	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-same-as.cypher
+view-counts-communities	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-communities.cypher
+view-counts-keyword	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-keyword.cypher
+view-counts-vector	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-vector.cypher
+view-counts-expansion	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-expansion.cypher
+view-counts-citation-path	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-citation-path.cypher
 s13-reingest-same	./run.sh	docs	reingest	examples/one-pdf/input	--dry-run
 s13-reingest-dry	./run.sh	docs	reingest	examples/one-pdf/update	--dry-run
 s13-reingest	./run.sh	docs	reingest	examples/one-pdf/update
@@ -75,10 +87,12 @@ s13-index	./run.sh	docs	index
 s13-graph	./run.sh	docs	graph	build
 s13-versions	./run.sh	docs	show
 s13-counts-two	cypher	examples/one-pdf/queries/counts.cypher
+view-counts-versions-two	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-versions.cypher
 s13-ask-versions	./run.sh	docs	ask	How many days written notice may either party give to end the agreement?
 s13-ask-as-of	./run.sh	docs	ask	How many days written notice may either party give to end the agreement?	--as-of	2026-11-15
 s13-delete-v2	./run.sh	docs	delete	VENDOR-REVIEW@2
 s13-counts-one	cypher	examples/one-pdf/queries/counts.cypher
+view-counts-versions-one	uv	run	python	scripts/view_counts.py	examples/one-pdf/queries/view-versions.cypher
 s13-delete-v1	./run.sh	docs	delete	VENDOR-REVIEW@1
 s13-counts-none	cypher	examples/one-pdf/queries/counts.cypher
 s13-audit	./run.sh	docs	audit	--action	delete

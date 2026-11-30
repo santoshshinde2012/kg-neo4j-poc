@@ -48,6 +48,10 @@ The blocks the text reader made:
 {"kind": "list", "page": 1, "text": "- renew in March\n- review spend", "parser": "plain-text"}
 ```
 
+## In the graph
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+
 ## What to notice
 
 - `1. VENDOR NOTES` is a level 1 heading because it is numbered and capitalized.

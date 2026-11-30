@@ -52,6 +52,10 @@ malware scanner: none installed (local signature check only)
 {"file": "renamed-scan.png", "true_type": "pdf", "sha256": "d7cff0c0ce44", "notes": ["the extension says '.png' but the content is pdf"], "stopped": null}
 ```
 
+## In the graph
+
+Not applicable: The step checks the bytes of a file before it is read; nothing is written to Neo4j.
+
 ## What to notice
 
 - Office files are all ZIPs; `pptx`, `docx` and `xlsx` are told apart by what is inside.

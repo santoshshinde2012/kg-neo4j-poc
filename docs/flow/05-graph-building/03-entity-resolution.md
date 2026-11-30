@@ -71,9 +71,41 @@ ABC Ltd  [Organization]  organization:abc-ltd
   -[SUPPLIES]-> bearings  (0.60, c002 of VENDOR-RISK-REVIEW@1)  "- ABC Ltd supplies bearings"
 ```
 
-![The mentions in both documents that resolve to the merged organization (Neo4j Browser snapshot)](../../images/flow/flow-resolution.png)
+## In the graph
 
-![All the facts between entities (Neo4j Browser snapshot)](../../images/flow/flow-entity-graph.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-resolution-dark.png">
+    <img src="../../images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Grey mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="760">
+  </picture>
+</p>
+
+The mentions in both documents merged into one organization, with the SAME_AS link between its two names. Query `examples/flow/queries/view-resolution.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-resolution.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-resolution.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-resolution -->
+```text
+Nodes drawn: 13
+  Chunk           3
+  Mention         3
+  Section         3
+  Document        2
+  Entity          2
+Relationships drawn: 13
+  HAS_CHUNK       3
+  HAS_MENTION     3
+  HAS_SECTION     3
+  RESOLVES_TO     3
+  SAME_AS         1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
 
 ## What to notice
 

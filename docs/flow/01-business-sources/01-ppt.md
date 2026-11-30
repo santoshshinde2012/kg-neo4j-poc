@@ -66,6 +66,10 @@ The blocks themselves, one JSON line each, with the page (slide) and, where know
 {"kind": "paragraph", "page": 2, "text": "Backup slide", "hidden": true, "parser": "pptx"}
 ```
 
+## In the graph
+
+Not applicable: The step reads one file and holds its result in memory; nothing is written to Neo4j.
+
 ## What to notice
 
 - The raw view has 8 loose strings. The reader turns them, and the chart, picture and notes that have no text run, into 8 typed blocks of 6 kinds.

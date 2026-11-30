@@ -43,7 +43,6 @@ class Step:
     limits: tuple[str, ...]
     code: tuple[str, ...]
     tests: tuple[str, ...]
-    snapshots: tuple[tuple[str, str], ...] = ()
 
 
 # Captures that run more than one command have no single line in steps.tsv, so their commands are written here.
@@ -668,7 +667,6 @@ GRAPH = [
         ),
         ("src/kg_poc/docint/graph/extractors/rules.py", "src/kg_poc/docint/graph/service.py"),
         ("tests/unit/test_docint_graph.py",),
-        (("flow-lexical-graph.png", "The lexical graph of the PDF: document, sections, chunks, table and figure"),),
     ),
     Step(
         "The same thing written two ways is merged in layers: exact ids, normalized names, then a judge for the rest, "
@@ -689,10 +687,6 @@ GRAPH = [
         ("The judge is rule-based. A pair it cannot decide goes to a review queue; here the queue is empty.",),
         ("src/kg_poc/docint/graph/resolution/layers.py", "src/kg_poc/docint/graph/resolution/names.py"),
         ("tests/unit/test_docint_graph.py",),
-        (
-            ("flow-resolution.png", "The mentions in both documents that resolve to the merged organization"),
-            ("flow-entity-graph.png", "All the facts between entities"),
-        ),
     ),
     Step(
         "Entities that link to each other are grouped (Louvain, in pure Python) and each group gets a short report. "
@@ -715,7 +709,6 @@ GRAPH = [
         ),
         ("src/kg_poc/docint/graph/communities/service.py", "src/kg_poc/docint/graph/communities/detect.py"),
         ("tests/unit/test_docint_communities.py",),
-        (("flow-communities.png", "The community and its entities"),),
     ),
 ]
 
@@ -738,12 +731,6 @@ STORES = [
         ),
         ("src/kg_poc/adapters/neo4j_entities.py", "src/kg_poc/adapters/neo4j_docint.py"),
         ("tests/integration/test_neo4j_adapters.py",),
-        (
-            (
-                "flow-knowledge-graph.png",
-                "The whole graph: documents, sections, chunks, mentions, entities and the community",
-            ),
-        ),
     ),
     Step(
         "Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector "

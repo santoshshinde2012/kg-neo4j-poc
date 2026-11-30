@@ -56,6 +56,41 @@ Two documents, their sections, the access rules and the masked-data counts:
 note: acme-supply-agreement-v2.md: masked 1 email, 1 phone before indexing (the source file is unchanged)
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-lexical-graph-dark.png">
+    <img src="../../images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
+  </picture>
+</p>
+
+The unified document model as stored: each document, its sections, and the chunks, tables and figures on them. Query `examples/flow/queries/view-lexical.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-lexical.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-lexical.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-lexical -->
+```text
+Nodes drawn: 27
+  Chunk          13
+  Section         9
+  Document        2
+  Table           2
+  Figure          1
+Relationships drawn: 25
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_TABLE       2
+  HAS_FIGURE      1
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - A PDF and a Markdown file now look alike: an `id` with a version, `valid_from`, a `sha256` and `access_rules`.

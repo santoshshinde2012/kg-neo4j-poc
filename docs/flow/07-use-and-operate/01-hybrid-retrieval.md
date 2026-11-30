@@ -58,6 +58,37 @@ The top three for `Widget-X price`; each shows which indexes found it and at whi
    The Supplier delivers the products below at these unit prices. Prices are in US dollars and are fixed for the term.
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-hybrid-dark.png">
+    <img src="../../images/flow/flow-hybrid-light.png" alt="Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its grey section node and blue document node." width="760">
+  </picture>
+</p>
+
+The best keyword hits with the five chunks nearest to the top one by vector, each on its section and document. Query `examples/flow/queries/view-hybrid.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-hybrid.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-hybrid.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-hybrid -->
+```text
+Nodes drawn: 12
+  Chunk           5
+  Section         5
+  Document        2
+Relationships drawn: 10
+  HAS_CHUNK       5
+  HAS_SECTION     5
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - `found by: vector #1, keyword #1` means both indexes agreed, which is the strongest evidence.

@@ -60,6 +60,37 @@ A product code, `Widget-X`, found by its exact characters:
    This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supply of Widg
 ```
 
+## In the graph
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-keyword-dark.png">
+    <img src="../../images/flow/flow-keyword-light.png" alt="Neo4j Browser graph. Yellow chunk nodes hang from grey section nodes and blue document nodes." width="760">
+  </picture>
+</p>
+
+The chunks the keyword index ranks highest for notice (at most three), with their sections and documents. Query `examples/flow/queries/view-keyword.cypher`:
+
+```bash
+docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/view-keyword.cypher
+uv run python scripts/view_counts.py examples/flow/queries/view-keyword.cypher
+```
+
+What the picture draws, counted from the same query:
+
+<!-- output: view-counts-keyword -->
+```text
+Nodes drawn: 6
+  Chunk           2
+  Document        2
+  Section         2
+Relationships drawn: 4
+  HAS_CHUNK       2
+  HAS_SECTION     2
+```
+
+To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views.md).
+
 ## What to notice
 
 - The price table's summary chunk ranks first for `Widget-X` because it holds the exact code.

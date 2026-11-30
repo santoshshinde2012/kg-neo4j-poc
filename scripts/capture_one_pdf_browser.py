@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import browser_style
 import capture_walkthrough_browser as wb
 from localenv import env
 
@@ -18,53 +19,51 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images" / "one-pdf"
 QUERIES = ROOT / "examples" / "one-pdf" / "queries"
 
-STYLES = {
-    "Document": {"color": "#4C8DFF", "size": 60, "captions": ["id"]},
-    "Section": {"color": "#94A3B8", "size": 42, "captions": ["title"]},
-    "Chunk": {"color": "#FFD166", "size": 40, "captions": ["id"]},
-    "Table": {"color": "#34C38F", "size": 46, "captions": ["id"]},
-    "Figure": {"color": "#E879A6", "size": 46, "captions": ["id"]},
-    "Mention": {"color": "#CBD5E1", "size": 28, "captions": ["name"]},
-    "Entity": {"color": "#A78BFA", "size": 50, "captions": ["name"]},
-    "Community": {"color": "#EF4444", "size": 62, "captions": ["title"]},
-}
-RELS = (
-    "HAS_SECTION",
-    "HAS_CHUNK",
-    "HAS_TABLE",
-    "HAS_FIGURE",
-    "HAS_MENTION",
-    "RESOLVES_TO",
-    "SAME_AS",
-    "SUPPLIES",
-    "PARTY_TO",
-    "GOVERNED_BY",
-    "RELATED_TO",
-    "IN_COMMUNITY",
-    "NEXT",
-)
+STYLES = browser_style.DOCUMENT_STYLES
+RELS = browser_style.DOCUMENT_RELATIONS
 
 
 def _query(name: str) -> str:
     return (QUERIES / f"{name}.cypher").read_text(encoding="utf-8").strip().rstrip(";")
 
 
-_SCHEMA_CAPTIONS = {label: {"captions": ["name"], "size": 54} for label in STYLES}
-
+# Every graph view is drawn for the Browser's light and dark themes. The layout is hierarchical where the graph is a
+# tree (the document map, the citation path, the versions) and force based where it is a network.
 SHOTS = (
-    wb.Shot("one-pdf-lexical", "one-pdf", _query("view-lexical")),
-    wb.Shot("one-pdf-entities-in-chunks", "one-pdf", _query("view-entities-in-chunks")),
-    wb.Shot("one-pdf-entity-network", "one-pdf", _query("view-entity-network")),
-    wb.Shot("one-pdf-schema", "one-pdf", _query("view-schema"), style=_SCHEMA_CAPTIONS),
-    wb.Shot("one-pdf-communities", "one-pdf", _query("view-communities")),
-    wb.Shot("one-pdf-keyword", "one-pdf", _query("view-keyword")),
-    wb.Shot("one-pdf-vector", "one-pdf", _query("view-vector")),
-    wb.Shot("one-pdf-expansion", "one-pdf", _query("view-expansion")),
-    wb.Shot("one-pdf-citation-path", "one-pdf", _query("view-citation-path")),
+    wb.Shot(
+        "one-pdf-whole-graph",
+        "one-pdf",
+        _query("view-whole-graph"),
+        style=browser_style.WHOLE_GRAPH_SIZES,
+        themed=True,
+        size=(1600, 1100),
+    ),
+    wb.Shot(
+        "one-pdf-schema",
+        "one-pdf",
+        _query("view-schema"),
+        style=browser_style.SCHEMA_STYLES,
+        themed=True,
+        layout="hierarchical",
+    ),
+    wb.Shot("one-pdf-lexical", "one-pdf", _query("view-lexical"), themed=True, layout="hierarchical"),
+    wb.Shot("one-pdf-embedded", "one-pdf", _query("view-embedded"), themed=True, layout="hierarchical"),
+    wb.Shot("one-pdf-entities-in-chunks", "one-pdf", _query("view-entities-in-chunks"), themed=True),
+    wb.Shot("one-pdf-entity-network", "one-pdf", _query("view-entity-network"), themed=True),
+    wb.Shot("one-pdf-same-as", "one-pdf", _query("view-same-as"), themed=True),
+    wb.Shot("one-pdf-communities", "one-pdf", _query("view-communities"), themed=True),
+    wb.Shot("one-pdf-keyword", "one-pdf", _query("view-keyword"), themed=True, layout="hierarchical"),
+    wb.Shot("one-pdf-vector", "one-pdf", _query("view-vector"), themed=True, layout="hierarchical"),
+    wb.Shot("one-pdf-expansion", "one-pdf", _query("view-expansion"), themed=True),
+    wb.Shot("one-pdf-citation-path", "one-pdf", _query("view-citation-path"), themed=True),
+    wb.Shot("one-pdf-versions-two", "one-pdf", _query("view-versions"), themed=True, layout="hierarchical"),
+    wb.Shot("one-pdf-versions-one", "one-pdf", _query("view-versions"), themed=True, layout="hierarchical"),
     wb.Shot("one-pdf-keyword-table", "one-pdf", _query("keyword"), view="table"),
     wb.Shot("one-pdf-vector-table", "one-pdf", _query("retrieval-vector"), view="table"),
     wb.Shot("one-pdf-expansion-table", "one-pdf", _query("retrieval-expansion"), view="table"),
 )
+# The two lifecycle views are taken at their own moment (after the update, after the delete), not with the rest.
+LIFECYCLE = {"one-pdf-versions-two", "one-pdf-versions-one"}
 
 
 def main() -> None:
@@ -81,7 +80,7 @@ def main() -> None:
 
     wb.NODE_STYLES.clear()
     wb.NODE_STYLES.update(STYLES)
-    wb.REL_TYPES = RELS  # type: ignore[assignment]
+    wb.REL_TYPES = RELS
     wb.OUT = OUT
     OUT.mkdir(parents=True, exist_ok=True)
     target = wb.Target(args.http_url, args.host, args.user, args.password)
@@ -100,7 +99,7 @@ def main() -> None:
             ],
         )
         for shot in SHOTS:
-            if names is None or shot.name in names:
+            if (names is None and shot.name not in LIFECYCLE) or (names is not None and shot.name in names):
                 wb._shoot(browser, shot, target, debug=False)
         browser.close()
 

@@ -1,0 +1,5 @@
+Nodes drawn: 4
+  Entity          4
+Relationships drawn: 3
+  SUPPLIES        2
+  SAME_AS         1
