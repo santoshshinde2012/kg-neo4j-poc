@@ -48,7 +48,9 @@ stages, shows all four rungs with real output, and finishes with the advantages,
 re-ingest: after a file changes, `./run.sh docs reingest FOLDER` reads only what is new or changed and rebuilds the
 graph, the indexes and the community reports on top. The [CLI reference](cli.md) lists every command, and
 [the rollout notes](rollout.md) and [infrastructure notes](infrastructure.md) cover what comes after the proof of
-concept.
+concept. The [documentation index](README.md) lists every page, and the [configuration reference](configuration.md),
+[troubleshooting page](troubleshooting.md), [glossary](glossary.md) and [code structure](architecture.md) answer the
+usual follow-up questions.
 
 ## How to read this page
 

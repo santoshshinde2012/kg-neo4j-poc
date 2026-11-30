@@ -28,6 +28,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="docs/use-case.md">Use case in full</a> ·
 <a href="docs/walkthrough.md">Walkthrough</a> ·
 <a href="docs/document-walkthrough.md">Document walkthrough</a> ·
+<a href="docs/README.md">Docs index</a> ·
 <a href="docs/cli.md">CLI reference</a> ·
 <a href="docs/design-notes.md">Design notes</a> ·
 <a href="docs/running.md">Operations</a> ·
@@ -524,7 +525,12 @@ total            PASS      170s  Neo4j is still up with the demo data loaded
 | see the document flow with real output, including a warning, a partial answer and a decline | [docs/document-walkthrough.md](docs/document-walkthrough.md) |
 | follow one sample through all seven stages, box by box | [docs/flow/README.md](docs/flow/README.md) |
 | follow the appliance example with a bad release and a rollback | [docs/walkthrough.md](docs/walkthrough.md) |
+| find any page of the docs | [docs/README.md](docs/README.md) |
 | look up a command and its options | [docs/cli.md](docs/cli.md) |
+| look up a setting, its default and its accepted values | [docs/configuration.md](docs/configuration.md) |
+| fix an error message or a held file | [docs/troubleshooting.md](docs/troubleshooting.md) |
+| map an article term to the name the code uses | [docs/glossary.md](docs/glossary.md) |
+| see which package implements which stage | [docs/architecture.md](docs/architecture.md) |
 | run it, back it up, monitor it | [docs/operations.md](docs/operations.md) and [docs/running.md](docs/running.md) |
 | take it to real documents: phases, gates, the 17 open decisions | [docs/rollout.md](docs/rollout.md) |
 | size the hosting and the cost | [docs/infrastructure.md](docs/infrastructure.md) |
@@ -960,6 +966,7 @@ kg-neo4j-poc/
     localenv.py              reads ports and credentials from the environment, then .env, as run.sh does
   assets/vendor/             Tabler Icons (MIT), Inter and JetBrains Mono (SIL OFL) with their licenses
   docs/
+    README.md                the documentation index: every page below, grouped by what you want to do
     walkthrough.md           one small use case end to end, step by step, with real output
     use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
@@ -967,6 +974,10 @@ kg-neo4j-poc/
     document-walkthrough.md  the document flow end to end: ANSWER, WARNING, PARTIAL and a decline, with real output
     flow/                    seven step-by-step guides, one per stage of the target architecture, with real input and output
     cli.md                   every command and option (generated from the parser, checked by a test)
+    configuration.md         every environment variable with its default and accepted values (checked by a test)
+    troubleshooting.md       what each error message and each held file means, and the fix
+    glossary.md              article terms mapped to the names, files and commands of this project
+    architecture.md          which package implements which stage, and the layering rule
     rollout.md               rollout phases 0 to 4, the four gates, the 17-decision register
     infrastructure.md        hosting pieces, scaling, cost, short answers, what could not be confirmed
     protection.md            malware scan, access-rule capture, personal data, the OWASP mapping and the red-team test
