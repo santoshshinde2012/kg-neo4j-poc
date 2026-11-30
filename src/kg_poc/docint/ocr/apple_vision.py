@@ -17,6 +17,7 @@ _TIMEOUT_S = 300
 
 
 def parse_json(output: str) -> list[OcrLine]:
+    """Parse the helper's JSON output into OCR lines."""
     try:
         items = json.loads(output)
     except json.JSONDecodeError as exc:
@@ -34,15 +35,20 @@ def parse_json(output: str) -> list[OcrLine]:
 
 
 class AppleVisionOcr:
+    """OCR through the Vision framework on macOS."""
+
     name = "apple-vision"
 
     def __init__(self) -> None:
+        """Create the Apple Vision OCR."""
         self._swiftc = shutil.which("swiftc") if platform.system() == "Darwin" else None
 
     def available(self) -> bool:
+        """Return whether this tool can run on this machine."""
         return self._swiftc is not None and _SCRIPT.exists()
 
     def _program(self) -> Path:
+        """Return the path of the compiled Vision helper, building it when needed."""
         digest = hashlib.sha256(_SCRIPT.read_bytes()).hexdigest()[:12]
         binary = Path(tempfile.gettempdir()) / f"kgpoc-vision-{digest}"
         if not binary.exists():
@@ -58,6 +64,7 @@ class AppleVisionOcr:
         return binary
 
     def read(self, png: bytes) -> list[OcrLine]:
+        """Read the text lines in a PNG image."""
         if not self.available():
             raise OcrUnavailableError("macOS Vision needs a Mac with the Swift compiler")
         program = self._program()

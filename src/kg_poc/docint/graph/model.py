@@ -13,6 +13,8 @@ class ExtractionError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class ExtractedEntity:
+    """An entity as the extractor first found it."""
+
     name: str
     label: str
     confidence: float
@@ -22,6 +24,8 @@ class ExtractedEntity:
 
 @dataclass(frozen=True, slots=True)
 class ExtractedRelation:
+    """A relation as the extractor first found it."""
+
     source: str
     source_label: str
     type: str
@@ -34,6 +38,8 @@ class ExtractedRelation:
 
 @dataclass(frozen=True, slots=True)
 class ExtractionResult:
+    """The entities and relations found in one chunk."""
+
     entities: tuple[ExtractedEntity, ...] = ()
     relations: tuple[ExtractedRelation, ...] = ()
 
@@ -49,6 +55,8 @@ class Dropped:
 
 @dataclass(frozen=True, slots=True)
 class Mention:
+    """One place where an entity was seen, with its chunk and confidence."""
+
     id: str
     chunk_id: str
     doc_id: str
@@ -65,6 +73,8 @@ class Mention:
 
 @dataclass(frozen=True, slots=True)
 class Entity:
+    """A thing the documents talk about, after resolution."""
+
     id: str
     name: str
     label: str
@@ -92,6 +102,8 @@ class SameAs:
 
 @dataclass(frozen=True, slots=True)
 class ReviewPair:
+    """Two entities that might be the same, waiting for a person."""
+
     id: str
     a_id: str
     b_id: str
@@ -111,6 +123,8 @@ class Decision:
 
 @dataclass(frozen=True, slots=True)
 class Fact:
+    """A relation between two entities with the evidence it came from."""
+
     id: str
     source_id: str
     target_id: str
@@ -135,6 +149,8 @@ class RefLink:
 
 @dataclass(frozen=True, slots=True)
 class GraphBuild:
+    """Everything one run of the entity graph produced."""
+
     run_id: str
     mentions: tuple[Mention, ...] = ()
     entities: tuple[Entity, ...] = ()
@@ -150,6 +166,7 @@ class GraphBuild:
     notes: tuple[str, ...] = field(default_factory=tuple)
 
     def counts(self) -> dict[str, int]:
+        """Return the node and relationship counts by kind."""
         return {
             "Entity": len(self.entities),
             "Canonical": sum(not e.merged_into for e in self.entities),

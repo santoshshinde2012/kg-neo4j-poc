@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 def read_text(path: Path) -> str:
+    """Read a text file, detecting its encoding."""
     raw = path.read_bytes()
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")

@@ -14,13 +14,16 @@ from kg_poc.ports import AssertionEvidence, EntityLookup, GuidanceQuery, Passage
 
 
 class IntentHandler(Protocol):
+    """Port for the intent handler."""
+
     intent: Intent
 
-    def handle(self, question: RoutedQuestion, context: UseContext, release_id: str) -> Answer: ...
+    def handle(self, question: RoutedQuestion, context: UseContext, release_id: str) -> Answer:
+        """Answer a question of this intent from the pinned release."""
 
 
 class WhichAppliancesHandler:
-    """ "Which appliances can cook <food> in <mode> mode?": the graph answers first, passages must support it."""
+    """Answer "Which appliances can cook <food> in <mode> mode?": the graph answers first, passages must support it."""
 
     intent = Intent.WHICH_APPLIANCES
 
@@ -34,6 +37,7 @@ class WhichAppliancesHandler:
         evidence: AssertionEvidence,
         passages_per_question: int = 3,
     ) -> None:
+        """Create the which appliances handler."""
         self._names = names
         self._entities = entities
         self._guidance = guidance
@@ -42,6 +46,7 @@ class WhichAppliancesHandler:
         self._limit = passages_per_question
 
     def handle(self, question: RoutedQuestion, context: UseContext, release_id: str) -> Answer:
+        """Answer which appliances can cook a food in a mode."""
         q, ctx, rid = question, context, release_id
         if q.food is None or q.mode is None:
             raise ValueError("a 'which' question needs a food and a mode")
@@ -118,11 +123,13 @@ class WhichAppliancesHandler:
         )
 
     def _join(self, rid: str, u: UseInstruction) -> Finding:
+        """Join one instruction with its appliance and manual into a finding."""
         result, passage = self._evidence.join(rid, u)
         citation = Citation(passage.passage_id, passage.evidence, passage.text) if passage else None
         return Finding(u, self._entities.appliance_name(rid, u.appliance_id) or u.appliance_id, result, citation)
 
     def _no_assertion(self, q: RoutedQuestion, rid: str, food: Entity, mode: Entity, ctx: UseContext) -> Answer:
+        """Build the answer for a question the data does not state."""
         scope = []
         if ctx.region:
             scope.append(f"region {ctx.region}")
@@ -145,19 +152,21 @@ class WhichAppliancesHandler:
 
 
 class WhatDoesItSayHandler:
-    """ "What does the <appliance> manual say about <topic>?": documents first, scoped by what the graph knows."""
+    """Answer "What does the <appliance> manual say about <topic>?": documents first, scoped by what the graph knows."""
 
     intent = Intent.WHAT_DOES_IT_SAY
 
     def __init__(
         self, names: NameResolver, guidance: GuidanceQuery, passages: PassageRetriever, passages_per_question: int = 3
     ) -> None:
+        """Create the what does it say handler."""
         self._names = names
         self._guidance = guidance
         self._passages = passages
         self._limit = passages_per_question
 
     def handle(self, question: RoutedQuestion, context: UseContext, release_id: str) -> Answer:
+        """Answer what a manual says about a topic."""
         q, ctx, rid = question, context, release_id
         if q.appliance is None or q.topic is None:
             raise ValueError("a 'what does it say' question needs an appliance and a topic")
@@ -202,10 +211,12 @@ EMPTY_GRAPH_NOTE = (
 
 
 def _citations(findings: tuple[Finding, ...]) -> tuple[Citation, ...]:
+    """Collect the unique citations behind the findings."""
     return tuple(f.citation for f in findings if f.citation)
 
 
 def _missing_context(ctx: UseContext, supported: tuple[Finding, ...]) -> list[str]:
+    """List the context fields the question still needs."""
     missing: list[str] = []
     if ctx.region is None:
         missing.append(
@@ -225,4 +236,5 @@ def _missing_context(ctx: UseContext, supported: tuple[Finding, ...]) -> list[st
 
 
 def _with_question(answer: Answer, text: str) -> Answer:
+    """Return the answer with the question text filled in."""
     return Answer(text, answer.status, answer.release_id, candidates=answer.candidates, notes=answer.notes)

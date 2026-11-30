@@ -1,5 +1,8 @@
-"""The answer ladder. The decision is made here, from checks outside the model: how well the evidence covers the
-question, whether claims were supported, how old and how clean the sources are, and whether documents disagree."""
+"""The answer ladder.
+
+The decision is made here, from checks outside the model: how well the evidence covers the question, whether claims
+were supported, how old and how clean the sources are, and whether documents disagree.
+"""
 
 from __future__ import annotations
 
@@ -20,7 +23,10 @@ GENERAL_LABEL = "General knowledge, not from your documents"
 
 
 class LadderPolicy:
+    """Decides the answer-ladder rung from the reviewed claims and evidence."""
+
     def decide(self, review: Review) -> DocAnswer:
+        """Decide the answer-ladder rung for the reviewed evidence."""
         base = DocAnswer(
             unsupported=len(review.removed),
             question=review.question,
@@ -71,15 +77,18 @@ class LadderPolicy:
     def _claim_fit(
         self, wanted: set[str], claim: Claim, by_id: dict[str, EvidenceItem], weights: Mapping[str, float]
     ) -> float:
+        """Score how well a claim fits what the question wants."""
         return max((self._fit(wanted, by_id[i], weights) for i in claim.evidence_ids if i in by_id), default=0.0)
 
     @staticmethod
     def _cited(review: Review, claims: list[Claim]) -> list[EvidenceItem]:
+        """Return the evidence items the claims cite."""
         ids = {i for c in claims for i in c.evidence_ids}
         return [i for i in review.evidence.items if i.id in ids]
 
     @staticmethod
     def _fit(wanted: set[str], item: EvidenceItem, weights: Mapping[str, float]) -> float:
+        """Score how well an item fits what the question wants."""
         if item.kind in EXACT_KINDS:
             return 1.0
         # words that only name the document are not evidence that this passage answers the question
@@ -93,6 +102,7 @@ class LadderPolicy:
 
     @staticmethod
     def _warnings(review: Review, cited: list[EvidenceItem], best: float) -> list[str]:
+        """Build the warnings for an answer."""
         out: list[str] = []
         if best < STRONG:
             out.append("the evidence is thin: only part of the question's words appear in it")
@@ -109,6 +119,7 @@ class LadderPolicy:
 
     @staticmethod
     def _missing_parts(question: str, cited: list[EvidenceItem], weights: Mapping[str, float]) -> list[str]:
+        """Return the parts of the question the evidence does not cover."""
         parts = [p.strip() for p in re.split(r"\band\b|;|,|\?\s*(?=\w)", question.rstrip("?")) if len(terms(p)) >= 1]
         if len(parts) < 2:
             return []
@@ -117,6 +128,7 @@ class LadderPolicy:
 
     @staticmethod
     def _text(claims: list[Claim], conflicts: tuple[Conflict, ...]) -> str:
+        """Write the answer text from the claims and conflicts."""
         shown = {i.id for c in conflicts for i in (c.newest, *c.older)}
         plain = [c for c in claims if not set(c.evidence_ids) <= shown]
         lines = [" ".join(f"{c.text} [{', '.join(c.evidence_ids)}]" for c in plain)] if plain else []
@@ -126,6 +138,7 @@ class LadderPolicy:
         return "\n".join(lines)
 
     def _decline(self, base: DocAnswer, review: Review) -> DocAnswer:
+        """Build the COULD NOT ANSWER result."""
         if review.general:
             return replace(
                 base,
@@ -151,6 +164,7 @@ class LadderPolicy:
 
     @staticmethod
     def _ask_back(base: DocAnswer, review: Review) -> DocAnswer:
+        """Build the result that asks for the missing detail."""
         return replace(
             base,
             text="Which one do you mean?",
@@ -160,14 +174,17 @@ class LadderPolicy:
 
 
 def _span(item: EvidenceItem) -> str:
+    """Format where in a document the item came from."""
     end = f" to {item.valid_to}" if item.valid_to else " onward"
     return f"{item.doc_title} {item.version}, valid from {item.valid_from or '?'}{end}"
 
 
 def _conflict_line(conflict: Conflict) -> str:
+    """Format one conflict as a line."""
     return f"{conflict.newest.doc_title} has versions that differ; the newest is {conflict.newest.version}"
 
 
 def _involves(conflict: Conflict, claims: list[Claim]) -> bool:
+    """Return whether the conflict involves any of the claims."""
     ids = {i for c in claims for i in c.evidence_ids}
     return bool(ids & {i.id for i in (conflict.newest, *conflict.older)})

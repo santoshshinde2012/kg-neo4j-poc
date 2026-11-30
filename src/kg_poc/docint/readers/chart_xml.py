@@ -30,6 +30,7 @@ def _pick(*options: ET.Element | None) -> ET.Element | None:
 
 
 def _cache(parent: ET.Element | None) -> list[str]:
+    """Read the cached values of a chart series."""
     if parent is None:
         return []
     cache = _pick(first(parent, "strCache"), first(parent, "numCache"))
@@ -42,6 +43,7 @@ def _cache(parent: ET.Element | None) -> list[str]:
 
 
 def _number(text: str) -> float | None:
+    """Parse a chart value, or return None."""
     try:
         return float(text)
     except ValueError:
@@ -49,6 +51,7 @@ def _number(text: str) -> float | None:
 
 
 def _title(chart: ET.Element) -> str:
+    """Return the chart title."""
     title = first(chart, "title")
     return text_of(title, "t").strip() if title is not None else ""
 

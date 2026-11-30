@@ -15,15 +15,20 @@ from kg_poc.ingest.extract.text import heading_text, is_heading
 
 
 def row_passage_id(doc_version_id: str, page: int, table_index: int, row: int) -> str:
+    """Build the stable id of a table row passage."""
     return f"{doc_version_id}:p{page}:t{table_index}:r{row}"
 
 
 def row_markers(notes: str) -> tuple[str, ...]:
+    """Return the markers, such as footnote flags, in a row's notes."""
     return tuple(m for m in (part.strip() for part in notes.replace(";", ",").split(",")) if m)
 
 
 class SectionAndRowPassageBuilder:
+    """Builds one passage per section and one per table row."""
+
     def build(self, doc: Manual, pages: Sequence[Page], tables: Sequence[SettingsTable]) -> list[Passage]:
+        """Build the searchable passages for a document."""
         passages = [p for page in pages for p in self._sections(doc, page)]
         for t_index, table in enumerate(tables, start=1):
             for row in table.rows:
@@ -45,6 +50,7 @@ class SectionAndRowPassageBuilder:
 
     @staticmethod
     def _sections(doc: Manual, page: Page) -> list[Passage]:
+        """Build the section passages of one page."""
         sections: list[tuple[str, list[str]]] = [(f"page {page.number}", [])]
         for line in page.text.splitlines():
             if is_heading(line):

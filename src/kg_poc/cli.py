@@ -41,6 +41,7 @@ Runner = Callable[[argparse.Namespace, App], int]
 
 
 def _parser() -> argparse.ArgumentParser:
+    """Build the top-level argument parser with every command group."""
     p = argparse.ArgumentParser(prog="kgpoc", description="Graph plus documents for appliance-manual questions.")
     p.add_argument("--offline", action="store_true", help="use in-memory stores (no Neo4j); state lasts one command")
     p.add_argument("--log-level", choices=LOG_LEVELS, help="stderr log level (default: KG_LOG_LEVEL or WARNING)")
@@ -71,18 +72,21 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _schema(_args: argparse.Namespace, app: App) -> int:
+    """Create the constraints and indexes."""
     app.releases.ensure_schema()
     print("constraints and indexes are in place")
     return 0
 
 
 def _reset(_args: argparse.Namespace, app: App) -> int:
+    """Delete all data in the database."""
     app.reset()
     print("POC data removed")
     return 0
 
 
 def _seed(args: argparse.Namespace, app: App) -> int:
+    """Build and publish the sample release."""
     app.releases.ensure_schema()
     result = app.releases.publish(dataset_path(app.settings, args.dataset))
     print(presenters.ingest_report(result.build.report))
@@ -91,11 +95,13 @@ def _seed(args: argparse.Namespace, app: App) -> int:
 
 
 def _ingest_report(args: argparse.Namespace, app: App) -> int:
+    """Print the ingest report for a dataset."""
     print(presenters.ingest_report(build_pipeline().build(dataset_path(app.settings, args.dataset)).report))
     return 0
 
 
 def _ask(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) -> int:
+    """Answer one question and print the result."""
     ctx = UseContext(args.region, args.accessory, args.cook_time)
     answer = app.answerer.answer(args.question, ctx, args.release)
     print(answer_to_json(answer) if args.json else app.composer.render(answer))
@@ -105,6 +111,7 @@ def _ask(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) ->
 
 
 def _demo(_args: argparse.Namespace, app: App) -> int:
+    """Run the guided demo."""
     return run_demo(app, app.settings.data_dir / "datasets")
 
 
@@ -121,6 +128,7 @@ RUNNERS: dict[str, Runner] = {
 
 
 def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) -> int:
+    """Dispatch the parsed command to its handler."""
     if args.command == "ask":
         return _ask(args, app, trace)
     return RUNNERS[args.command](args, app)
@@ -158,6 +166,7 @@ def _failure(exc: BaseException, uri: str) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line and return the exit code."""
     args = _parser().parse_args(argv)
     uri = ""
     try:

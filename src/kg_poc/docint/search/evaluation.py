@@ -1,5 +1,8 @@
-"""Does the where-am-I line help? The same questions are asked with and without it, in every search mode, and the
-share of questions whose right chunk is in the top results is compared."""
+"""Does the where-am-I line help?
+
+The same questions are asked with and without it, in every search mode, and the share of questions whose right chunk
+is in the top results is compared.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +20,8 @@ DEFAULT_K = 3
 
 @dataclass(frozen=True, slots=True)
 class Question:
+    """A search question with the chunk that should be found."""
+
     text: str
     expect: tuple[tuple[str, str], ...]  # (document id, a piece of the section title in the where-am-I line)
     as_of: str | None = None
@@ -24,6 +29,8 @@ class Question:
 
 @dataclass(frozen=True, slots=True)
 class Row:
+    """The score of one search strategy."""
+
     strategy: str
     recall: float  # share of questions with a right chunk in the top k
     mrr: float  # mean reciprocal rank of the first right chunk
@@ -31,6 +38,7 @@ class Row:
 
 
 def load_questions(path: Path) -> tuple[list[Question], int]:
+    """Load the evaluation questions from a file."""
     data = json.loads(path.read_text(encoding="utf-8"))
     questions = [
         Question(q["q"], tuple((e.split("|", 1)[0], e.split("|", 1)[1]) for e in q["expect"]), q.get("as_of"))
@@ -40,12 +48,14 @@ def load_questions(path: Path) -> tuple[list[Question], int]:
 
 
 def _right(hit: Hit, question: Question) -> bool:
+    """Return whether the hit answers the question."""
     return any(hit.chunk.doc_id == doc and piece in hit.chunk.context_line for doc, piece in question.expect)
 
 
 def measure(
     strategies: Mapping[str, Retriever], docs: DocStore, questions: list[Question], k: int = DEFAULT_K
 ) -> list[Row]:
+    """Measure each search strategy over the questions."""
     rows = []
     for name, retriever in strategies.items():
         found = 0
@@ -80,6 +90,7 @@ def compare_context(variants: Variants, docs: DocStore, questions: list[Question
 
 
 def render(rows: list[Row], total: int, k: int) -> str:
+    """Format the measurements as a table."""
     lines = [f"{total} questions, right chunk in the top {k}", f"{'strategy':<28} {'recall':>7} {'mrr':>6}"]
     lines += [f"{r.strategy:<28} {r.recall:>7.2f} {r.mrr:>6.2f}" for r in rows]
     return "\n".join(lines)

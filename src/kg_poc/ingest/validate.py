@@ -12,6 +12,7 @@ Rule = Callable[[InstructionDraft], list[str]]
 
 
 def required_fields(d: InstructionDraft) -> list[str]:
+    """Return the problems with missing required fields."""
     values = {
         "appliance_id": d.appliance_id,
         "food_id": d.food_mention,
@@ -27,6 +28,7 @@ def required_fields(d: InstructionDraft) -> list[str]:
 
 
 def unique_entities(d: InstructionDraft) -> list[str]:
+    """Return the problems with names that match more than one entity."""
     out: list[str] = []
     for manual, mention, found in (
         ("food", d.food_mention, d.food_candidates),
@@ -40,6 +42,7 @@ def unique_entities(d: InstructionDraft) -> list[str]:
 
 
 def unit_and_range(d: InstructionDraft) -> list[str]:
+    """Return the problems with units and value ranges."""
     if d.unit and d.unit not in ALLOWED_UNITS:
         return [f"unit '{d.unit}' is not in the contract {sorted(ALLOWED_UNITS)}"]
     if d.temperature_text and d.temperature_value is None:
@@ -52,6 +55,7 @@ def unit_and_range(d: InstructionDraft) -> list[str]:
 
 
 def qualifiers_resolved(d: InstructionDraft) -> list[str]:
+    """Return the problems with qualifiers that match no entity."""
     return [
         f"footnote {m} is cited but its text was not found in the table's pages"
         for m in d.markers
@@ -66,10 +70,12 @@ class ContractValidator:
     """Open for extension: pass extra rules; the validator itself does not change."""
 
     def __init__(self, rules: Sequence[Rule] = DEFAULT_RULES, run_id: str = "rules-v1") -> None:
+        """Create the contract validator."""
         self._rules = tuple(rules)
         self._run_id = run_id
 
     def validate(self, drafts: Sequence[InstructionDraft]) -> tuple[list[UseInstruction], list[HeldInstruction]]:
+        """Check the drafts against the contract and keep only the valid instructions."""
         accepted: list[UseInstruction] = []
         held: list[HeldInstruction] = []
         for d in drafts:

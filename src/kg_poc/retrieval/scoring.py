@@ -45,15 +45,20 @@ STOPWORDS = frozenset(
 
 
 def tokens(text: str) -> list[str]:
+    """Split text into lowercase words."""
     return [t for t in _TOKEN.findall(text.lower()) if t not in STOPWORDS]
 
 
 class KeywordScorer:
+    """Scores passages by the words they share with the query."""
+
     def __init__(self, k1: float = 1.2, b: float = 0.75) -> None:
+        """Create the keyword scorer."""
         self._k1 = k1
         self._b = b
 
     def score(self, query: str, passages: Sequence[Passage]) -> list[ScoredPassage]:
+        """Score the passages against the query, best first."""
         q = set(tokens(query))
         if not q or not passages:
             return []
@@ -80,13 +85,16 @@ class HashingEmbedder:
     """Feature hashing over word unigrams and bigrams, L2-normalized. Deterministic across runs and machines."""
 
     def __init__(self, dimensions: int = 256) -> None:
+        """Create the hashing embedder."""
         self._dimensions = dimensions
 
     @property
     def dimensions(self) -> int:
+        """Return the length of the embedding vectors."""
         return self._dimensions
 
     def embed(self, text: str) -> tuple[float, ...]:
+        """Turn the text into an embedding vector."""
         vec = [0.0] * self._dimensions
         toks = tokens(text)
         for feature in [*toks, *(f"{a} {b}" for a, b in itertools.pairwise(toks))]:
@@ -98,11 +106,15 @@ class HashingEmbedder:
 
 
 class EmbeddingScorer:
+    """Scores passages by embedding similarity to the query."""
+
     def __init__(self, embedder: Embedder, min_score: float = 0.05) -> None:
+        """Create the embedding scorer."""
         self._embedder = embedder
         self._min = min_score
 
     def score(self, query: str, passages: Sequence[Passage]) -> list[ScoredPassage]:
+        """Score the passages against the query, best first."""
         q = self._embedder.embed(query)
         out = []
         for p in passages:

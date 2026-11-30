@@ -13,4 +13,5 @@ class ElementExtractor(Protocol):
 
     name: str
 
-    def extract(self, view: PageView) -> list[Block]: ...
+    def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""

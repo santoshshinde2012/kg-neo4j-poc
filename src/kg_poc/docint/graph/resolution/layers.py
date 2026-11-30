@@ -19,6 +19,7 @@ class ExactNameLayer:
     name = "exact"
 
     def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
         for m in state.mentions:
             node = state.nodes.setdefault(entity_id(m.label, m.name), Node(entity_id(m.label, m.name), m.label))
             node.names[m.name] += 1
@@ -34,6 +35,7 @@ class DecisionLayer:
     name = "decisions"
 
     def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
         for d in state.decisions:
             if d.verdict == "different":
                 state.forbid(d.a_id, d.b_id)
@@ -48,6 +50,7 @@ class StrongIdLayer:
     name = "strong-id"
 
     def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
         by_id: dict[tuple[str, str, str], list[str]] = {}
         for node in state.nodes.values():
             for kind_value in sorted(node.ids):
@@ -65,10 +68,12 @@ class CandidatePairLayer:
     name = "candidates"
 
     def __init__(self, labels: Sequence[str] = FUZZY_LABELS, min_score: float = 0.8) -> None:
+        """Create the candidate pair layer."""
         self._labels = labels
         self._min = min_score
 
     def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
         nodes = [n for n in sorted(state.nodes.values(), key=lambda n: n.id) if n.label in self._labels]
         for i, a in enumerate(nodes):
             for b in nodes[i + 1 :]:
@@ -79,6 +84,7 @@ class CandidatePairLayer:
                     state.candidates.append(found)
 
     def _compare(self, a: Node, b: Node, state: ResolutionState) -> Candidate | None:
+        """Compare two nodes and return a candidate pair, or None when they differ."""
         stem_a, fam_a = split_suffix(clean_name(a.display))
         stem_b, fam_b = split_suffix(clean_name(b.display))
         if fam_a and fam_b and fam_a != fam_b:
@@ -95,15 +101,21 @@ class CandidatePairLayer:
 
 @dataclass(frozen=True, slots=True)
 class Judgement:
+    """The verdict of a pair judge with its confidence and reason."""
+
     answer: str
     reason: str
 
 
 class RuleJudge:
-    """Layer 4 without a model: same stem and compatible suffix means same; a conflicting id means different;
-    anything in between is unsure and goes to a person."""
+    """Layer 4 without a model.
+
+    Layer 4 without a model: same stem and compatible suffix means same; a conflicting id means different; anything
+    in between is unsure and goes to a person.
+    """
 
     def judge(self, a: Entity, b: Entity, candidate: Candidate) -> Judgement:
+        """Judge whether two candidate entities are the same."""
         ids_a, ids_b = dict(a.ids), dict(b.ids)
         for kind in ids_a.keys() & ids_b.keys():
             if ids_a[kind] != ids_b[kind]:
@@ -116,12 +128,16 @@ class RuleJudge:
 
 
 class JudgeLayer:
+    """Resolution layer that asks a judge about each candidate pair."""
+
     name = "judge"
 
     def __init__(self, judge: PairJudge) -> None:
+        """Create the judge layer."""
         self._judge = judge
 
     def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
         for c in state.candidates:
             if not state.can_merge(c.a_id, c.b_id):
                 continue
@@ -147,6 +163,7 @@ class ReviewLayer:
     name = "review"
 
     def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
         for c, reason in state.unsure:
             if state.can_merge(c.a_id, c.b_id):
                 text = f"{reason} (shared neighbors: {c.shared_neighbors})"
@@ -157,11 +174,13 @@ class LayeredResolver:
     """Runs the layers in order over the mentions. The same mentions and decisions always give the same result."""
 
     def __init__(self, layers: Sequence[ResolutionLayer]) -> None:
+        """Create the layered resolver."""
         self._layers = tuple(layers)
 
     def resolve(
         self, mentions: Sequence[Mention], decisions: Sequence[Decision]
     ) -> tuple[list[Entity], list[SameAs], list[ReviewPair]]:
+        """Resolve mentions into entities, merge links and review items."""
         state = ResolutionState(mentions, decisions)
         for layer in self._layers:
             layer.apply(state)

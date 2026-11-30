@@ -22,18 +22,23 @@ HITS = 5
 
 
 def _hits_to_items(catalog: DocCatalog, hits: Sequence[Hit]) -> list[EvidenceItem]:
+    """Turn search hits into evidence items."""
     return [catalog.item_for_chunk(h.chunk, score=h.score) for h in hits]
 
 
 class SimpleFactHandler:
+    """Handler for the simple fact path."""
+
     path = "simple_fact"
 
     def __init__(self, docs: DocStore, search: SearchService, mode: str = "rerank") -> None:
+        """Create the simple fact handler."""
         self._docs = docs
         self._search = search
         self._mode = mode
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
+        """Gather evidence for the question along this path."""
         hits = self._search.search(question, mode=self._mode, limit=HITS, as_of=ctx.as_of)
         catalog = DocCatalog(self._docs, ctx.as_of)
         return Evidence(tuple(_hits_to_items(catalog, hits)), searched=(f"documents ({self._mode} search)",))
@@ -45,11 +50,13 @@ class LinkedHandler:
     path = "linked"
 
     def __init__(self, docs: DocStore, search: SearchService, graph: GraphReader) -> None:
+        """Create the linked handler."""
         self._docs = docs
         self._search = search
         self._graph = graph
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
+        """Gather evidence for the question along this path."""
         hits = self._search.search(question, mode="hybrid", limit=HITS, as_of=ctx.as_of)
         catalog = DocCatalog(self._docs, ctx.as_of)
         items = _hits_to_items(catalog, hits)
@@ -83,6 +90,7 @@ class LinkedHandler:
 
     @staticmethod
     def _references(hits: Sequence[Hit], build: GraphBuild, catalog: DocCatalog) -> list[EvidenceItem]:
+        """Follow cross-references from the hits to more evidence."""
         wanted = {h.chunk.id: h for h in hits}
         out: list[EvidenceItem] = []
         for ref in build.refs:
@@ -106,6 +114,7 @@ _HUBS = ("Organization", "Contract", "Policy", "Project", "Product", "Person")
 
 
 def _dedupe(items: list[EvidenceItem]) -> list[EvidenceItem]:
+    """Drop duplicate evidence items."""
     seen: set[tuple[str, str]] = set()
     out = []
     for i in items:
@@ -130,6 +139,7 @@ _AGGREGATES = (
 
 
 def _number(cell: str) -> float | None:
+    """Parse a table cell as a number, or return None."""
     try:
         return float(cell.replace(",", ""))
     except ValueError:
@@ -142,9 +152,11 @@ class SheetHandler:
     path = "sheet"
 
     def __init__(self, docs: DocStore) -> None:
+        """Create the sheet handler."""
         self._docs = docs
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
+        """Gather evidence for the question along this path."""
         catalog = DocCatalog(self._docs, ctx.as_of)
         wanted = set(tokens(question))
         items: list[EvidenceItem] = []
@@ -157,6 +169,7 @@ class SheetHandler:
         return Evidence(tuple(items[: HITS * 2]), searched=("tables (read directly)",))
 
     def _read(self, catalog: DocCatalog, art: Artifact, rows: list[list[str]], wanted: set[str]) -> list[EvidenceItem]:
+        """Read the wanted cells from a sheet."""
         header = rows[0]
         columns = [i for i, h in enumerate(header) if i > 0 and wanted & set(tokens(h))]
         body = [r for r in rows[1:] if wanted & set(tokens(r[0]))]
@@ -175,6 +188,7 @@ class SheetHandler:
     def _aggregate(
         catalog: DocCatalog, art: Artifact, rows: list[list[str]], column: int, how: str
     ) -> list[EvidenceItem]:
+        """Total, average or count a sheet column."""
         values = [(r[0], _number(r[column])) for r in rows[1:] if _number(r[column]) is not None]
         if not values:
             return []
@@ -198,9 +212,11 @@ class BigPictureHandler:
     path = "big_picture"
 
     def __init__(self, communities: CommunityLookup | None = None) -> None:
+        """Create the big picture handler."""
         self._communities = communities
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:  # noqa: ARG002
+        """Gather evidence for the question along this path."""
         if self._communities is None:
             return Evidence(notes=("no community summaries have been built",), searched=("community summaries",))
         items = tuple(

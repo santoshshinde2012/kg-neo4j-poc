@@ -15,6 +15,8 @@ from kg_poc.docint.qa.model import Cause, DocAnswer, Rung
 
 
 class GapReason(StrEnum):
+    """The gap reason values."""
+
     NOT_IN_DOCUMENTS = "not in the documents"
     SEARCH_MISSED = "search missed it"
     DOCUMENTS_DISAGREE = "documents disagree"
@@ -45,6 +47,8 @@ def reason_for(answer: DocAnswer) -> GapReason | None:
 
 @dataclass(frozen=True, slots=True)
 class GapEntry:
+    """One question the system could not answer well."""
+
     id: str
     at: str
     question: str
@@ -55,24 +59,35 @@ class GapEntry:
 
 
 class GapLog(Protocol):
-    def add(self, entry: GapEntry) -> None: ...
+    """Port for the gap log."""
 
-    def entries(self) -> list[GapEntry]: ...
+    def add(self, entry: GapEntry) -> None:
+        """Add an entry."""
 
-    def close(self, entry_id: str) -> bool: ...
+    def entries(self) -> list[GapEntry]:
+        """Return every entry."""
+
+    def close(self, entry_id: str) -> bool:
+        """Close an entry and return whether it was found."""
 
 
 class InMemoryGapLog:
+    """In-memory gap log, for tests and the offline demo."""
+
     def __init__(self) -> None:
+        """Create the in-memory gap log."""
         self._entries: list[GapEntry] = []
 
     def add(self, entry: GapEntry) -> None:
+        """Add an entry."""
         self._entries.append(entry)
 
     def entries(self) -> list[GapEntry]:
+        """Return every entry."""
         return list(self._entries)
 
     def close(self, entry_id: str) -> bool:
+        """Close an entry and return whether it was found."""
         for i, e in enumerate(self._entries):
             if e.id == entry_id and e.status == "open":
                 self._entries[i] = replace(e, status="closed")
@@ -81,19 +96,25 @@ class InMemoryGapLog:
 
 
 class JsonlGapLog:
+    """JSON Lines gap log."""
+
     def __init__(self, path: Path) -> None:
+        """Create the JSON Lines gap log."""
         self._path = path
 
     def add(self, entry: GapEntry) -> None:
+        """Add an entry."""
         self._write([*self.entries(), entry])
 
     def entries(self) -> list[GapEntry]:
+        """Return every entry."""
         if not self._path.is_file():
             return []
         rows = [json.loads(line) for line in self._path.read_text(encoding="utf-8").splitlines() if line.strip()]
         return [GapEntry(**{**r, "reason": GapReason(r["reason"])}) for r in rows]
 
     def close(self, entry_id: str) -> bool:
+        """Close an entry and return whether it was found."""
         entries = self.entries()
         for i, e in enumerate(entries):
             if e.id == entry_id and e.status == "open":
@@ -103,12 +124,14 @@ class JsonlGapLog:
         return False
 
     def _write(self, entries: Sequence[GapEntry]) -> None:
+        """Rewrite the log file with the given entries."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         lines = (json.dumps(_row(e), sort_keys=True) for e in entries)
         self._path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _row(e: GapEntry) -> dict[str, str]:
+    """Map a gap entry to its JSON row."""
     return {
         "id": e.id,
         "at": e.at,

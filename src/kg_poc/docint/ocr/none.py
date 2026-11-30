@@ -11,7 +11,9 @@ class NoOcr:
     name = "none"
 
     def available(self) -> bool:
+        """Return whether this tool can run on this machine."""
         return False
 
     def read(self, png: bytes) -> list[OcrLine]:  # noqa: ARG002
+        """Read the text lines in a PNG image."""
         raise OcrUnavailableError("no OCR engine is available (install tesseract, or use macOS Vision; see KG_OCR)")

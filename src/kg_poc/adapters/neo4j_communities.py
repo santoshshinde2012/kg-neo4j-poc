@@ -24,21 +24,28 @@ _LOAD: Final[LiteralString] = (
 
 
 class Neo4jCommunityStore:
+    """Neo4j-backed community store."""
+
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+        """Create the Neo4j community store."""
         self._driver = driver
         self._db = database
 
     def _run(self, query: LiteralString, **params: Any) -> list[dict[str, Any]]:
+        """Run one read query and return its rows as dictionaries."""
         return [dict(r) for r in self._driver.execute_query(query, params, database_=self._db).records]
 
     def _implicit(self, query: LiteralString) -> None:
+        """Batched deletes (CALL IN TRANSACTIONS) need an implicit transaction, which a session provides."""
         with self._driver.session(database=self._db) as session:
             session.run(query).consume()
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         self._run(SCHEMA)
 
     def replace(self, communities: Sequence[Community]) -> None:
+        """Store these communities and no others, with a link from each member entity."""
         self._implicit(_CLEAR)
         if communities:
             rows = [
@@ -56,6 +63,7 @@ class Neo4jCommunityStore:
             self._run(_WRITE, rows=rows)
 
     def load(self) -> list[Community]:
+        """Load the stored data back into memory."""
         return [
             Community(
                 r["id"],
@@ -69,4 +77,5 @@ class Neo4jCommunityStore:
         ]
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         self._implicit(_CLEAR)

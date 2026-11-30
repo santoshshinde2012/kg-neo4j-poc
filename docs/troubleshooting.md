@@ -1,0 +1,83 @@
+# Troubleshooting
+
+What to check when something does not work, grouped by where it fails. Each message below is quoted from the code, and
+a test checks the README version of the first table. The command `./run.sh health` is the fastest first check: the lines
+marked FAIL name the fix.
+
+## Start-up and Docker
+
+| Symptom | Cause and fix |
+|---|---|
+| `docker not found` | Install Docker Desktop (or Docker Engine with the compose plugin) |
+| `the Docker daemon is not running` | Start Docker Desktop and retry |
+| `uv not found` | Install uv from https://docs.astral.sh/uv/ and retry |
+| `uv.lock does not match pyproject.toml` | Run `uv lock` and commit the result |
+| `port 17687 is already in use` | Another process holds the port. Run `NEO4J_BOLT_PORT=27687 ./run.sh up` and export the same variable for later commands |
+| `neo4j did not become healthy` | Run `./run.sh logs`. On a low-memory machine, lower the heap in `docker-compose.yml` |
+| `neo4j is not running. Run ./run.sh up first.` | Start the container, or use `./run.sh offline-demo` |
+| `compose project 'kg-neo4j-poc' already belongs to` another folder | Another clone owns the containers and the volume. Set `COMPOSE_PROJECT_NAME=<unique name>` and different ports in `.env`, or run `./run.sh down` in the other clone |
+| `there is no demo volume yet` | Run `./run.sh up` first |
+
+## Settings
+
+| Symptom | Cause and fix |
+|---|---|
+| `invalid settings:` | The message lists each problem on its own line. Fix the variables it names; [the configuration reference](configuration.md) lists the accepted values |
+| `KG_PASSAGE_STORE=neo4j-fulltext needs KG_BACKEND=neo4j` | The passage store and the backend must agree. Pick `neo4j-fulltext` with `neo4j`, or a `memory-*` store with `memory` |
+| `lives for one process` | A `memory-*` passage store with the Neo4j backend would lose its passages after the command. Use `neo4j-fulltext`, `file-keyword` or `file-vector` |
+| `KG_OLLAMA_URL is` followed by your value | Use an http or https address with a host name, such as `http://localhost:11434` |
+| Ports or password changed in `.env` but commands use the old ones | `run.sh` reads `.env`. Check that it has plain `KEY=value` lines and that no variable is exported in your shell |
+
+## Connection
+
+| Symptom | Cause and fix |
+|---|---|
+| `cannot reach Neo4j at` | The CLI could not connect. Check `./run.sh status` and `NEO4J_URI` |
+| `(AuthError)` after that message | The password in your shell or `.env` does not match the one the container was created with. `./run.sh reset` recreates it |
+| `evidence_unavailable` on every question | No release is active yet. Run `./run.sh seed` |
+
+## Documents that are held back
+
+A held file is not an error in the run. It goes to the review queue with a reason, and the rest of the corpus continues.
+`./run.sh docs ingest` prints the held files and their reasons.
+
+| Reason shown | What it means and what to do |
+|---|---|
+| `is password protected` | The reader cannot open an encrypted Office file, PDF or archive. Remove the password and ingest again |
+| `contains macros` | An Office file has a `vbaProject.bin`. Save a copy without macros |
+| `PDF contains active content` | The PDF has JavaScript, a launch action or an embedded file. Export a clean copy |
+| `is an executable program, not a document` | The content is a program whatever the file name says |
+| `matches the EICAR antivirus test signature` | The antivirus test file was detected, as designed |
+| `clamscan exit 2` | ClamAV could not scan, usually because it has no signature database. Run `freshclam`, or set `KG_MALWARE_SCANNER=auto` to fall back to the signature check |
+| `could not be converted to` | A legacy `.doc`, `.xls` or `.ppt` needs LibreOffice (or `textutil` for `.doc`). Install one, or save the file in the modern format |
+| `tesseract is not installed` | `KG_OCR=tesseract` needs the program. Install it, or use `auto` or `apple-vision` |
+| `macOS Vision needs a Mac with the Swift compiler` | `KG_OCR=apple-vision` works only on a Mac with the Xcode command line tools |
+
+If a scanned page produces no text, check which OCR engine ran: `KG_OCR=none` reads nothing, and the picture block says
+so in its warning.
+
+## Questions and answers
+
+| Symptom | Cause and fix |
+|---|---|
+| The answer is COULD NOT ANSWER | The evidence does not support an answer. Run `./run.sh docs gaps` to see the gap log, and check the question names a document or entity that exists |
+| The answer is PARTIAL ANSWER | Some parts of the question have no evidence. The answer lists which parts are missing |
+| ANSWER WITH A WARNING | The evidence is weak, old, from an unread picture or in conflict. The warning says which |
+| Two documents give different numbers | The system shows both with their versions. Set `valid_to` on the older document in `manifest.json` and re-ingest |
+| `unsupported_question` in the first slice | The router knows two question forms there. Ask in one of those forms, or use `./run.sh docs ask` for the document layer |
+| `no document` | `./run.sh docs delete` and `docs reingest --prune` need an id that exists. List ids with `./run.sh docs show` |
+| `no answer` followed by an id in the audit trail | Feedback needs the id of an answer that was given in this audit trail |
+
+## Tests and checks
+
+| Symptom | Cause and fix |
+|---|---|
+| `./run.sh verify` ends with FAIL | Open the log named in the detail column, `results/verify/<n>-<stage>.log`. A stage after a failed `reset+up` shows SKIP |
+| Integration tests fail to connect | `./run.sh integration` starts `neo4j-test` itself. Check that port 17688 is free |
+| A real-tool test is skipped | Tesseract, ClamAV or LibreOffice is not installed. That is expected, and the other tests do not need them |
+| The docs tests fail after a command's output changed | Run the capture script named in [the contributing guide](../CONTRIBUTING.md) and commit the refreshed pages |
+
+## Still stuck
+
+Run `./run.sh health` and `./run.sh logs`, then open an issue with the output. [SECURITY.md](../SECURITY.md) explains
+how to report a security problem privately.

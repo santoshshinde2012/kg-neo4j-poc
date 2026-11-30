@@ -1,5 +1,8 @@
-"""In-memory vectors and full-text over the stored chunks. Used by tests, ``--offline`` and the measurement of what the
-where-am-I line adds (it can index the text with or without that line)."""
+"""In-memory vectors and full-text over the stored chunks.
+
+Used by tests, ``--offline`` and the measurement of what the where-am-I line adds (it can index the text with or
+without that line).
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,10 @@ from kg_poc.docint.search.model import Hit, SearchFilter, tokens
 
 
 class InMemoryChunkIndex:
+    """In-memory chunk index, for tests and the offline demo."""
+
     def __init__(self, docs: DocStore, *, use_context: bool = True, k1: float = 1.2, b: float = 0.75) -> None:
+        """Create the in-memory chunk index."""
         self._docs = docs
         self._use_context = use_context
         self._k1 = k1
@@ -25,16 +31,20 @@ class InMemoryChunkIndex:
         """Nothing to create in memory."""
 
     def store(self, vectors: Mapping[str, tuple[float, ...]]) -> None:
+        """Keep the embedding vectors in memory."""
         self._vectors.update(vectors)
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         self._vectors.clear()
 
     # ---- ChunkSearcher ------------------------------------------------------------------------------------------
     def _chunks(self, flt: SearchFilter) -> list[Chunk]:
+        """Return the chunks that pass the filter."""
         return [c for d in self._docs.documents() for c in self._docs.chunks(d.id) if flt.allows(c)]
 
     def vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks nearest to the vector, honoring the filter."""
         scored = [
             Hit(c, round(sum(a * b for a, b in zip(vector, self._vectors[c.id], strict=True)), 6))
             for c in self._chunks(flt)
@@ -43,6 +53,7 @@ class InMemoryChunkIndex:
         return sorted((h for h in scored if h.score > 0), key=lambda h: (-h.score, h.chunk.id))[:limit]
 
     def text_hits(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks that best match the words, honoring the filter."""
         wanted = set(tokens(query))
         chunks = self._chunks(flt)
         if not wanted or not chunks:

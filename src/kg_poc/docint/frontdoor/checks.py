@@ -15,14 +15,19 @@ _ARCHIVE_TYPES = {"docx", "xlsx", "pptx", "odt", "ods", "odp", "epub", "zip"}
 class IntakeCheck(Protocol):
     """Returns a reason to stop (the file goes to the review queue), or None to let the file through."""
 
-    def check(self, path: Path, doc_type: str) -> str | None: ...
+    def check(self, path: Path, doc_type: str) -> str | None:
+        """Return a reason to hold the file, or None when it passes."""
 
 
 class SizeLimitCheck:
+    """Holds back a file that is larger than the limit."""
+
     def __init__(self, max_bytes: int = 50 * 1024 * 1024) -> None:
+        """Create the size limit check."""
         self._max = max_bytes
 
     def check(self, path: Path, doc_type: str) -> str | None:  # noqa: ARG002 - the limit is the same for every type
+        """Return a reason to hold the file, or None when it passes."""
         size = path.stat().st_size
         return f"file is {size:,} bytes; the limit is {self._max:,}" if size > self._max else None
 
@@ -34,6 +39,7 @@ class MalwareSignatureCheck:
     """
 
     def check(self, path: Path, doc_type: str) -> str | None:
+        """Return a reason to hold the file, or None when it passes."""
         data = path.read_bytes()[: 8 * 1024 * 1024]
         if EICAR in data:
             return "matches the EICAR antivirus test signature"
@@ -47,6 +53,7 @@ class MalwareSignatureCheck:
 
     @staticmethod
     def _archive(path: Path) -> str | None:
+        """Return a reason to hold the archive, or None when it is clean."""
         try:
             with zipfile.ZipFile(path) as z:
                 for name in z.namelist():
@@ -61,7 +68,10 @@ class MalwareSignatureCheck:
 
 
 class PasswordProtectionCheck:
+    """Holds back a password-protected file, because it cannot be read."""
+
     def check(self, path: Path, doc_type: str) -> str | None:
+        """Return a reason to hold the file, or None when it passes."""
         if doc_type == "encrypted":
             return "is password protected (encrypted Office file); the reader cannot open it without the password"
         if doc_type == "pdf" and b"/Encrypt" in path.read_bytes()[-4096:]:

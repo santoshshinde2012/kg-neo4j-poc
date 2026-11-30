@@ -36,6 +36,7 @@ OPS_ACTIONS = (
 
 
 def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    """Add the operations commands to the `docs` parser."""
     audit = ds.add_parser("audit", help="the audit trail: who asked, ingested, deleted or decided, and when")
     audit.add_argument("--action", help="show one kind of event (ask, ingest, delete, feedback, report, canary)")
     gaps = ds.add_parser("gaps", help="questions the system could not answer, with the reason; the weekly review")
@@ -77,6 +78,7 @@ def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type
 
 
 def record_ingest(services: DocIntServices, build: CorpusBuild, seconds: float, files: int) -> None:
+    """Record an ingest in the audit trail and the metrics."""
     pages = sum(max((c.page for c in build.chunks if c.doc_id == d.id), default=1) for d in build.documents)
     services.ops.auditor.log(
         "ingest",
@@ -92,14 +94,19 @@ def record_ingest(services: DocIntServices, build: CorpusBuild, seconds: float, 
 
 
 class Stopwatch:
+    """Timer that reports the seconds since it started."""
+
     def __init__(self) -> None:
+        """Create the stopwatch."""
         self._start = time.perf_counter()
 
     def seconds(self) -> float:
+        """Return the seconds since the stopwatch started."""
         return time.perf_counter() - self._start
 
 
 def run_ops(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Run an operations subcommand and return the exit code."""
     ops = services.ops
     path = Path(getattr(args, "questions", None) or data_dir / "docint" / "gold" / "answers.json")
     match args.docs_action:
@@ -142,6 +149,7 @@ def run_ops(args: argparse.Namespace, services: DocIntServices, data_dir: Path) 
 
 
 def _compare(args: argparse.Namespace, services: DocIntServices, path: Path) -> int:
+    """Handle `docs compare`: compare answers with the last good run."""
     ops = services.ops
     now = regression.snapshot(qa_eval.run(ops.evaluator, qa_eval.load(path)))
     result = regression.compare(ops.last_good.load(), now)
@@ -156,6 +164,7 @@ def _compare(args: argparse.Namespace, services: DocIntServices, path: Path) -> 
 
 
 def _reingest(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs reingest`: read only what changed."""
     folder = Path(args.folder) if args.folder else data_dir / "docint" / "corpus"
     if not folder.is_dir():
         raise ValueError(f"'{folder}' is not a folder")
@@ -175,6 +184,7 @@ def _reingest(args: argparse.Namespace, services: DocIntServices, data_dir: Path
 
 
 def _feedback(args: argparse.Namespace, ops: OpsServices) -> str:
+    """Handle `docs feedback`: record a thumbs up or down."""
     if args.docs_action == "report":
         entry = ops.feedback.report(args.answer_id, args.note)
         return f"thank you: {entry.id} is in the gap log ({entry.reason.value})"

@@ -32,19 +32,30 @@ from kg_poc.ports import EntityResolver, PassageBuilder, TableConsolidator, Tabl
 
 
 class DraftInterpreter(Protocol):
-    def interpret(self, doc: Manual, tables: Sequence[SettingsTable]) -> list[InstructionDraft]: ...
+    """Port for the draft interpreter."""
+
+    def interpret(self, doc: Manual, tables: Sequence[SettingsTable]) -> list[InstructionDraft]:
+        """Turn table rows into instruction drafts."""
 
 
 class CatalogAgreement(Protocol):
-    def check(self, entry: CatalogEntry, pages: Sequence[Page]) -> list[str]: ...
+    """Port for the catalog agreement."""
+
+    def check(self, entry: CatalogEntry, pages: Sequence[Page]) -> list[str]:
+        """Return the problems when the pages disagree with the catalog."""
 
 
 class DraftValidator(Protocol):
-    def validate(self, drafts: Sequence[InstructionDraft]) -> tuple[list[UseInstruction], list[HeldInstruction]]: ...
+    """Port for the draft validator."""
+
+    def validate(self, drafts: Sequence[InstructionDraft]) -> tuple[list[UseInstruction], list[HeldInstruction]]:
+        """Check the drafts and keep only the valid instructions."""
 
 
 @dataclass(frozen=True, slots=True)
 class BuildResult:
+    """What an ingest built: manuals, instructions, passages and problems."""
+
     dataset: str
     batch: GraphBatch
     passages: tuple[Passage, ...]
@@ -53,6 +64,8 @@ class BuildResult:
 
 
 class IngestionPipeline:
+    """Reads, extracts, validates and builds one dataset into release data."""
+
     def __init__(
         self,
         *,
@@ -66,6 +79,7 @@ class IngestionPipeline:
         interpreter_factory: Callable[[EntityResolver], DraftInterpreter],
         validator: DraftValidator,
     ) -> None:
+        """Create the ingestion pipeline."""
         self._source = source
         self._agreement = agreement
         self._readers = readers
@@ -77,6 +91,7 @@ class IngestionPipeline:
         self._validator = validator
 
     def build(self, dataset_dir: Path) -> BuildResult:
+        """Build the release data from a dataset folder."""
         catalog = self._source.catalog(dataset_dir)
         entities = [*self._source.vocabulary(dataset_dir), *appliance_entities(catalog)]
         interpreter = self._interpreter_factory(self._resolver_factory(entities))

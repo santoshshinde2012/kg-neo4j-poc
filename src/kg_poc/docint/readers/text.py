@@ -14,6 +14,7 @@ _UNDERLINE = re.compile(r"^(=+|-+)\s*$")
 
 
 def _heading_level(line: str, following: str | None) -> int:
+    """Return the heading level of a line, or zero."""
     stripped = line.strip()
     if following is not None and _UNDERLINE.match(following) and len(following.strip()) >= 3 and stripped:
         return 1 if following.strip().startswith("=") else 2
@@ -25,14 +26,18 @@ def _heading_level(line: str, following: str | None) -> int:
 
 
 class TextBlockReader:
+    """Reader for plain text files."""
+
     name = "plain-text"
     file_types = frozenset({"text"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         return ReadResult(tuple(parse_text(read_text(path), self.name)))
 
 
 def parse_text(text: str, parser: str = "plain-text") -> list[Block]:
+    """Parse plain text into blocks."""
     lines = text.splitlines()
     blocks: list[Block] = []
     paragraph: list[str] = []

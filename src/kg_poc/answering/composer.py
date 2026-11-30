@@ -10,12 +10,16 @@ from kg_poc.domain.answers import Answer, AnswerStatus, Finding
 
 
 def _qualifiers(f: Finding) -> str:
+    """Format a finding's qualifiers, such as region or accessory, as text."""
     parts = [f"{q.marker}: {q.text}" for q in f.instruction.qualifiers if q.text]
     return f" [{'; '.join(parts)}]" if parts else ""
 
 
 class TemplateAnswerComposer:
+    """Turns an answer into fixed, plain text with its status, findings and citations."""
+
     def render(self, answer: Answer) -> str:
+        """Turn an answer into the text shown to the user."""
         lines = [f"Q: {answer.question}", f"Status: {answer.status.value} (release {answer.release_id or '-'})"]
         show_temperature = answer.temperature_requested and answer.status in (
             AnswerStatus.ANSWERED,
@@ -61,6 +65,8 @@ class TemplateAnswerComposer:
 
 
 def answer_to_json(answer: Answer) -> str:
+    """Serialize an answer as indented JSON."""
+
     def default(value: Any) -> Any:
         return value.value if hasattr(value, "value") else str(value)
 

@@ -8,7 +8,10 @@ from kg_poc.ports import PassageRetriever, SupportChecker
 
 
 class EvidenceJoiner:
+    """Joins an instruction with its appliance, manual and the passage that supports it."""
+
     def __init__(self, passages: PassageRetriever, support: SupportChecker, search_limit: int = 5) -> None:
+        """Create the evidence joiner."""
         self._passages = passages
         self._support = support
         self._limit = search_limit

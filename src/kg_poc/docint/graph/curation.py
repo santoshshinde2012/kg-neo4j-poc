@@ -21,7 +21,10 @@ def closed_pairs(
 
 
 class MergeCuration:
+    """Applies a person's merge or undo decision and resolves the entities again."""
+
     def __init__(self, reader: GraphReader, writer: GraphWriter, resolver: EntityResolver) -> None:
+        """Create the merge curation."""
         self._reader = reader
         self._writer = writer
         self._resolver = resolver
@@ -54,6 +57,7 @@ class MergeCuration:
         return self._reresolve(current, decisions, undone=replace(link, status="undone"))
 
     def _reresolve(self, current: GraphBuild, decisions: list[Decision], undone: SameAs | None = None) -> GraphBuild:
+        """Resolve entities again after a merge or an undo."""
         entities, same_as, review = self._resolver.resolve(current.mentions, decisions)
         old_undone = tuple(s for s in current.same_as if s.status == "undone" and (undone is None or s.id != undone.id))
         extra = (undone,) if undone is not None else ()

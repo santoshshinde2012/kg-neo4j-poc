@@ -40,23 +40,30 @@ _STOPWORDS = frozenset(
 
 
 def tokens(text: str) -> list[str]:
+    """Split text into lowercase words."""
     return [t for t in _TOKEN.findall(text.lower()) if t not in _STOPWORDS]
 
 
 @dataclass(frozen=True, slots=True)
 class SearchFilter:
-    """Which chunks may be returned. ``doc_ids`` limits the search to document versions (for example the ones valid
-    on a date); hidden chunks (comments, notes, tracked changes) are left out unless asked for."""
+    """Which chunks may be returned.
+
+    ``doc_ids`` limits the search to document versions (for example the ones valid on a date); hidden chunks
+    (comments, notes, tracked changes) are left out unless asked for.
+    """
 
     doc_ids: frozenset[str] | None = None
     include_hidden: bool = False
 
     def allows(self, chunk: Chunk) -> bool:
+        """Return whether the chunk passes the filter."""
         return (self.include_hidden or not chunk.hidden) and (self.doc_ids is None or chunk.doc_id in self.doc_ids)
 
 
 @dataclass(frozen=True, slots=True)
 class Hit:
+    """One search result: a chunk, its score and how it was found."""
+
     chunk: Chunk
     score: float
     sources: tuple[tuple[str, int], ...] = ()  # (retriever, rank) pairs that found it, for fused results

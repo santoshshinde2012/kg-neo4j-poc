@@ -16,11 +16,13 @@ class AuditingObserver:
     """One 'ask' event per answer. The question is masked first, so the trail holds no personal data."""
 
     def __init__(self, auditor: Auditor, redactor: BlockRedactor, actor: str = "user") -> None:
+        """Create the auditing observer."""
         self._auditor = auditor
         self._redactor = redactor
         self._actor = actor
 
     def observe(self, answer: DocAnswer) -> None:
+        """Observe one finished answer."""
         question, _ = self._redactor.redact(answer.question)
         self._auditor.log(
             "ask",
@@ -41,11 +43,13 @@ class GapObserver:
     """Every answer that is a gap goes to the gap log with its reason."""
 
     def __init__(self, gaps: GapLog, clock: Clock, redactor: BlockRedactor) -> None:
+        """Create the gap observer."""
         self._gaps = gaps
         self._clock = clock
         self._redactor = redactor
 
     def observe(self, answer: DocAnswer) -> None:
+        """Observe one finished answer."""
         reason = reason_for(answer)
         if reason is None:
             return
@@ -55,9 +59,13 @@ class GapObserver:
 
 
 class CompositeObserver:
+    """Passes each finished answer to several observers."""
+
     def __init__(self, observers: Sequence[AnswerObserver]) -> None:
+        """Create the composite observer."""
         self._observers = tuple(observers)
 
     def observe(self, answer: DocAnswer) -> None:
+        """Observe one finished answer."""
         for o in self._observers:
             o.observe(answer)

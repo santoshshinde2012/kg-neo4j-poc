@@ -30,6 +30,7 @@ class CommunityService:
         store: CommunityStore,
         clock: Clock,
     ) -> None:
+        """Create the community service."""
         self._reader = reader
         self._docs = docs
         self._detector = detector
@@ -38,6 +39,7 @@ class CommunityService:
         self._clock = clock
 
     def refresh(self) -> list[Community]:
+        """Detect communities again and store them."""
         self._store.ensure_schema()
         build = self._reader.load()
         canonical = {e.id for e in build.entities if not e.merged_into}
@@ -68,17 +70,23 @@ class CommunityService:
         return found
 
     def communities(self) -> list[Community]:
+        """Return the stored communities."""
         return self._store.load()
 
 
 class StoredCommunities:
-    """Answers whole-collection questions from the stored reports: the ones that share words with the question, or the
-    largest ones when the question is about everything."""
+    """Answer whole-collection questions from the stored reports.
+
+    Answers whole-collection questions from the stored reports: the ones that share words with the question, or the
+    largest ones when the question is about everything.
+    """
 
     def __init__(self, store: CommunityStore) -> None:
+        """Create the stored communities."""
         self._store = store
 
     def summaries(self, question: str, limit: int) -> list[tuple[str, str]]:
+        """(community title, summary) pairs that best match the question."""
         found = self._store.load()
         wanted = terms(question)
         scored = [(len(wanted & terms(f"{c.title} {c.summary}")), c) for c in found]

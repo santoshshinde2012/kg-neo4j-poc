@@ -1,5 +1,8 @@
-"""Golden questions for answering. Each says what a good result looks like: the rung, the path, words the answer must
-contain, and the document that must be cited. Questions with no answer are in the set, because declining is a result."""
+"""Golden questions for answering.
+
+Each says what a good result looks like: the rung, the path, words the answer must contain, and the document that
+must be cited. Questions with no answer are in the set, because declining is a result.
+"""
 
 from __future__ import annotations
 
@@ -12,11 +15,16 @@ from kg_poc.docint.qa.model import DocAnswer
 
 
 class Asker(Protocol):
-    def ask(self, question: str, *, as_of: str | None = None) -> DocAnswer: ...
+    """Port for anything that can answer a question as of a date."""
+
+    def ask(self, question: str, *, as_of: str | None = None) -> DocAnswer:
+        """Answer a question as of a date."""
 
 
 @dataclass(frozen=True, slots=True)
 class GoldQuestion:
+    """A question with the answer, rung and sources it should give."""
+
     question: str
     rungs: tuple[str, ...]  # any of these counts
     path: str = ""
@@ -29,16 +37,20 @@ class GoldQuestion:
 
 @dataclass(frozen=True, slots=True)
 class Result:
+    """How the system did on one gold question."""
+
     gold: GoldQuestion
     answer: DocAnswer
     problems: tuple[str, ...]
 
     @property
     def passed(self) -> bool:
+        """Return whether the answer matched the gold question."""
         return not self.problems
 
 
 def load(path: Path) -> list[GoldQuestion]:
+    """Load the gold questions from a file."""
     data = json.loads(path.read_text())
     return [
         GoldQuestion(
@@ -56,6 +68,7 @@ def load(path: Path) -> list[GoldQuestion]:
 
 
 def judge(gold: GoldQuestion, answer: DocAnswer) -> tuple[str, ...]:
+    """Return the ways the answer differs from the gold question."""
     problems: list[str] = []
     if answer.rung.name not in gold.rungs:
         problems.append(f"rung {answer.rung.name}, wanted {'/'.join(gold.rungs)}")
@@ -71,6 +84,7 @@ def judge(gold: GoldQuestion, answer: DocAnswer) -> tuple[str, ...]:
 
 
 def run(asker: Asker, questions: list[GoldQuestion]) -> list[Result]:
+    """Ask every gold question and return the results."""
     out = []
     for g in questions:
         answer = asker.ask(g.question, as_of=g.as_of)
@@ -79,6 +93,7 @@ def run(asker: Asker, questions: list[GoldQuestion]) -> list[Result]:
 
 
 def render(results: list[Result]) -> str:
+    """Format the results as a table."""
     lines = ["Answer evaluation (golden questions)", ""]
     for r in results:
         mark = "ok  " if r.passed else "FAIL"

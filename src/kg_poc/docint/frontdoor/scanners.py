@@ -1,5 +1,8 @@
-"""Malware scanning behind one small port. ClamAV is used when it is installed; otherwise the local signature check
-(see checks.py) is the only filter, and the stub scanner is a safe default for tests."""
+"""Malware scanning behind one small port.
+
+ClamAV is used when it is installed; otherwise the local signature check (see checks.py) is the only filter, and the
+stub scanner is a safe default for tests.
+"""
 
 from __future__ import annotations
 
@@ -16,19 +19,26 @@ Run = Callable[[Sequence[str]], tuple[int, str]]
 
 @dataclass(frozen=True, slots=True)
 class ScanVerdict:
+    """The result of a malware scan: clean or not, and why."""
+
     clean: bool
     detail: str = ""  # the signature name, or why the scan could not finish
     scanned: bool = True  # False when the scanner could not run
 
 
 class MalwareScanner(Protocol):
-    @property
-    def name(self) -> str: ...
+    """Port for the malware scanner."""
 
-    def scan(self, path: Path) -> ScanVerdict: ...
+    @property
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
+
+    def scan(self, path: Path) -> ScanVerdict:
+        """Scan the file and return the verdict."""
 
 
 def _run(argv: Sequence[str]) -> tuple[int, str]:
+    """Run a command and return its exit code and output."""
     done = subprocess.run(list(argv), capture_output=True, text=True, timeout=120, check=False)  # noqa: S603
     return done.returncode, done.stdout + done.stderr
 
@@ -39,10 +49,12 @@ class ClamAvScanner:
     name = "clamav"
 
     def __init__(self, program: str = "clamscan", run: Run = _run) -> None:
+        """Create the clam av scanner."""
         self._program = program
         self._run = run
 
     def scan(self, path: Path) -> ScanVerdict:
+        """Scan the file and return the verdict."""
         try:
             code, output = self._run([self._program, "--no-summary", "--stdout", str(path)])
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -62,6 +74,7 @@ class StubScanner:
     name = "stub"
 
     def scan(self, path: Path) -> ScanVerdict:  # noqa: ARG002
+        """Scan the file and return the verdict."""
         return ScanVerdict(True, "stub scanner: nothing was scanned", scanned=False)
 
 
@@ -69,9 +82,11 @@ class ScannerCheck:
     """Adapts a scanner to the front door's check port."""
 
     def __init__(self, scanner: MalwareScanner) -> None:
+        """Create the scanner check."""
         self._scanner = scanner
 
     def check(self, path: Path, doc_type: str) -> str | None:  # noqa: ARG002
+        """Return a reason to hold the file, or None when it passes."""
         verdict = self._scanner.scan(path)
         if verdict.clean:
             return None
@@ -81,6 +96,7 @@ class ScannerCheck:
 
 
 def clamav_available(which: Callable[[str], str | None] = shutil.which) -> bool:
+    """Return whether the ClamAV scanner is installed."""
     return which("clamscan") is not None
 
 

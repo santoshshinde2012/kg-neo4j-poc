@@ -11,6 +11,8 @@ from kg_poc.ports import EntityLookup, PassageRetriever, ReleaseReader
 
 @dataclass(frozen=True, slots=True)
 class Pin:
+    """The release a question is pinned to, and why."""
+
     release_id: str
     notes: tuple[str, ...]
 
@@ -19,11 +21,13 @@ class ReleasePinner:
     """Chooses the release a request reads (the one asked for, or the active one) and checks every store has it."""
 
     def __init__(self, releases: ReleaseReader, entities: EntityLookup, passages: PassageRetriever) -> None:
+        """Create the release pinner."""
         self._releases = releases
         self._entities = entities
         self._passages = passages
 
     def pin(self, release_id: str | None) -> Pin | Answer:
+        """Return the release id to use, pinning to the active release when none is given."""
         record = self._releases.get(release_id) if release_id else self._releases.active()
         if record is None:
             reason = f"release {release_id} does not exist" if release_id else "no release is active yet (run seed)"

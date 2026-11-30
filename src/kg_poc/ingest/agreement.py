@@ -12,6 +12,7 @@ class ApplianceNameAgreement:
     """Compares the 'Appliance:' line in the manual with the catalog; people decide which source wins."""
 
     def check(self, entry: CatalogEntry, pages: Sequence[Page]) -> list[str]:
+        """Return the problems when the page names a different appliance than the catalog."""
         for page in pages:
             for line in page.text.splitlines():
                 if line.strip().lower().startswith("appliance:"):

@@ -1,5 +1,8 @@
-"""PII redaction. A detector finds one kind of personal data; the redactor applies every registered detector, masks what
-they find, and reports kinds and counts (never the values). The original text stays in the source file."""
+"""PII redaction.
+
+A detector finds one kind of personal data; the redactor applies every registered detector, masks what they find,
+and reports kinds and counts (never the values). The original text stays in the source file.
+"""
 
 from __future__ import annotations
 
@@ -14,22 +17,32 @@ from kg_poc.docint.model import Block
 
 @dataclass(frozen=True, slots=True)
 class Span:
+    """A matched stretch of text and what to replace it with."""
+
     start: int
     end: int
     replacement: str
 
 
 class PiiDetector(Protocol):
-    @property
-    def kind(self) -> str: ...
+    """Port for the PII detector."""
 
-    def find(self, text: str) -> list[Span]: ...
+    @property
+    def kind(self) -> str:
+        """Return the kind of personal data this detector finds."""
+
+    def find(self, text: str) -> list[Span]:
+        """Entities whose name or any alias matches the text."""
 
 
 class BlockRedactor(Protocol):
-    def redact(self, text: str) -> tuple[str, Counter[str]]: ...
+    """Port for the block redactor."""
 
-    def redact_blocks(self, blocks: Sequence[Block]) -> tuple[list[Block], Counter[str]]: ...
+    def redact(self, text: str) -> tuple[str, Counter[str]]:
+        """Mask personal data in the text and count what was masked by kind."""
+
+    def redact_blocks(self, blocks: Sequence[Block]) -> tuple[list[Block], Counter[str]]:
+        """Mask personal data in every block and count what was masked by kind."""
 
 
 _ROLES = """
@@ -49,6 +62,7 @@ class EmailDetector:
     kind = "email"
 
     def find(self, text: str) -> list[Span]:
+        """Entities whose name or any alias matches the text."""
         return [
             Span(m.start(), m.end(), f"[email]@{m.group(2)}")
             for m in _EMAIL.finditer(text)
@@ -57,9 +71,12 @@ class EmailDetector:
 
 
 class PhoneDetector:
+    """Finds phone numbers."""
+
     kind = "phone"
 
     def find(self, text: str) -> list[Span]:
+        """Entities whose name or any alias matches the text."""
         out = []
         for m in _PHONE.finditer(text):
             digits = re.sub(r"\D", "", m.group(0))
@@ -74,10 +91,12 @@ class NationalIdDetector:
     kind = "national_id"
 
     def find(self, text: str) -> list[Span]:
+        """Entities whose name or any alias matches the text."""
         return [Span(m.start(), m.end(), "[national id]") for m in _SSN.finditer(text)]
 
 
 def luhn_ok(digits: str) -> bool:
+    """Return whether the digits pass the Luhn check of a card number."""
     total = 0
     for i, ch in enumerate(reversed(digits)):
         n = int(ch)
@@ -88,9 +107,12 @@ def luhn_ok(digits: str) -> bool:
 
 
 class CardNumberDetector:
+    """Finds payment card numbers that pass the Luhn check."""
+
     kind = "card"
 
     def find(self, text: str) -> list[Span]:
+        """Entities whose name or any alias matches the text."""
         out = []
         for m in _CARD.finditer(text):
             digits = re.sub(r"\D", "", m.group(0))
@@ -100,6 +122,7 @@ class CardNumberDetector:
 
 
 def iban_ok(value: str) -> bool:
+    """Return whether the value passes the IBAN check."""
     compact = value.replace(" ", "")
     moved = compact[4:] + compact[:4]
     number = "".join(str(int(c, 36)) for c in moved)
@@ -107,9 +130,12 @@ def iban_ok(value: str) -> bool:
 
 
 class IbanDetector:
+    """Finds bank account numbers (IBAN) that pass the checksum."""
+
     kind = "iban"
 
     def find(self, text: str) -> list[Span]:
+        """Entities whose name or any alias matches the text."""
         return [Span(m.start(), m.end(), "[iban]") for m in _IBAN.finditer(text) if iban_ok(m.group(0))]
 
 
@@ -126,9 +152,11 @@ class PatternRedactor:
     """Applies the detectors in order; a span already masked is not masked again by a later detector."""
 
     def __init__(self, detectors: Iterable[PiiDetector]) -> None:
+        """Create the pattern redactor."""
         self._detectors = tuple(detectors)
 
     def redact(self, text: str) -> tuple[str, Counter[str]]:
+        """Mask personal data in the text and count what was masked by kind."""
         spans: list[tuple[Span, str]] = []
         for d in self._detectors:
             for s in d.find(text):
@@ -141,6 +169,7 @@ class PatternRedactor:
         return out, found
 
     def redact_blocks(self, blocks: Sequence[Block]) -> tuple[list[Block], Counter[str]]:
+        """Mask personal data in every block and count what was masked by kind."""
         total: Counter[str] = Counter()
         out: list[Block] = []
         for b in blocks:
@@ -161,8 +190,12 @@ class PatternRedactor:
 
 
 class NoRedaction:
+    """Redactor that masks nothing, for runs where masking is switched off."""
+
     def redact(self, text: str) -> tuple[str, Counter[str]]:
+        """Mask personal data in the text and count what was masked by kind."""
         return text, Counter()
 
     def redact_blocks(self, blocks: Sequence[Block]) -> tuple[list[Block], Counter[str]]:
+        """Mask personal data in every block and count what was masked by kind."""
         return list(blocks), Counter()

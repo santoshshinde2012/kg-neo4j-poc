@@ -19,18 +19,23 @@ _COMMENT = re.compile(r"^<!--\s*(.*?)\s*-->\s*$")
 
 
 def _cells(line: str) -> tuple[str, ...]:
+    """Split a table row into its cells."""
     return tuple(c.strip() for c in line.strip().strip("|").split("|"))
 
 
 class MarkdownBlockReader:
+    """Reader for Markdown block files."""
+
     name = "markdown"
     file_types = frozenset({"markdown"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         return ReadResult(tuple(parse_markdown(path.read_text(encoding="utf-8-sig"), self.name)))
 
 
-def parse_markdown(text: str, parser: str = "markdown") -> list[Block]:  # noqa: PLR0912 - one line-by-line scan
+def parse_markdown(text: str, parser: str = "markdown") -> list[Block]:  # noqa: PLR0912, PLR0915 - one line-by-line scan
+    """Parse Markdown text into blocks."""
     lines = text.splitlines()
     blocks: list[Block] = []
     page = 1
@@ -87,6 +92,7 @@ def parse_markdown(text: str, parser: str = "markdown") -> list[Block]:  # noqa:
 
 
 def _starts_block(lines: list[str], j: int) -> bool:
+    """Return whether the line starts a new block."""
     line = lines[j]
     if j == 0:
         return False

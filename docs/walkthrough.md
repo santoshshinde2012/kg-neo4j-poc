@@ -48,7 +48,9 @@ stages, shows all four rungs with real output, and finishes with the advantages,
 re-ingest: after a file changes, `./run.sh docs reingest FOLDER` reads only what is new or changed and rebuilds the
 graph, the indexes and the community reports on top. The [CLI reference](cli.md) lists every command, and
 [the rollout notes](rollout.md) and [infrastructure notes](infrastructure.md) cover what comes after the proof of
-concept.
+concept. The [documentation index](README.md) lists every page, and the [configuration reference](configuration.md),
+[troubleshooting page](troubleshooting.md), [glossary](glossary.md) and [code structure](architecture.md) answer the
+usual follow-up questions.
 
 ## How to read this page
 
@@ -458,8 +460,8 @@ creates the constraints and indexes. The database is empty after this step.
 
 <!-- output: 02-up -->
 ```text
- Volume kg-neo4j-poc_neo4j-data Creating 
  Network kg-neo4j-poc_default Creating 
+ Volume kg-neo4j-poc_neo4j-data Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
  Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Created 
@@ -625,7 +627,7 @@ ready
 <!-- output: 07-release-active -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-29T19:37:50+00:00  toaster-v1
+R0001    active     2026-11-30T04:22:47+00:00  toaster-v1
 ```
 
 The dataset column shows the folder name. Times are UTC.
@@ -1231,7 +1233,7 @@ Neo4j queries run for this question: 8
 MATCH (p:ActivePointer {name: 'active'}) MATCH (r:Release {id: p.release_id}) RETURN properties(r) AS r
 parameters: {}
 rows: 1
-  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-29T19:37:50+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
+  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-30T04:22:47+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
 
 [2]
 MATCH (g:GraphArtifact {release_id: $rel}) RETURN count(g) > 0 AS ok
@@ -1534,8 +1536,8 @@ live and readers stay on R0001.
 <!-- output: 24-release-list-after-bad -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-29T19:37:50+00:00  toaster-v1
-R0002    failed     2026-11-29T19:39:44+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0001    active     2026-11-30T04:22:47+00:00  toaster-v1
+R0002    failed     2026-11-30T04:24:37+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
 ```
 
 R0002 is recorded as `failed`, and R0001 is still the active release.
@@ -1762,9 +1764,9 @@ everything that happened. The history is append-only, so it is also the audit tr
 <!-- output: 31-release-list -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-29T19:37:50+00:00  toaster-v1
-R0002    failed     2026-11-29T19:39:44+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-29T19:39:50+00:00  toaster-v2
+R0001    active     2026-11-30T04:22:47+00:00  toaster-v1
+R0002    failed     2026-11-30T04:24:37+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-11-30T04:24:40+00:00  toaster-v2
 ```
 
 ```bash
@@ -1773,15 +1775,15 @@ R0003    retired    2026-11-29T19:39:50+00:00  toaster-v2
 
 <!-- output: 32-release-history -->
 ```text
-2026-11-29T19:37:50+00:00  registered        R0001  toaster-v1
-2026-11-29T19:37:56+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-29T19:37:56+00:00  activated         R0001  previous=None
-2026-11-29T19:39:44+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
-2026-11-29T19:39:46+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
-2026-11-29T19:39:50+00:00  registered        R0003  toaster-v2
-2026-11-29T19:39:51+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-29T19:39:51+00:00  activated         R0003  previous=R0001
-2026-11-29T19:40:30+00:00  activated         R0001  previous=R0003
+2026-11-30T04:22:47+00:00  registered        R0001  toaster-v1
+2026-11-30T04:22:52+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-30T04:22:53+00:00  activated         R0001  previous=None
+2026-11-30T04:24:37+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
+2026-11-30T04:24:38+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
+2026-11-30T04:24:40+00:00  registered        R0003  toaster-v2
+2026-11-30T04:24:40+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-30T04:24:40+00:00  activated         R0003  previous=R0001
+2026-11-30T04:25:17+00:00  activated         R0001  previous=R0003
 ```
 
 The failed release R0002 has no use any more. `discard` removes its graph and passage artifacts and keeps its record.
@@ -1804,9 +1806,9 @@ discarded artifacts of R0002
 NAME                   IMAGE                                                                                                      COMMAND                  SERVICE   CREATED         STATUS                   PORTS
 kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
 release  status     created_at                 dataset
-R0001    active     2026-11-29T19:37:50+00:00  toaster-v1
-R0002    discarded  2026-11-29T19:39:44+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-29T19:39:50+00:00  toaster-v2
+R0001    active     2026-11-30T04:22:47+00:00  toaster-v1
+R0002    discarded  2026-11-30T04:24:37+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-11-30T04:24:40+00:00  toaster-v2
 ```
 
 ## 11. Clean up

@@ -17,6 +17,7 @@ RULES = (
 
 
 def graph_problems(build: GraphBuild, chunk_ids: set[str]) -> list[str]:
+    """Return the broken links in a graph build."""
     entity_ids = {e.id for e in build.entities}
     mentioned = {m.entity_id for m in build.mentions}
     found: list[str] = []
@@ -58,17 +59,21 @@ class StoreIntegrity:
     """Checks and repairs a graph against the chunks that currently exist in the corpus store."""
 
     def __init__(self, docs: DocStore, reader: GraphReader, writer: GraphWriter) -> None:
+        """Create the store integrity."""
         self._docs = docs
         self._reader = reader
         self._writer = writer
 
     def _chunk_ids(self) -> set[str]:
+        """Return the chunk ids that exist in the store."""
         return {c.id for d in self._docs.documents() for c in self._docs.chunks(d.id)}
 
     def problems(self) -> list[str]:
+        """Integrity problems. A chunk without a page or a section, a section without a document, and so on."""
         return graph_problems(self._reader.load(), self._chunk_ids())
 
     def prune(self) -> int:
+        """Remove mentions, entities and facts whose evidence chunk no longer exists. Returns how many were removed."""
         before = self._reader.load()
         after = pruned(before, self._chunk_ids())
         removed = (

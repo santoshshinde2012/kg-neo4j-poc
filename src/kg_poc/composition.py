@@ -95,6 +95,7 @@ PassageStoreFactory = Callable[[Settings, Driver | None], PassageStore]
 
 
 def _neo4j_fulltext(settings: Settings, driver: Driver | None) -> PassageStore:
+    """Build the Neo4j passage store with its full-text index."""
     if driver is None:
         raise ValueError("the neo4j-fulltext passage store needs the neo4j backend")
     return Neo4jPassageStore(driver, settings.neo4j_database)
@@ -111,6 +112,8 @@ PASSAGE_STORES: dict[str, PassageStoreFactory] = {
 
 @dataclass
 class App(AbstractContextManager["App"]):
+    """The wired application: stores, services and checks behind one object."""
+
     settings: Settings
     pipeline: IngestionPipeline
     releases: ReleaseManager
@@ -123,16 +126,19 @@ class App(AbstractContextManager["App"]):
     docint: DocIntServices | None = None
 
     def reset(self) -> None:
+        """Delete all data in every store."""
         for r in self.resettables:
             r.reset_all()
 
     def close(self) -> None:
+        """Close the database driver."""
         for close in self._closers:
             close()
 
     def __exit__(
         self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
     ) -> None:
+        """Close the app when the `with` block ends."""
         self.close()
 
 
@@ -144,8 +150,10 @@ def build_app(
     extra_checks: Sequence[CheckFactory] = (),
     trace: QueryTrace | None = None,
 ) -> App:
-    """Wire the app. ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates. ``trace`` records
-    every Neo4j query the app runs (``ask --trace``).
+    """Wire the app.
+
+    ``pipeline`` swaps the ingestion steps; ``extra_checks`` appends release gates. ``trace`` records every Neo4j
+    query the app runs (``ask --trace``).
 
     Settings are validated first (``ConfigError``). If wiring fails after the Neo4j driver was opened, the driver is
     closed before the error propagates, so a failed start never leaks a connection pool.
@@ -208,16 +216,21 @@ class Stores:
 
 
 class Backend(Protocol):
-    def stores(self, settings: Settings, clock: Clock) -> Stores: ...
+    """Port for the backend."""
+
+    def stores(self, settings: Settings, clock: Clock) -> Stores:
+        """Build the stores for this backend."""
 
 
 class Neo4jBackend:
     """Every store is a Neo4j adapter over one shared driver."""
 
     def __init__(self, driver: Driver) -> None:
+        """Create the Neo4j backend."""
         self._driver = driver
 
     def stores(self, settings: Settings, clock: Clock) -> Stores:
+        """Build the stores for this backend."""
         db = settings.neo4j_database
         registry = Neo4jReleaseRegistry(self._driver, clock, db)
         return Stores(
@@ -238,6 +251,7 @@ class MemoryBackend:
     """Every store lives in this process; state lasts as long as the App."""
 
     def stores(self, settings: Settings, clock: Clock) -> Stores:  # noqa: ARG002 - no settings needed in memory
+        """Build the stores for this backend."""
         registry = InMemoryReleaseRegistry(clock)
         docs = InMemoryDocStore()
         return Stores(
@@ -254,6 +268,7 @@ class MemoryBackend:
 
 
 def _passage_store(settings: Settings, driver: Driver | None) -> PassageStore:
+    """Choose the passage store named in the settings."""
     factory = PASSAGE_STORES.get(settings.passage_store)
     if factory is None:
         raise ValueError(f"unknown passage store '{settings.passage_store}'; known: {sorted(PASSAGE_STORES)}")
@@ -267,6 +282,7 @@ def _wire(
     pipeline: IngestionPipeline | None,
     extra_checks: Sequence[CheckFactory],
 ) -> App:
+    """Connect the stores, services and checks into one app."""
     backend: Backend = Neo4jBackend(driver) if driver is not None else MemoryBackend()
     st = backend.stores(settings, clock)
     passages = _passage_store(settings, driver)
@@ -317,6 +333,7 @@ def _wire(
 
 
 def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices:
+    """Connect the document-intelligence services to the stores."""
     graph_services = build_graph_services(settings, st.docs, st.entities, st.communities, clock)
     search_services = build_search_services(settings, st.docs, st.chunk_search)
     redactor = redactor_for(settings)

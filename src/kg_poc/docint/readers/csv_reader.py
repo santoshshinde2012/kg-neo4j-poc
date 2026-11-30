@@ -18,10 +18,13 @@ def _delimiter(text: str, default: str) -> str:
 
 
 class DelimitedTableReader:
+    """Reader for delimited table files."""
+
     name = "delimited-table"
     file_types = frozenset({"csv", "tsv"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         text = read_text(path)
         default = "\t" if path.suffix.lower() == ".tsv" else ","
         rows = tuple(

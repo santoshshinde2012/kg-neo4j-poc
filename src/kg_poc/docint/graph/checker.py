@@ -11,11 +11,15 @@ MAX_NAME = 80  # long text belongs in the chunk, not in a node name
 
 
 class OntologyChecker:
+    """Drops extracted entities and relations that break the ontology and says why."""
+
     def __init__(self, ontology: Ontology, min_confidence: float = MIN_CONFIDENCE) -> None:
+        """Create the ontology checker."""
         self._ontology = ontology
         self._min = min_confidence
 
     def check(self, result: ExtractionResult, chunk_id: str = "") -> tuple[ExtractionResult, list[Dropped]]:
+        """Drop the entities and relations that break the ontology and report why."""
         dropped: list[Dropped] = []
         entities: dict[tuple[str, str], ExtractedEntity] = {}
         for e in result.entities:
@@ -36,6 +40,7 @@ class OntologyChecker:
         return ExtractionResult(tuple(entities.values()), tuple(relations)), dropped
 
     def _entity_problem(self, e: ExtractedEntity) -> str:
+        """Return the problem with an entity, or an empty string."""
         if not e.name.strip():
             return "empty name"
         if len(e.name) > MAX_NAME:
@@ -47,6 +52,7 @@ class OntologyChecker:
         return ""
 
     def _relation_problem(self, r: ExtractedRelation, entities: dict[tuple[str, str], ExtractedEntity]) -> str:
+        """Return the problem with a relation, or an empty string."""
         rel = self._ontology.relation(r.type)
         if rel is None:
             return f"unknown relation '{r.type}'"
