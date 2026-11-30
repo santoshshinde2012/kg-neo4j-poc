@@ -1,5 +1,7 @@
 # The document flow, step by step
 
+Start here, then read the stages in order: [Business sources](01-business-sources.md) is first, and each guide links to the next. The same path in thirteen stages, for one PDF, is [one PDF into a knowledge graph](../one-pdf-journey.md). Jump to: [before you start](#before-you-start), [how the stages map to the thirteen](#how-the-seven-stages-map-to-the-thirteen-stages-of-one-pdf), [every step](#every-step), [formats end to end](#every-format-end-to-end), [terms](#terms-used-here), [run it yourself](#run-it-yourself).
+
 One sample goes through every stage of the architecture: a mixed PDF (text, a table, a chart picture and a scanned page) and one contract. The output of each stage is the input of the next, every output is captured from a real run on a Mac, and a test keeps the guides identical to the saved files.
 
 <p align="center">
@@ -18,6 +20,62 @@ One sample goes through every stage of the architecture: a mixed PDF (text, a ta
 | Graph building | [Graph building](05-graph-building.md) | Ontology, Entities and relations, Entity resolution, Communities and reports | masked chunks | the entity graph |
 | Knowledge stores | [Knowledge stores](06-knowledge-stores.md) | Knowledge graph, Vector index, Provenance and versions, Keyword index | chunks and the entity graph | one Neo4j database |
 | Use and operate | [Use and operate](07-use-and-operate.md) | Hybrid retrieval, LLM answers with citations, Business users, Monitoring and re-ingest | a question | a cited answer |
+
+## Before you start
+
+| You need | For | Notes |
+|---|---|---|
+| Docker Desktop or Docker Engine with Compose | Neo4j, stages 5 to 7 | the `neo4j` image is pulled once; no API keys or accounts after that |
+| [uv](https://docs.astral.sh/uv/) | Python 3.12 and the dependencies | `./run.sh` calls it for you |
+| Google Chrome | only to retake the Neo4j Browser screenshots | a failed screenshot is a warning, not a stop |
+| ClamAV, Ollama, Tesseract or Apple Vision | optional | the guides say where one would be used; without them the local signature check, the rule-based extractor and the hashing embedder run |
+
+Stages 1 to 4 (the probe commands) need no database. The full list of prerequisites, ports and timings is in the [project reference](../reference.md#prerequisites). Stage 5 and later read and write Neo4j, so run `./run.sh up` first.
+
+## How the seven stages map to the thirteen stages of one PDF
+
+| Document flow (7 stages) | One PDF (13 stages) | Command that does it | What comes out |
+|---|---|---|---|
+| 1. [Business sources](01-business-sources.md) | [1. Input](../one-pdf-journey.md#stage-1-the-input-pdf-and-its-content-types) | the files and `manifest.json` in a folder | files to check |
+| 2. [Intake](02-intake.md) | [2. Scan](../one-pdf-journey.md#stage-2-scan-and-intake) | `./run.sh docs ingest <folder>` | an accepted file, or a review item with a reason |
+| 3. [Content extraction](03-content-extraction.md) | [3. Parse](../one-pdf-journey.md#stage-3-parse-into-typed-elements) | `./run.sh docs ingest <folder>` | typed blocks with a page and a box |
+| 4. [Understanding](04-understanding.md) | [4. Chunk](../one-pdf-journey.md#stage-4-chunk-and-write-the-document-graph) | `./run.sh docs ingest <folder>` | one document model, masked chunks, written to Neo4j |
+| 6. [Knowledge stores](06-knowledge-stores.md) (vector and keyword index) | [5. Embed](../one-pdf-journey.md#stage-5-embed-and-index) | `./run.sh docs index` | a vector and a keyword entry for each chunk |
+| 5. [Graph building](05-graph-building.md) | [6. Extract](../one-pdf-journey.md#stage-6-extract-entities-and-relations) and [7. Resolve](../one-pdf-journey.md#stage-7-resolve-entities) | `./run.sh docs graph build` | the entity graph, merges that can be undone, communities |
+| 6. [Knowledge stores](06-knowledge-stores.md) | [8. Load](../one-pdf-journey.md#stage-8-load-and-schema-in-neo4j) and [9. Present](../one-pdf-journey.md#stage-9-present-and-visualize-the-graph) | what the three commands above left in Neo4j, read in Neo4j Browser | schema, constraints, indexes, counts and the drawn graph |
+| 7. [Use and operate](07-use-and-operate.md) | [10. Retrieve](../one-pdf-journey.md#stage-10-retrieve) | `./run.sh docs search "<query>"` | ranked chunks |
+| 7. [Use and operate](07-use-and-operate.md) | [11. Answer](../one-pdf-journey.md#stage-11-answer-with-citations) | `./run.sh docs ask "<question>"` | a cited answer on one rung of the ladder |
+| 7. [Use and operate](07-use-and-operate.md) | [12. Evaluate](../one-pdf-journey.md#stage-12-evaluate) | `./run.sh docs graph eval`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary`, `docs metrics` | entity, search and answer scores, a canary result and the metrics |
+| 7. [Use and operate](07-use-and-operate.md) | [13. Lifecycle](../one-pdf-journey.md#stage-13-re-run-update-and-remove) | `./run.sh docs reingest`, `docs delete` | only what changed is rebuilt; a removed document leaves nothing behind |
+
+## Every format end to end
+
+Every reader ends in the same place: after the [unified document model](04-understanding/02-unified-doc-model.md) a PPT, a PDF, a workbook and a text file are the same thing, so chunking, indexing, the graph and answers behave alike. What differs is the read, and what each format can hold.
+
+| Format | How it is read (stage 1 guide) | What it can hold (stage 3 guides) | After stage 4 |
+|---|---|---|---|
+| PPT, PPTX | [PPT](01-business-sources/01-ppt.md) | slides, speaker notes, hidden slides, charts with data | same chunks, indexes, graph and answers |
+| PDF | [PDF](01-business-sources/02-pdf.md) | [text and layout](03-content-extraction/01-text-and-layout.md), [forms](03-content-extraction/03-forms.md), [images](03-content-extraction/04-images.md), [charts](03-content-extraction/05-charts.md), [OCR](03-content-extraction/06-ocr.md), [tables](03-content-extraction/07-tables.md) | same, and traced in full for one file in [one PDF](../one-pdf-journey.md) |
+| DOCX, DOC | [DOCX, DOC](01-business-sources/03-docx-doc.md) | comments, tracked changes, footnotes, [equations](03-content-extraction/02-equations.md), hidden text | same |
+| Excel | [Excel](01-business-sources/04-excel.md) | one table per sheet, hidden sheets and rows | same |
+| Text, Markdown | [Text](01-business-sources/05-text.md), [HTML, MD](01-business-sources/07-html-md.md) | headings guessed or marked, lists, tables | same |
+| CSV, JSON, XML | [CSV, JSON, XML](01-business-sources/06-csv-json-xml.md) | the whole table kept as data | same |
+| HTML | [HTML, MD](01-business-sources/07-html-md.md) | navigation set apart, merged cells expanded | same |
+
+The full support matrix, with what each format cannot hold, is in [document types](../document-types.md). The thirteen-stage page shows every content type of a PDF at every stage in [content types at every stage](../one-pdf-journey.md#content-types-at-every-stage).
+
+## Terms used here
+
+| Term | Meaning |
+|---|---|
+| Stage | one of the seven parts of the architecture, from business sources to use and operate |
+| Box, step | one component inside a stage, for example OCR or chunking; each box has a step guide |
+| Journey stage | one of the thirteen stages the one-PDF page follows, from input to lifecycle |
+| Block, chunk | a block is what a reader finds (a heading, a table); a chunk is a searchable piece of the text with a "where am I" line |
+| Rung | one of four outcomes of an answer: ANSWER, ANSWER WITH A WARNING, PARTIAL ANSWER or COULD NOT ANSWER |
+| Capture | a real run of a command whose output is saved and shown here, so a guide cannot drift from the code |
+
+The [glossary](../glossary.md) defines every other term.
 
 ## Every step
 

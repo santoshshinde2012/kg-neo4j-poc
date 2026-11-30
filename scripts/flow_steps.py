@@ -105,8 +105,14 @@ def render(page: Page, everything: list[Page]) -> str:
     ]
     if index > 0:
         nav.append(f"Previous: {_link(page, everything[index - 1])}.")
+    else:
+        nav.append("Previous: [the document flow overview](../README.md).")
     if index + 1 < len(everything):
         nav.append(f"Next: {_link(page, everything[index + 1])}.")
+    else:
+        nav.append(
+            "Next: [one PDF into a knowledge graph](../../one-pdf-journey.md), the same flow in thirteen stages."
+        )
     figure = step_figure_name(page.stage, page.slug)
     alt = f"{FIGURE_DESC} The {panel} stage, step {page.number} of {count}: {page.title}."
     out = [

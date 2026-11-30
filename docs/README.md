@@ -26,6 +26,24 @@ Start at [the README](../README.md) for the short tour, or at the stage you care
 All seven are listed with their 33 box guides in [the document flow](flow/README.md); every box has its own diagram
 (`images/step-<stage>-<box>-*`). [The stage checklist](stage-checklist.md) maps every box to its code, command and test.
 
+## How the seven stages and the thirteen steps map to each other
+
+The document flow describes the architecture in seven stages; the one-PDF page follows one file in thirteen. This table is the key between them.
+
+| Document flow (7 stages) | One PDF (13 stages) | Command that does it | What comes out |
+|---|---|---|---|
+| 1. [Business sources](flow/01-business-sources.md) | [1. Input](one-pdf-journey.md#stage-1-the-input-pdf-and-its-content-types) | the files and `manifest.json` in a folder | files to check |
+| 2. [Intake](flow/02-intake.md) | [2. Scan](one-pdf-journey.md#stage-2-scan-and-intake) | `./run.sh docs ingest <folder>` | an accepted file, or a review item with a reason |
+| 3. [Content extraction](flow/03-content-extraction.md) | [3. Parse](one-pdf-journey.md#stage-3-parse-into-typed-elements) | `./run.sh docs ingest <folder>` | typed blocks with a page and a box |
+| 4. [Understanding](flow/04-understanding.md) | [4. Chunk](one-pdf-journey.md#stage-4-chunk-and-write-the-document-graph) | `./run.sh docs ingest <folder>` | one document model, masked chunks, written to Neo4j |
+| 6. [Knowledge stores](flow/06-knowledge-stores.md) (vector and keyword index) | [5. Embed](one-pdf-journey.md#stage-5-embed-and-index) | `./run.sh docs index` | a vector and a keyword entry for each chunk |
+| 5. [Graph building](flow/05-graph-building.md) | [6. Extract](one-pdf-journey.md#stage-6-extract-entities-and-relations) and [7. Resolve](one-pdf-journey.md#stage-7-resolve-entities) | `./run.sh docs graph build` | the entity graph, merges that can be undone, communities |
+| 6. [Knowledge stores](flow/06-knowledge-stores.md) | [8. Load](one-pdf-journey.md#stage-8-load-and-schema-in-neo4j) and [9. Present](one-pdf-journey.md#stage-9-present-and-visualize-the-graph) | what the three commands above left in Neo4j, read in Neo4j Browser | schema, constraints, indexes, counts and the drawn graph |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [10. Retrieve](one-pdf-journey.md#stage-10-retrieve) | `./run.sh docs search "<query>"` | ranked chunks |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [11. Answer](one-pdf-journey.md#stage-11-answer-with-citations) | `./run.sh docs ask "<question>"` | a cited answer on one rung of the ladder |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [12. Evaluate](one-pdf-journey.md#stage-12-evaluate) | `./run.sh docs graph eval`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary`, `docs metrics` | entity, search and answer scores, a canary result and the metrics |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [13. Lifecycle](one-pdf-journey.md#stage-13-re-run-update-and-remove) | `./run.sh docs reingest`, `docs delete` | only what changed is rebuilt; a removed document leaves nothing behind |
+
 ## The walkthroughs, and what each is for
 
 There are four walkthroughs. They overlap on purpose in the sample they use, and differ in what they follow.
