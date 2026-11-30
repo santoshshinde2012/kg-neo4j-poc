@@ -179,7 +179,7 @@ def build_app(
             )
         used = cast("Driver", TracingDriver(driver, trace)) if driver is not None and trace is not None else driver
         return _wire(settings, used, clock or SystemClock(), pipeline, extra_checks)
-    except BaseException:
+    except BaseException:  # close the Neo4j driver on any exit (even Ctrl-C) while wiring, then re-raise
         if driver is not None:
             driver.close()
         raise

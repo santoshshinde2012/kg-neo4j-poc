@@ -298,7 +298,7 @@ def main() -> None:
             RESULTS.mkdir(parents=True, exist_ok=True)
             DEFAULT_JSON.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
             print(f"wrote {DEFAULT_JSON}")
-        except Exception as exc:
+        except Exception as exc:  # any live-query failure falls back to the saved subgraph, if there is one
             if not DEFAULT_JSON.exists():
                 raise
             print(f"live query failed ({exc}); using {DEFAULT_JSON}")
