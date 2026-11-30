@@ -44,6 +44,8 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_OCR` | `auto` | `auto` picks Apple Vision on a Mac, else Tesseract, else none. Or name `tesseract`, `apple-vision` or `none` |
 | `KG_VISION_MODEL` | empty | an Ollama vision model that reads charts in pictures. Empty means off |
 | `KG_OLLAMA_URL` | `http://localhost:11434` | where Ollama listens. Must be an http or https address with a host name |
+| `KG_OLLAMA_TIMEOUT` | `180` | seconds one model call may take before it counts as failed; must be above 0 |
+| `KG_OLLAMA_RETRIES` | `2` | tries after the first for a failure that may pass: no connection, a timeout, HTTP 429 or 5xx, with the wait doubling from 1 second. A rejected request (4xx) is never repeated. 0 turns retries off |
 | `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search. Empty means the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations. Empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers. Every claim is still checked against the evidence. Empty means the extractive writer |

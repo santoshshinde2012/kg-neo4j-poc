@@ -23,6 +23,22 @@ the sample of that kind in `data/docint/types/`.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [PPT](01-business-sources/01-ppt.md) | A PowerPoint deck is read slide by slide. |
+| 2 | [PDF](01-business-sources/02-pdf.md) | A PDF is the hardest source: text, tables, pictures and sometimes only a scan. |
+| 3 | [DOCX, DOC](01-business-sources/03-docx-doc.md) | A Word contract holds more than its visible text: comments, tracked changes, footnotes, equations, charts, headers and text that is hidden. |
+| 4 | [Excel](01-business-sources/04-excel.md) | A workbook is a set of sheets. |
+| 5 | [Text](01-business-sources/05-text.md) | A plain text file has no styling, so structure is inferred: a numbered or capitalized line is a heading, dashes are a list, and the rest are paragraphs. |
+| 6 | [CSV, JSON, XML](01-business-sources/06-csv-json-xml.md) | CSV, JSON and XML are already data, so each becomes a table. |
+| 7 | [HTML, MD](01-business-sources/07-html-md.md) | HTML and Markdown are web and wiki text. |
+<!-- steps:end -->
+
 ## Step 1: PPT
 
 A presentation is read slide by slide: titles, text, tables, charts with their data and speaker notes.

@@ -6,6 +6,10 @@
 # Then it copies the outputs into the guides (scripts/sync_flow.py). A test keeps each guide identical to the saved
 # files, so the guides cannot drift from the code.
 #
+# Each step page in docs/flow/<stage>/ has its own captures (names start with t, for example t1-ppt-out). To capture
+# only those that need no database, run:   FLOW_ONLY='^t[123]-' ./scripts/capture_flow.sh
+# (FLOW_ONLY is a regular expression on the capture name; the saved outputs of other captures are left in place.)
+#
 # It deletes the demo data first (./run.sh reset) and leaves Neo4j running with the flow data loaded, so run
 # ./run.sh reset && ./run.sh up && ./run.sh demo afterwards if you want the normal demo state back.
 set -uo pipefail
@@ -15,21 +19,28 @@ OUT="$ROOT/examples/flow/output"
 IN=examples/flow/input
 Q=examples/flow/queries
 TYPES=data/docint/types
-rm -rf "$OUT"
+ONLY="${FLOW_ONLY:-}"
+FEAT=examples/flow/steps/page-features.pdf
+if [ -z "$ONLY" ]; then rm -rf "$OUT"; fi
 mkdir -p "$OUT"
-: >"$OUT/steps.tsv"
+if [ -z "$ONLY" ]; then : >"$OUT/steps.tsv"; fi
 
 # step NAME COMMAND...   saves the arguments to steps.tsv and stdout plus stderr to NAME.txt. A non-zero exit is
 # expected for a few commands (a decline is not a failure, but a gate can be), so it is recorded, not fatal.
 step() {
   local name="$1"
   shift
+  if [ -n "$ONLY" ] && ! [[ "$name" =~ $ONLY ]]; then return 0; fi
+  if [ -n "$ONLY" ]; then
+    grep -v "^$name	" "$OUT/steps.tsv" >"$OUT/.steps" || true; mv "$OUT/.steps" "$OUT/steps.tsv"
+    grep -v "^$name	" "$OUT/exit-codes.tsv" >"$OUT/.codes" || true; mv "$OUT/.codes" "$OUT/exit-codes.tsv"
+  fi
   { printf '%s' "$name"; printf '\t%s' "$@"; printf '\n'; } >>"$OUT/steps.tsv"
   echo "==> $name"
   "$@" >"$OUT/$name.txt" 2>&1
   printf '%s\t%s\n' "$name" "$?" >>"$OUT/exit-codes.tsv"
 }
-: >"$OUT/exit-codes.tsv"
+if [ -z "$ONLY" ]; then : >"$OUT/exit-codes.tsv"; fi
 
 P() { uv run python scripts/flow_probe.py "$@"; }
 cypher() { docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain <"$1"; }
@@ -91,6 +102,38 @@ reingest_changed() {
 step 00-reset ./run.sh reset
 step 00-up ./run.sh up
 
+# ---- step pages: the captures of docs/flow/<stage>/NN-<step>.md that no stage page already shows ---------------
+# 1 Business sources: one small file per format
+step t1-ppt-in P peek "$TYPES/vendor-review.pptx"
+step t1-ppt-out P blocks "$TYPES/vendor-review.pptx"
+step t1-pdf-in P peek "$IN/vendor-risk-review.pdf"
+step t1-pdf-out P blocks "$IN/vendor-risk-review.pdf" --kinds list,table,figure
+step t1-docx-in P peek "$TYPES/supply-agreement.docx"
+step t1-docx-out P blocks "$TYPES/supply-agreement.docx"
+step t1-doc-out P legacy
+step t1-xlsx-in P peek "$TYPES/vendor-spend.xlsx"
+step t1-xlsx-out P blocks "$TYPES/vendor-spend.xlsx"
+step t1-text-out P blocks "$TYPES/notes.txt"
+step t1-csv-out P blocks "$TYPES/spend-export.csv"
+step t1-json-out P blocks "$TYPES/vendor-catalog.json"
+step t1-xml-out P blocks "$TYPES/vendor-feed.xml"
+step t1-html-in P describe "$TYPES/vendor-onboarding.html" "$TYPES/risk-scoring.md"
+step t1-html-out P blocks "$TYPES/vendor-onboarding.html"
+step t1-md-out P blocks "$TYPES/risk-scoring.md"
+# 2 Intake: the front door on every format
+step t2-types-out P detect "$TYPES/vendor-review.pptx" "$IN/vendor-risk-review.pdf" "$TYPES/supply-agreement.docx" \
+  "$TYPES/vendor-spend.xlsx" "$TYPES/notes.txt" "$TYPES/spend-export.csv" "$TYPES/vendor-catalog.json" \
+  "$TYPES/vendor-feed.xml" "$TYPES/vendor-onboarding.html" "$IN/acme-supply-agreement-v2.md"
+# 3 Content extraction: one PDF page with an equation, a table, a chart picture and form fields
+step t3-features-in P peek "$FEAT"
+step t3-layout-out P blocks "$FEAT" --kinds heading,paragraph
+step t3-equation-out P blocks "$FEAT" --kinds equation,paragraph --page 1
+step t3-forms-out P blocks "$FEAT" --kinds form_field
+step t3-figure-out P blocks "$FEAT" --kinds figure
+step t3-xlsx-figures-out P blocks "$TYPES/vendor-spend.xlsx" --kinds figure
+step t3-tables-out P blocks "$FEAT" --kinds table
+step t3-scan-in P peek "$IN/vendor-risk-review.pdf"
+
 # ---- 1 Business sources: one box per kind of source -------------------------------------------------------------
 step s1-ppt-in P describe "$TYPES/vendor-review.pptx"
 step s1-ppt-out P source "$TYPES/vendor-review.pptx"
@@ -128,6 +171,7 @@ step s4-vision-out P vision "$IN/vendor-risk-review.pdf"
 step s4-unified-out P unified "$IN"
 step s4-ingest ./run.sh docs ingest "$IN"
 step s4-chunking-out chunking_out
+step t4-chunking-acme ./run.sh docs show --doc ACME-SUPPLY@2
 step s4-pii-in pii_in
 step s4-pii-out pii_out
 
@@ -138,6 +182,7 @@ step s5-entities-out cypher "$Q/entities.cypher"
 step s5-relations-out cypher "$Q/relations.cypher"
 step s5-sameas-out cypher "$Q/same-as.cypher"
 step s5-resolution-out ./run.sh docs graph show --name "ABC Limited"
+step t5-orion-out ./run.sh docs graph show --name Orion
 step s5-communities-out ./run.sh docs graph communities --full
 step s5-communities-cypher cypher "$Q/communities.cypher"
 
@@ -147,18 +192,23 @@ step s6-index ./run.sh docs index
 step s6-indexes-out cypher "$Q/indexes.cypher"
 step s6-vector-cypher cypher "$Q/vector-index.cypher"
 step s6-vector-search ./run.sh docs search "notice period" --mode vector --limit 3
+step t6-vector-miss ./run.sh docs search "terminate the agreement" --mode vector --limit 3
 step s6-provenance-cypher cypher "$Q/provenance.cypher"
 step s6-documents-cypher cypher "$Q/documents.cypher"
 step s6-asof show_asof
 step s6-chunks-cypher cypher "$Q/chunks.cypher"
 step s6-keyword-cypher cypher "$Q/keyword.cypher"
 step s6-keyword-search ./run.sh docs search "notice period" --mode keyword --limit 3
-echo "==> neo4j browser screenshots"
-uv run --with playwright --with pillow python scripts/capture_flow_browser.py ||
-  echo "warning: could not capture the screenshots; the committed ones were left in place" >&2
+step t6-keyword-code ./run.sh docs search "Widget-X" --mode keyword --limit 3
+if [ -z "$ONLY" ]; then
+  echo "==> neo4j browser screenshots"
+  uv run --with playwright --with pillow python scripts/capture_flow_browser.py ||
+    echo "warning: could not capture the screenshots; the committed ones were left in place" >&2
+fi
 
 # ---- 7 Use and operate ----------------------------------------------------------------------------------------
 step s7-hybrid-out ./run.sh docs search "notice period" --mode hybrid --limit 3
+step t7-hybrid-widget ./run.sh docs search "Widget-X price" --mode hybrid --limit 3
 step s7-ask-answer ask "Which vendor carries the highest risk?"
 step s7-ask-table ask "What is the unit price of Widget-X?"
 step s7-ask-scan ask "How many days notice for renewal in the addendum?"

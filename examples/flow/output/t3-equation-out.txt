@@ -1,0 +1,2 @@
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.07, 0.48, 0.08], "text": "Each vendor gets a score from spend and incidents.", "parser": "pdf"}
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.1, 0.35, 0.11], "text": "score = 0.6 * spend + 0.4 * incidents", "parser": "pdf"}

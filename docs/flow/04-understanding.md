@@ -16,6 +16,19 @@ Neo4j.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [Vision model](04-understanding/01-vision-model.md) | A vision model, when one is set, describes pictures that OCR cannot. |
+| 2 | [Unified doc model](04-understanding/02-unified-doc-model.md) | Every reader's blocks become the same thing: a Document with its version, valid dates, parser, hash and access rules, and a tree of Sections. |
+| 3 | [Chunking](04-understanding/03-chunking.md) | Sections are cut into chunks small enough to search and big enough to make sense. |
+| 4 | [PII redaction](04-understanding/04-pii-redaction.md) | Emails, phone numbers, national ids, card numbers and IBANs are replaced by labels before any chunk or index is built. |
+<!-- steps:end -->
+
 ## Step 1: Vision model
 
 A vision model, when one is configured, describes pictures that OCR cannot. Here none is configured, so the chart reader falls back to pairing printed numbers with labels. The command shows which readers are active.

@@ -1,0 +1,8 @@
+{"kind": "heading", "page": 1, "level": 1, "text": "Vendor review", "parser": "pptx"}
+{"kind": "figure", "page": 1, "text": "", "caption": "Picture: Org chart of the procurement team", "parser": "pptx"}
+{"kind": "list", "page": 1, "box": [0.0, 0.2, 0.5, 0.4], "text": "- Renewal in March\n- Spend up 12 percent", "parser": "pptx"}
+{"kind": "figure", "page": 1, "box": [0.49, 0.2, 0.93, 0.57], "text": "", "points": [["ABC", 10.0], ["Globex", 5.0]], "caption": "Pie chart titled 'Spend by vendor' with 1 series.", "parser": "pptx-chart"}
+{"kind": "table", "page": 1, "box": [0.0, 0.44, 0.44, 0.55], "text": "Vendor | Spend\nABC | 10", "rows": [["Vendor", "Spend"], ["ABC", "10"]], "parser": "pptx"}
+{"kind": "figure", "page": 1, "box": [0.0, 0.73, 0.44, 0.87], "text": "", "caption": "Diagram with the text: Request; Approve; Pay", "parser": "pptx"}
+{"kind": "note", "page": 1, "text": "Speaker notes: Mention the penalty clause", "hidden": true, "parser": "pptx"}
+{"kind": "paragraph", "page": 2, "text": "Backup slide", "hidden": true, "parser": "pptx"}

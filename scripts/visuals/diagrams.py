@@ -15,7 +15,7 @@ from kg_poc.domain.answers import AnswerStatus
 from . import fonts
 from .approach import approach
 from .canvas import Box, Canvas
-from .flow_stage import FLOW_FIGURES
+from .flow_stage import FLOW_FIGURES, STEP_FIGURES
 from .stage_map import stage_map
 from .theme import CARD_H, Theme
 from .walk_steps import WALK_FIGURES
@@ -1146,6 +1146,7 @@ FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "stage-map": stage_map,
     "approach": approach,
     **FLOW_FIGURES,
+    **STEP_FIGURES,
     **WALK_FIGURES,
     "graph-model": graph_model,
     "answer-statuses": answer_statuses,

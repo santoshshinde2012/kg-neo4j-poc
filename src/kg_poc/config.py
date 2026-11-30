@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -45,7 +45,7 @@ class Settings:
     passage_store: str = "neo4j-fulltext"  # neo4j-fulltext | file-keyword | file-vector | memory-keyword
     neo4j_uri: str = "bolt://localhost:17687"
     neo4j_user: str = "neo4j"
-    neo4j_password: str = DEV_PASSWORD
+    neo4j_password: str = field(default=DEV_PASSWORD, repr=False)  # never shown when settings are printed or logged
     neo4j_database: str = "neo4j"
     data_dir: Path = PROJECT_ROOT / "data"
     state_dir: Path = PROJECT_ROOT / ".state"
@@ -58,6 +58,8 @@ class Settings:
     ocr_engine: str = "auto"  # auto | tesseract | apple-vision | none: text from scans and pictures
     vision_model: str = ""  # an Ollama vision model for charts; empty means off
     ollama_url: str = "http://localhost:11434"
+    ollama_timeout: float = 180.0  # seconds one model call may take
+    ollama_retries: int = 2  # tries after the first, for failures that may pass (no connection, timeout, 429, 5xx)
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
     malware_scanner: str = "auto"  # auto | clamav | signature | stub: the scan at the front door
@@ -92,6 +94,8 @@ class Settings:
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
             malware_scanner=e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower(),
             pii=e.get("KG_PII", d.pii).lower(),
+            ollama_timeout=_number(e, "KG_OLLAMA_TIMEOUT", d.ollama_timeout, float, errors),
+            ollama_retries=_number(e, "KG_OLLAMA_RETRIES", d.ollama_retries, int, errors),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
@@ -122,14 +126,24 @@ class Settings:
         found.extend(self._choice_problems())
         if urlparse(self.ollama_url).scheme not in ("http", "https") or not urlparse(self.ollama_url).hostname:
             found.append(f"KG_OLLAMA_URL is '{self.ollama_url}'; use http://host:port")
+        found.extend(self._limit_problems())
+        if self.backend != "memory":
+            found.extend(self._neo4j_problems())
+        return found
+
+    def _limit_problems(self) -> list[str]:
+        """Return the problems with the time limits and retry counts."""
+        found: list[str] = []
+        if self.ollama_timeout <= 0:
+            found.append("KG_OLLAMA_TIMEOUT must be greater than 0 (seconds)")
+        if self.ollama_retries < 0:
+            found.append("KG_OLLAMA_RETRIES must not be negative")
         if self.neo4j_connect_timeout <= 0:
             found.append("NEO4J_CONNECT_TIMEOUT must be greater than 0 (seconds)")
         if self.neo4j_connect_retries < 1:
             found.append("NEO4J_CONNECT_RETRIES must be at least 1")
         if self.neo4j_retry_seconds < 0:
             found.append("NEO4J_RETRY_SECONDS must not be negative")
-        if self.backend != "memory":
-            found.extend(self._neo4j_problems())
         return found
 
     def _choice_problems(self) -> list[str]:

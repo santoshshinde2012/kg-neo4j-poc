@@ -1,0 +1,11 @@
+data/docint/types/vendor-review.pptx  (2,968 bytes)
+  a zip container with 8 parts, for example: ppt/presentation.xml, ppt/_rels/presentation.xml.rels, ppt/slides/slide1.xml, ppt/slides/slide2.xml
+  raw text runs (8):
+  | Vendor review
+  | Renewal in March
+  | Spend up 12 percent
+  | Vendor
+  | Spend
+  | ABC
+  | 10
+  | Backup slide

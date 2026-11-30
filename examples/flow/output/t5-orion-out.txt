@@ -1,0 +1,3 @@
+Orion  [Organization]  organization:orion
+  3 mentions, confidence 0.85
+  -[SUPPLIES]-> sensors  (0.60, c002 of VENDOR-RISK-REVIEW@1)  "- Orion supplies sensors"

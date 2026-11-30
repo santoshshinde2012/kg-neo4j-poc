@@ -1,5 +1,30 @@
 00-reset	./run.sh	reset
 00-up	./run.sh	up
+t1-ppt-in	P	peek	data/docint/types/vendor-review.pptx
+t1-ppt-out	P	blocks	data/docint/types/vendor-review.pptx
+t1-pdf-in	P	peek	examples/flow/input/vendor-risk-review.pdf
+t1-pdf-out	P	blocks	examples/flow/input/vendor-risk-review.pdf	--kinds	list,table,figure
+t1-docx-in	P	peek	data/docint/types/supply-agreement.docx
+t1-docx-out	P	blocks	data/docint/types/supply-agreement.docx
+t1-doc-out	P	legacy
+t1-xlsx-in	P	peek	data/docint/types/vendor-spend.xlsx
+t1-xlsx-out	P	blocks	data/docint/types/vendor-spend.xlsx
+t1-text-out	P	blocks	data/docint/types/notes.txt
+t1-csv-out	P	blocks	data/docint/types/spend-export.csv
+t1-json-out	P	blocks	data/docint/types/vendor-catalog.json
+t1-xml-out	P	blocks	data/docint/types/vendor-feed.xml
+t1-html-in	P	describe	data/docint/types/vendor-onboarding.html	data/docint/types/risk-scoring.md
+t1-html-out	P	blocks	data/docint/types/vendor-onboarding.html
+t1-md-out	P	blocks	data/docint/types/risk-scoring.md
+t2-types-out	P	detect	data/docint/types/vendor-review.pptx	examples/flow/input/vendor-risk-review.pdf	data/docint/types/supply-agreement.docx	data/docint/types/vendor-spend.xlsx	data/docint/types/notes.txt	data/docint/types/spend-export.csv	data/docint/types/vendor-catalog.json	data/docint/types/vendor-feed.xml	data/docint/types/vendor-onboarding.html	examples/flow/input/acme-supply-agreement-v2.md
+t3-features-in	P	peek	examples/flow/steps/page-features.pdf
+t3-layout-out	P	blocks	examples/flow/steps/page-features.pdf	--kinds	heading,paragraph
+t3-equation-out	P	blocks	examples/flow/steps/page-features.pdf	--kinds	equation,paragraph	--page	1
+t3-forms-out	P	blocks	examples/flow/steps/page-features.pdf	--kinds	form_field
+t3-figure-out	P	blocks	examples/flow/steps/page-features.pdf	--kinds	figure
+t3-xlsx-figures-out	P	blocks	data/docint/types/vendor-spend.xlsx	--kinds	figure
+t3-tables-out	P	blocks	examples/flow/steps/page-features.pdf	--kinds	table
+t3-scan-in	P	peek	examples/flow/input/vendor-risk-review.pdf
 s1-ppt-in	P	describe	data/docint/types/vendor-review.pptx
 s1-ppt-out	P	source	data/docint/types/vendor-review.pptx
 s1-pdf-in	P	describe	examples/flow/input/vendor-risk-review.pdf
@@ -30,6 +55,7 @@ s4-vision-out	P	vision	examples/flow/input/vendor-risk-review.pdf
 s4-unified-out	P	unified	examples/flow/input
 s4-ingest	./run.sh	docs	ingest	examples/flow/input
 s4-chunking-out	chunking_out
+t4-chunking-acme	./run.sh	docs	show	--doc	ACME-SUPPLY@2
 s4-pii-in	pii_in
 s4-pii-out	pii_out
 s5-ontology-out	P	ontology
@@ -38,6 +64,7 @@ s5-entities-out	cypher	examples/flow/queries/entities.cypher
 s5-relations-out	cypher	examples/flow/queries/relations.cypher
 s5-sameas-out	cypher	examples/flow/queries/same-as.cypher
 s5-resolution-out	./run.sh	docs	graph	show	--name	ABC Limited
+t5-orion-out	./run.sh	docs	graph	show	--name	Orion
 s5-communities-out	./run.sh	docs	graph	communities	--full
 s5-communities-cypher	cypher	examples/flow/queries/communities.cypher
 s6-counts-out	cypher	examples/flow/queries/counts.cypher
@@ -45,13 +72,16 @@ s6-index	./run.sh	docs	index
 s6-indexes-out	cypher	examples/flow/queries/indexes.cypher
 s6-vector-cypher	cypher	examples/flow/queries/vector-index.cypher
 s6-vector-search	./run.sh	docs	search	notice period	--mode	vector	--limit	3
+t6-vector-miss	./run.sh	docs	search	terminate the agreement	--mode	vector	--limit	3
 s6-provenance-cypher	cypher	examples/flow/queries/provenance.cypher
 s6-documents-cypher	cypher	examples/flow/queries/documents.cypher
 s6-asof	show_asof
 s6-chunks-cypher	cypher	examples/flow/queries/chunks.cypher
 s6-keyword-cypher	cypher	examples/flow/queries/keyword.cypher
 s6-keyword-search	./run.sh	docs	search	notice period	--mode	keyword	--limit	3
+t6-keyword-code	./run.sh	docs	search	Widget-X	--mode	keyword	--limit	3
 s7-hybrid-out	./run.sh	docs	search	notice period	--mode	hybrid	--limit	3
+t7-hybrid-widget	./run.sh	docs	search	Widget-X price	--mode	hybrid	--limit	3
 s7-ask-answer	ask	Which vendor carries the highest risk?
 s7-ask-table	ask	What is the unit price of Widget-X?
 s7-ask-scan	ask	How many days notice for renewal in the addendum?

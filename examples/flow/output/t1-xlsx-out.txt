@@ -1,0 +1,8 @@
+{"kind": "heading", "page": 1, "level": 1, "text": "Sheet: Spend", "parser": "xlsx"}
+{"kind": "table", "page": 1, "text": "Vendor | Spend\nABC Ltd | 10\nGlobex | 5.5\nTotal | 15.5", "rows": [["Vendor", "Spend"], ["ABC Ltd", "10"], ["Globex", "5.5"], ["Total", "15.5"]], "caption": "1 formula cell(s) kept with their last calculated values", "parser": "xlsx"}
+{"kind": "table", "page": 1, "text": "Vendor | Spend\nInternal only | 99", "rows": [["Vendor", "Spend"], ["Internal only", "99"]], "hidden": true, "parser": "xlsx"}
+{"kind": "comment", "page": 1, "text": "Comment on B2: Confirmed by finance", "hidden": true, "parser": "xlsx"}
+{"kind": "figure", "page": 1, "text": "", "points": [["ABC Ltd", 10.0], ["Globex", 5.5]], "caption": "Line chart titled 'Spend' with 1 series.", "parser": "xlsx-chart"}
+{"kind": "figure", "page": 1, "text": "", "caption": "Picture: Company logo", "parser": "xlsx"}
+{"kind": "heading", "page": 1, "level": 1, "text": "Sheet: Notes", "hidden": true, "parser": "xlsx"}
+{"kind": "table", "page": 1, "text": "Secret\nhidden value", "rows": [["Secret"], ["hidden value"]], "hidden": true, "parser": "xlsx"}
