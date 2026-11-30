@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import sys
 import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
+import docint_builders as build
 from kg_poc.adapters.docint.converters import LibreOfficeConverter, TextutilConverter
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
@@ -27,8 +27,6 @@ from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.contracts.docstore_contract import CORPUS
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import docint_builders as build  # noqa: E402
 
 
 def test_mathml_in_a_page_becomes_an_equation_block_with_the_tex_when_given() -> None:

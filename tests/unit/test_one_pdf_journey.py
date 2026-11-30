@@ -5,23 +5,21 @@ from __future__ import annotations
 import json
 import re
 import shlex
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
+import flow_probe
+import make_one_pdf_sample
+import one_pdf_probe
+import sync_one_pdf
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import flow_probe  # noqa: E402
-import make_one_pdf_sample  # noqa: E402
-import one_pdf_probe  # noqa: E402
-import sync_one_pdf  # noqa: E402
 
 DOC = ROOT / "docs" / "one-pdf-journey.md"
 OUTPUT = ROOT / "examples" / "one-pdf" / "output"

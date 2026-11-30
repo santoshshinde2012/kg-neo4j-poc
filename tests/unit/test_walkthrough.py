@@ -6,21 +6,19 @@ import importlib
 import json
 import re
 import shlex
-import sys
 from pathlib import Path
 
 import pytest
 
+import localenv
+import render_walkthrough_document as manual_pages
+import sync_walkthrough
+import walkthrough_trace as wt
 from kg_poc.composition import App
 from kg_poc.release.faults import StaleTemperatureFault
 from tests.unit.test_docs_accuracy import FENCE
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import localenv  # noqa: E402
-import render_walkthrough_document as manual_pages  # noqa: E402
-import sync_walkthrough  # noqa: E402
-import walkthrough_trace as wt  # noqa: E402
 
 DOC = ROOT / "docs" / "walkthrough.md"
 EXAMPLE = ROOT / "examples" / "walkthrough"

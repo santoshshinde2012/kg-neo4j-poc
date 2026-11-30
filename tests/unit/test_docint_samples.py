@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import sys
 from pathlib import Path
 
+import make_docint_samples
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.unit.test_docint_pdf import FakeOcr
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import make_docint_samples  # noqa: E402
 
 TYPES = ROOT / "data" / "docint" / "types"
 

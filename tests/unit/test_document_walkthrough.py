@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
+import sync_flow
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import sync_flow  # noqa: E402
 
 PAGE = ROOT / "docs" / "document-walkthrough.md"
 TEXT = PAGE.read_text(encoding="utf-8")

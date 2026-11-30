@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import io
 import json
-import sys
 from pathlib import Path
 
 import pytest
 from fpdf import FPDF
 from PIL import Image
 
+import docint_pdf_builders as samples
 from kg_poc.adapters.docint.apple_vision import AppleVisionOcr, parse_json
 from kg_poc.adapters.docint.ollama_chart import OllamaVisionChart
 from kg_poc.adapters.docint.tesseract import TesseractOcr, parse_tsv
@@ -27,8 +27,6 @@ from kg_poc.docint.readers.image import ImageReader
 from kg_poc.wiring.docint_ingest import build_docint_pipeline, chart_interpreters_for, ocr_for, pdf_extractors
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import docint_pdf_builders as samples  # noqa: E402
 
 CHART_LINES = [
     OcrLine("Spend by region (USD m)", 1.0, (0.23, 0.05, 0.70, 0.12)),

@@ -5,18 +5,17 @@ from __future__ import annotations
 import json
 import re
 import shlex
-import sys
 from pathlib import Path
 
 import pytest
 
+import flow_probe
+import flow_steps
+import make_flow_step_sample
+import sync_flow
+from visuals.flow_stage import step_figure_name
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-import flow_probe  # noqa: E402
-import flow_steps  # noqa: E402
-import make_flow_step_sample  # noqa: E402
-import sync_flow  # noqa: E402
-from visuals.flow_stage import step_figure_name  # noqa: E402
 
 GUIDES = ROOT / "docs" / "flow"
 OUTPUT = ROOT / "examples" / "flow" / "output"
