@@ -5,7 +5,7 @@ report, the `ask --json` answer and the `ask --trace` queries all say something 
 reads them and joins them on their real identifiers: the passage ids, the use instruction id, the release id and the
 line numbers of the manual file. Three things are built from it, and a test compares each with the page:
 
-- the traceability figure (`document-trace` in scripts/visuals/diagrams.py),
+- the traceability figure (`document-trace` in scripts/visuals/walkthrough_figures.py),
 - the manual page images (scripts/render_walkthrough_document.py),
 - the generated tables and blocks in docs/walkthrough.md (scripts/sync_walkthrough.py).
 
