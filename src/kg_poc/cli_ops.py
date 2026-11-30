@@ -4,13 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import time
-from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
 from kg_poc.docint.corpus import entries_from_folder
-from kg_poc.docint.model import CorpusBuild
 from kg_poc.docint.ops import canary as canary_report
 from kg_poc.docint.ops import quality as quality_report
 from kg_poc.docint.ops import regression
@@ -61,34 +58,6 @@ def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type
     delete = ds.add_parser("delete", help="delete one document and everything only it supported")
     delete.add_argument("doc_id")
     delete.add_argument("--by", default="user", help="who is deleting, for the audit trail")
-
-
-def record_ingest(services: DocIntServices, build: CorpusBuild, seconds: float, files: int) -> None:
-    """Record an ingest in the audit trail and the metrics."""
-    pages = sum(max((c.page for c in build.chunks if c.doc_id == d.id), default=1) for d in build.documents)
-    services.ops.auditor.log(
-        "ingest",
-        "corpus",
-        files=files,
-        documents=len(build.documents),
-        rejected=len(build.rejected),
-        rejected_types=dict(Counter(Path(r.path).suffix.lower() for r in build.rejected)),
-        review=len(build.review),
-        pages=pages,
-        seconds=round(seconds, 3),
-    )
-
-
-class Stopwatch:
-    """Timer that reports the seconds since it started."""
-
-    def __init__(self) -> None:
-        """Create the stopwatch."""
-        self._start = time.perf_counter()
-
-    def seconds(self) -> float:
-        """Return the seconds since the stopwatch started."""
-        return time.perf_counter() - self._start
 
 
 def _gold_path(args: argparse.Namespace, data_dir: Path) -> Path:

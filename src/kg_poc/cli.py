@@ -8,11 +8,8 @@ from __future__ import annotations
 
 import argparse
 import logging
-import sys
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-
-from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
 from kg_poc import presenters
 from kg_poc.answering.composer import answer_to_json
@@ -25,14 +22,14 @@ from kg_poc.cli_args import (
     text_arg,
 )
 from kg_poc.cli_docs import add_docs_parser, run_docs
+from kg_poc.cli_failure import report_failure
 from kg_poc.cli_release import add_health_parser, add_release_parser, run_health, run_release
 from kg_poc.composition import App, build_app
-from kg_poc.config import LOG_LEVELS, ConfigError, Settings
+from kg_poc.config import LOG_LEVELS, Settings
 from kg_poc.demo import run_demo
 from kg_poc.domain.questions import UseContext
 from kg_poc.domain.trace import QueryTrace
 from kg_poc.logging_config import configure_logging
-from kg_poc.release.manager import ReleaseError
 from kg_poc.wiring.v1 import build_pipeline
 
 log = logging.getLogger(__name__)
@@ -136,37 +133,6 @@ def _run(args: argparse.Namespace, app: App, trace: QueryTrace | None = None) ->
     return RUNNERS[args.command](args, app)
 
 
-def _failure(exc: BaseException, uri: str) -> int:
-    """Turn an exception into one readable stderr line and an exit status (2: fix the setup, 1: the work failed)."""
-    status, message = (
-        1,
-        f"unexpected failure ({exc.__class__.__name__}: {exc}). Re-run with --log-level DEBUG for details.",
-    )
-    if isinstance(exc, ConfigError):
-        status, message = 2, str(exc)
-    elif isinstance(exc, AuthError):
-        status = 2
-        message = (
-            "Neo4j rejected the user and password (check NEO4J_USER and NEO4J_PASSWORD; "
-            "after changing the password run ./run.sh reset to recreate the demo volume)."
-        )
-    elif isinstance(exc, ServiceUnavailable | ConnectionError):
-        status, message = (
-            2,
-            f"cannot reach Neo4j at {uri} ({exc.__class__.__name__}). Run ./run.sh up, or use --offline.",
-        )
-    elif isinstance(exc, ReleaseError | ValueError):
-        message = str(exc)
-    elif isinstance(exc, Neo4jError):
-        message = f"Neo4j rejected the request ({exc.__class__.__name__}: {exc.message or exc})"
-    elif isinstance(exc, KeyboardInterrupt):
-        status, message = 130, "interrupted"
-    else:
-        log.debug("unexpected failure", exc_info=exc)
-    print(f"error: {message}", file=sys.stderr)
-    return status
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the exit code."""
     args = _parser().parse_args(argv)
@@ -183,7 +149,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with build_app(settings, trace=trace) as app:
             return _run(args, app, trace)
     except (KeyboardInterrupt, Exception) as exc:
-        return _failure(exc, uri)
+        return report_failure(exc, uri)
 
 
 if __name__ == "__main__":

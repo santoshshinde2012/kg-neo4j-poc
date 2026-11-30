@@ -6,10 +6,9 @@ import argparse
 from collections.abc import Callable
 from pathlib import Path
 
-from kg_poc.cli_ops import OPS_ACTIONS, OPS_HANDLERS, Stopwatch, add_ops_parser, record_ingest
+from kg_poc.cli_ops import OPS_ACTIONS, OPS_HANDLERS, add_ops_parser
 from kg_poc.composition import App
 from kg_poc.docint import report as docint_report
-from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.graph import report as graph_report
 from kg_poc.docint.graph.evaluation import evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
@@ -81,20 +80,10 @@ def _data_dir(app: App) -> Path:
 
 def _ingest(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ingest`: read a folder, build sections and chunks, store them."""
-    services = app.docint
-    store = services.store
     folder = Path(args.folder) if args.folder else _data_dir(app) / "docint" / "corpus"
-    if not folder.is_dir():
-        raise ValueError(f"'{folder}' is not a folder")
-    store.ensure_schema()
-    watch = Stopwatch()
-    entries = entries_from_folder(folder)
-    build = services.pipeline.build(entries)
-    store.write(build)
-    record_ingest(services, build, watch.seconds(), len(entries))
-    problems = store.problems()
-    print(docint_report.ingest_summary(build, store.counts(), store.next_links(), problems))
-    return 0 if build.documents and not problems else 1
+    outcome = app.docint.ops.ingest.ingest(folder)
+    print(docint_report.ingest_summary(outcome.build, outcome.counts, outcome.next_links, outcome.problems))
+    return 0 if outcome.ok else 1
 
 
 def _show(args: argparse.Namespace, app: App) -> int:
