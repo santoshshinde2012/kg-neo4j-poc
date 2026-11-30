@@ -22,9 +22,11 @@ class DocumentCoverageCheck:
     name = "document-coverage"
 
     def __init__(self, build: BuildResult) -> None:
+        """Create the document coverage check."""
         self._build = build
 
     def run(self, release_id: str) -> CheckResult:  # noqa: ARG002 - build-scoped check
+        """Run this gate against the release and return its result."""
         r = self._build.report
         accounted = set(r.documents_read) | {u.doc_version_id for u in r.unsupported}
         missing = sorted(set(self._build.expected_documents) - accounted)
@@ -41,9 +43,11 @@ class ReviewQueueCheck:
     name = "review-queue"
 
     def __init__(self, build: BuildResult) -> None:
+        """Create the review queue check."""
         self._build = build
 
     def run(self, release_id: str) -> CheckResult:  # noqa: ARG002 - build-scoped check
+        """Run this gate against the release and return its result."""
         r = self._build.report
         return CheckResult(
             self.name,
@@ -55,13 +59,17 @@ class ReviewQueueCheck:
 
 
 class GraphIntegrityCheck:
+    """Gate: the graph has no broken links."""
+
     name = "graph-integrity"
 
     def __init__(self, build: BuildResult, graph: GraphInspector) -> None:
+        """Create the graph integrity check."""
         self._build = build
         self._graph = graph
 
     def run(self, release_id: str) -> CheckResult:
+        """Run this gate against the release and return its result."""
         stats = self._graph.integrity(release_id)
         allowed = {r.type for r in RELATIONSHIPS} | LOOKUP_RELATIONSHIPS
         problems = []
@@ -87,10 +95,12 @@ class EvidenceAlignmentCheck:
     name = "evidence-alignment"
 
     def __init__(self, graph: GraphInspector, evidence: AssertionEvidence) -> None:
+        """Create the evidence alignment check."""
         self._graph = graph
         self._evidence = evidence
 
     def run(self, release_id: str) -> CheckResult:
+        """Run this gate against the release and return its result."""
         failures = []
         instructions = self._graph.instructions(release_id)
         for u in instructions:
@@ -109,10 +119,12 @@ class RetrievalVisibilityCheck:
     name = "retrieval-visibility"
 
     def __init__(self, build: BuildResult, passages: PassageRetriever) -> None:
+        """Create the retrieval visibility check."""
         self._build = build
         self._passages = passages
 
     def run(self, release_id: str) -> CheckResult:
+        """Run this gate against the release and return its result."""
         missing = []
         for doc_version_id in self._build.report.documents_read:
             probe = next((p.text for p in self._build.passages if p.evidence.doc_version_id == doc_version_id), "")
@@ -126,11 +138,16 @@ class RetrievalVisibilityCheck:
 
 
 class GoldenAnswerer(Protocol):
-    def answer(self, text: str, context: UseContext, release_id: str | None = None) -> Answer: ...
+    """Port for the golden answerer."""
+
+    def answer(self, text: str, context: UseContext, release_id: str | None = None) -> Answer:
+        """Answer one question against a release."""
 
 
 @dataclass(frozen=True, slots=True)
 class GoldenCase:
+    """A golden question with the answer it must give."""
+
     question: str
     context: UseContext
     status: AnswerStatus
@@ -139,6 +156,7 @@ class GoldenCase:
 
 
 def load_golden(path: Path) -> list[GoldenCase]:
+    """Load the golden questions from a file."""
     cases = []
     for item in json.loads(path.read_text(encoding="utf-8")):
         ctx = item.get("context", {})
@@ -155,13 +173,17 @@ def load_golden(path: Path) -> list[GoldenCase]:
 
 
 class GoldenQuestionsCheck:
+    """Gate: the golden questions still get the right answers."""
+
     name = "golden-questions"
 
     def __init__(self, cases: list[GoldenCase], answerer: GoldenAnswerer) -> None:
+        """Create the golden questions check."""
         self._cases = cases
         self._answerer = answerer
 
     def run(self, release_id: str) -> CheckResult:
+        """Run this gate against the release and return its result."""
         failures = []
         for case in self._cases:
             answer = self._answerer.answer(case.question, case.context, release_id=release_id)

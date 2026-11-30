@@ -20,14 +20,18 @@ _PROMPT = (
 
 
 class OllamaVisionChart:
+    """Reads a chart with a local vision model served by Ollama."""
+
     name = "ollama-vision"
 
     def __init__(self, url: str, model: str, post: Post = http_post) -> None:
+        """Create the Ollama Vision chart."""
         self._url = url.rstrip("/") + "/api/generate"
         self._model = model
         self._post = post
 
     def interpret(self, png: bytes, lines: Sequence[OcrLine]) -> ChartReading | None:
+        """Read the chart in the image into structured data, or return None."""
         body: dict[str, object] = {
             "model": self._model,
             "prompt": _PROMPT,

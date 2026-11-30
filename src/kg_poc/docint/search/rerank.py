@@ -1,5 +1,8 @@
-"""A re-rank step that needs no model: it rewards chunks that contain the question's words, the exact phrase, and
-the document and section named in the where-am-I line. A cross-encoder model would plug in through the same port."""
+"""A re-rank step that needs no model.
+
+A re-rank step that needs no model: it rewards chunks that contain the question's words, the exact phrase, and the
+document and section named in the where-am-I line. A cross-encoder model would plug in through the same port.
+"""
 
 from __future__ import annotations
 
@@ -9,9 +12,12 @@ from kg_poc.docint.search.model import Hit, tokens
 
 
 class OverlapReranker:
+    """Reorders hits by word overlap, the exact phrase and the named section."""
+
     name = "overlap"
 
     def rerank(self, query: str, hits: Sequence[Hit]) -> list[Hit]:
+        """Reorder the hits for the query."""
         wanted = set(tokens(query))
         if not wanted:
             return list(hits)

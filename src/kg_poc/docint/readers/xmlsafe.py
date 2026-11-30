@@ -16,6 +16,7 @@ class PackageError(Exception):
 
 
 def parse_xml(data: bytes) -> ET.Element:
+    """Parse XML with entity expansion disabled."""
     if _DTD.search(data[:4096]):
         raise PackageError("XML with a DTD or entity declaration is refused (entity expansion attacks)")
     try:
@@ -25,6 +26,7 @@ def parse_xml(data: bytes) -> ET.Element:
 
 
 def local(tag: str) -> str:
+    """Return a tag name without its namespace."""
     return tag.rsplit("}", 1)[-1]
 
 
@@ -47,14 +49,17 @@ def rel_id(el: ET.Element) -> str:
 
 
 def find_all(el: ET.Element, name: str) -> Iterator[ET.Element]:
+    """Yield every descendant with this local name."""
     return (e for e in el.iter() if local(e.tag) == name)
 
 
 def first(el: ET.Element, name: str) -> ET.Element | None:
+    """Return the first descendant with this local name, or None."""
     return next(find_all(el, name), None)
 
 
 def kids(el: ET.Element, name: str) -> list[ET.Element]:
+    """Return the direct children with this local name."""
     return [c for c in el if local(c.tag) == name]
 
 
@@ -68,16 +73,20 @@ class Package:
     """A ZIP-based document: read parts by name, follow relationships, never trust a path."""
 
     def __init__(self, zf: zipfile.ZipFile) -> None:
+        """Create the package."""
         self._zf = zf
         self._names = set(zf.namelist())
 
     def has(self, name: str) -> bool:
+        """Return whether the package has this part."""
         return name in self._names
 
     def names(self) -> list[str]:
+        """Return the names of all parts."""
         return sorted(self._names)
 
     def read(self, name: str) -> bytes:
+        """Return the bytes of one part."""
         if name not in self._names:
             raise PackageError(f"part '{name}' is missing")
         with self._zf.open(name) as f:
@@ -87,6 +96,7 @@ class Package:
         return data
 
     def xml(self, name: str) -> ET.Element:
+        """Return one part parsed as XML."""
         return parse_xml(self.read(name))
 
     def relationships(self, part: str) -> dict[str, tuple[str, str]]:
@@ -106,6 +116,7 @@ class Package:
 
 
 def _join(base: PurePosixPath, target: str) -> str:
+    """Resolve a relationship target against its base path."""
     parts: list[str] = []
     for piece in [*base.parts, *PurePosixPath(target).parts]:
         if piece == "..":

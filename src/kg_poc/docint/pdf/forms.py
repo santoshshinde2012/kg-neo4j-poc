@@ -9,6 +9,7 @@ from kg_poc.docint.pdf.view import PageView
 
 
 def _field(annot: Any) -> tuple[str, str] | None:
+    """Return the name and value of a form field, or None."""
     obj = annot.get_object()
     if obj.get("/Subtype") != "/Widget":
         return None
@@ -27,9 +28,12 @@ def _field(annot: Any) -> tuple[str, str] | None:
 
 
 class FormExtractor:
+    """Extracts form fields from a PDF page."""
+
     name = "form"
 
     def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""
         annots = view.page.get("/Annots")
         rows = tuple(f for a in (annots.get_object() if annots is not None else []) if (f := _field(a)))
         if not rows:

@@ -16,6 +16,8 @@ class CatalogError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class CatalogEntry:
+    """One manual in the dataset catalog."""
+
     appliance: Appliance
     manual_id: str
     manual_version: str
@@ -37,6 +39,7 @@ _REQUIRED_COLUMNS = (
 
 
 def load_catalog(path: Path) -> list[CatalogEntry]:
+    """Load the document catalog from a CSV file."""
     with path.open(newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         missing = [c for c in _REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
@@ -69,6 +72,7 @@ _VOCAB_KINDS = {"foods": EntityKind.FOOD, "modes": EntityKind.MODE, "features": 
 
 
 def load_vocabulary(path: Path) -> list[Entity]:
+    """Load the vocabulary of foods, modes and places from a file."""
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise CatalogError(f"{path}: expected a JSON object")
@@ -93,4 +97,5 @@ def load_vocabulary(path: Path) -> list[Entity]:
 
 
 def appliance_entities(entries: list[CatalogEntry]) -> list[Entity]:
+    """Build the appliance entities from the catalog."""
     return [Entity(kind=EntityKind.APPLIANCE, id=e.appliance.id, name=e.appliance.name) for e in entries]

@@ -10,10 +10,12 @@ FOOTNOTE = re.compile(r"^(F\d+)\s*[:.]\s+(\S.*)$")
 
 
 def is_heading(line: str) -> bool:
+    """Return whether the line is a heading."""
     return bool(_HEADING.match(line.strip()))
 
 
 def heading_text(line: str) -> str:
+    """Return the heading text without its markers."""
     return line.strip().lstrip("#").strip()
 
 
@@ -30,8 +32,10 @@ def split_row(line: str) -> tuple[str, ...] | None:
 
 
 def is_separator(cells: tuple[str, ...]) -> bool:
+    """Return whether the cells form a table separator row."""
     return all(_SEPARATOR_CELL.match(c.replace(" ", "")) for c in cells if c) and any(cells)
 
 
 def normalize(text: str) -> str:
+    """Normalize whitespace in text."""
     return " ".join(text.lower().split())

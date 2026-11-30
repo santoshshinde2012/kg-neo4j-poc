@@ -1,5 +1,7 @@
-"""The router: a few readable rules, in order, each naming the path it chooses and why. A rule is a pattern and a path;
-adding a path is adding a rule and a handler."""
+"""The router: a few readable rules, in order, each naming the path it chooses and why.
+
+A rule is a pattern and a path; adding a path is adding a rule and a handler.
+"""
 
 from __future__ import annotations
 
@@ -11,12 +13,15 @@ from kg_poc.docint.qa.model import Route
 
 @dataclass(frozen=True, slots=True)
 class RouteRule:
+    """One pattern that sends a question down a path."""
+
     path: str
     pattern: re.Pattern[str]
     reason: str
 
 
 def _rule(path: str, pattern: str, reason: str) -> RouteRule:
+    """Build one routing rule."""
     return RouteRule(path, re.compile(pattern, re.IGNORECASE), reason)
 
 
@@ -54,10 +59,14 @@ DEFAULT_PATH = Route("simple_fact", "a single fact is found by search and re-ran
 
 
 class RuleRouter:
+    """Chooses the answer path with fixed rules."""
+
     def __init__(self, rules: tuple[RouteRule, ...] = DEFAULT_RULES) -> None:
+        """Create the rule router."""
         self._rules = rules
 
     def route(self, question: str) -> Route:
+        """Choose the answer path for the question."""
         for rule in self._rules:
             if rule.pattern.search(question):
                 return Route(rule.path, rule.reason)

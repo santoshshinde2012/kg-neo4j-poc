@@ -1,6 +1,8 @@
-"""Move readers between releases: switch the pointer, roll back, discard. The pointer switch is one write in the
-registry; readers that pinned the old release keep it for the whole answer. A release whose artifacts are not
-readable in every store cannot be activated."""
+"""Move readers between releases: switch the pointer, roll back, discard.
+
+The pointer switch is one write in the registry; readers that pinned the old release keep it for the whole answer. A
+release whose artifacts are not readable in every store cannot be activated.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +16,8 @@ log = logging.getLogger(__name__)
 
 
 class ReleaseSwitcher:
+    """Switches the active release in one transaction and can roll back."""
+
     def __init__(
         self,
         *,
@@ -24,6 +28,7 @@ class ReleaseSwitcher:
         graph_writer: GraphWriter,
         passage_writer: PassageWriter,
     ) -> None:
+        """Create the release switcher."""
         self._pointer = pointer
         self._recorder = recorder
         self._graph_reader = graph_reader
@@ -32,6 +37,7 @@ class ReleaseSwitcher:
         self._passage_writer = passage_writer
 
     def switch(self, release_id: str) -> str | None:
+        """Make the release the active one and return the previous release id."""
         record = self._pointer.get(release_id)
         if record is None:
             raise ReleaseError(f"release {release_id} does not exist")
@@ -44,6 +50,7 @@ class ReleaseSwitcher:
         return previous
 
     def rollback(self) -> tuple[str, str | None]:
+        """Return to the previous release and return the ids involved."""
         target = self._pointer.previous()
         if target is None:
             raise ReleaseError("there is no previous release to roll back to")
@@ -53,6 +60,7 @@ class ReleaseSwitcher:
         return target, self.switch(target)
 
     def discard(self, release_id: str) -> None:
+        """Discard a release that never went live."""
         record = self._pointer.get(release_id)
         if record is None:
             raise ReleaseError(f"release {release_id} does not exist")

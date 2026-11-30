@@ -22,6 +22,7 @@ from kg_poc.wiring.docint_graph import GraphServices
 
 
 def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add the `docs` command group to the parser."""
     docs = sub.add_parser(
         "docs", help="the article-shaped corpus: contracts, vendors and policies as sections and chunks"
     )
@@ -76,6 +77,7 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
 
 
 def _docs_find(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs find`: search the chunks."""
     match args.docs_action:
         case "redact":
             masked, found = services.redactor.redact(args.text)
@@ -97,6 +99,7 @@ def _docs_find(args: argparse.Namespace, services: DocIntServices, data_dir: Pat
 
 
 def _docs_ask(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs ask`: answer a question over the documents."""
     if args.docs_action == "ask":
         answer = services.qa.answerer.ask(args.question, as_of=args.as_of)
         print(qa_render.to_json(answer) if args.json else qa_render.render(answer))
@@ -108,6 +111,7 @@ def _docs_ask(args: argparse.Namespace, services: DocIntServices, data_dir: Path
 
 
 def run_docs(args: argparse.Namespace, app: App) -> int:
+    """Run a `docs` subcommand and return the exit code."""
     services = app.docint
     if services is None:  # pragma: no cover - build_app always wires it
         raise ValueError("the document-intelligence services are not wired")
@@ -150,6 +154,7 @@ def run_docs(args: argparse.Namespace, app: App) -> int:
 
 
 def docs_graph(args: argparse.Namespace, graph: GraphServices, data_dir: Path | None = None) -> int:
+    """Run a `docs graph` subcommand and return the exit code."""
     match args.graph_action:
         case "build":
             graph.writer.ensure_schema()

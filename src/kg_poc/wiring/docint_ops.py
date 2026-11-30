@@ -79,6 +79,7 @@ def build_ops_services(
     pipeline: DocIntPipeline,
     search: SearchServices,
 ) -> OpsServices:
+    """Connect the operations services."""
     auditor, gaps, last_good = parts
     deletion = DeletionService(docs, graph.reader, graph.integrity, auditor, graph.communities)
     return OpsServices(

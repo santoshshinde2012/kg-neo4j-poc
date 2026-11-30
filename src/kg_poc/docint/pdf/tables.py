@@ -1,5 +1,8 @@
-"""Tables in a text layer: consecutive lines whose pieces start in the same columns. Cells that wrap onto a second line,
-or tables drawn only with ruled lines and no aligned text, are not found; that is listed in the support matrix."""
+"""Tables in a text layer: consecutive lines whose pieces start in the same columns.
+
+Cells that wrap onto a second line, or tables drawn only with ruled lines and no aligned text, are not found; that
+is listed in the support matrix.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +15,7 @@ _PROSE_CHARS = 30
 
 
 def _place(line: Line, anchors: list[float]) -> list[str] | None:
+    """Place a line's words into table columns, or return None when it does not fit."""
     row = [""] * len(anchors)
     for text, left in line.cells():
         nearest = min(range(len(anchors)), key=lambda i: abs(anchors[i] - left))
@@ -28,9 +32,12 @@ def _is_prose(rows: list[list[str]]) -> bool:
 
 
 class PdfTableExtractor:
+    """Extracts tables from a PDF page by lining words up in columns."""
+
     name = "table"
 
     def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""
         blocks: list[Block] = []
         lines = view.free_lines()
         i = 0

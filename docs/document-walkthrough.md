@@ -50,8 +50,8 @@ The containers starting:
 
 <!-- output: 00-up -->
 ```text
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
+ Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
  Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Created 

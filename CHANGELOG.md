@@ -3,6 +3,23 @@
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A docs index (`docs/README.md`), a configuration reference with every environment variable, a troubleshooting page,
+  a glossary that maps article terms to project terms, and a code-structure page that shows which package implements
+  which stage. Tests check that the index links every page, that every relative link and anchor resolves, and that the
+  configuration page names every variable the code reads.
+- Google-style docstrings on every module, class, method and function in `src/`, enforced by ruff (`D` rules with the
+  `google` convention). Tests and scripts are exempt.
+
+### Changed
+
+- The captured outputs and snapshots in the flow guides and the walkthrough were refreshed from a new run. Only
+  timestamps, ids and timings differ from the 1.1.0 capture.
+- Test counts and coverage in the README come from a new `./run.sh verify`.
+
 ## [1.1.0] - 2026-11-30
 
 The document-intelligence layer: the same Neo4j now also answers questions about business documents (contracts, vendor

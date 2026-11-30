@@ -12,13 +12,17 @@ from kg_poc.docint.pictures import PictureReader
 
 
 class ImageReader:
+    """Reader for image files."""
+
     name = "image"
     file_types = frozenset({"png", "jpeg", "gif"})
 
     def __init__(self, pictures: PictureReader) -> None:
+        """Create the image reader."""
         self._pictures = pictures
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             with Image.open(path) as image:
                 buf = io.BytesIO()

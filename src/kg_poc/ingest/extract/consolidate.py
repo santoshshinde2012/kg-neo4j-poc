@@ -15,6 +15,8 @@ from kg_poc.domain.extraction import SettingsTable, TableFragment, TableRow
 
 @dataclass
 class _Building:
+    """A settings table being assembled from fragments."""
+
     doc_version_id: str
     section: str
     header: tuple[str, ...]
@@ -24,6 +26,7 @@ class _Building:
     conflicts: set[str] = field(default_factory=set)
 
     def add(self, fragment: TableFragment) -> None:
+        """Add a table fragment."""
         self.pages.append(fragment.page)
         for cells in fragment.rows:
             padded = tuple(cells) + ("",) * (len(self.header) - len(cells))
@@ -36,6 +39,7 @@ class _Building:
             self.footnotes.setdefault(marker, text)
 
     def freeze(self) -> SettingsTable:
+        """Finish the table."""
         notes = {k: v for k, v in self.footnotes.items() if k not in self.conflicts}
         return SettingsTable(
             doc_version_id=self.doc_version_id,
@@ -48,7 +52,10 @@ class _Building:
 
 
 class FragmentConsolidator:
+    """Joins table fragments that continue across pages into complete tables."""
+
     def consolidate(self, fragments: Sequence[TableFragment]) -> tuple[list[SettingsTable], list[str]]:
+        """Merge table fragments into complete settings tables."""
         warnings: list[str] = []
         tables: list[_Building] = []
         ordered = sorted(fragments, key=lambda f: (f.doc_version_id, f.page))
@@ -72,6 +79,7 @@ class FragmentConsolidator:
 
     @staticmethod
     def _continues(current: _Building, fragment: TableFragment) -> bool:
+        """Return whether the fragment continues the table being built."""
         return (
             fragment.starts_page
             and fragment.doc_version_id == current.doc_version_id

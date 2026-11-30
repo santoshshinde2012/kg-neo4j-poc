@@ -19,6 +19,9 @@ _SYNONYMS = {
 
 
 class RuleRewriter:
+    """Query rewriter that uses fixed rules."""
+
     def rewrite(self, question: str) -> str:
+        """Rewrite the question into a clearer search query."""
         words = sorted(terms(question))
         return " ".join(dict.fromkeys(_SYNONYMS.get(w, w) for w in words))

@@ -12,21 +12,27 @@ from kg_poc.docint.search.model import tokens
 
 
 class HashingChunkEmbedder:
-    """Feature hashing over words and word pairs, normalized. It matches shared words, not meaning; a real embedding
-    model plugs in through the same interface."""
+    """Feature hashing over words and word pairs, normalized.
+
+    It matches shared words, not meaning; a real embedding model plugs in through the same interface.
+    """
 
     def __init__(self, dimensions: int = 256) -> None:
+        """Create the hashing chunk embedder."""
         self._dimensions = dimensions
 
     @property
     def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
         return f"hashing-{self._dimensions}"
 
     @property
     def dimensions(self) -> int:
+        """Return the length of the embedding vectors."""
         return self._dimensions
 
     def embed(self, text: str) -> tuple[float, ...]:
+        """Turn the text into an embedding vector."""
         vec = [0.0] * self._dimensions
         words = tokens(text)
         for feature in [*words, *(f"{a} {b}" for a, b in itertools.pairwise(words))]:
@@ -40,19 +46,23 @@ class OllamaChunkEmbedder:
     """An embedding model served by a local Ollama. Its vector size is learned from the first answer."""
 
     def __init__(self, url: str, model: str, post: Post = http_post) -> None:
+        """Create the Ollama chunk embedder."""
         self._url = url.rstrip("/") + "/api/embeddings"
         self._model = model
         self._post = post
 
     @property
     def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
         return f"ollama:{self._model}"
 
     @cached_property
     def dimensions(self) -> int:
+        """Return the length of the embedding vectors."""
         return len(self.embed("dimension probe"))
 
     def embed(self, text: str) -> tuple[float, ...]:
+        """Turn the text into an embedding vector."""
         answer = self._post(self._url, {"model": self._model, "prompt": text})
         vector = answer.get("embedding")
         if not isinstance(vector, list) or not vector:

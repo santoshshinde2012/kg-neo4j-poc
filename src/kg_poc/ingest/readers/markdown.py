@@ -11,10 +11,13 @@ _PAGE_MARK = re.compile(r"^<!--\s*page\s+(\d+)\s*-->\s*$", re.IGNORECASE)
 
 
 class MarkdownReader:
+    """Reader for Markdown files."""
+
     name = "markdown-text"
     suffixes = frozenset({".md", ".markdown", ".txt"})
 
     def read(self, path: Path) -> list[Page]:
+        """Read the Markdown file into pages."""
         pages: list[Page] = []
         number = 1
         buf: list[str] = []

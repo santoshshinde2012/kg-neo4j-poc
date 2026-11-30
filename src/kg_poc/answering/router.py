@@ -21,7 +21,10 @@ _WHAT = re.compile(
 
 
 class PatternRouter:
+    """Classifies a question with patterns and pulls out the names and options in it."""
+
     def route(self, text: str) -> RoutedQuestion:
+        """Classify the question and pull out the names and options in it."""
         if m := _WHICH.match(text):
             return RoutedQuestion(
                 text=text,

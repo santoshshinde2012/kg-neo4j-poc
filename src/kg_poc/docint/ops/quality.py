@@ -3,7 +3,8 @@
 faithfulness: of the claims written, the share the sources support.
 context precision: of the sources cited, the share that belong to the expected documents.
 context recall: of the expected documents, the share that were cited.
-answer relevance: the share of the question's meaningful words the answer text covers."""
+answer relevance: the share of the question's meaningful words the answer text covers.
+"""
 
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ from kg_poc.docint.qa.terms import support, terms
 
 @dataclass(frozen=True, slots=True)
 class Quality:
+    """Answer quality numbers over a set of results."""
+
     faithfulness: float
     context_precision: float
     context_recall: float
@@ -25,10 +28,12 @@ class Quality:
 
 
 def _mean(values: Sequence[float]) -> float:
+    """Return the mean of the values, or zero when there are none."""
     return round(sum(values) / len(values), 3) if values else 1.0
 
 
 def measure(results: Sequence[Result]) -> Quality:
+    """Measure answer quality over the results."""
     answered = [r for r in results if r.answer.claims]
     faith = [len(r.answer.claims) / (len(r.answer.claims) + r.answer.unsupported) for r in answered]
     rel = [support(terms(r.answer.question), r.answer.text) for r in answered]
@@ -43,6 +48,7 @@ def measure(results: Sequence[Result]) -> Quality:
 
 
 def render(q: Quality) -> str:
+    """Format the quality numbers as text."""
     return "\n".join(
         [
             f"Answer quality over {q.answered} answered golden questions ({q.with_expected_doc} name a document)",

@@ -15,7 +15,10 @@ LOGGER = "kg_poc"
 
 
 class JsonFormatter(logging.Formatter):
+    """Formats each log record as one JSON line."""
+
     def format(self, record: logging.LogRecord) -> str:
+        """Format a log record as one JSON line."""
         entry = {
             "ts": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
             "level": record.levelname,
@@ -28,8 +31,11 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: str = "WARNING", fmt: str = "text") -> None:
-    """Idempotent: replaces the handler on the ``kg_poc`` and ``neo4j`` (driver) loggers, so repeated calls never
-    duplicate output. The driver is kept at WARNING unless DEBUG is asked for."""
+    """Configure JSON logging; safe to call more than once.
+
+    Idempotent: replaces the handler on the ``kg_poc`` and ``neo4j`` (driver) loggers, so repeated calls never
+    duplicate output. The driver is kept at WARNING unless DEBUG is asked for.
+    """
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(
         JsonFormatter() if fmt == "json" else logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s")

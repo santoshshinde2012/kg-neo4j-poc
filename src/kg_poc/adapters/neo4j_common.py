@@ -22,6 +22,8 @@ BACKOFF_START_S = 0.5
 
 @dataclass(frozen=True, slots=True)
 class Neo4jSettings:
+    """The Neo4j connection settings."""
+
     uri: str
     user: str
     password: str = ""
@@ -32,8 +34,10 @@ class Neo4jSettings:
 
 
 def open_driver(settings: Neo4jSettings, sleep: Callable[[float], None] = time.sleep) -> Driver:
-    """Open a driver and prove it works. Retries a server that is still starting (ServiceUnavailable, timeouts) with
-    exponential backoff; a wrong password (AuthError) fails at once. The driver is closed if it never became usable.
+    """Open a driver and prove it works.
+
+    Retries a server that is still starting (ServiceUnavailable, timeouts) with exponential backoff; a wrong
+    password (AuthError) fails at once. The driver is closed if it never became usable.
 
     Every query already runs inside the driver's managed transactions, which retry transient errors (deadlocks,
     leader changes) for ``retry_seconds`` and only for operations that are safe to repeat.

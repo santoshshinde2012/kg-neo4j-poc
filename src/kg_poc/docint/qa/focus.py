@@ -10,7 +10,10 @@ MIN_OVERLAP = 2
 
 
 class TitleFocus:
+    """Narrows evidence to the documents whose title the question names."""
+
     def narrow(self, question: str, evidence: Evidence) -> Evidence:
+        """Narrow the evidence to the documents the question names."""
         wanted = terms(question)
         overlap: dict[str, int] = {}
         for item in evidence.items:

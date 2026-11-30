@@ -14,6 +14,7 @@ from kg_poc.release.faults import parse_fault
 
 
 def add_release_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add the `release` command group to the parser."""
     rel = sub.add_parser("release", help="candidate, validate, switch, rollback")
     rs = rel.add_subparsers(dest="action", required=True)
     b = rs.add_parser("build", help="build and validate a candidate beside the live release")
@@ -36,11 +37,13 @@ def add_release_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser])
 
 
 def add_health_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add the `health` command to the parser."""
     health = sub.add_parser("health", help="readiness: server, database, schema, active release (exit 1 if not ready)")
     health.add_argument("--json", action="store_true")
 
 
 def run_health(args: argparse.Namespace, app: App) -> int:
+    """Run the health checks and return the exit code."""
     items = app.health.check()
     if args.json:
         print(json.dumps({"ready": is_ready(items), "checks": [asdict(i) for i in items]}, indent=2))
@@ -50,6 +53,7 @@ def run_health(args: argparse.Namespace, app: App) -> int:
 
 
 def run_release(args: argparse.Namespace, app: App) -> int:
+    """Run a `release` subcommand and return the exit code."""
     match args.action:
         case "build":
             faults = [parse_fault(f) for f in args.fault]

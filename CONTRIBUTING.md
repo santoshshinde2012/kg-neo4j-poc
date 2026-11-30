@@ -28,6 +28,8 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
   from input.
 - **Data.** Sample data stays made up. No real brands, products or manuals.
 - **Writing.** American spelling, plain words, no em-dashes.
+- **Docstrings.** Every module, class, method and function in `src/` has a Google-style docstring (a short summary line,
+  then detail when it helps). `ruff` enforces it for `src/` with `convention = "google"`; tests and scripts are exempt.
 - **Figures.** Draw them in code so they can be regenerated: `scripts/render_diagrams.py` and
   `scripts/render_release_graph.py` use the kit in `scripts/visuals/` (one palette, Tabler icons, Inter text outlined
   into paths, a 4 px grid) and write light and dark SVG plus a 2x PNG. No title in the image, no text on connectors,
@@ -42,7 +44,9 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
   a missing file, a gate, status or setting the code does not have, or output that no longer matches a saved run.
   `docs/walkthrough.md` embeds the real output saved by `scripts/capture_walkthrough.sh` (it resets the demo data);
   if a command's output changes, rerun the script and update the page, and `tests/unit/test_walkthrough.py` will tell
-  you what is stale.
+  you what is stale. `docs/README.md` is the index: a new page under `docs/` must be linked there, and
+  `tests/unit/test_docs_index.py` checks every relative link and anchor. `docs/configuration.md` must name every
+  environment variable (`tests/unit/test_configuration_reference.py`).
 
 ## Pull requests
 

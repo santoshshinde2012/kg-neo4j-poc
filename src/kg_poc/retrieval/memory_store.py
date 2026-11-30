@@ -16,6 +16,7 @@ _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
 def _filter(passages: Sequence[Passage], doc_version_ids: Sequence[str] | None) -> list[Passage]:
+    """Keep only the passages of the given document versions."""
     if doc_version_ids is None:
         return list(passages)
     wanted = set(doc_version_ids)
@@ -23,33 +24,43 @@ def _filter(passages: Sequence[Passage], doc_version_ids: Sequence[str] | None) 
 
 
 class InMemoryPassageStore:
+    """In-memory passage store, for tests and the offline demo."""
+
     def __init__(self, scorer: PassageScorer) -> None:
+        """Create the in-memory passage store."""
         self._scorer = scorer
         self._releases: dict[str, tuple[Passage, ...]] = {}
 
     def ensure_schema(self) -> None:
-        return None
+        """Nothing to create in memory."""
+        return
 
     def write(self, release_id: str, passages: Sequence[Passage]) -> None:
+        """Store the passages for one release."""
         self._releases[release_id] = tuple(passages)
 
     def delete_release(self, release_id: str) -> None:
+        """Delete everything stored for one release."""
         self._releases.pop(release_id, None)
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         self._releases.clear()
 
     def has_release(self, release_id: str) -> bool:
+        """Return whether anything is stored for the release."""
         return release_id in self._releases
 
     def search(
         self, release_id: str, query: str, doc_version_ids: Sequence[str] | None, limit: int
     ) -> list[ScoredPassage]:
+        """Return the best matching passages of a release for the query."""
         candidates = _filter(self._releases.get(release_id, ()), doc_version_ids)
         return self._scorer.score(query, candidates)[:limit]
 
 
 def passage_to_json(p: Passage) -> dict[str, Any]:
+    """Serialize a passage as a JSON-ready dictionary."""
     e = p.evidence
     return {
         "passage_id": p.passage_id,
@@ -64,6 +75,7 @@ def passage_to_json(p: Passage) -> dict[str, Any]:
 
 
 def passage_from_json(d: dict[str, Any]) -> Passage:
+    """Rebuild a passage from its dictionary."""
     row = d.get("row")
     return Passage(
         passage_id=str(d["passage_id"]),
@@ -83,18 +95,22 @@ class FilePassageStore:
     """One immutable JSON file per release, written atomically. A genuinely separate store from the graph."""
 
     def __init__(self, root: Path, scorer: PassageScorer) -> None:
+        """Create the file passage store."""
         self._root = root
         self._scorer = scorer
 
     def _path(self, release_id: str) -> Path:
+        """Return the file path that holds a release's passages."""
         if not _SAFE_ID.match(release_id):
             raise ValueError(f"unsafe release id: {release_id!r}")
         return self._root / f"{release_id}.json"
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         self._root.mkdir(parents=True, exist_ok=True)
 
     def write(self, release_id: str, passages: Sequence[Passage]) -> None:
+        """Store the passages for one release."""
         self.ensure_schema()
         final = self._path(release_id)
         tmp = final.with_suffix(".tmp")
@@ -102,12 +118,15 @@ class FilePassageStore:
         os.replace(tmp, final)
 
     def delete_release(self, release_id: str) -> None:
+        """Delete everything stored for one release."""
         self._path(release_id).unlink(missing_ok=True)
 
     def has_release(self, release_id: str) -> bool:
+        """Return whether anything is stored for the release."""
         return self._path(release_id).is_file()
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         if self._root.is_dir():
             for path in self._root.glob("*.json"):
                 path.unlink()
@@ -115,6 +134,7 @@ class FilePassageStore:
     def search(
         self, release_id: str, query: str, doc_version_ids: Sequence[str] | None, limit: int
     ) -> list[ScoredPassage]:
+        """Return the best matching passages of a release for the query."""
         path = self._path(release_id)
         if not path.is_file():
             return []

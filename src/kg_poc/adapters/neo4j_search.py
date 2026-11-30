@@ -1,7 +1,8 @@
 """Neo4j search over Chunk nodes: the vector index ``chunk_vec`` and the full-text index ``chunk_text``.
 
 Both are queried with the Cypher 25 SEARCH clause. The vector search filters inside the index (by document); the
-full-text search has no inner filter, so a generous top-k is filtered afterwards."""
+full-text search has no inner filter, so a generous top-k is filtered afterwards.
+"""
 
 from __future__ import annotations
 
@@ -49,14 +50,19 @@ def _escape(query: str) -> str:
 
 
 class Neo4jChunkSearcher:
+    """Neo4j-backed chunk searcher."""
+
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+        """Create the Neo4j chunk searcher."""
         self._driver = driver
         self._db = database
 
     def _run(self, query: LiteralString, **params: Any) -> list[dict[str, Any]]:
+        """Run one read query and return its rows as dictionaries."""
         return [dict(r) for r in self._driver.execute_query(query, params, database_=self._db).records]
 
     def ensure_index(self, dimensions: int) -> None:
+        """Nothing to create in memory."""
         existing = self._run(_SHOW)
         if existing:
             have = existing[0]["options"]["indexConfig"].get("vector.dimensions")
@@ -67,9 +73,11 @@ class Neo4jChunkSearcher:
         self._run("CALL db.awaitIndexes(120)")
 
     def store(self, vectors: Mapping[str, tuple[float, ...]]) -> None:
+        """Store the embedding vectors on the chunk nodes."""
         self._run(_STORE, rows=[{"id": cid, "vector": list(vec)} for cid, vec in vectors.items()])
 
     def _hits(self, rows: list[dict[str, Any]]) -> list[Hit]:
+        """Turn query rows into search hits."""
         if not rows:
             return []
         sections = {r["id"]: r["sid"] for r in self._run(_SECTIONS, ids=[r["p"]["id"] for r in rows])}
@@ -80,6 +88,7 @@ class Neo4jChunkSearcher:
         return out
 
     def vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks nearest to the vector, honoring the filter."""
         if not self._run(_SHOW):
             return []
         if flt.doc_ids is None:
@@ -91,6 +100,7 @@ class Neo4jChunkSearcher:
         return self._hits(rows)
 
     def text_hits(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks that best match the words, honoring the filter."""
         escaped = _escape(query)
         if not escaped:
             return []
@@ -105,9 +115,11 @@ class Neo4jChunkSearcher:
         return self._hits(rows)
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         self._run(_CLEAR)
         self._run("DROP INDEX chunk_vec IF EXISTS")
 
 
 def _with_section(chunk: Chunk, section_id: str) -> Chunk:
+    """Return the chunk with its section id filled in."""
     return replace(chunk, section_id=section_id) if section_id else chunk

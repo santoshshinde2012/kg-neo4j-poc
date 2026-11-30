@@ -15,10 +15,13 @@ from kg_poc.domain.model import Page
 
 
 class PdfTextReader:
+    """Reader for PDF text files."""
+
     name = "pdf-text-layer"
     suffixes = frozenset({".pdf"})
 
     def read(self, path: Path) -> list[Page]:
+        """Read the PDF text layer into pages."""
         reader = _PyPdfReader(str(path))
         pages: list[Page] = []
         for index, page in enumerate(reader.pages, start=1):

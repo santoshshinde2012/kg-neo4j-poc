@@ -54,13 +54,17 @@ def _merge_continued_tables(blocks: list[Block]) -> list[Block]:
 
 
 class PdfBlockReader:
+    """Reader for PDF block files."""
+
     name = "pdf"
     file_types = frozenset({"pdf"})
 
     def __init__(self, extractors: Sequence[ElementExtractor]) -> None:
+        """Create the PDF block reader."""
         self._extractors = tuple(extractors)
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             reader = _PdfReader(str(path))
             views = [load_page(page, number, reader) for number, page in enumerate(reader.pages, 1)]
@@ -87,4 +91,5 @@ class PdfBlockReader:
 
 
 def _normalize(text: str) -> str:
+    """Normalize whitespace and ligatures in extracted text."""
     return "".join("#" if c.isdigit() else c.lower() for c in text)

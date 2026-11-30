@@ -24,6 +24,7 @@ class BlockReaderRegistry:
     """Readers by detected file type. Adding a type means registering a reader; this class does not change."""
 
     def __init__(self, readers: Iterable[BlockReader]) -> None:
+        """Create the block reader registry."""
         self._by_type: dict[str, BlockReader] = {}
         for reader in readers:
             for file_type in sorted(reader.file_types):
@@ -32,6 +33,7 @@ class BlockReaderRegistry:
                 self._by_type[file_type] = reader
 
     def reader_for(self, doc_type: str) -> BlockReader:
+        """Return the reader for a document type."""
         reader = self._by_type.get(doc_type)
         if reader is None:
             raise UnsupportedFormatError(_HINTS.get(doc_type, f"no reader registered for '{doc_type}'"))
@@ -39,4 +41,5 @@ class BlockReaderRegistry:
 
     @property
     def file_types(self) -> frozenset[str]:
+        """The detected types this reader handles, such as ``docx`` or ``csv`` (see the front door)."""
         return frozenset(self._by_type)

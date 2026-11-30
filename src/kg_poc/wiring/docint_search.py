@@ -47,6 +47,7 @@ def retrievers_for(backend: ChunkBackend, embedder: ChunkEmbedder) -> dict[str, 
 
 
 def build_search_services(settings: Settings, docs: DocStore, backend: ChunkBackend) -> SearchServices:
+    """Connect the chunk indexes and the search service."""
     embedder = embedder_for(settings)
 
     def variants(with_context: bool) -> dict[str, Retriever]:

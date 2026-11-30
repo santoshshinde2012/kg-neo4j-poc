@@ -1,5 +1,8 @@
-"""Excel (XLSX): one table per sheet with merged cells filled in, formulas kept with last values, hidden sheets and
-rows labeled hidden, cell comments, charts with their data and pictures with alt text."""
+"""Excel (XLSX) reader.
+
+Excel (XLSX): one table per sheet with merged cells filled in, formulas kept with last values, hidden sheets and
+rows labeled hidden, cell comments, charts with their data and pictures with alt text.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ _REF = re.compile(r"([A-Z]+)(\d+)")
 
 
 def _column(letters: str) -> int:
+    """Convert a column name such as AB to its number."""
     n = 0
     for ch in letters:
         n = n * 26 + ord(ch) - 64
@@ -24,11 +28,13 @@ def _column(letters: str) -> int:
 
 
 def _cell_pos(ref: str) -> tuple[int, int]:
+    """Convert a cell reference such as B3 to a row and column."""
     m = _REF.fullmatch(ref)
     return (int(m.group(2)) - 1, _column(m.group(1))) if m else (0, 0)
 
 
 def _shared(package: Package) -> list[str]:
+    """Read the shared strings."""
     if not package.has("xl/sharedStrings.xml"):
         return []
     return [text_of(si, "t") for si in kids(package.xml("xl/sharedStrings.xml"), "si")]
@@ -55,12 +61,16 @@ def _value(c: ET.Element, strings: list[str]) -> tuple[str, bool]:
 
 
 class _Sheet:
+    """Reader state for one worksheet."""
+
     def __init__(self, package: Package, name: str, part: str, hidden: bool, strings: list[str]) -> None:
+        """Create the sheet."""
         self.package, self.name, self.part, self.hidden, self.strings = package, name, part, hidden, strings
         self.blocks: list[Block] = [Block(BlockKind.HEADING, f"Sheet: {name}", level=1, parser="xlsx", hidden=hidden)]
         self.warnings: list[str] = []
 
     def read(self) -> None:
+        """Read the sheet into blocks."""
         xml = self.package.xml(self.part)
         cells: dict[tuple[int, int], str] = {}
         hidden_rows: set[int] = set()
@@ -88,6 +98,7 @@ class _Sheet:
         self._drawings()
 
     def _tables(self, cells: dict[tuple[int, int], str], hidden_rows: set[int], formulas: int) -> None:
+        """Find the tables in the cells."""
         if not cells:
             self.warnings.append(f"sheet '{self.name}' has no values")
             return
@@ -107,6 +118,7 @@ class _Sheet:
             self._table((header, *hidden), True, "")
 
     def _table(self, rows: tuple[tuple[str, ...], ...], hidden: bool, caption: str) -> None:
+        """Build one table block."""
         self.blocks.append(
             Block(
                 BlockKind.TABLE,
@@ -119,6 +131,7 @@ class _Sheet:
         )
 
     def _comments(self) -> None:
+        """Read the cell comments."""
         for kind, target in self.package.relationships(self.part).values():
             if kind == "comments" and self.package.has(target):
                 for c in find_all(self.package.xml(target), "comment"):
@@ -129,6 +142,7 @@ class _Sheet:
                         )
 
     def _drawings(self) -> None:
+        """Read the charts and pictures."""
         for kind, drawing in self.package.relationships(self.part).values():
             if kind != "drawing" or not self.package.has(drawing):
                 continue
@@ -153,10 +167,13 @@ class _Sheet:
 
 
 class XlsxReader:
+    """Reader for XLSX files."""
+
     name = "xlsx"
     file_types = frozenset({"xlsx"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             with zipfile.ZipFile(path) as z:
                 return self._read(Package(z))
@@ -165,6 +182,7 @@ class XlsxReader:
 
     @staticmethod
     def _read(package: Package) -> ReadResult:
+        """Read the opened package into blocks."""
         main = "xl/workbook.xml"
         rels = package.relationships(main)
         strings = _shared(package)

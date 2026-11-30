@@ -14,17 +14,23 @@ from kg_poc.docint.model import Chunk
 
 @dataclass(frozen=True, slots=True)
 class Harvest:
+    """The facts, mentions and problems collected from the chunks."""
+
     mentions: tuple[Mention, ...]
     facts: tuple[Fact, ...]
     dropped: tuple[Dropped, ...]
 
 
 class ChunkHarvester:
+    """Runs the extractor over every chunk and collects the checked facts and mentions."""
+
     def __init__(self, extractor: Extractor, checker: OntologyChecker) -> None:
+        """Create the chunk harvester."""
         self._extractor = extractor
         self._checker = checker
 
     def harvest(self, chunks: Sequence[Chunk], run_id: str) -> Harvest:
+        """Run the extractor over the chunks and collect facts and mentions."""
         mentions: list[Mention] = []
         facts: list[Fact] = []
         dropped: list[Dropped] = []
@@ -58,6 +64,7 @@ class ChunkHarvester:
 
 
 def _facts(relations: Sequence[ExtractedRelation], chunk_id: str, doc_id: str, run_id: str) -> list[Fact]:
+    """Turn extracted relations into facts with their evidence."""
     facts: list[Fact] = []
     for r in relations:
         src = entity_id(r.source_label, r.source)

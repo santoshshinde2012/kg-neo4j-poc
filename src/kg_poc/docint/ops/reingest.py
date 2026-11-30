@@ -1,5 +1,9 @@
-"""Re-ingest: compare the files on disk with what is stored, read only what is new or changed, then refresh what is
-built on top (graph, search index, community reports). A file that vanished is reported, and removed only on request."""
+"""Re-ingest only what is new or changed.
+
+Re-ingest: compare the files on disk with what is stored, read only what is new or changed, then refresh what is
+built on top (graph, search index, community reports). A file that vanished is reported, and removed only on
+request.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +23,8 @@ Refresh = Callable[[], str]  # one follow-up step; returns a line to print
 
 @dataclass(frozen=True, slots=True)
 class ReingestPlan:
+    """What a re-ingest will read, skip and remove."""
+
     new: tuple[CorpusEntry, ...]
     changed: tuple[CorpusEntry, ...]
     unchanged: tuple[CorpusEntry, ...]
@@ -26,11 +32,14 @@ class ReingestPlan:
 
     @property
     def to_read(self) -> tuple[CorpusEntry, ...]:
+        """Return the entries that need reading."""
         return (*self.new, *self.changed)
 
 
 @dataclass(frozen=True, slots=True)
 class ReingestResult:
+    """What a re-ingest read, skipped and removed."""
+
     plan: ReingestPlan
     build: CorpusBuild | None
     refreshed: tuple[str, ...]
@@ -38,14 +47,18 @@ class ReingestResult:
 
 
 def _doc_id(entry: CorpusEntry) -> str:
+    """Return the document id for a corpus entry."""
     return f"{entry.key}@{entry.version}"
 
 
 def _sha256(entry: CorpusEntry) -> str:
+    """Return the content hash of a corpus entry."""
     return hashlib.sha256(entry.path.read_bytes()).hexdigest()
 
 
 class ReingestService:
+    """Plans and runs a re-ingest of only what changed."""
+
     def __init__(
         self,
         docs: DocStore,
@@ -54,6 +67,7 @@ class ReingestService:
         refresh: Sequence[Refresh] = (),
         remove: Callable[[str], object] | None = None,
     ) -> None:
+        """Create the re-ingest service."""
         self._docs = docs
         self._pipeline = pipeline
         self._auditor = auditor
@@ -61,6 +75,7 @@ class ReingestService:
         self._remove = remove
 
     def plan(self, entries: Sequence[CorpusEntry]) -> ReingestPlan:
+        """Plan what to read, skip and remove."""
         everything = self._docs.documents()
         stored = {d.id: d.sha256 for d in everything if d.parent_id is None}
         for d in everything:  # an archive is stored as the files inside it, each remembering the archive's hash
@@ -81,6 +96,7 @@ class ReingestService:
         return ReingestPlan(tuple(new), tuple(changed), tuple(same), missing)
 
     def run(self, entries: Sequence[CorpusEntry], *, prune: bool = False, actor: str = "user") -> ReingestResult:
+        """Re-read what changed and rebuild on top of it."""
         plan = self.plan(entries)
         started = time.perf_counter()
         build: CorpusBuild | None = None
@@ -110,6 +126,7 @@ class ReingestService:
 
 
 def render_plan(plan: ReingestPlan, *, dry_run: bool) -> str:
+    """Format the re-ingest plan as text."""
     verb = "would read" if dry_run else "read"
     lines = [
         f"{verb} {len(plan.to_read)} file(s): {len(plan.new)} new, {len(plan.changed)} changed; "

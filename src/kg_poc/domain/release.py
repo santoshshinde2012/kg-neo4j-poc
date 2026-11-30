@@ -7,6 +7,8 @@ from enum import StrEnum
 
 
 class ReleaseStatus(StrEnum):
+    """The release status values."""
+
     CANDIDATE = "candidate"
     VALIDATED = "validated"
     ACTIVE = "active"
@@ -31,12 +33,16 @@ class ReleaseManifest:
 
 @dataclass(frozen=True, slots=True)
 class ReleaseRecord:
+    """A release's id, status and timestamps."""
+
     manifest: ReleaseManifest
     status: ReleaseStatus
 
 
 @dataclass(frozen=True, slots=True)
 class CheckResult:
+    """The result of one release gate."""
+
     name: str
     passed: bool
     detail: str
@@ -45,11 +51,14 @@ class CheckResult:
 
 @dataclass(frozen=True, slots=True)
 class ValidationReport:
+    """The result of validating extracted instructions."""
+
     release_id: str
     results: tuple[CheckResult, ...]
 
     @property
     def passed(self) -> bool:
+        """Return whether validation found no errors."""
         return all(r.passed for r in self.results if r.blocking)
 
 

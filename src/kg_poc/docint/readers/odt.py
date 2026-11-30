@@ -1,5 +1,8 @@
-"""OpenDocument text (ODT): headings by outline level, lists, tables, pictures with alt text, comments, notes, headers
-and footers."""
+"""OpenDocument text (ODT) reader.
+
+OpenDocument text (ODT): headings by outline level, lists, tables, pictures with alt text, comments, notes, headers
+and footers.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +15,7 @@ from kg_poc.docint.readers.xmlsafe import Package, PackageError, attr, find_all,
 
 
 def _text(el: ET.Element) -> str:
+    """Return the text of an element."""
     parts: list[str] = []
 
     def visit(node: ET.Element) -> None:
@@ -33,10 +37,14 @@ def _text(el: ET.Element) -> str:
 
 
 class _Odt:
+    """Reader state for an ODT document."""
+
     def __init__(self) -> None:
+        """Create the ODT."""
         self.blocks: list[Block] = []
 
     def walk(self, container: ET.Element) -> None:
+        """Walk the children of a container in order."""
         for el in container:
             name = local(el.tag)
             if name == "h":
@@ -61,6 +69,7 @@ class _Odt:
                 self.walk(el)
 
     def extras(self, el: ET.Element) -> None:
+        """Read notes and annotations on an element."""
         for frame in find_all(el, "frame"):
             if first(frame, "image") is not None:
                 title = first(frame, "title")
@@ -85,6 +94,7 @@ class _Odt:
                 self.blocks.append(Block(BlockKind.PARAGRAPH, f"Note: {text}", parser="odt"))
 
     def table(self, table: ET.Element) -> None:
+        """Read a table."""
         rows: list[tuple[str, ...]] = []
         for tr in find_all(table, "table-row"):
             row: list[str] = []
@@ -100,10 +110,13 @@ class _Odt:
 
 
 class OdtReader:
+    """Reader for ODT files."""
+
     name = "odt"
     file_types = frozenset({"odt"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             with zipfile.ZipFile(path) as z:
                 package = Package(z)

@@ -1,6 +1,8 @@
-"""References between parts of the documents: "as per Policy 4.2", "see Annex B", "Clause 3". Each becomes a REFERS_TO
-link from the chunk to the section it points at. When a policy has several versions the one valid on the date of the
-referencing document wins. A reference that points at nothing is reported, never guessed."""
+"""References between parts of the documents: "as per Policy 4.2", "see Annex B", "Clause 3".
+
+Each becomes a REFERS_TO link from the chunk to the section it points at. When a policy has several versions the one
+valid on the date of the referencing document wins. A reference that points at nothing is reported, never guessed.
+"""
 
 from __future__ import annotations
 
@@ -18,12 +20,15 @@ _CLAUSE = re.compile(r"\b(?:Section|Clause) (\d+(?:\.\d+)*)\b")
 
 @dataclass(frozen=True, slots=True)
 class _Ref:
+    """A cross-reference found in text."""
+
     text: str
     kind: str  # policy, annex or clause
     key: str
 
 
 def _references(text: str) -> list[_Ref]:
+    """Find the cross-references, such as 'see section 2', in the text."""
     found = [_Ref(m.group(0), "policy", m.group(1)) for m in _POLICY.finditer(text)]
     found += [_Ref(m.group(0), "annex", m.group(1)) for m in _ANNEX.finditer(text)]
     found += [_Ref(m.group(0), "clause", m.group(1)) for m in _CLAUSE.finditer(text)]
@@ -31,6 +36,7 @@ def _references(text: str) -> list[_Ref]:
 
 
 def _matches(section: Section, ref: _Ref) -> bool:
+    """Return whether the reference points at the section."""
     title = section.title.strip()
     if ref.kind == "annex":
         return re.match(rf"Annex {ref.key}\b", title) is not None
@@ -38,9 +44,12 @@ def _matches(section: Section, ref: _Ref) -> bool:
 
 
 class RegexReferenceLinker:
+    """Links a chunk to the section it names, such as "see section 2"."""
+
     def link(
         self, chunks: Sequence[Chunk], sections: Sequence[Section], documents: Sequence[DocumentRecord]
     ) -> tuple[list[RefLink], list[str]]:
+        """Links found, and a note for every reference that points at nothing."""
         docs = {d.id: d for d in documents}
         links: list[RefLink] = []
         unresolved: list[str] = []
@@ -62,6 +71,7 @@ class RegexReferenceLinker:
     def _target(
         self, ref: _Ref, chunk: Chunk, sections: Sequence[Section], docs: dict[str, DocumentRecord]
     ) -> Section | None:
+        """Find the section a reference points at."""
         source = docs[chunk.doc_id]
         pool = [s for s in sections if _matches(s, ref)]
         if ref.kind == "clause":

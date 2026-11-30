@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True, slots=True)
 class TableRow:
+    """One row of a settings table."""
+
     page: int
     row: int  # 1-based position within the consolidated table
     cells: dict[str, str]

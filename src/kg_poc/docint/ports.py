@@ -13,26 +13,30 @@ class BlockReader(Protocol):
     """Turns one kind of file into typed blocks. Register a reader to add a file type; nothing else changes."""
 
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
 
     @property
     def file_types(self) -> frozenset[str]:
         """The detected types this reader handles, such as ``docx`` or ``csv`` (see the front door)."""
         ...
 
-    def read(self, path: Path) -> ReadResult: ...
+    def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
 
 
 class ReadGuard(Protocol):
     """Runs a reader so that a broken or hostile file fails alone (time and memory limits)."""
 
-    def run(self, reader: BlockReader, path: Path) -> ReadResult: ...
+    def run(self, reader: BlockReader, path: Path) -> ReadResult:
+        """Run the reader on the file under this guard and return its result."""
 
 
 class DocStore(Protocol):
     """The corpus store. The in-memory and Neo4j implementations satisfy the same contract tests."""
 
-    def ensure_schema(self) -> None: ...
+    def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
 
     def write(self, build: CorpusBuild) -> None:
         """Publish a build. Writing the same documents again replaces them; it never duplicates."""
@@ -62,7 +66,8 @@ class DocStore(Protocol):
         """Record which embedding model produced the vectors of these chunks."""
         ...
 
-    def counts(self) -> dict[str, int]: ...
+    def counts(self) -> dict[str, int]:
+        """Return the node and relationship counts by kind."""
 
     def next_links(self) -> int:
         """How many NEXT links exist (one fewer than the chunks, per document)."""
@@ -72,4 +77,5 @@ class DocStore(Protocol):
         """Integrity problems. A chunk without a page or a section, a section without a document, and so on."""
         ...
 
-    def reset_all(self) -> None: ...
+    def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""

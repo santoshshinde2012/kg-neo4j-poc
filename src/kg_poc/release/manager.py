@@ -21,25 +21,34 @@ __all__ = ["Builder", "CandidateResult", "ReleaseError", "ReleaseManager", "Sche
 
 
 class SchemaOwner(Protocol):
-    def ensure_schema(self) -> None: ...
+    """Port for the schema owner."""
+
+    def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
 
 
 class ReleaseManager:
+    """Builds, publishes, switches, rolls back and discards releases."""
+
     def __init__(
         self, *, candidates: CandidateBuilder, switcher: ReleaseSwitcher, schemas: Sequence[SchemaOwner]
     ) -> None:
+        """Create the release manager."""
         self._candidates = candidates
         self._switcher = switcher
         self._schemas = tuple(schemas)
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         for owner in self._schemas:
             owner.ensure_schema()
 
     def build_candidate(self, dataset_dir: Path, faults: Sequence[BuildFault] = ()) -> CandidateResult:
+        """Build a candidate release without publishing it."""
         return self._candidates.build(dataset_dir, faults)
 
     def publish(self, dataset_dir: Path, faults: Sequence[BuildFault] = ()) -> CandidateResult:
+        """Build a candidate, run the gates and switch when they pass."""
         result = self.build_candidate(dataset_dir, faults)
         if not result.validation.passed:
             return result
@@ -47,10 +56,13 @@ class ReleaseManager:
         return replace(result, activated=True, previous=previous)
 
     def switch(self, release_id: str) -> str | None:
+        """Make the release the active one and return the previous release id."""
         return self._switcher.switch(release_id)
 
     def rollback(self) -> tuple[str, str | None]:
+        """Return to the previous release and return the ids involved."""
         return self._switcher.rollback()
 
     def discard(self, release_id: str) -> None:
+        """Discard a release that never went live."""
         self._switcher.discard(release_id)

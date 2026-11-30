@@ -14,11 +14,13 @@ class ZipExpander:
     """Expands a ZIP into a folder, refusing path tricks (zip slip), too many files and decompression bombs."""
 
     def __init__(self, max_files: int = 200, max_total_bytes: int = 200 * 1024 * 1024, max_ratio: int = 200) -> None:
+        """Create the zip expander."""
         self._max_files = max_files
         self._max_total = max_total_bytes
         self._max_ratio = max_ratio
 
     def expand(self, archive: Path, target: Path) -> list[Path]:
+        """Unpack the archive into the target folder and return the files."""
         try:
             z = zipfile.ZipFile(archive)
         except zipfile.BadZipFile as exc:

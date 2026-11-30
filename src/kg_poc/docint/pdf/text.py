@@ -30,8 +30,10 @@ def _gutter(view: PageView, lines: list[Line]) -> float | None:
 
 
 def split_columns(view: PageView, lines: list[Line]) -> list[Line]:
-    """Text of two columns shares baselines, so a line may hold a piece of each column. When at least three lines do,
-    cut every line at the middle of the page so each column can be read on its own."""
+    """Text of two columns shares baselines, so a line may hold a piece of each column.
+
+    When at least three lines do, cut every line at the middle of the page so each column can be read on its own.
+    """
     mid = view.width / 2
     both = [
         ln
@@ -74,7 +76,9 @@ def reading_order(view: PageView, lines: list[Line]) -> list[Line]:
 
 def _heading_level(line: Line, body: float) -> int:
     """1 to 3 from the font size against the body text (the same on every page); 0 when the line is not a heading.
-    A short bold line at body size is a level 3 heading."""
+
+    A short bold line at body size is a level 3 heading.
+    """
     ratio = line.size / body
     if ratio >= _H1_RATIO:
         return 1
@@ -86,9 +90,12 @@ def _heading_level(line: Line, body: float) -> int:
 
 
 class TextExtractor:
+    """Extracts headings and paragraphs from a PDF page."""
+
     name = "text"
 
     def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""
         lines = reading_order(view, split_columns(view, view.free_lines()))
         body = view.body_size
         blocks: list[Block] = []

@@ -1,6 +1,9 @@
-"""Names the organization already knows (vendors, projects, products) as a plain list, so the rule extractor can
-recognize a vendor written without a legal suffix, such as "Globex". The list is data, not code: it is a JSON file of
-label to names, kept by the people who own the vendor master data."""
+"""A plain list of names the organization already knows.
+
+Names the organization already knows (vendors, projects, products) as a plain list, so the rule extractor can
+recognize a vendor written without a legal suffix, such as "Globex". The list is data, not code: it is a JSON file
+of label to names, kept by the people who own the vendor master data.
+"""
 
 from __future__ import annotations
 
@@ -16,16 +19,21 @@ Match = tuple[str, str, Span]  # name, label, where it sits in the sentence
 
 @dataclass(frozen=True, slots=True)
 class Gazetteer:
-    """Known names by label. A name is matched as a whole word, never as part of "Project Orion" or "Orion site",
-    where it names something else."""
+    """Known names by label.
+
+    A name is matched as a whole word, never as part of "Project Orion" or "Orion site", where it names something
+    else.
+    """
 
     entries: tuple[tuple[str, str], ...] = ()
 
     @staticmethod
     def of(names: Mapping[str, Sequence[str]]) -> Gazetteer:
+        """Build a gazetteer from a list of known names."""
         return Gazetteer(tuple((name, label) for label, items in names.items() for name in items))
 
     def matches(self, sentence: str) -> list[Match]:
+        """Return the known names found in the sentence."""
         found: list[Match] = []
         for name, label in sorted(self.entries, key=lambda e: -len(e[0])):
             pattern = rf"(?<![\w-])(?<!Project ){re.escape(name)}(?![\w-])(?! site)"

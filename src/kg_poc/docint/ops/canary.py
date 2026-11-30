@@ -9,11 +9,15 @@ from kg_poc.docint.qa.evaluation import Asker, GoldQuestion, Result, run
 
 
 class CanaryRunner:
+    """Asks a fixed set of canary questions and reports which ones fail."""
+
     def __init__(self, asker: Asker, auditor: Auditor) -> None:
+        """Create the canary runner."""
         self._asker = asker
         self._auditor = auditor
 
     def run(self, questions: Sequence[GoldQuestion]) -> list[Result]:
+        """Run the canary questions and return one result per question."""
         canaries = [q for q in questions if q.canary]
         results = run(self._asker, canaries)
         failed = [r.gold.question for r in results if not r.passed]
@@ -22,6 +26,7 @@ class CanaryRunner:
 
 
 def render(results: Sequence[Result]) -> str:
+    """Format the canary results as a table."""
     lines = [f"Canary: {sum(r.passed for r in results)} of {len(results)} as expected"]
     lines += [f"  FAIL  {r.gold.question}: {'; '.join(r.problems)}" for r in results if not r.passed]
     return "\n".join(lines)

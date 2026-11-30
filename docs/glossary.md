@@ -1,0 +1,77 @@
+# Glossary: article terms and proof-of-concept terms
+
+The two companion articles ("Knowledge Graph on Neo4j", Article 1 and Article 2) use one vocabulary, and this proof of
+concept uses the names its code has. This page maps one to the other, so you can read an article sentence and find the
+file, the command and the guide. [Article coverage](article-coverage.md) maps every point of the articles; this page
+maps the words.
+
+## Sources and intake
+
+| Article term | In this proof of concept | Where to look |
+|---|---|---|
+| Business sources | A corpus entry for each file, with a `manifest.json` that gives id, version, valid dates and access groups | [Flow guide 1](flow/01-business-sources.md), `src/kg_poc/docint/corpus.py` |
+| Front door | The intake step that runs before any reader: hash, true type, then every check | [Flow guide 2](flow/02-intake.md), `src/kg_poc/docint/frontdoor/door.py` |
+| Detect type | Type detection from the first bytes, not the file name | `src/kg_poc/docint/frontdoor/types.py` |
+| Malware scan | A scanner port with ClamAV, a local signature check and a stub | [Protection](protection.md), `src/kg_poc/docint/frontdoor/scanners.py` |
+| Capture ACL | Source access rules stored as metadata on the document. Enforcing them is out of scope | `src/kg_poc/docint/acl.py` |
+| Hold, review queue | A file that fails intake is held with a reason and shown to a person; the rest continues | [Troubleshooting](troubleshooting.md) |
+| Archive | A ZIP file, expanded and read file by file | `src/kg_poc/docint/archive.py` |
+
+## Extraction and understanding
+
+| Article term | In this proof of concept | Where to look |
+|---|---|---|
+| Text and layout | Block readers for each file type, and a PDF reader that keeps lines, fonts and positions | [Document types](document-types.md), `src/kg_poc/docint/readers/` |
+| Tables, forms, equations | Typed blocks, and table, form and figure artifacts that keep their structure | [Flow guide 3](flow/03-content-extraction.md) |
+| Images, charts, OCR | Picture reader, OCR engines (Apple Vision, Tesseract) and chart interpreters | `src/kg_poc/docint/ocr/`, `src/kg_poc/docint/charts/` |
+| Vision model | An optional local Ollama vision model that reads charts (`KG_VISION_MODEL`) | [Configuration](configuration.md) |
+| Unified document model | `Document`, `Section`, `Chunk` and artifact records, with neighbors and valid dates | `src/kg_poc/docint/model.py` |
+| Chunking, "where am I" line | Chunks that start with a context line: document, version and section path | [Flow guide 4](flow/04-understanding.md), `src/kg_poc/docint/chunking.py` |
+| PII redaction | Masking of mailboxes, phones, card numbers, IBANs and national ids before any index (`KG_PII`) | [Protection](protection.md) |
+| Prompt injection | A screen that flags text that gives orders to the model | `src/kg_poc/docint/safety/injection.py` |
+
+## Graph
+
+| Article term | In this proof of concept | Where to look |
+|---|---|---|
+| Ontology | A small fixed set of classes and relations that an extraction must fit | [Entity graph](entity-graph.md), `src/kg_poc/docint/graph/ontology.py` |
+| Entities and relations | Entities with mentions, and facts that carry their evidence chunk and a confidence | [Flow guide 5](flow/05-graph-building.md) |
+| Entity resolution | Five layers (exact name, strong id, candidate pairs, a judge, a review queue) after any earlier decision of a person. Merges are `SAME_AS` links that can be undone | `src/kg_poc/docint/graph/resolution/` |
+| Cross-reference | A `REFERS_TO` link from a chunk to the section or document it names | `src/kg_poc/docint/graph/refs.py` |
+| Communities and reports | Louvain communities, each with a short report. Whole-collection questions read the reports | [Communities](communities.md) |
+| Provenance | Every fact and mention points to a chunk, a document and a version | [Flow guide 6](flow/06-knowledge-stores.md) |
+
+## Stores and search
+
+| Article term | In this proof of concept | Where to look |
+|---|---|---|
+| Knowledge graph, vector index, keyword index | One Neo4j database holds all three: nodes and relationships, the `chunk_vec` vector index and a full-text index | [Search](search.md) |
+| Hybrid retrieval | Keyword and vector hits joined by reciprocal rank fusion, then re-ranked | `src/kg_poc/docint/search/retrievers.py` |
+| Versions, valid dates | Each document version is a record with `valid_from` and `valid_to`; `--as-of` asks as of a day | [Search](search.md) |
+
+## Answers and operations
+
+| Article term | In this proof of concept | Where to look |
+|---|---|---|
+| Router | A rule router with five paths: simple fact, linked, sheet, counting and big picture | [Answers](answers.md), `src/kg_poc/docint/qa/router.py` |
+| Text-to-Cypher | A fixed planner and a guarded read-only runner with a time limit and a row cap, never free-form generation | `src/kg_poc/docint/qa/cypher.py` |
+| Answer with citations | A claim is shown only with the evidence that supports it | [Flow guide 7](flow/07-use-and-operate.md) |
+| Answer ladder | Four rungs: ANSWER, ANSWER WITH A WARNING, PARTIAL ANSWER, COULD NOT ANSWER | `src/kg_poc/docint/qa/policy.py` |
+| Conflict, ambiguity | Two versions that disagree are both shown; equal hits from different documents lead to a short question back | `src/kg_poc/docint/qa/conflicts.py`, `src/kg_poc/docint/qa/ambiguity.py` |
+| Business user feedback | A thumb on an answer, or one tap to report it; a thumbs down opens a gap entry | [Operations](operations.md) |
+| Gap log | The questions the system could not answer, with a reason, for a weekly review | `src/kg_poc/docint/ops/gaps.py` |
+| Audit trail | One record for each ask, ingest, delete and decision | `src/kg_poc/docint/ops/audit.py` |
+| Monitoring | Metrics, canary questions, quality scores and a comparison with the last good run | `src/kg_poc/docint/ops/metrics.py` |
+| Re-ingest | Read only what is new or changed, remove what vanished, then rebuild the graph, indexes and reports | `src/kg_poc/docint/ops/reingest.py` |
+| Rollout, phase gate | Phases with entry and exit gates, and a register of open decisions | [Rollout](rollout.md) |
+
+## First slice (appliance manuals)
+
+| Term | Meaning | Where to look |
+|---|---|---|
+| Release | A built, checked, versioned set of graph data and passages | [Walkthrough](walkthrough.md) |
+| Gate | One of six checks a release candidate must pass before it goes live | `src/kg_poc/release/checks.py` |
+| Activate, roll back | Switch the live release in one transaction; return to the previous one with one command | `src/kg_poc/release/switching.py` |
+| Passage | A piece of manual text that supports a fact | `src/kg_poc/retrieval/` |
+| Pin | A question is answered against one release, so an answer does not change mid-conversation | `src/kg_poc/answering/pinning.py` |
+| Withheld | A fact was found but its passage does not support it, so it is not shown | [Answers](answers.md) |

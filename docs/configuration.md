@@ -1,0 +1,80 @@
+# Configuration reference
+
+Every setting the proof of concept reads, in one place. Settings come from the environment, then `.env` (plain
+`KEY=value` lines, no quotes), then the built-in default. A variable already exported in your shell wins over `.env`.
+[`.env.example`](../.env.example) has the same list as comments, and the README has a short table. A test checks that
+this page names every variable the code reads.
+
+Bad values fail early. `run.sh` checks the project name, ports, password length and stray quotes before it starts
+Docker, and the command line prints every problem in one message and exits with status 2.
+
+## Database connection
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `NEO4J_URI` | `bolt://localhost:17687` | where the CLI connects. A non-local address without `bolt+s://` or `neo4j+s://` logs a warning |
+| `NEO4J_USER` | `neo4j` | login name |
+| `NEO4J_PASSWORD` | `kgpoc-local-only` | at least 8 characters. The development default is accepted only for a Neo4j on this machine. For anything shared, set it in the environment, not in a file |
+| `NEO4J_DATABASE` | `neo4j` | database name the CLI uses |
+| `NEO4J_CONNECT_TIMEOUT` | `10` | seconds to open one connection; must be above 0 |
+| `NEO4J_CONNECT_RETRIES` | `3` | start-up attempts with backoff while the server is still starting; at least 1 |
+| `NEO4J_RETRY_SECONDS` | `15` | seconds a transaction is retried after a transient error |
+
+## Stores and folders
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `KG_BACKEND` | `neo4j` | `neo4j`, or `memory` (state lives for one command; use `./run.sh offline-demo`) |
+| `KG_PASSAGE_STORE` | `neo4j-fulltext` | `neo4j-fulltext`, `file-keyword`, `file-vector` (hashing embedder), `memory-keyword`, `memory-vector`. The two `memory-*` stores need `KG_BACKEND=memory`; `neo4j-fulltext` needs `KG_BACKEND=neo4j` |
+| `KG_STATE_DIR` | `.state/` | where the file passage stores write one JSON file per release, and where the audit trail, gap log, last good answers and extraction cache are kept |
+| `KG_DATA_DIR` | `data/` | folder that holds `datasets/v1`, `datasets/v2` and the document corpus |
+
+## Logging
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `KG_LOG_LEVEL` | `WARNING` | `DEBUG`, `INFO`, `WARNING`, `ERROR`. The command line also takes `--log-level` |
+| `KG_LOG_FORMAT` | `text` | `text`, or `json` (one JSON object per line). Logs go to stderr; answers and tables stay on stdout |
+
+## Document layer
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `KG_READ_GUARD` | `process` | `process` reads each file in a child process with a time and CPU limit, so one bad file fails alone. `direct` reads in this process |
+| `KG_OCR` | `auto` | `auto` picks Apple Vision on a Mac, else Tesseract, else none. Or name `tesseract`, `apple-vision` or `none` |
+| `KG_VISION_MODEL` | empty | an Ollama vision model that reads charts in pictures. Empty means off |
+| `KG_OLLAMA_URL` | `http://localhost:11434` | where Ollama listens. Must be an http or https address with a host name |
+| `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search. Empty means the hashing embedder |
+| `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations. Empty means the rule extractor |
+| `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers. Every claim is still checked against the evidence. Empty means the extractive writer |
+| `KG_MALWARE_SCANNER` | `auto` | `auto` uses ClamAV only when a test scan succeeds, else the local signature check. `clamav` requires ClamAV and holds a file it cannot scan. `signature` keeps the local check only. `stub` scans nothing |
+| `KG_PII` | `on` | `on` masks personal data before any index sees the text. `off` keeps the text as read |
+
+## Compose and ports
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `COMPOSE_PROJECT_NAME` | `kg-neo4j-poc` | names the containers, the network and the demo volume. Set a unique name to run a second clone side by side |
+| `NEO4J_BOLT_PORT` | `17687` | host port for Bolt, bound to 127.0.0.1 |
+| `NEO4J_HTTP_PORT` | `17474` | host port for Neo4j Browser, bound to 127.0.0.1 |
+| `NEO4J_TEST_BOLT_PORT` | `17688` | Bolt port of the throwaway test database |
+| `NEO4J_TEST_HTTP_PORT` | `17475` | HTTP port of the throwaway test database |
+
+## Integration tests
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `NEO4J_TEST_URI` | `bolt://localhost:17688` | where the integration tests connect |
+| `NEO4J_TEST_PASSWORD` | `NEO4J_PASSWORD` | only needed when the tests must use a different password than the container |
+
+## Which settings the tests change
+
+`tests/conftest.py` sets `KG_READ_GUARD=direct`, `KG_MALWARE_SCANNER=signature` and `KG_OCR=none` for every unit test,
+so the result does not depend on which tools are installed on the machine. The tests that use the real Tesseract,
+ClamAV or LibreOffice skip when the tool is missing.
+
+## Related
+
+- [The README configuration section](../README.md#configuration) is the short version.
+- [The troubleshooting page](troubleshooting.md) lists what each error message means.
+- [Operations](operations.md) covers secrets, TLS, backup and upgrades.

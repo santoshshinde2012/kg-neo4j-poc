@@ -8,10 +8,14 @@ from kg_poc.ports import EntityLookup
 
 
 class NameResolver:
+    """Resolves a name in a question to one entity, or asks which one is meant."""
+
     def __init__(self, entities: EntityLookup) -> None:
+        """Create the name resolver."""
         self._entities = entities
 
     def resolve(self, rid: str, kind: EntityKind, name: str) -> Entity | Answer:
+        """Resolve a name to one entity, or return an answer that asks which one is meant."""
         found = self._entities.find_entities(rid, kind, name)
         if len(found) == 1:
             return found[0]

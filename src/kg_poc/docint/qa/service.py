@@ -28,8 +28,11 @@ FALLBACK_PATH = "simple_fact"
 
 
 class NullObserver:
+    """Observer that ignores every answer."""
+
     def observe(self, answer: DocAnswer) -> None:  # noqa: ARG002
-        return None
+        """Observe one finished answer."""
+        return
 
 
 class DocQuestionAnswerer:
@@ -51,6 +54,7 @@ class DocQuestionAnswerer:
         focus: EvidenceFocus,
         observer: AnswerObserver | None = None,
     ) -> None:
+        """Create the document question answerer."""
         self._router = router
         self._handlers: Mapping[str, PathHandler] = {h.path: h for h in handlers}
         self._writer = writer
@@ -67,9 +71,11 @@ class DocQuestionAnswerer:
 
     @property
     def paths(self) -> list[str]:
+        """Return the names of the answer paths."""
         return sorted(self._handlers)
 
     def ask(self, question: str, *, as_of: str | None = None) -> DocAnswer:
+        """Answer a question as of a date."""
         if not question.strip():
             raise ValueError("a question is needed")
         started = time.perf_counter()
@@ -94,6 +100,7 @@ class DocQuestionAnswerer:
         return answer
 
     def _first_evidence(self, question: str, ctx: AskContext, notes: list[str]) -> tuple[Route, Evidence]:
+        """Route the question and gather the first evidence."""
         route = self._router.route(question)
         evidence = self._gather(route.path, question, ctx)
         notes.extend(evidence.notes)
@@ -104,17 +111,20 @@ class DocQuestionAnswerer:
         return route, evidence
 
     def _decide(self, question: str, route: Route, evidence: Evidence, ctx: AskContext, *, retried: bool) -> DocAnswer:
+        """Review the evidence and decide the answer, retrying once when it is weak."""
         numbered = _numbered(evidence, self._statistics.weights(terms(question)))
         focused = self._focus.narrow(question, numbered)
         return self._policy.decide(self._review(question, route, focused, ctx, retried=retried))
 
     def _gather(self, path: str, question: str, ctx: AskContext) -> Evidence:
+        """Gather evidence along one path."""
         handler = self._handlers.get(path)
         if handler is None:
             return Evidence(notes=(f"no handler for the {path} path",))
         return handler.gather(question, ctx)
 
     def _review(self, question: str, route: Route, evidence: Evidence, ctx: AskContext, *, retried: bool) -> Review:
+        """Write the claims and check them against the evidence."""
         claims: list[Claim] = self._writer.write(question, evidence) if evidence else []
         kept, removed = self._checker.check(claims, evidence)
         conflicts = tuple(self._conflicts.find(evidence))
@@ -135,5 +145,6 @@ class DocQuestionAnswerer:
 
 
 def _numbered(evidence: Evidence, weights: Mapping[str, float]) -> Evidence:
+    """Number the evidence items so claims can cite them."""
     items: list[EvidenceItem] = [replace(item, id=f"E{n}") for n, item in enumerate(evidence.items, start=1)]
     return Evidence(tuple(items), evidence.notes, evidence.searched, weights)

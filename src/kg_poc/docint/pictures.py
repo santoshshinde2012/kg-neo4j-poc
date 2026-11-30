@@ -1,5 +1,8 @@
-"""Pictures and scans become blocks: text through an OCR engine, numbers through a chart interpreter, always with a
-confidence, and always with a clear warning when a picture could not be read."""
+"""Pictures and scans become blocks.
+
+Pictures and scans become blocks: text through an OCR engine, numbers through a chart interpreter, always with a
+confidence, and always with a clear warning when a picture could not be read.
+"""
 
 from __future__ import annotations
 
@@ -12,10 +15,12 @@ _TEXT_WORDS = 15  # an image file with this many words is a page of text, not a 
 
 
 def _words(lines: list[OcrLine]) -> int:
+    """Count the words in the lines."""
     return sum(len(line.text.split()) for line in lines)
 
 
 def _union(boxes: list[Box]) -> Box:
+    """Return the box that covers all the boxes."""
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
@@ -33,7 +38,10 @@ def _place(inner: Box, outer: Box | None) -> Box:
 
 
 class PictureReader:
+    """Reader for picture files."""
+
     def __init__(self, ocr: OcrEngine, charts: ChartInterpreter, parser: str = "picture") -> None:
+        """Create the picture reader."""
         self._ocr = ocr
         self._charts = charts
         self._parser = parser
@@ -103,6 +111,7 @@ class PictureReader:
         points: tuple[tuple[str, float], ...],
         quality: float | None = None,
     ) -> Block:
+        """Build a figure block from a picture and its text."""
         return Block(
             BlockKind.FIGURE,
             "",
@@ -116,6 +125,7 @@ class PictureReader:
 
 
 def _paragraphs(lines: list[OcrLine]) -> list[list[OcrLine]]:
+    """Group OCR lines into paragraphs."""
     groups: list[list[OcrLine]] = []
     for line in lines:
         if groups:
