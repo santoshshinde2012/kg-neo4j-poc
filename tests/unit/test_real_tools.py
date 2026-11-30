@@ -15,11 +15,12 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from kg_poc.docint.frontdoor.scanners import ClamAvScanner
-from kg_poc.docint.ocr.tesseract import TesseractOcr
+from kg_poc.adapters.docint.clamav import ClamAvScanner
+from kg_poc.adapters.docint.converters import LibreOfficeConverter
+from kg_poc.adapters.docint.tesseract import TesseractOcr
 from kg_poc.docint.ports import BlockReader
 from kg_poc.docint.readers.docx import DocxReader
-from kg_poc.docint.readers.legacy import ConvertedReader, LibreOfficeConverter
+from kg_poc.docint.readers.legacy import ConvertedReader
 from kg_poc.docint.readers.pptx import PptxReader
 from kg_poc.docint.readers.xlsx import XlsxReader
 

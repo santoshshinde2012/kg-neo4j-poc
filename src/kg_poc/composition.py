@@ -15,6 +15,7 @@ from typing import Protocol, cast
 from neo4j import Driver
 
 from kg_poc.adapters.clock import SystemClock
+from kg_poc.adapters.docint import ollama_http
 from kg_poc.adapters.memory_graph import InMemoryGraphStore
 from kg_poc.adapters.memory_health import InMemoryHealthProbe
 from kg_poc.adapters.memory_release import InMemoryReleaseRegistry
@@ -38,7 +39,6 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
-from kg_poc.docint import ollama_http
 from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
 from kg_poc.docint.graph.communities.ports import CommunityStore
 from kg_poc.docint.graph.communities.service import StoredCommunities

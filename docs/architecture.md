@@ -2,7 +2,9 @@
 
 The code is organized the way the data flows. This page shows the seven stages of the architecture, the package that
 implements each one, and how the packages depend on each other. The rule that keeps it tidy is checked by a test: the
-core never imports an adapter, and only the composition root names a concrete adapter.
+core never imports an adapter, and only the composition root and the `wiring/` modules name a concrete adapter. The
+document-intelligence core also opens no network connection and starts no child process: the Ollama clients, ClamAV,
+Tesseract, Apple Vision, the legacy-Office converters and the process guard live in `adapters/docint/`.
 
 <p align="center">
   <picture>
@@ -19,7 +21,7 @@ All paths are under `src/kg_poc/`.
 |---|---|---|
 | 1 Business sources | `docint/corpus.py`, `docint/archive.py` | the corpus entry and manifest, ZIP expansion |
 | 2 Intake | `docint/frontdoor/`, `docint/acl.py`, `docint/records.py` | type detection, size, password, macro and malware checks, access rules, the document record |
-| 3 Content extraction | `docint/readers/`, `docint/pdf/`, `docint/ocr/`, `docint/charts/`, `docint/pictures.py`, `docint/registry.py`, `docint/guards.py` | one reader per file type, PDF text, tables and forms, OCR engines, chart interpreters, the guard that reads under a time limit |
+| 3 Content extraction | `docint/readers/`, `docint/pdf/`, `docint/ocr/`, `docint/charts/`, `docint/pictures.py`, `docint/registry.py`, `adapters/docint/process_guard.py` | one reader per file type, PDF text, tables and forms, OCR engines, chart interpreters, the guard that reads under a time limit |
 | 4 Understanding | `docint/chunking.py`, `docint/privacy/`, `docint/safety/`, `docint/model.py` | the unified model, chunks with a where-am-I line, personal-data masking, the prompt-injection screen |
 | 5 Graph building | `docint/graph/` | ontology, extractors, checker, entity resolution layers, references, communities, curation, evaluation |
 | 6 Knowledge stores | `docint/memory_store.py`, `docint/integrity.py`, `docint/search/indexing.py`, `docint/graph/memory_store.py` and `adapters/` | the stores behind their ports, and the integrity rules |

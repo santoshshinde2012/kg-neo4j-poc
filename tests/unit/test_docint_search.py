@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import pytest
 
+from kg_poc.adapters.docint.ollama_embedder import OllamaChunkEmbedder
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.memory_store import InMemoryDocStore
 from kg_poc.docint.model import Chunk
-from kg_poc.docint.search.embedding import HashingChunkEmbedder, OllamaChunkEmbedder
+from kg_poc.docint.search.embedding import HashingChunkEmbedder
 from kg_poc.docint.search.evaluation import Question, compare_context, load_questions, measure
 from kg_poc.docint.search.evaluation import render as render_eval
 from kg_poc.docint.search.memory_index import InMemoryChunkIndex

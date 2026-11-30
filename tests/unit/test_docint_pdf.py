@@ -11,16 +11,16 @@ import pytest
 from fpdf import FPDF
 from PIL import Image
 
+from kg_poc.adapters.docint.apple_vision import AppleVisionOcr, parse_json
+from kg_poc.adapters.docint.ollama_chart import OllamaVisionChart
+from kg_poc.adapters.docint.tesseract import TesseractOcr, parse_tsv
 from kg_poc.config import Settings
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
-from kg_poc.docint.charts.ollama import OllamaVisionChart
 from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.model import Block, BlockKind
-from kg_poc.docint.ocr.apple_vision import AppleVisionOcr, parse_json
 from kg_poc.docint.ocr.none import NoOcr
 from kg_poc.docint.ocr.ports import OcrLine, OcrUnavailableError
-from kg_poc.docint.ocr.tesseract import TesseractOcr, parse_tsv
 from kg_poc.docint.pdf.reader import PdfBlockReader
 from kg_poc.docint.pictures import PictureReader
 from kg_poc.docint.readers.image import ImageReader
@@ -197,7 +197,7 @@ def test_ocr_output_parsers_and_engine_availability(monkeypatch: pytest.MonkeyPa
     assert not TesseractOcr(binary="").available()
     with pytest.raises(OcrUnavailableError, match="not installed"):
         TesseractOcr(binary="").read(b"")
-    monkeypatch.setattr("kg_poc.docint.ocr.apple_vision.platform.system", lambda: "Linux")
+    monkeypatch.setattr("kg_poc.adapters.docint.apple_vision.platform.system", lambda: "Linux")
     assert not AppleVisionOcr().available()
     with pytest.raises(OcrUnavailableError, match="needs a Mac"):
         AppleVisionOcr().read(b"")
@@ -208,12 +208,12 @@ def test_ocr_output_parsers_and_engine_availability(monkeypatch: pytest.MonkeyPa
 def test_the_ocr_engine_follows_the_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ocr_for(Settings(ocr_engine="none")).name == "none"
     assert ocr_for(Settings(ocr_engine="tesseract")).name == "tesseract"
-    monkeypatch.setattr("kg_poc.docint.ocr.tesseract.TesseractOcr.available", lambda *_: False)
-    monkeypatch.setattr("kg_poc.docint.ocr.apple_vision.AppleVisionOcr.available", lambda *_: False)
+    monkeypatch.setattr("kg_poc.adapters.docint.tesseract.TesseractOcr.available", lambda *_: False)
+    monkeypatch.setattr("kg_poc.adapters.docint.apple_vision.AppleVisionOcr.available", lambda *_: False)
     assert ocr_for(Settings(ocr_engine="auto")).name == "none"
-    monkeypatch.setattr("kg_poc.docint.ocr.apple_vision.AppleVisionOcr.available", lambda *_: True)
+    monkeypatch.setattr("kg_poc.adapters.docint.apple_vision.AppleVisionOcr.available", lambda *_: True)
     assert ocr_for(Settings(ocr_engine="auto")).name == "apple-vision"
-    monkeypatch.setattr("kg_poc.docint.ocr.tesseract.TesseractOcr.available", lambda *_: True)
+    monkeypatch.setattr("kg_poc.adapters.docint.tesseract.TesseractOcr.available", lambda *_: True)
     assert ocr_for(Settings(ocr_engine="auto")).name == "apple-vision"  # both present: Apple Vision reads charts better
     assert [c.name for c in chart_interpreters_for(Settings())] == ["ocr-paired"]
     assert [c.name for c in chart_interpreters_for(Settings(vision_model="llava"))] == ["ollama-vision", "ocr-paired"]

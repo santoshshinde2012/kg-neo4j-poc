@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from kg_poc.adapters.docint.ollama_extractor import OllamaExtractor
 from kg_poc.config import Settings
 from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache
 from kg_poc.docint.graph.checker import OntologyChecker
@@ -14,7 +15,6 @@ from kg_poc.docint.graph.communities.service import CommunityService
 from kg_poc.docint.graph.communities.summarize import RuleSummarizer
 from kg_poc.docint.graph.curation import MergeCuration
 from kg_poc.docint.graph.extractors.gazetteer import load_gazetteer
-from kg_poc.docint.graph.extractors.llm import OllamaExtractor
 from kg_poc.docint.graph.extractors.rules import RuleExtractor
 from kg_poc.docint.graph.harvest import ChunkHarvester
 from kg_poc.docint.graph.integrity import StoreIntegrity

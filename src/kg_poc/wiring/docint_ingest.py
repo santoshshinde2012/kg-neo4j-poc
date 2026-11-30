@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 
+from kg_poc.adapters.docint.apple_vision import AppleVisionOcr
+from kg_poc.adapters.docint.clamav import ClamAvScanner, clamav_ready
+from kg_poc.adapters.docint.converters import LibreOfficeConverter, TextutilConverter
+from kg_poc.adapters.docint.ollama_chart import OllamaVisionChart
+from kg_poc.adapters.docint.process_guard import DirectGuard, ProcessGuard
+from kg_poc.adapters.docint.tesseract import TesseractOcr
 from kg_poc.config import Settings
 from kg_poc.docint.acl import ChainedAcl, FileSystemAcl, ManifestAcl
 from kg_poc.docint.archive import ZipExpander
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
-from kg_poc.docint.charts.ollama import OllamaVisionChart
 from kg_poc.docint.charts.ports import ChartInterpreter
 from kg_poc.docint.frontdoor import (
     FrontDoor,
@@ -18,18 +23,9 @@ from kg_poc.docint.frontdoor import (
     PasswordProtectionCheck,
     SizeLimitCheck,
 )
-from kg_poc.docint.frontdoor.scanners import (
-    ClamAvScanner,
-    MalwareScanner,
-    ScannerCheck,
-    StubScanner,
-    clamav_ready,
-)
-from kg_poc.docint.guards import DirectGuard, ProcessGuard
-from kg_poc.docint.ocr.apple_vision import AppleVisionOcr
+from kg_poc.docint.frontdoor.scanners import MalwareScanner, ScannerCheck, StubScanner
 from kg_poc.docint.ocr.none import NoOcr
 from kg_poc.docint.ocr.ports import OcrEngine
-from kg_poc.docint.ocr.tesseract import TesseractOcr
 from kg_poc.docint.pdf.forms import FormExtractor
 from kg_poc.docint.pdf.furniture import FurnitureExtractor
 from kg_poc.docint.pdf.pictures import PictureExtractor, ScanExtractor
@@ -46,7 +42,7 @@ from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.epub import EpubReader
 from kg_poc.docint.readers.html import HtmlReader
 from kg_poc.docint.readers.image import ImageReader
-from kg_poc.docint.readers.legacy import Converter, LibreOfficeConverter, TextutilConverter, legacy_readers
+from kg_poc.docint.readers.legacy import Converter, legacy_readers
 from kg_poc.docint.readers.markdown import MarkdownBlockReader
 from kg_poc.docint.readers.odt import OdtReader
 from kg_poc.docint.readers.pptx import PptxReader

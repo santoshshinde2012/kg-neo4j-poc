@@ -239,7 +239,7 @@ OCR engine (KG_OCR=auto): AppleVisionOcr
 
 **Proof**
 
-- Code: `src/kg_poc/docint/ocr/ports.py`, `src/kg_poc/docint/ocr/apple_vision.py`
+- Code: `src/kg_poc/docint/ocr/ports.py`, `src/kg_poc/adapters/docint/apple_vision.py`
 - Test: `tests/unit/test_docint_pdf.py`
 
 ## Step 7: Tables

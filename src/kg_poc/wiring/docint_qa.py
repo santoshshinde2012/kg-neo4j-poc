@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
 from kg_poc.config import Settings
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
 from kg_poc.docint.qa.cypher import CountingHandler, RuleCypherPlanner
 from kg_poc.docint.qa.focus import TitleFocus
-from kg_poc.docint.qa.general import NoGeneral, OllamaGeneral
+from kg_poc.docint.qa.general import NoGeneral
 from kg_poc.docint.qa.handlers import BigPictureHandler, LinkedHandler, SheetHandler, SimpleFactHandler
 from kg_poc.docint.qa.policy import LadderPolicy
 from kg_poc.docint.qa.ports import (
@@ -25,7 +26,7 @@ from kg_poc.docint.qa.rewriter import RuleRewriter
 from kg_poc.docint.qa.router import RuleRouter
 from kg_poc.docint.qa.service import DocQuestionAnswerer
 from kg_poc.docint.qa.statistics import CorpusStatistics
-from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter, OllamaWriter
+from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter
 from kg_poc.wiring.docint_graph import GraphServices
 from kg_poc.wiring.docint_search import SearchServices
 

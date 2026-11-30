@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from kg_poc.adapters.docint.ollama_embedder import OllamaChunkEmbedder
 from kg_poc.config import Settings
 from kg_poc.docint.ports import DocStore
-from kg_poc.docint.search.embedding import HashingChunkEmbedder, OllamaChunkEmbedder
+from kg_poc.docint.search.embedding import HashingChunkEmbedder
 from kg_poc.docint.search.evaluation import Variants
 from kg_poc.docint.search.indexing import ChunkIndexer
 from kg_poc.docint.search.memory_index import InMemoryChunkIndex

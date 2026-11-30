@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
@@ -18,7 +19,7 @@ from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
 from kg_poc.docint.qa.cypher import CountingHandler, CypherGuard, CypherRejectedError, QueryPlan, RuleCypherPlanner
 from kg_poc.docint.qa.focus import TitleFocus
-from kg_poc.docint.qa.general import NoGeneral, OllamaGeneral
+from kg_poc.docint.qa.general import NoGeneral
 from kg_poc.docint.qa.graph_walk import walk
 from kg_poc.docint.qa.handlers import BigPictureHandler
 from kg_poc.docint.qa.model import AskContext, Cause, Claim, DocAnswer, Evidence, EvidenceItem, Review, Route, Rung
@@ -28,7 +29,7 @@ from kg_poc.docint.qa.render import render, to_json
 from kg_poc.docint.qa.rewriter import RuleRewriter
 from kg_poc.docint.qa.router import RuleRouter
 from kg_poc.docint.qa.terms import sentences, stem, support
-from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter, OllamaWriter
+from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter
 from kg_poc.wiring.docint_qa import build_qa_services
 from tests.contracts.docstore_contract import sample_build
 

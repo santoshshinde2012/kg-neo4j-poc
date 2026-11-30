@@ -8,9 +8,9 @@ import re
 import urllib.error
 from collections.abc import Sequence
 
+from kg_poc.adapters.docint.ollama_http import Post, http_post
 from kg_poc.docint.charts.ports import ChartReading
 from kg_poc.docint.ocr.ports import OcrLine
-from kg_poc.docint.ollama_http import Post, http_post
 
 _PROMPT = (
     "This image may be a chart. If it is, answer with JSON only: "

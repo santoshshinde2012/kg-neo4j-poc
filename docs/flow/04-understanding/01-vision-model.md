@@ -56,7 +56,7 @@ OCR engine (KG_OCR=auto): AppleVisionOcr
 
 ## Proof
 
-- Code: `src/kg_poc/docint/charts/ollama.py`, `src/kg_poc/docint/charts/chain.py`
+- Code: `src/kg_poc/adapters/docint/ollama_chart.py`, `src/kg_poc/docint/charts/chain.py`
 - Test: `tests/unit/test_docint_pdf.py`
 
 Back to the stage guide: [Understanding](../04-understanding.md). All steps: [the document flow](../README.md).
