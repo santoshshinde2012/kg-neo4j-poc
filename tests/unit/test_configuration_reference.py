@@ -27,9 +27,11 @@ def test_the_configuration_reference_names_every_variable() -> None:
 
 def test_the_configuration_reference_does_not_name_a_variable_nothing_reads() -> None:
     named = set(re.findall(r"`((?:KG|NEO4J|COMPOSE)_[A-Z0-9_]+)`", PAGE))
-    sources = "".join(
-        p.read_text(encoding="utf-8") for p in [ROOT / "run.sh", ROOT / "docker-compose.yml", ROOT / ".env.example"]
-    ) + "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py")) + "".join(
-        p.read_text(encoding="utf-8") for p in (ROOT / "tests").rglob("*.py")
+    sources = (
+        "".join(
+            p.read_text(encoding="utf-8") for p in [ROOT / "run.sh", ROOT / "docker-compose.yml", ROOT / ".env.example"]
+        )
+        + "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src").rglob("*.py"))
+        + "".join(p.read_text(encoding="utf-8") for p in (ROOT / "tests").rglob("*.py"))
     )
     assert not sorted(v for v in named if v not in sources)
