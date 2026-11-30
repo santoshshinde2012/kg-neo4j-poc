@@ -131,13 +131,14 @@ def _text() -> str:
 
 def test_every_image_in_docs_images_is_used() -> None:
     text = _text()
+    images = ROOT / "docs" / "images"
     unused = sorted(
-        p.name
-        for p in (ROOT / "docs" / "images").glob("*.svg")
-        if p.stem not in text and f"images/{p.name}" not in text
+        str(p.relative_to(images))
+        for p in images.rglob("*.svg")
+        if p.stem not in text and f"images/{p.relative_to(images)}" not in text
     )
     assert not unused, f"images no document mentions: {unused}"
-    for svg in (ROOT / "docs" / "images").glob("*.svg"):
+    for svg in images.rglob("*.svg"):
         assert svg.with_suffix(".png").exists(), f"{svg.name} has no 2x PNG beside it"
 
 

@@ -40,8 +40,8 @@ screenshots are taken from the same run, and each names the Cypher query in `exa
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-journey-dark.svg">
-    <img src="images/one-pdf-journey-light.svg" alt="The end-to-end journey of one PDF into a knowledge graph in thirteen stages: the input PDF, scan, parse, chunk, embed, extract, resolve, load into Neo4j, visualize, retrieve, answer with citations, evaluate, and re-run, update or remove." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-journey-dark.svg">
+    <img src="images/one-pdf/one-pdf-journey-light.svg" alt="The end-to-end journey of one PDF into a knowledge graph in thirteen stages: the input PDF, scan, parse, chunk, embed, extract, resolve, load into Neo4j, visualize, retrieve, answer with citations, evaluate, and re-run, update or remove." width="900">
   </picture>
 </p>
 
@@ -69,8 +69,8 @@ The stages run in this order in the code: `docs ingest` does stages 2 to 4, `doc
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-input-dark.svg">
-    <img src="images/one-pdf-input-light.svg" alt="The content types on the four pages of the sample PDF. Page 1 has a heading, a paragraph, a list, a table, a caption, a footnote, a link, and a header and footer. Page 2 has a picture chart, a chart drawn as shapes and an equation. Page 3 has two columns. Page 4 is a scanned page. Colors show handled, partly handled and not handled." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-input-dark.svg">
+    <img src="images/one-pdf/one-pdf-input-light.svg" alt="The content types on the four pages of the sample PDF. Page 1 has a heading, a paragraph, a list, a table, a caption, a footnote, a link, and a header and footer. Page 2 has a picture chart, a chart drawn as shapes and an equation. Page 3 has two columns. Page 4 is a scanned page. Colors show handled, partly handled and not handled." width="900">
   </picture>
 </p>
 
@@ -117,8 +117,8 @@ apply. Stage 13 adds a second version.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-scan-dark.svg">
-    <img src="images/one-pdf-scan-light.svg" alt="Scan. The PDF is hashed, its true type is read from the bytes, it is checked against malware signatures and its access rules are copied. A file that passes goes on to parsing; a file that fails is held for review." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-scan-dark.svg">
+    <img src="images/one-pdf/one-pdf-scan-light.svg" alt="Scan. The PDF is hashed, its true type is read from the bytes, it is checked against malware signatures and its access rules are copied. A file that passes goes on to parsing; a file that fails is held for review." width="900">
   </picture>
 </p>
 
@@ -155,8 +155,8 @@ filters by them.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-parse-dark.svg">
-    <img src="images/one-pdf-parse-light.svg" alt="Parse. The PDF pages go through the PDF reader, which returns typed elements: headings, paragraphs, lists, tables, figures, form fields, scanned text and the header and footer, each with a page and a box." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-parse-dark.svg">
+    <img src="images/one-pdf/one-pdf-parse-light.svg" alt="Parse. The PDF pages go through the PDF reader, which returns typed elements: headings, paragraphs, lists, tables, figures, form fields, scanned text and the header and footer, each with a page and a box." width="900">
   </picture>
 </p>
 
@@ -342,8 +342,8 @@ uv run python scripts/flow_probe.py blocks examples/one-pdf/input/vendor-review.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-chunk-dark.svg">
-    <img src="images/one-pdf-chunk-light.svg" alt="Chunk. Elements are grouped under their headings as sections, and sections are cut into chunks that are written to Neo4j. Each chunk carries a where-am-I line, an overlap with the one before, summaries for tables and figures, and a link to the next chunk." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-chunk-dark.svg">
+    <img src="images/one-pdf/one-pdf-chunk-light.svg" alt="Chunk. Elements are grouped under their headings as sections, and sections are cut into chunks that are written to Neo4j. Each chunk carries a where-am-I line, an overlap with the one before, summaries for tables and figures, and a link to the next chunk." width="900">
   </picture>
 </p>
 
@@ -444,8 +444,8 @@ nodes. The nesting only shows in the "where am I" line.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-embed-dark.svg">
-    <img src="images/one-pdf-embed-light.svg" alt="Embed. Each chunk goes through the hashing embedder to get a 256-dimension vector. The vector index and the full-text index both sit on the Chunk node in Neo4j." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-embed-dark.svg">
+    <img src="images/one-pdf/one-pdf-embed-light.svg" alt="Embed. Each chunk goes through the hashing embedder to get a 256-dimension vector. The vector index and the full-text index both sit on the Chunk node in Neo4j." width="900">
   </picture>
 </p>
 
@@ -490,8 +490,8 @@ chunk, model, dimensions, first_values
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-extract-dark.svg">
-    <img src="images/one-pdf-extract-light.svg" alt="Extract. Each chunk goes to the extractor, which uses the classes and relations of the ontology. The checker drops what the evidence does not support. What remains is stored as mentions and facts, each with its sentence and a confidence." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-extract-dark.svg">
+    <img src="images/one-pdf/one-pdf-extract-light.svg" alt="Extract. Each chunk goes to the extractor, which uses the classes and relations of the ontology. The checker drops what the evidence does not support. What remains is stored as mentions and facts, each with its sentence and a confidence." width="900">
   </picture>
 </p>
 
@@ -571,8 +571,8 @@ rest. Stage 12 shows one such miss.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-resolve-dark.svg">
-    <img src="images/one-pdf-resolve-light.svg" alt="Resolve. A mention in the text and a name in a footnote go through four layers: strong id, normalized name, a judge and a review queue. A match becomes a SAME_AS link to one canonical entity, which can join a community." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-resolve-dark.svg">
+    <img src="images/one-pdf/one-pdf-resolve-light.svg" alt="Resolve. A mention in the text and a name in a footnote go through four layers: strong id, normalized name, a judge and a review queue. A match becomes a SAME_AS link to one canonical entity, which can join a community." width="900">
   </picture>
 </p>
 
@@ -641,8 +641,8 @@ Query `examples/one-pdf/queries/view-communities.cypher`: each entity points to 
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-load-dark.svg">
-    <img src="images/one-pdf-load-light.svg" alt="Load. Two writes, the document graph from ingest and the entity graph from the graph build, fill Neo4j. The database holds constraints, indexes, nodes, relationships and properties, and integrity rules check the result." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-load-dark.svg">
+    <img src="images/one-pdf/one-pdf-load-light.svg" alt="Load. Two writes, the document graph from ingest and the entity graph from the graph build, fill Neo4j. The database holds constraints, indexes, nodes, relationships and properties, and integrity rules check the result." width="900">
   </picture>
 </p>
 
@@ -1028,8 +1028,8 @@ The equation is searchable text and nothing more. The stray `1.2` at the end is 
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-present-dark.svg">
-    <img src="images/one-pdf-present-light.svg" alt="Present. Neo4j Browser reads the database and draws six views, each from one Cypher query: the document map, the entities in their chunks, the entity network, the communities, the schema and the citation path." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-present-dark.svg">
+    <img src="images/one-pdf/one-pdf-present-light.svg" alt="Present. Neo4j Browser reads the database and draws six views, each from one Cypher query: the document map, the entities in their chunks, the entity network, the communities, the schema and the citation path." width="900">
   </picture>
 </p>
 
@@ -1089,8 +1089,8 @@ style is set by the screenshot script and is not stored in the database.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-retrieve-dark.svg">
-    <img src="images/one-pdf-retrieve-light.svg" alt="Retrieve. A question goes to keyword search, vector search and a walk over the entity graph. Rank fusion merges the lists, a re-ranker orders them, and the evidence comes back with its page and box." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-retrieve-dark.svg">
+    <img src="images/one-pdf/one-pdf-retrieve-light.svg" alt="Retrieve. A question goes to keyword search, vector search and a walk over the entity graph. Rank fusion merges the lists, a re-ranker orders them, and the evidence comes back with its page and box." width="900">
   </picture>
 </p>
 
@@ -1272,8 +1272,8 @@ How well each mode does is measured in stage 12.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-answer-dark.svg">
-    <img src="images/one-pdf-answer-light.svg" alt="Answer. A question is routed to one of five paths, evidence is gathered, an extractive writer quotes it, a claim checker removes unsupported claims, the answer ladder picks one of four rungs, and the cited answer names the page and chunk." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-answer-dark.svg">
+    <img src="images/one-pdf/one-pdf-answer-light.svg" alt="Answer. A question is routed to one of five paths, evidence is gathered, an extractive writer quotes it, a claim checker removes unsupported claims, the answer ladder picks one of four rungs, and the cited answer names the page and chunk." width="900">
   </picture>
 </p>
 
@@ -1492,8 +1492,8 @@ only as related text).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-evaluate-dark.svg">
-    <img src="images/one-pdf-evaluate-light.svg" alt="Evaluate. Five checks run on the finished graph and index: integrity rules, entity precision and recall against a marked sample, search recall, the golden answer questions and answer quality. The result is a pass or a regression." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-evaluate-dark.svg">
+    <img src="images/one-pdf/one-pdf-evaluate-light.svg" alt="Evaluate. Five checks run on the finished graph and index: integrity rules, entity precision and recall against a marked sample, search recall, the golden answer questions and answer quality. The result is a pass or a regression." width="900">
   </picture>
 </p>
 
@@ -1625,8 +1625,8 @@ Operations metrics
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf-lifecycle-dark.svg">
-    <img src="images/one-pdf-lifecycle-light.svg" alt="Re-run, update, remove. Re-ingest compares file hashes, reads only what is new or changed, rebuilds the graph and the index, and keeps old versions with valid dates. Delete removes a document and everything only it supported, and the audit trail records both." width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-lifecycle-dark.svg">
+    <img src="images/one-pdf/one-pdf-lifecycle-light.svg" alt="Re-run, update, remove. Re-ingest compares file hashes, reads only what is new or changed, rebuilds the graph and the index, and keeps old versions with valid dates. Delete removes a document and everything only it supported, and the audit trail records both." width="900">
   </picture>
 </p>
 

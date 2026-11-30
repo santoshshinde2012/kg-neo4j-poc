@@ -35,3 +35,9 @@ test edits `sys.path`.
 Every shell script starts with `#!/usr/bin/env bash`, a comment that says what it does and what it changes, and
 `set -uo pipefail`. The capture scripts leave out `-e` on purpose: a command that exits non-zero (a declined question,
 a failed gate) is recorded in the saved output instead of stopping the run. The other scripts use `set -euo pipefail`.
+
+## Where images go
+
+`docs/images/` holds the shared figures. Each page that has its own captures also has a folder of the same name
+(`walkthrough/`, `flow/`, `one-pdf/`). The one-PDF figures (`one-pdf-*-light/dark.svg` and `.png`) are written into
+`docs/images/one-pdf/`, next to that page's screenshots; `visuals/output.py` decides the folder from the figure name.
