@@ -1,14 +1,14 @@
 $ ./run.sh test
 $ uv lock --check
-Resolved 22 packages in 4ms
+Resolved 22 packages in 3ms
 $ ruff check
 All checks passed!
 $ ruff format --check
-314 files already formatted
+329 files already formatted
 $ mypy (strict)
-Success: no issues found in 314 source files
+Success: no issues found in 328 source files
 coverage (unit)               94%
-1082 passed in 30.89s
+1099 passed in 33.04s
 ============================= test session starts ==============================
 
 test_neo4j_answers_match_in_memory_answers PASSED [  3%]
@@ -41,5 +41,5 @@ test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 96%]
 test_settings_used_by_integration_are_local PASSED [100%]
 
 coverage (unit + integration) 97%
-============================= 28 passed in 33.24s ==============================
-total elapsed: 147 s
+============================= 28 passed in 35.94s ==============================
+total elapsed: 154 s

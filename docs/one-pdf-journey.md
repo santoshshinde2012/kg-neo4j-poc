@@ -19,6 +19,7 @@ screenshots are taken from the same run, and each names the Cypher query in `exa
 ## Contents
 
 1. [The journey at a glance](#the-journey-at-a-glance)
+   - [How the thirteen stages map to the seven](#how-the-thirteen-stages-map-to-the-seven-stages-of-the-flow)
 2. [Stage 1: the input PDF and its content types](#stage-1-the-input-pdf-and-its-content-types)
 3. [Stage 2: scan and intake](#stage-2-scan-and-intake)
 4. [Stage 3: parse into typed elements](#stage-3-parse-into-typed-elements)
@@ -65,7 +66,28 @@ The stages run in this order in the code: `docs ingest` does stages 2 to 4, `doc
 `docs graph build` does stages 6 and 7. Stage 8 is what those three commands left in Neo4j, stage 9 reads it, and stages
 10 to 12 use it. The page follows the logical order and says where the command order differs.
 
+## How the thirteen stages map to the seven stages of the flow
+
+The [document flow](flow/README.md) describes the same path as seven stages of the architecture; this page follows one PDF in thirteen. Each row says which stage of one view is which stage of the other, the command that does it and what comes out.
+
+| Document flow (7 stages) | One PDF (13 stages) | Command that does it | What comes out |
+|---|---|---|---|
+| 1. [Business sources](flow/01-business-sources.md) | [1. Input](#stage-1-the-input-pdf-and-its-content-types) | the files and `manifest.json` in a folder | files to check |
+| 2. [Intake](flow/02-intake.md) | [2. Scan](#stage-2-scan-and-intake) | `./run.sh docs ingest <folder>` | an accepted file, or a review item with a reason |
+| 3. [Content extraction](flow/03-content-extraction.md) | [3. Parse](#stage-3-parse-into-typed-elements) | `./run.sh docs ingest <folder>` | typed blocks with a page and a box |
+| 4. [Understanding](flow/04-understanding.md) | [4. Chunk](#stage-4-chunk-and-write-the-document-graph) | `./run.sh docs ingest <folder>` | one document model, masked chunks, written to Neo4j |
+| 6. [Knowledge stores](flow/06-knowledge-stores.md) (vector and keyword index) | [5. Embed](#stage-5-embed-and-index) | `./run.sh docs index` | a vector and a keyword entry for each chunk |
+| 5. [Graph building](flow/05-graph-building.md) | [6. Extract](#stage-6-extract-entities-and-relations) and [7. Resolve](#stage-7-resolve-entities) | `./run.sh docs graph build` | the entity graph, merges that can be undone, communities |
+| 6. [Knowledge stores](flow/06-knowledge-stores.md) | [8. Load](#stage-8-load-and-schema-in-neo4j) and [9. Present](#stage-9-present-and-visualize-the-graph) | what the three commands above left in Neo4j, read in Neo4j Browser | schema, constraints, indexes, counts and the drawn graph |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [10. Retrieve](#stage-10-retrieve) | `./run.sh docs search "<query>"` | ranked chunks |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [11. Answer](#stage-11-answer-with-citations) | `./run.sh docs ask "<question>"` | a cited answer on one rung of the ladder |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [12. Evaluate](#stage-12-evaluate) | `./run.sh docs graph eval`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary`, `docs metrics` | entity, search and answer scores, a canary result and the metrics |
+| 7. [Use and operate](flow/07-use-and-operate.md) | [13. Lifecycle](#stage-13-re-run-update-and-remove) | `./run.sh docs reingest`, `docs delete` | only what changed is rebuilt; a removed document leaves nothing behind |
+
+
 ## Stage 1: the input PDF and its content types
+
+Stage 1 of 13. **In:** The PDF file and `manifest.json`. **Out:** A file with an id, a version and a valid-from date, ready to scan. Previous: [the journey at a glance](#the-journey-at-a-glance). Next: [Stage 2](#stage-2-scan-and-intake). Flow guide: [Business sources](flow/01-business-sources.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -115,6 +137,8 @@ apply. Stage 13 adds a second version.
 
 ## Stage 2: scan and intake
 
+Stage 2 of 13. **In:** The file. **Out:** Its hash, its true type and its access rules, or a review item with a reason. Previous: [Stage 1](#stage-1-the-input-pdf-and-its-content-types). Next: [Stage 3](#stage-3-parse-into-typed-elements). Flow guide: [Intake](flow/02-intake.md). [Contents](#contents).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-scan-dark.svg">
@@ -152,6 +176,8 @@ line says so), see [protection](protection.md). The access rules are stored and 
 filters by them.
 
 ## Stage 3: parse into typed elements
+
+Stage 3 of 13. **In:** The accepted PDF. **Out:** Typed elements (heading, paragraph, list, table, figure, header, footer), each with a page and a box. Previous: [Stage 2](#stage-2-scan-and-intake). Next: [Stage 4](#stage-4-chunk-and-write-the-document-graph). Flow guide: [Content extraction](flow/03-content-extraction.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -340,6 +366,8 @@ uv run python scripts/flow_probe.py blocks examples/one-pdf/input/vendor-review.
 
 ## Stage 4: chunk and write the document graph
 
+Stage 4 of 13. **In:** The typed elements. **Out:** Sections and chunks, written to Neo4j with their "where am I" lines. Previous: [Stage 3](#stage-3-parse-into-typed-elements). Next: [Stage 5](#stage-5-embed-and-index). Flow guide: [Understanding](flow/04-understanding.md). [Contents](#contents).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-chunk-dark.svg">
@@ -442,6 +470,8 @@ nodes. The nesting only shows in the "where am I" line.
 
 ## Stage 5: embed and index
 
+Stage 5 of 13. **In:** The chunks. **Out:** A vector and a full-text entry for each chunk. Previous: [Stage 4](#stage-4-chunk-and-write-the-document-graph). Next: [Stage 6](#stage-6-extract-entities-and-relations). Flow guide: [Knowledge stores](flow/06-knowledge-stores.md). [Contents](#contents).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-embed-dark.svg">
@@ -486,7 +516,11 @@ chunk, model, dimensions, first_values
 "VENDOR-REVIEW@1:c009", "hashing-256", 256, [0.079, 0.079, -0.159, 0.0, 0.0, 0.0]
 ```
 
+**Limits.** The embedder is a hashing stand-in that matches words and not meaning, so a question worded differently from the text can miss; a real embedding model plugs in through the same port. The keyword index needs the exact word.
+
 ## Stage 6: extract entities and relations
+
+Stage 6 of 13. **In:** The chunks. **Out:** Entities and relations, each with the sentence that supports it. Previous: [Stage 5](#stage-5-embed-and-index). Next: [Stage 7](#stage-7-resolve-entities). Flow guide: [Graph building](flow/05-graph-building.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -569,6 +603,8 @@ rest. Stage 12 shows one such miss.
 
 ## Stage 7: resolve entities
 
+Stage 7 of 13. **In:** The extracted entities. **Out:** Merged entities, links that can be undone, and a review queue. Previous: [Stage 6](#stage-6-extract-entities-and-relations). Next: [Stage 8](#stage-8-load-and-schema-in-neo4j). Flow guide: [Graph building](flow/05-graph-building.md). [Contents](#contents).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-resolve-dark.svg">
@@ -638,6 +674,8 @@ pair of two, which is too small to form a community, so the two groups hold six 
 Query `examples/one-pdf/queries/view-communities.cypher`: each entity points to its community with `IN_COMMUNITY`.
 
 ## Stage 8: load and schema in Neo4j
+
+Stage 8 of 13. **In:** Everything the three commands above wrote. **Out:** The schema, constraints, indexes and counts in Neo4j, and where each content type ended up. Previous: [Stage 7](#stage-7-resolve-entities). Next: [Stage 9](#stage-9-present-and-visualize-the-graph). Flow guide: [Knowledge stores](flow/06-knowledge-stores.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -1026,6 +1064,8 @@ The equation is searchable text and nothing more. The stray `1.2` at the end is 
 
 ## Stage 9: present and visualize the graph
 
+Stage 9 of 13. **In:** The graph in Neo4j. **Out:** Pictures of it in Neo4j Browser, each with the Cypher that makes it. Previous: [Stage 8](#stage-8-load-and-schema-in-neo4j). Next: [Stage 10](#stage-10-retrieve). Flow guide: [Knowledge stores](flow/06-knowledge-stores.md). [Contents](#contents).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-present-dark.svg">
@@ -1086,6 +1126,8 @@ terminal, which is how the outputs on this page were captured. Browser colors th
 style is set by the screenshot script and is not stored in the database.
 
 ## Stage 10: retrieve
+
+Stage 10 of 13. **In:** A query. **Out:** Ranked chunks (keyword, vector, hybrid, re-ranked) and the neighbours found by a walk over the graph. Previous: [Stage 9](#stage-9-present-and-visualize-the-graph). Next: [Stage 11](#stage-11-answer-with-citations). Flow guide: [Use and operate](flow/07-use-and-operate.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -1269,6 +1311,8 @@ only mention is the footnote chunk on page 1.
 How well each mode does is measured in stage 12.
 
 ## Stage 11: answer with citations
+
+Stage 11 of 13. **In:** A question. **Out:** A checked answer on one rung of the ladder, with the page and the chunk it cites. Previous: [Stage 10](#stage-10-retrieve). Next: [Stage 12](#stage-12-evaluate). Flow guide: [Use and operate](flow/07-use-and-operate.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -1490,6 +1534,8 @@ only as related text).
 
 ## Stage 12: evaluate
 
+Stage 12 of 13. **In:** The finished graph and the gold files in `examples/one-pdf/gold/`. **Out:** Scores, a pass or a fail and the metrics. Previous: [Stage 11](#stage-11-answer-with-citations). Next: [Stage 13](#stage-13-re-run-update-and-remove). Flow guide: [Use and operate](flow/07-use-and-operate.md). [Contents](#contents).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-evaluate-dark.svg">
@@ -1610,9 +1656,9 @@ Operations metrics
     partial               0 (0%)
     declined              5 (24%)
   thumbs-up rate          no votes yet
-  p95 answer time         148.4 ms
-  cost per 1,000 pages    $0.019521 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000372 (ingest compute spread over the questions asked)
+  p95 answer time         183.8 ms
+  cost per 1,000 pages    $0.021382 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000407 (ingest compute spread over the questions asked)
   graph health            Entity 15, Canonical 14, Mention 21, SAME_AS 1, Fact 5, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -1621,7 +1667,11 @@ Operations metrics
 
 `p95 answer time` and the cost lines vary from run to run; this is one run.
 
+**Limits.** The gold files are small and made for this one PDF, so the scores show that the checks work and say little about quality on other documents. The entity check fails on purpose, and the canary and metrics vary from run to run.
+
 ## Stage 13: re-run, update and remove
+
+Stage 13 of 13. **In:** A re-run, a changed file or a delete request. **Out:** Only what changed is rebuilt, or nothing of the document is left. Previous: [Stage 12](#stage-12-evaluate). Next: [content types at every stage](#content-types-at-every-stage). Flow guide: [Use and operate](flow/07-use-and-operate.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -1830,8 +1880,8 @@ Both deletes are in the audit trail (times are UTC):
 <!-- output: s13-audit -->
 ```text
 audit trail: 2 events
-  2026-11-30T11:30:22+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
-  2026-11-30T11:30:25+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-11-30T13:30:29+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-11-30T13:30:32+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
 ```
 
 Loading the original folder again brings the graph back, the same as before:
@@ -1947,6 +1997,8 @@ Other limits that showed up on this page:
   [flow guides](flow/05-graph-building.md).
 
 ## Run it yourself
+
+You need Docker running and [uv](https://docs.astral.sh/uv/) installed (the [prerequisites](reference.md#prerequisites) list versions and ports). The Neo4j Browser screenshots also need Google Chrome, and a failed screenshot only warns. No API keys or network are needed after the first image pull. The terms are in the [glossary](glossary.md).
 
 The whole page can be re-created from a clean database with one command. It resets the demo data, runs all thirteen
 stages, takes the screenshots, fills this page and leaves Neo4j running with the one PDF loaded again:

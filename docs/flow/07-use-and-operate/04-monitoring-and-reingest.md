@@ -1,6 +1,6 @@
 # Use and operate: Monitoring and re-ingest
 
-Step 4 of 4 in [Use and operate](../07-use-and-operate.md), part 7 of 7 in the [document flow](../README.md). Previous: [Use and operate: Business users](03-business-users.md).
+Step 4 of 4 in [Use and operate](../07-use-and-operate.md), part 7 of 7 in the [document flow](../README.md). Previous: [Use and operate: Business users](03-business-users.md). Next: [one PDF into a knowledge graph](../../one-pdf-journey.md), the same flow in thirteen stages.
 
 <p align="center">
   <picture>
@@ -44,9 +44,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         147.3 ms
-  cost per 1,000 pages    $0.017900 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000895 (ingest compute spread over the questions asked)
+  p95 answer time         140.5 ms
+  cost per 1,000 pages    $0.025728 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00001286 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)

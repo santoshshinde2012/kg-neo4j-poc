@@ -1,9 +1,9 @@
-2026-11-29T07:18:21+00:00  registered        R0001  v1
-2026-11-29T07:18:22+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-29T07:18:22+00:00  activated         R0001  previous=None
-2026-11-29T07:18:22+00:00  registered        R0002  v2 (faults: stale-temperature:HO-600:200)
-2026-11-29T07:18:22+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
-2026-11-29T07:18:22+00:00  registered        R0003  v2
-2026-11-29T07:18:23+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-29T07:18:23+00:00  activated         R0003  previous=R0001
-2026-11-29T07:18:23+00:00  activated         R0001  previous=R0003
+2026-11-30T13:40:50+00:00  registered        R0001  v1
+2026-11-30T13:40:50+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-30T13:40:50+00:00  activated         R0001  previous=None
+2026-11-30T13:40:50+00:00  registered        R0002  v2 (faults: stale-temperature:HO-600:200)
+2026-11-30T13:40:51+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
+2026-11-30T13:40:51+00:00  registered        R0003  v2
+2026-11-30T13:40:51+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-11-30T13:40:51+00:00  activated         R0003  previous=R0001
+2026-11-30T13:40:51+00:00  activated         R0001  previous=R0003

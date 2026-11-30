@@ -5,6 +5,28 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-30
+
+Documentation and saved-output refresh for 1.2.0. No change to the code that runs.
+
+### Added
+
+- The workflow documents are easier to enter and to follow: a table that maps the seven stages of the flow to the
+  thirteen stages of the one-PDF page (in the README, the docs index, the flow index and the one-PDF page, with the
+  command and the output of each); a "before you start" list, a table of every format traced end to end and a short
+  list of terms in the flow index; and, for each of the thirteen one-PDF stages, an In and Out line, previous and next
+  links, a link to its flow guide and a limits note where one was missing.
+- The first and last step guides link back to the flow overview and on to the one-PDF page.
+- The glossary opens with the workflow's own terms (stage, box, journey stage, capture).
+
+### Changed
+
+- Every saved output, snapshot and figure was captured again from 1.2.0: the test counts and coverage in the badge,
+  the test-summary figure, the real-output tour and the verify table (1099 unit tests, 28 integration tests), the
+  walkthrough, flow and one-PDF captures, the findings tables and the Neo4j Browser screenshots. Only timings, ids and
+  timestamps differ from the earlier capture.
+- The social preview now says "Cited answers from a Neo4j graph and document passages, released like software."
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

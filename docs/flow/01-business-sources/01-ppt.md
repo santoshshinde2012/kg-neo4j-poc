@@ -1,6 +1,6 @@
 # Business sources: PPT
 
-Step 1 of 7 in [Business sources](../01-business-sources.md), part 1 of 7 in the [document flow](../README.md). Next: [Business sources: PDF](02-pdf.md).
+Step 1 of 7 in [Business sources](../01-business-sources.md), part 1 of 7 in the [document flow](../README.md). Previous: [the document flow overview](../README.md). Next: [Business sources: PDF](02-pdf.md).
 
 <p align="center">
   <picture>

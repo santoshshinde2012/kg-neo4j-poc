@@ -1,6 +1,6 @@
 # Use and operate
 
-Part 7 of 7 in the [document flow](README.md). Previous: [Knowledge stores](06-knowledge-stores.md). 
+Part 7 of 7 in the [document flow](README.md). Previous: [Knowledge stores](06-knowledge-stores.md). Next: [one PDF into a knowledge graph](../one-pdf-journey.md), the same flow in thirteen stages. 
 
 <p align="center">
   <picture>
@@ -223,7 +223,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
 <!-- output: s7-users-out -->
 ```text
 {
-  "answer_id": "A0001-184000",
+  "answer_id": "A0001-185000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -232,7 +232,7 @@ The answer's fields, a thumbs-up, and a report on the decline:
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 90.3,
+  "elapsed_ms": 52.79,
   "evidence": [
     {
       "id": "E1",
@@ -244,9 +244,9 @@ The answer's fields, a thumbs-up, and a report on the decline:
   ]
 }
 
-$ ./run.sh docs feedback A0001-184000 up
-recorded a thumbs up for A0001-184000
-$ ./run.sh docs report A0001-707000 "the contract should say"
+$ ./run.sh docs feedback A0001-185000 up
+recorded a thumbs up for A0001-185000
+$ ./run.sh docs report A0001-332000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```
 
@@ -292,9 +292,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         147.3 ms
-  cost per 1,000 pages    $0.017900 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000895 (ingest compute spread over the questions asked)
+  p95 answer time         140.5 ms
+  cost per 1,000 pages    $0.025728 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00001286 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -362,4 +362,4 @@ would read 1 file(s): 0 new, 1 changed; 1 unchanged
 
 ## Next steps
 
-Back to the [flow index](README.md), or run the whole thing with `scripts/capture_flow.sh`.
+Back to the [flow index](README.md), on to [one PDF into a knowledge graph](../one-pdf-journey.md), or run the whole thing with `scripts/capture_flow.sh`.

@@ -1,6 +1,6 @@
 # Business sources
 
-Part 1 of 7 in the [document flow](README.md). Next: [Intake](02-intake.md).
+Part 1 of 7 in the [document flow](README.md). Previous: [the document flow overview](README.md). Next: [Intake](02-intake.md).
 
 <p align="center">
   <picture>

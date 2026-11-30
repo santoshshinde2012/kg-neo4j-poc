@@ -11,7 +11,7 @@ from .canvas import Box, Canvas
 from .theme import CARD_H, DARK, Theme
 
 LOGO_BLUE = "#0969DA"
-TAGLINE = "Cited answers from a graph and manual passages, released like software."
+TAGLINE = "Cited answers from a Neo4j graph and document passages, released like software."
 NAME = "Graph Plus Documents"
 
 
