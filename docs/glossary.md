@@ -4,6 +4,17 @@ The words this proof of concept uses, what each one means here, and where to fin
 the guides. [Stage checklist](stage-checklist.md) lists every box of the seven stages with its code, command and test;
 this page explains the words.
 
+## The workflow
+
+| Term | In this proof of concept | Where to look |
+|---|---|---|
+| Stage | One of the seven parts of the architecture, from business sources to use and operate | [Document flow](flow/README.md) |
+| Box, step guide | One component inside a stage (OCR, chunking, entity resolution); each box has its own step guide | [Stage checklist](stage-checklist.md) |
+| Journey stage | One of the thirteen stages the one-PDF page follows, from the input file to re-run, update and remove | [One PDF into a knowledge graph](one-pdf-journey.md) |
+| Stage map | The picture of the seven stages, left to right | [README](../README.md) |
+| Capture | A real run of a command whose output is saved and shown in a guide, so the guide cannot drift from the code | `scripts/capture_flow.sh`, `scripts/capture_one_pdf.sh` |
+| Probe | A small command that runs one step on one file without a database | `scripts/flow_probe.py` |
+
 ## Sources and intake
 
 | Term | In this proof of concept | Where to look |
