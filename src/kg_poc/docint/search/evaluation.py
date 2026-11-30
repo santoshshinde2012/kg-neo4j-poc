@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.search.model import Hit, SearchFilter
 from kg_poc.docint.search.ports import Retriever
 
@@ -53,7 +53,7 @@ def _right(hit: Hit, question: Question) -> bool:
 
 
 def measure(
-    strategies: Mapping[str, Retriever], docs: DocStore, questions: list[Question], k: int = DEFAULT_K
+    strategies: Mapping[str, Retriever], docs: DocReader, questions: list[Question], k: int = DEFAULT_K
 ) -> list[Row]:
     """Measure each search strategy over the questions."""
     rows = []
@@ -77,7 +77,7 @@ def measure(
 Variants = Callable[[bool], Mapping[str, Retriever]]
 
 
-def compare_context(variants: Variants, docs: DocStore, questions: list[Question], k: int = DEFAULT_K) -> list[Row]:
+def compare_context(variants: Variants, docs: DocReader, questions: list[Question], k: int = DEFAULT_K) -> list[Row]:
     """Every strategy without the where-am-I line, then every strategy with it."""
     rows: list[Row] = []
     for with_context in (False, True):

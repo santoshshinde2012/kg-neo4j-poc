@@ -12,7 +12,7 @@ from kg_poc.docint.graph.curation import MergeCuration, closed_pairs
 from kg_poc.docint.graph.harvest import ChunkHarvester
 from kg_poc.docint.graph.model import GraphBuild
 from kg_poc.docint.graph.ports import EntityResolver, Extractor, GraphReader, GraphWriter, ReferenceLinker
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 
 
 class GraphService:
@@ -20,7 +20,7 @@ class GraphService:
 
     def __init__(
         self,
-        docs: DocStore,
+        docs: DocReader,
         reader: GraphReader,
         writer: GraphWriter,
         *,

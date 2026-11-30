@@ -9,7 +9,7 @@ from dataclasses import replace
 from kg_poc.docint.graph.model import GraphBuild
 from kg_poc.docint.graph.ports import GraphReader
 from kg_poc.docint.model import Artifact
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.catalog import DocCatalog
 from kg_poc.docint.qa.graph_walk import entities_in, walk
 from kg_poc.docint.qa.model import AskContext, Evidence, EvidenceItem
@@ -31,7 +31,7 @@ class SimpleFactHandler:
 
     path = "simple_fact"
 
-    def __init__(self, docs: DocStore, search: SearchService, mode: str = "rerank") -> None:
+    def __init__(self, docs: DocReader, search: SearchService, mode: str = "rerank") -> None:
         """Create the simple fact handler."""
         self._docs = docs
         self._search = search
@@ -49,7 +49,7 @@ class LinkedHandler:
 
     path = "linked"
 
-    def __init__(self, docs: DocStore, search: SearchService, graph: GraphReader) -> None:
+    def __init__(self, docs: DocReader, search: SearchService, graph: GraphReader) -> None:
         """Create the linked handler."""
         self._docs = docs
         self._search = search
@@ -151,7 +151,7 @@ class SheetHandler:
 
     path = "sheet"
 
-    def __init__(self, docs: DocStore) -> None:
+    def __init__(self, docs: DocReader) -> None:
         """Create the sheet handler."""
         self._docs = docs
 

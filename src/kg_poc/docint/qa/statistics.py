@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import math
 
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.terms import terms
 
 
 class CorpusStatistics:
     """Counts over every stored chunk on each question. For a large corpus these counts would come from the index."""
 
-    def __init__(self, docs: DocStore) -> None:
+    def __init__(self, docs: DocReader) -> None:
         """Create the corpus statistics."""
         self._docs = docs
 

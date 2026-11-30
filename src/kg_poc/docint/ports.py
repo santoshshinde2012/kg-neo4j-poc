@@ -32,15 +32,8 @@ class ReadGuard(Protocol):
         """Run the reader on the file under this guard and return its result."""
 
 
-class DocStore(Protocol):
-    """The corpus store. The in-memory and Neo4j implementations satisfy the same contract tests."""
-
-    def ensure_schema(self) -> None:
-        """Nothing to create in memory."""
-
-    def write(self, build: CorpusBuild) -> None:
-        """Publish a build. Writing the same documents again replaces them; it never duplicates."""
-        ...
+class DocReader(Protocol):
+    """Reads the corpus: documents, sections, chunks and artifacts. Search, answers and graphs need only this."""
 
     def documents(self, as_of: str | None = None) -> list[DocumentRecord]:
         """Document versions, or only those valid on ``as_of`` (an ISO date)."""
@@ -58,6 +51,17 @@ class DocStore(Protocol):
         """Tables, figures and forms of one document, kept whole (the data behind a summary chunk)."""
         ...
 
+
+class DocWriter(Protocol):
+    """Changes the corpus: schema, publishing a build, deleting a document, recording embeddings and starting clean."""
+
+    def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
+
+    def write(self, build: CorpusBuild) -> None:
+        """Publish a build. Writing the same documents again replaces them; it never duplicates."""
+        ...
+
     def delete_document(self, doc_id: str) -> None:
         """Remove one document with its sections, chunks, tables, figures and forms."""
         ...
@@ -65,6 +69,13 @@ class DocStore(Protocol):
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         """Record which embedding model produced the vectors of these chunks."""
         ...
+
+    def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
+
+
+class DocInspector(Protocol):
+    """Reports on the corpus: counts and integrity problems."""
 
     def counts(self) -> dict[str, int]:
         """Return the node and relationship counts by kind."""
@@ -77,5 +88,10 @@ class DocStore(Protocol):
         """Integrity problems. A chunk without a page or a section, a section without a document, and so on."""
         ...
 
-    def reset_all(self) -> None:
-        """Delete everything this store holds, so the next run starts clean."""
+
+class DocStore(DocReader, DocWriter, DocInspector, Protocol):
+    """The whole corpus store. The in-memory and Neo4j implementations satisfy the same contract tests.
+
+    Only the composition root and the service holder need the whole thing; every other class asks for the one
+    narrow port it uses (``DocReader``, ``DocWriter`` or ``DocInspector``).
+    """

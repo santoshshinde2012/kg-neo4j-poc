@@ -10,7 +10,7 @@ from datetime import datetime
 
 from kg_poc.docint.graph.ports import GraphIntegrity, GraphReader
 from kg_poc.docint.ops.audit import AuditEvent
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 
 SUPER_NODE_FACTS = 50  # an entity with more facts than this is a super node that slows every walk through it
 COST_PER_CPU_HOUR = 0.10  # an assumption in US dollars; set it to what the machine really costs
@@ -58,7 +58,7 @@ class OpsMetrics:
     """Builds the usage report from the audit events."""
 
     def __init__(
-        self, docs: DocStore, graph: GraphReader, integrity: GraphIntegrity, rate: float = COST_PER_CPU_HOUR
+        self, docs: DocReader, graph: GraphReader, integrity: GraphIntegrity, rate: float = COST_PER_CPU_HOUR
     ) -> None:
         """Create the operations metrics."""
         self._docs = docs

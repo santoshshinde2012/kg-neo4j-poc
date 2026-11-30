@@ -7,7 +7,7 @@ from collections import defaultdict
 from kg_poc.docint.graph.communities.model import Community
 from kg_poc.docint.graph.communities.ports import CommunityDetector, CommunityStore, CommunitySummarizer
 from kg_poc.docint.graph.ports import GraphReader
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.terms import terms
 from kg_poc.ports import Clock
 
@@ -23,7 +23,7 @@ class CommunityService:
     def __init__(
         self,
         reader: GraphReader,
-        docs: DocStore,
+        docs: DocReader,
         detector: CommunityDetector,
         summarizer: CommunitySummarizer,
         *,
