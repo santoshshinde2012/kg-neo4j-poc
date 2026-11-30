@@ -10,6 +10,7 @@ from kg_poc.docint.ops.canary import CanaryRunner
 from kg_poc.docint.ops.deletion import DeletionService
 from kg_poc.docint.ops.feedback import FeedbackService
 from kg_poc.docint.ops.gaps import GapLog, InMemoryGapLog, JsonlGapLog
+from kg_poc.docint.ops.ingest import IngestService
 from kg_poc.docint.ops.metrics import OpsMetrics
 from kg_poc.docint.ops.regression import InMemoryLastGood, JsonLastGood, LastGoodStore
 from kg_poc.docint.ops.reingest import Refresh, ReingestService
@@ -37,6 +38,7 @@ class OpsServices:
     last_good: LastGoodStore
     clock: Clock
     reingest: ReingestService
+    ingest: IngestService
     evaluator: Asker  # answers golden questions without writing to the audit trail or the gap log
 
 
@@ -92,5 +94,6 @@ def build_ops_services(
         last_good,
         clock,
         ReingestService(docs, pipeline, auditor, refresh_steps(graph, search), remove=deletion.delete),
+        IngestService(pipeline, docs, auditor),
         evaluator,
     )
