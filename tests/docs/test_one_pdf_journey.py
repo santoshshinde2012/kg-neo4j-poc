@@ -158,9 +158,9 @@ def test_every_query_file_is_used_by_a_step_or_a_screenshot_and_named_in_the_doc
 def test_the_figures_and_screenshots_exist_and_are_shown() -> None:
     for key in FIGURES:
         for theme in ("light", "dark"):
-            assert (ROOT / "docs" / "images" / f"{key}-{theme}.svg").is_file(), key
-            assert (ROOT / "docs" / "images" / f"{key}-{theme}.png").is_file(), key
-            assert f"images/{key}-{theme}.svg" in _doc(), key
+            assert (ROOT / "docs" / "images" / "one-pdf" / f"{key}-{theme}.svg").is_file(), key
+            assert (ROOT / "docs" / "images" / "one-pdf" / f"{key}-{theme}.png").is_file(), key
+            assert f"images/one-pdf/{key}-{theme}.svg" in _doc(), key
     for name in SHOTS:
         folder = "images/one-pdf/"
         assert (ROOT / "docs" / folder / f"{name}.png").is_file(), name

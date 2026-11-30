@@ -12,6 +12,14 @@ from .theme import THEMES, Theme
 
 IMAGES = Path(__file__).resolve().parents[2] / "docs" / "images"
 
+# Figures whose name starts with one of these go in that folder, beside the screenshots of the same page.
+FOLDERS = ("one-pdf",)
+
+
+def folder_for(name: str, out: Path = IMAGES) -> Path:
+    """The folder a figure is written to: its own folder when it has one, otherwise ``out`` itself."""
+    return out / next((f for f in FOLDERS if name == f or name.startswith(f + "-")), "")
+
 
 def to_png(svg: Path, scale: int = 2) -> Path:
     png = svg.with_suffix(".png")
@@ -24,6 +32,7 @@ def to_png(svg: Path, scale: int = 2) -> Path:
 
 def write_themed(name: str, build: Callable[[Theme], Canvas], out: Path = IMAGES) -> list[Path]:
     """`name-light.svg/png` and `name-dark.svg/png`; the README picks one with <picture>."""
+    out = folder_for(name, out)
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     for palette in THEMES:

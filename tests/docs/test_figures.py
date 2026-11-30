@@ -12,7 +12,7 @@ import render_release_graph
 from kg_poc.composition import App
 from kg_poc.domain.answers import AnswerStatus
 from kg_poc.release.faults import StaleTemperatureFault
-from visuals import concepts, diagrams, figures, icons, model_figures, release_figures
+from visuals import concepts, diagrams, figures, icons, model_figures, output, release_figures
 from visuals.theme import LIGHT, THEMES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +32,7 @@ OUTPUT = ROOT / "examples" / "walkthrough" / "output"
 
 
 def _themed_names() -> list[str]:
-    return sorted({p.name.removesuffix("-light.svg") for p in IMAGES.glob("*-light.svg")})
+    return sorted({p.name.removesuffix("-light.svg") for p in IMAGES.rglob("*-light.svg")})
 
 
 def _pictures() -> list[tuple[Path, re.Match[str]]]:
@@ -102,11 +102,11 @@ def test_committed_figures_are_what_the_generators_draw() -> None:
     for palette in THEMES:
         themed = {"use-case": figures.use_case, "architecture": figures.architecture, **diagrams.FIGURES}
         for name, build in themed.items():
-            committed = (IMAGES / f"{name}-{palette.name}.svg").read_text(encoding="utf-8")
+            committed = (output.folder_for(name, IMAGES) / f"{name}-{palette.name}.svg").read_text(encoding="utf-8")
             assert committed == build(palette).svg(), f"{name}-{palette.name}.svg is out of date"
         for name, path in GRAPHS.items():
             data = json.loads(path.read_text(encoding="utf-8"))
-            committed = (IMAGES / f"{name}-{palette.name}.svg").read_text(encoding="utf-8")
+            committed = (output.folder_for(name, IMAGES) / f"{name}-{palette.name}.svg").read_text(encoding="utf-8")
             assert committed == render_release_graph._build(data, palette).svg(), name
     assert (IMAGES / "logo.svg").read_text(encoding="utf-8") == figures.logo().svg()
     assert (IMAGES / "social-preview.svg").read_text(encoding="utf-8") == figures.social_preview().svg()
