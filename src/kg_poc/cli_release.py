@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 
 from kg_poc import presenters
@@ -11,6 +12,8 @@ from kg_poc.cli_args import dataset_name_arg, dataset_path, release_id_arg
 from kg_poc.composition import App
 from kg_poc.domain.health import is_ready
 from kg_poc.release.faults import parse_fault
+
+Handler = Callable[[argparse.Namespace, App], int]
 
 
 def add_release_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -52,31 +55,66 @@ def run_health(args: argparse.Namespace, app: App) -> int:
     return 0 if is_ready(items) else 1
 
 
-def run_release(args: argparse.Namespace, app: App) -> int:
-    """Run a `release` subcommand and return the exit code."""
-    match args.action:
-        case "build":
-            faults = [parse_fault(f) for f in args.fault]
-            dataset = dataset_path(app.settings, args.dataset)
-            result = (
-                app.releases.publish(dataset, faults) if args.switch else app.releases.build_candidate(dataset, faults)
-            )
-            print(presenters.candidate(result))
-            return 0 if result.validation.passed else 1
-        case "list":
-            print(presenters.releases(app.registry.list_releases()))
-        case "history":
-            print(presenters.history(app.registry.history()))
-        case "active":
-            record = app.registry.active()
-            print(presenters.releases([record]) if record else "no active release")
-        case "switch":
-            previous = app.releases.switch(args.release_id)
-            print(f"active release: {args.release_id} (previous: {previous or 'none'})")
-        case "rollback":
-            target, previous = app.releases.rollback()
-            print(f"rolled back: active release {target} (was {previous})")
-        case "discard":
-            app.releases.discard(args.release_id)
-            print(f"discarded artifacts of {args.release_id}")
+def _build(args: argparse.Namespace, app: App) -> int:
+    """Handle `release build`: build a candidate, and activate it with --switch when it validates."""
+    faults = [parse_fault(f) for f in args.fault]
+    dataset = dataset_path(app.settings, args.dataset)
+    result = app.releases.publish(dataset, faults) if args.switch else app.releases.build_candidate(dataset, faults)
+    print(presenters.candidate(result))
+    return 0 if result.validation.passed else 1
+
+
+def _list(_args: argparse.Namespace, app: App) -> int:
+    """Handle `release list`."""
+    print(presenters.releases(app.registry.list_releases()))
     return 0
+
+
+def _history(_args: argparse.Namespace, app: App) -> int:
+    """Handle `release history`."""
+    print(presenters.history(app.registry.history()))
+    return 0
+
+
+def _active(_args: argparse.Namespace, app: App) -> int:
+    """Handle `release active`."""
+    record = app.registry.active()
+    print(presenters.releases([record]) if record else "no active release")
+    return 0
+
+
+def _switch(args: argparse.Namespace, app: App) -> int:
+    """Handle `release switch`."""
+    previous = app.releases.switch(args.release_id)
+    print(f"active release: {args.release_id} (previous: {previous or 'none'})")
+    return 0
+
+
+def _rollback(_args: argparse.Namespace, app: App) -> int:
+    """Handle `release rollback`."""
+    target, previous = app.releases.rollback()
+    print(f"rolled back: active release {target} (was {previous})")
+    return 0
+
+
+def _discard(args: argparse.Namespace, app: App) -> int:
+    """Handle `release discard`."""
+    app.releases.discard(args.release_id)
+    print(f"discarded artifacts of {args.release_id}")
+    return 0
+
+
+RELEASE_HANDLERS: dict[str, Handler] = {
+    "build": _build,
+    "list": _list,
+    "history": _history,
+    "active": _active,
+    "switch": _switch,
+    "rollback": _rollback,
+    "discard": _discard,
+}
+
+
+def run_release(args: argparse.Namespace, app: App) -> int:
+    """Run a `release` subcommand and return the exit code. To add one, add a parser entry and a handler above."""
+    return RELEASE_HANDLERS[args.action](args, app)
