@@ -10,6 +10,8 @@ from kg_poc.docint.model import Box
 
 
 class Rung(StrEnum):
+    """The rungs of the answer ladder."""
+
     ANSWER = "answer"
     WARNING = "answer with a warning"
     PARTIAL = "partial answer"
@@ -17,6 +19,8 @@ class Rung(StrEnum):
 
 
 class Cause(StrEnum):
+    """Why an answer landed on a rung below a full answer."""
+
     NOT_IN_DOCUMENTS = "the information is not in the documents"
     SEARCH_MISSED = "it may be there but search did not find it"
     DOCUMENTS_DISAGREE = "the documents disagree"
@@ -29,12 +33,16 @@ PATHS = ("simple_fact", "linked", "counting", "big_picture", "sheet")
 
 @dataclass(frozen=True, slots=True)
 class Route:
+    """The path chosen for a question and why."""
+
     path: str
     reason: str
 
 
 @dataclass(frozen=True, slots=True)
 class AskContext:
+    """What a handler needs to answer: filters, the date and the documents in play."""
+
     as_of: str | None = None
 
 
@@ -62,23 +70,30 @@ class EvidenceItem:
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
+    """The evidence items gathered for a question."""
+
     items: tuple[EvidenceItem, ...] = ()
     notes: tuple[str, ...] = ()  # for example "the graph walk stopped at 25 links"
     searched: tuple[str, ...] = ()  # what was looked at, so a decline can say it
     weights: Mapping[str, float] = field(default_factory=dict)  # how much each question word tells apart
 
     def __bool__(self) -> bool:
+        """Return whether there is any evidence."""
         return bool(self.items)
 
 
 @dataclass(frozen=True, slots=True)
 class Claim:
+    """One statement in an answer with the evidence it cites."""
+
     text: str
     evidence_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class DocAnswer:
+    """A finished answer: rung, text, citations, warnings and the path it took."""
+
     question: str
     rung: Rung
     text: str

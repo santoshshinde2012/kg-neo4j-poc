@@ -25,12 +25,16 @@ UNSUPPORTED_NOTE = (
 
 
 class QuestionAnswerer:
+    """Answers a question: route, pin the release, run the intent handler, record the trace."""
+
     def __init__(self, *, router: QuestionRouter, pinner: ReleasePinner, handlers: Sequence[IntentHandler]) -> None:
+        """Create the question answerer."""
         self._router = router
         self._pinner = pinner
         self._handlers = {h.intent: h for h in handlers}
 
     def answer(self, text: str, context: UseContext, release_id: str | None = None) -> Answer:
+        """Answer one question against a release."""
         pin = self._pinner.pin(release_id)
         if isinstance(pin, Answer):
             return Answer(question=text, status=pin.status, release_id=pin.release_id, notes=pin.notes)

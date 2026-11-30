@@ -11,15 +11,22 @@ from kg_poc.ingest.pipeline import BuildResult
 
 
 class ReleaseError(RuntimeError):
+    """Raised for release."""
+
     pass
 
 
 class Builder(Protocol):
-    def build(self, dataset_dir: Path) -> BuildResult: ...
+    """Port for the builder that turns a dataset folder into release data."""
+
+    def build(self, dataset_dir: Path) -> BuildResult:
+        """Build the release data from a dataset folder."""
 
 
 @dataclass(frozen=True, slots=True)
 class CandidateResult:
+    """A built candidate: its manifest, check results and whether it passed."""
+
     manifest: ReleaseManifest
     build: BuildResult
     validation: ValidationReport

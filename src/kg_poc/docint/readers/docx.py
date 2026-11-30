@@ -1,5 +1,8 @@
-"""Word (DOCX): headings by style, lists, tables with merged cells, pictures with alt text, charts with their data,
-comments, footnotes, tracked changes, equations, text boxes, hidden text, headers and footers."""
+"""Word (DOCX) reader.
+
+Word (DOCX): headings by style, lists, tables with merged cells, pictures with alt text, charts with their data,
+comments, footnotes, tracked changes, equations, text boxes, hidden text, headers and footers.
+"""
 
 from __future__ import annotations
 
@@ -24,7 +27,10 @@ def _style_level(style: str) -> int:
 
 
 class _Body:
+    """Reader state for the body of a DOCX file."""
+
     def __init__(self, package: Package, rels: dict[str, tuple[str, str]], comments: dict[str, str]) -> None:
+        """Create the body."""
         self.package = package
         self.rels = rels
         self.comments = comments
@@ -34,16 +40,19 @@ class _Body:
         self.warnings: list[str] = []
 
     def _flush_list(self) -> None:
+        """Close the list being collected and emit it as a block."""
         if self._list:
             self.blocks.append(Block(BlockKind.LIST, "\n".join(self._list), page=self.page, parser="docx"))
             self._list = []
 
     def _add(self, kind: BlockKind, text: str, **kw: object) -> None:
+        """Add one block."""
         self._flush_list()
         if text.strip() or kw.get("rows") or kw.get("caption") or kw.get("points"):
             self.blocks.append(Block(kind, text.strip(), page=self.page, parser="docx", **kw))  # type: ignore[arg-type]
 
     def walk(self, container: ET.Element) -> None:
+        """Walk the children of a container in order."""
         for child in container:
             name = local(child.tag)
             if name == "p":
@@ -85,6 +94,7 @@ class _Body:
         return "".join(shown), "".join(deleted), "".join(hidden)
 
     def paragraph(self, p: ET.Element) -> None:
+        """Read one paragraph."""
         for math in (e for e in p.iter() if local(e.tag) == "oMath"):
             self._add(BlockKind.EQUATION, "".join(t.text or "" for t in find_all(math, "t")))
         for box in find_all(p, "txbxContent"):
@@ -113,6 +123,7 @@ class _Body:
             self._add(BlockKind.PARAGRAPH, shown)
 
     def drawings(self, p: ET.Element) -> None:
+        """Read the pictures and charts in a paragraph."""
         for d in find_all(p, "drawing"):
             chart = first(d, "chart")
             if chart is not None:
@@ -124,6 +135,7 @@ class _Body:
                 self._add(BlockKind.FIGURE, "", caption=f"Picture: {alt}" if alt else "Picture without alt text")
 
     def chart(self, rel_id: str) -> None:
+        """Read the chart that a relationship points at."""
         target = self.rels.get(rel_id, ("", ""))[1]
         try:
             block = chart_block(self.package.xml(target), self.page, "docx-chart")
@@ -137,6 +149,7 @@ class _Body:
             self.blocks.append(block)
 
     def table(self, tbl: ET.Element) -> tuple[tuple[str, ...], ...]:
+        """Read a table into rows of cells."""
         grid: list[list[str]] = []
         for tr in kids(tbl, "tr"):
             row: list[str] = []
@@ -156,10 +169,13 @@ class _Body:
 
 
 class DocxReader:
+    """Reader for DOCX files."""
+
     name = "docx"
     file_types = frozenset({"docx"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             with zipfile.ZipFile(path) as z:
                 return self._read(Package(z))
@@ -167,6 +183,7 @@ class DocxReader:
             return ReadResult((), (f"DOCX could not be read: {exc}",))
 
     def _read(self, package: Package) -> ReadResult:
+        """Read the opened package into blocks."""
         main = "word/document.xml"
         comments = self._comments(package)
         body = _Body(package, package.relationships(main), comments)
@@ -181,6 +198,7 @@ class DocxReader:
 
     @staticmethod
     def _comments(package: Package) -> dict[str, str]:
+        """Read the comments by id."""
         if not package.has("word/comments.xml"):
             return {}
         out: dict[str, str] = {}
@@ -192,6 +210,7 @@ class DocxReader:
 
     @staticmethod
     def _notes(package: Package, part: str, label: str) -> list[Block]:
+        """Read the footnotes or endnotes."""
         if not package.has(part):
             return []
         out = []
@@ -205,6 +224,7 @@ class DocxReader:
 
     @staticmethod
     def _headers_footers(package: Package) -> list[Block]:
+        """Read the headers and footers."""
         out: list[Block] = []
         seen: set[tuple[BlockKind, str]] = set()
         for name in package.names():

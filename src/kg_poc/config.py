@@ -33,11 +33,14 @@ class ConfigError(ValueError):
 
 
 def is_local_host(uri: str) -> bool:
+    """Return whether the database address points at this machine."""
     return (urlparse(uri).hostname or "") in LOCAL_HOSTS
 
 
 @dataclass(frozen=True, slots=True)
 class Settings:
+    """All settings, read from environment variables."""
+
     backend: str = "neo4j"  # neo4j | memory
     passage_store: str = "neo4j-fulltext"  # neo4j-fulltext | file-keyword | file-vector | memory-keyword
     neo4j_uri: str = "bolt://localhost:17687"
@@ -63,6 +66,7 @@ class Settings:
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
+        """Read the settings from environment variables, with defaults and checks."""
         e = os.environ if env is None else env
         d = Settings()
         errors: list[str] = []
@@ -129,6 +133,7 @@ class Settings:
         return found
 
     def _choice_problems(self) -> list[str]:
+        """Return the problems with settings that must be one of a few values."""
         choices = (
             ("KG_READ_GUARD", self.read_guard, READ_GUARDS),
             ("KG_OCR", self.ocr_engine, OCR_ENGINES),
@@ -142,6 +147,7 @@ class Settings:
         ]
 
     def _neo4j_problems(self) -> list[str]:
+        """Return the problems with the database address, user and password."""
         found: list[str] = []
         parsed = urlparse(self.neo4j_uri)
         if parsed.scheme not in NEO4J_SCHEMES or not parsed.hostname:
@@ -163,6 +169,7 @@ class Settings:
 
 
 def _number[T: (int, float)](env: Mapping[str, str], key: str, default: T, kind: type[T], errors: list[str]) -> T:
+    """Read a numeric setting, recording an error when it is not valid."""
     raw = env.get(key)
     if raw is None or raw == "":
         return default

@@ -1,5 +1,8 @@
-"""Headers, footers and page numbers: lines at the top or bottom edge that repeat across pages go to document
-metadata, not into the text that gets searched."""
+"""Headers, footers and page numbers.
+
+Headers, footers and page numbers: lines at the top or bottom edge that repeat across pages go to document metadata,
+not into the text that gets searched.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +18,12 @@ _PAGE_NUMBER = re.compile(r"^(page\s*)?\d+(\s*(of|/)\s*\d+)?$", re.IGNORECASE)
 
 
 def _key(line: Line) -> str:
+    """Normalize a line so repeated headers and footers match."""
     return re.sub(r"\d+", "#", line.text.strip().lower())
 
 
 def _edge(view: PageView, line: Line) -> str:
+    """Return whether the line sits at the top or bottom edge of the page."""
     if line.top < view.height * _EDGE:
         return "header"
     if line.top + line.size > view.height * (1 - _EDGE):
@@ -38,9 +43,12 @@ def mark_furniture(views: Sequence[PageView]) -> None:
 
 
 class FurnitureExtractor:
+    """Extracts repeated headers, footers and page numbers from a PDF page."""
+
     name = "header-footer"
 
     def extract(self, view: PageView) -> list[Block]:
+        """Extract this kind of block from one page view."""
         out = []
         for line in view.lines:
             if line.role:

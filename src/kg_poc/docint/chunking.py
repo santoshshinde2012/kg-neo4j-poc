@@ -35,6 +35,8 @@ _JOINABLE = frozenset({BlockKind.PARAGRAPH, BlockKind.LIST, BlockKind.CODE, Bloc
 
 @dataclass(frozen=True, slots=True)
 class DocumentParts:
+    """The sections, chunks and artifacts a document was split into."""
+
     sections: tuple[Section, ...]
     chunks: tuple[Chunk, ...]
     artifacts: tuple[Artifact, ...]
@@ -43,6 +45,8 @@ class DocumentParts:
 
 @dataclass
 class _Cursor:
+    """Position and buffers while a document is split into chunks."""
+
     doc: DocumentRecord
     max_chars: int
     sections: list[Section] = field(default_factory=list)
@@ -54,16 +58,19 @@ class _Cursor:
     carry: str = ""
 
     def section(self) -> Section:
+        """Return the section being filled, opening a default one if needed."""
         if not self.sections:
             self.open_section(1, self.doc.title, 1)
         return self.sections[-1]
 
     def open_section(self, level: int, title: str, page: int) -> None:
+        """Close the current chunk and start a new section."""
         self.sections.append(
             Section(f"{self.doc.id}:s{len(self.sections) + 1}", self.doc.id, title, level, page, len(self.sections) + 1)
         )
 
     def context_line(self, page: int) -> str:
+        """Return the where-am-I line for the next chunk."""
         trail = " > ".join(t for _lvl, t in self.path if t != self.doc.title)
         where = f"{self.doc.title} > {trail}" if trail else self.doc.title
         return f"{where} (page {page})"
@@ -78,6 +85,7 @@ class _Cursor:
         quality: float | None = None,
         hidden: bool = False,
     ) -> str:
+        """Add one chunk to the current section and return its id."""
         hidden = hidden or kind in {k.value for k in HIDDEN_KINDS}
         chunk = Chunk(
             id=f"{self.doc.id}:c{len(self.chunks) + 1:03d}",
@@ -96,6 +104,7 @@ class _Cursor:
         return chunk.id
 
     def flush(self) -> None:
+        """Turn the buffered text into a chunk."""
         if not self.pending:
             return
         text = "\n\n".join(b.text for b in self.pending)
@@ -109,6 +118,7 @@ class _Cursor:
 
 
 def _last_sentence(text: str) -> str:
+    """Return the last sentence of the text, used as overlap."""
     last = _SENTENCE.split(text.strip())[-1]
     return last if 0 < len(last) <= OVERLAP_CHARS else ""
 
@@ -130,6 +140,7 @@ def _split_paragraph(block: Block, limit: int) -> list[Block]:
 
 
 def table_summary(block: Block) -> str:
+    """Return a short text summary of a table block."""
     header, *body = block.rows
     lines = [f"Table with {len(body)} rows. Columns: {', '.join(header)}."]
     lines.extend(" | ".join(r) for r in body[:SUMMARY_ROWS])
@@ -139,6 +150,7 @@ def table_summary(block: Block) -> str:
 
 
 def figure_summary(block: Block) -> str:
+    """Return a short text summary of a figure block."""
     parts = [block.caption or block.text or "Figure"]
     if block.points:
         parts.append("Data points: " + ", ".join(f"{label} {value:g}" for label, value in block.points))
@@ -146,10 +158,12 @@ def figure_summary(block: Block) -> str:
 
 
 def form_summary(block: Block) -> str:
+    """Return a short text summary of a form block."""
     return "Form fields: " + "; ".join(f"{name}: {value}" for name, value in block.rows)
 
 
 def _artifact(cur: _Cursor, block: Block) -> None:
+    """Record a table, figure or form block as an artifact."""
     cur.flush()
     cur.carry = ""
     section = cur.section()
@@ -185,6 +199,7 @@ def _artifact(cur: _Cursor, block: Block) -> None:
 
 
 def build_parts(doc: DocumentRecord, blocks: Sequence[Block], max_chars: int = MAX_CHARS) -> DocumentParts:
+    """Split a document's blocks into sections, chunks and artifacts."""
     cur = _Cursor(doc, max_chars)
     for block in blocks:
         if block.kind in NOISE_KINDS:

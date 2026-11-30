@@ -27,50 +27,71 @@ class Extractor(Protocol):
     """Reads one chunk and proposes entities and relations. The checker decides what survives."""
 
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
 
     @property
     def prompt_version(self) -> str:
         """Changes whenever the instructions change, so cached answers from older instructions are not reused."""
         ...
 
-    def extract(self, text: str, context: str) -> ExtractionResult: ...
+    def extract(self, text: str, context: str) -> ExtractionResult:
+        """Extract entities and relations from text."""
 
 
 class ExtractionCache(Protocol):
-    def get(self, key: str) -> ExtractionResult | None: ...
+    """Port for the extraction cache."""
 
-    def put(self, key: str, result: ExtractionResult) -> None: ...
+    def get(self, key: str) -> ExtractionResult | None:
+        """Return the cached result for the key, or None."""
+
+    def put(self, key: str, result: ExtractionResult) -> None:
+        """Store the result under the key."""
 
 
 class Verdict(Protocol):
+    """Port for the verdict."""
+
     @property
     def answer(self) -> str:
         """same, different or unsure."""
         ...
 
     @property
-    def reason(self) -> str: ...
+    def reason(self) -> str:
+        """Return why the verdict was reached."""
 
 
 class PairJudge(Protocol):
-    def judge(self, a: Entity, b: Entity, candidate: Candidate) -> Verdict: ...
+    """Port for the pair judge."""
+
+    def judge(self, a: Entity, b: Entity, candidate: Candidate) -> Verdict:
+        """Judge whether two candidate entities are the same."""
 
 
 class ResolutionLayer(Protocol):
-    @property
-    def name(self) -> str: ...
+    """Port for the resolution layer."""
 
-    def apply(self, state: ResolutionState) -> None: ...
+    @property
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
+
+    def apply(self, state: ResolutionState) -> None:
+        """Apply this resolution layer to the shared state."""
 
 
 class EntityResolver(Protocol):
+    """Port for the entity resolver."""
+
     def resolve(
         self, mentions: Sequence[Mention], decisions: Sequence[Decision]
-    ) -> tuple[list[Entity], list[SameAs], list[ReviewPair]]: ...
+    ) -> tuple[list[Entity], list[SameAs], list[ReviewPair]]:
+        """Resolve mentions into entities, merge links and review items."""
 
 
 class ReferenceLinker(Protocol):
+    """Port for the reference linker."""
+
     def link(
         self, chunks: Sequence[Chunk], sections: Sequence[Section], documents: Sequence[DocumentRecord]
     ) -> tuple[list[RefLink], list[str]]:
@@ -79,19 +100,27 @@ class ReferenceLinker(Protocol):
 
 
 class GraphWriter(Protocol):
-    def ensure_schema(self) -> None: ...
+    """Port for the graph writer."""
+
+    def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
 
     def write(self, build: GraphBuild) -> None:
         """Publish a graph build. Writing again replaces the previous graph; nothing is duplicated."""
         ...
 
-    def reset_all(self) -> None: ...
+    def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
 
 
 class GraphReader(Protocol):
-    def load(self) -> GraphBuild: ...
+    """Port for the graph reader."""
 
-    def counts(self) -> dict[str, int]: ...
+    def load(self) -> GraphBuild:
+        """Load the stored data back into memory."""
+
+    def counts(self) -> dict[str, int]:
+        """Return the node and relationship counts by kind."""
 
     def find(self, text: str) -> list[Entity]:
         """Entities whose name or any alias matches the text."""
@@ -99,7 +128,10 @@ class GraphReader(Protocol):
 
 
 class GraphIntegrity(Protocol):
-    def problems(self) -> list[str]: ...
+    """Port for the graph integrity."""
+
+    def problems(self) -> list[str]:
+        """Integrity problems. A chunk without a page or a section, a section without a document, and so on."""
 
     def prune(self) -> int:
         """Remove mentions, entities and facts whose evidence chunk no longer exists. Returns how many were removed."""

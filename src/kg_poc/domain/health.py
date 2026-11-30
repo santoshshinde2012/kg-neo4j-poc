@@ -8,10 +8,13 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class HealthItem:
+    """The result of one health check."""
+
     name: str
     ok: bool
     detail: str
 
 
 def is_ready(items: Sequence[HealthItem]) -> bool:
+    """Return whether every health item is OK."""
     return bool(items) and all(i.ok for i in items)

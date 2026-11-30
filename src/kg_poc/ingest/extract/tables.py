@@ -16,16 +16,21 @@ from kg_poc.ingest.extract.text import FOOTNOTE, heading_text, is_heading, is_se
 
 
 class MarkdownTableExtractor:
+    """Extractor for Markdown pipe tables."""
+
     def __init__(self, header: tuple[str, ...] = SETTINGS_HEADER) -> None:
+        """Create the Markdown table extractor."""
         self._header = header
 
     def extract(self, doc: Manual, pages: Sequence[Page]) -> list[TableFragment]:
+        """Extract table fragments from the pages."""
         fragments: list[TableFragment] = []
         for page in pages:
             fragments.extend(self._page_fragments(doc, page))
         return fragments
 
     def _page_fragments(self, doc: Manual, page: Page) -> list[TableFragment]:
+        """Extract the table fragments of one page."""
         lines = page.text.splitlines()
         footnotes = {m.group(1): m.group(2).strip() for m in (FOOTNOTE.match(x.strip()) for x in lines) if m}
         fragments: list[TableFragment] = []

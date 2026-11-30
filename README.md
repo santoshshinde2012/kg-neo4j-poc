@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 593 unit and 28 integration passing" src="https://img.shields.io/badge/tests-593_unit_%2B_28_integration-2EA44F?style=flat-square">
+<img alt="Tests: 664 unit and 28 integration passing" src="https://img.shields.io/badge/tests-664_unit_%2B_28_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 94 percent" src="https://img.shields.io/badge/coverage-94%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -28,6 +28,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="docs/use-case.md">Use case in full</a> ·
 <a href="docs/walkthrough.md">Walkthrough</a> ·
 <a href="docs/document-walkthrough.md">Document walkthrough</a> ·
+<a href="docs/README.md">Docs index</a> ·
 <a href="docs/cli.md">CLI reference</a> ·
 <a href="docs/design-notes.md">Design notes</a> ·
 <a href="docs/running.md">Operations</a> ·
@@ -342,7 +343,7 @@ The whole release story in one picture: the first release goes live, a bad build
 - R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
 - Rollback restored R0001 (was R0003) and the 200 °C answer
 - Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
-- Tests: 593 unit in 19 s and 28 integration in 45 s, 162 s for the whole `./run.sh verify`; coverage 94% (unit) and 97% (with integration); ruff and mypy strict clean on 301 files
+- Tests: 664 unit in 20 s and 28 integration in 45 s, 153 s for the whole `./run.sh verify`; coverage 94% (unit) and 97% (with integration); ruff and mypy strict clean on 303 files
 
 ### Release gates
 
@@ -394,7 +395,7 @@ The whole release story in one picture: the first release goes live, a bad build
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 301 files already formatted; `mypy --strict` no issues in 301 source files; 593 unit passed in 19 s; 28 integration passed in 45 s; coverage 94% (unit) and 97% (unit plus integration); total elapsed 162 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 357 files already formatted; `mypy --strict` no issues in 303 source files; 664 unit passed in 20 s; 28 integration passed in 45 s; coverage 94% (unit) and 97% (unit plus integration); total elapsed 153 s |
 
 </details>
 
@@ -506,15 +507,15 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-11-30
 
 ```text
 stage            result    time  detail
-check            PASS        1s  mypy strict: 301 source files
-unit             PASS       37s  593 passed, coverage 94%
-reset+up         PASS       31s  
-seed             PASS       10s  
-demo             PASS        6s  
+check            PASS        1s  mypy strict: 303 source files
+unit             PASS       36s  664 passed, coverage 94%
+reset+up         PASS       29s  
+seed             PASS        8s  
+demo             PASS        3s  
 health           PASS        1s  ready
-offline-demo     PASS        0s  
-integration      PASS       84s  28 passed, coverage 97%
-total            PASS      170s  Neo4j is still up with the demo data loaded
+offline-demo     PASS        1s  
+integration      PASS       74s  28 passed, coverage 97%
+total            PASS      153s  Neo4j is still up with the demo data loaded
 ```
 
 ### Where to read next
@@ -524,7 +525,12 @@ total            PASS      170s  Neo4j is still up with the demo data loaded
 | see the document flow with real output, including a warning, a partial answer and a decline | [docs/document-walkthrough.md](docs/document-walkthrough.md) |
 | follow one sample through all seven stages, box by box | [docs/flow/README.md](docs/flow/README.md) |
 | follow the appliance example with a bad release and a rollback | [docs/walkthrough.md](docs/walkthrough.md) |
+| find any page of the docs | [docs/README.md](docs/README.md) |
 | look up a command and its options | [docs/cli.md](docs/cli.md) |
+| look up a setting, its default and its accepted values | [docs/configuration.md](docs/configuration.md) |
+| fix an error message or a held file | [docs/troubleshooting.md](docs/troubleshooting.md) |
+| map an source term to the name the code uses | [docs/glossary.md](docs/glossary.md) |
+| see which package implements which stage | [docs/architecture.md](docs/architecture.md) |
 | run it, back it up, monitor it | [docs/operations.md](docs/operations.md) and [docs/running.md](docs/running.md) |
 | take it to real documents: phases, gates, the 17 open decisions | [docs/rollout.md](docs/rollout.md) |
 | size the hosting and the cost | [docs/infrastructure.md](docs/infrastructure.md) |
@@ -818,12 +824,12 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 593 unit tests and 28 integration tests passing" width="760">
+  <img src="docs/images/test-summary.svg" alt="Terminal: ruff, mypy strict, 664 unit tests and 28 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 593 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Unit | 664 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 28 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
@@ -846,11 +852,11 @@ database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11
 ```text
 $ uv lock --check       Resolved 22 packages
 $ ruff check            All checks passed!
-$ ruff format --check   301 files already formatted
-$ mypy (strict)         Success: no issues found in 301 source files
-unit                    593 passed in 19.49s, coverage 94%
+$ ruff format --check   357 files already formatted
+$ mypy (strict)         Success: no issues found in 303 source files
+unit                    664 passed in 20.19s, coverage 94%
 integration             28 passed in 45.49s, coverage 97% with the unit data
-total elapsed           162 s
+total elapsed           153 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -942,7 +948,7 @@ kg-neo4j-poc/
     cli.py, cli_release.py, cli_docs.py, cli_ops.py, cli_args.py, presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
-    unit/                    593 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    unit/                    664 tests, no Docker (includes test_extension_points.py, test_architecture.py, test_run_script.py, test_production_readiness.py, test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             28 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
@@ -960,6 +966,7 @@ kg-neo4j-poc/
     localenv.py              reads ports and credentials from the environment, then .env, as run.sh does
   assets/vendor/             Tabler Icons (MIT), Inter and JetBrains Mono (SIL OFL) with their licenses
   docs/
+    README.md                the documentation index: every page below, grouped by what you want to do
     walkthrough.md           one small use case end to end, step by step, with real output
     use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
@@ -967,6 +974,10 @@ kg-neo4j-poc/
     document-walkthrough.md  the document flow end to end: ANSWER, WARNING, PARTIAL and a decline, with real output
     flow/                    seven step-by-step guides, one per stage of the target architecture, with real input and output
     cli.md                   every command and option (generated from the parser, checked by a test)
+    configuration.md         every environment variable with its default and accepted values (checked by a test)
+    troubleshooting.md       what each error message and each held file means, and the fix
+    glossary.md              source terms mapped to the names, files and commands of this project
+    architecture.md          which package implements which stage, and the layering rule
     rollout.md               rollout phases 0 to 4, the four gates, the 17-decision register
     infrastructure.md        hosting pieces, scaling, cost, short answers, what could not be confirmed
     protection.md            malware scan, access-rule capture, personal data, the OWASP mapping and the red-team test

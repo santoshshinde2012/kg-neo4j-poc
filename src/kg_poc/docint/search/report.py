@@ -9,6 +9,7 @@ from kg_poc.docint.search.model import Hit
 
 
 def index_summary(report: IndexReport) -> str:
+    """Format a summary of the indexes."""
     return (
         f"embedded {report.embedded} chunks with {report.model} ({report.dimensions} dimensions); "
         f"{report.skipped_hidden} hidden chunks left out"
@@ -16,6 +17,7 @@ def index_summary(report: IndexReport) -> str:
 
 
 def hits_table(query: str, mode: str, hits: Sequence[Hit]) -> str:
+    """Format the hits as a table."""
     lines = [f"{len(hits)} result(s) for {query!r} ({mode})"]
     for i, h in enumerate(hits, start=1):
         found = ", ".join(f"{name} #{rank}" for name, rank in h.sources)

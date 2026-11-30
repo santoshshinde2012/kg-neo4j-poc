@@ -13,10 +13,12 @@ _PAIR = re.compile(r"^(?P<label>[A-Za-z][\w &/.-]*?)\s*[:=]?\s+(?P<value>[-+]?\$
 
 
 def _value(text: str) -> float:
+    """Parse a number from OCR text."""
     return float(text.replace(",", "").replace("$", "").replace("%", ""))
 
 
 def _center(line: OcrLine) -> float:
+    """Return the horizontal center of a text line."""
     return (line.box[0] + line.box[2]) / 2
 
 
@@ -26,10 +28,12 @@ class OcrPairedChart:
     name = "ocr-paired"
 
     def __init__(self, min_points: int = 2, x_tolerance: float = 0.08) -> None:
+        """Create the OCR paired chart."""
         self._min = min_points
         self._tol = x_tolerance
 
     def interpret(self, png: bytes, lines: Sequence[OcrLine]) -> ChartReading | None:  # noqa: ARG002
+        """Read the chart in the image into structured data, or return None."""
         points: list[tuple[str, float, float]] = []
         numbers = [n for n in lines if _NUMBER.match(n.text.strip())]
         labels = [t for t in lines if not _NUMBER.match(t.text.strip())]

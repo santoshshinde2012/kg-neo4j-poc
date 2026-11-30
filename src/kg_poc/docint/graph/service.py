@@ -1,5 +1,8 @@
-"""Builds the entity graph from a corpus store. Reading chunks is ``ChunkHarvester``; people's decisions are
-``MergeCuration``; this class sequences the build and publishes it."""
+"""Builds the entity graph from a corpus store.
+
+Reading chunks is ``ChunkHarvester``; people's decisions are ``MergeCuration``; this class sequences the build and
+publishes it.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +16,8 @@ from kg_poc.docint.ports import DocStore
 
 
 class GraphService:
+    """Builds the entity graph: harvest, resolve, link references and store."""
+
     def __init__(
         self,
         docs: DocStore,
@@ -25,6 +30,7 @@ class GraphService:
         linker: ReferenceLinker,
         curation: MergeCuration,
     ) -> None:
+        """Create the graph service."""
         self._docs = docs
         self._reader = reader
         self._writer = writer
@@ -65,11 +71,14 @@ class GraphService:
         return build
 
     def decide(self, a_id: str, b_id: str, verdict: str) -> GraphBuild:
+        """A person's answer about a pair. It is stored and wins over every later automatic decision."""
         return self._curation.decide(a_id, b_id, verdict)
 
     def undo(self, same_as_id: str) -> GraphBuild:
+        """Take back a merge. Both entities were never deleted, so only the link changes."""
         return self._curation.undo(same_as_id)
 
     def _run_id(self, documents_key: str) -> str:
+        """Build the id of an extraction run from the document set."""
         digest = hashlib.sha256(f"{self._extractor.name}|{self._extractor.prompt_version}|{documents_key}".encode())
         return f"graph-{digest.hexdigest()[:10]}"

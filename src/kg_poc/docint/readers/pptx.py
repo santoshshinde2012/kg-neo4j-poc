@@ -1,5 +1,8 @@
-"""PowerPoint (PPTX): one page per slide; titles, text, tables, pictures with alt text, charts with their data, diagram
-text, speaker notes (kept and labeled hidden) and hidden slides (kept and labeled hidden)."""
+"""PowerPoint (PPTX) reader.
+
+PowerPoint (PPTX): one page per slide; titles, text, tables, pictures with alt text, charts with their data, diagram
+text, speaker notes (kept and labeled hidden) and hidden slides (kept and labeled hidden).
+"""
 
 from __future__ import annotations
 
@@ -29,7 +32,10 @@ def _paragraphs(shape: ET.Element) -> list[tuple[str, bool]]:
 
 
 class _Slide:
+    """Reader state for one slide."""
+
     def __init__(self, package: Package, part: str, number: int, size: tuple[float, float], hidden: bool) -> None:
+        """Create the slide."""
         self.package = package
         self.rels = package.relationships(part)
         self.number = number
@@ -39,6 +45,7 @@ class _Slide:
         self.warnings: list[str] = []
 
     def _box(self, node: ET.Element) -> Box | None:
+        """Return the bounding box of a shape, or None."""
         xfrm = first(node, "xfrm")
         off, ext = (first(xfrm, "off"), first(xfrm, "ext")) if xfrm is not None else (None, None)
         if off is None or ext is None:
@@ -63,6 +70,7 @@ class _Slide:
         caption: str = "",
         hidden: bool = False,
     ) -> None:
+        """Add one block."""
         box = self._box(node) if node is not None else None
         self.blocks.append(
             Block(
@@ -71,6 +79,7 @@ class _Slide:
         )
 
     def shapes(self, tree: ET.Element) -> None:
+        """Read every shape in a shape tree."""
         ordered = sorted(
             (c for c in tree if local(c.tag) in {"sp", "pic", "graphicFrame", "grpSp"}),
             key=lambda c: ((self._box(c) or (0, 0, 0, 0))[1] // 0.04, (self._box(c) or (0, 0, 0, 0))[0]),
@@ -96,6 +105,7 @@ class _Slide:
                 self.frame(shape)
 
     def text_shape(self, shape: ET.Element) -> None:
+        """Read a text shape."""
         for math in (e for e in shape.iter() if local(e.tag) == "oMath"):
             self._add(BlockKind.EQUATION, "".join(x.text or "" for x in find_all(math, "t")), shape)
         ph = first(shape, "ph")
@@ -116,6 +126,7 @@ class _Slide:
                     self._add(BlockKind.PARAGRAPH, text, shape)
 
     def frame(self, frame: ET.Element) -> None:
+        """Read a graphic frame, such as a table or chart."""
         if (tbl := first(frame, "tbl")) is not None:
             rows = tuple(
                 tuple("".join(t.text or "" for t in find_all(tc, "t")).strip() for tc in kids(tr, "tc"))
@@ -130,6 +141,7 @@ class _Slide:
             self._diagram(attr(rel, "dm"), frame)
 
     def _chart(self, rel_id: str, frame: ET.Element) -> None:
+        """Read the chart that a relationship points at."""
         target = self.rels.get(rel_id, ("", ""))[1]
         try:
             block = chart_block(self.package.xml(target), self.number, "pptx-chart")
@@ -153,6 +165,7 @@ class _Slide:
             )
 
     def _diagram(self, rel_id: str, frame: ET.Element) -> None:
+        """Read the text of a diagram."""
         target = self.rels.get(rel_id, ("", ""))[1]
         try:
             words = [t.text.strip() for t in find_all(self.package.xml(target), "t") if t.text and t.text.strip()]
@@ -162,6 +175,7 @@ class _Slide:
             self._add(BlockKind.FIGURE, "", frame, caption="Diagram with the text: " + "; ".join(words))
 
     def notes(self) -> None:
+        """Read the speaker notes."""
         for kind, target in self.rels.values():
             if kind != "notesSlide":
                 continue
@@ -178,10 +192,13 @@ class _Slide:
 
 
 class PptxReader:
+    """Reader for PPTX files."""
+
     name = "pptx"
     file_types = frozenset({"pptx"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             with zipfile.ZipFile(path) as z:
                 return self._read(Package(z))
@@ -190,6 +207,7 @@ class PptxReader:
 
     @staticmethod
     def _read(package: Package) -> ReadResult:
+        """Read the opened package into blocks."""
         main = "ppt/presentation.xml"
         root = package.xml(main)
         rels = package.relationships(main)

@@ -17,11 +17,14 @@ _CHAR_WIDTH = 0.5  # average character width as a fraction of the font size
 
 
 def _unit(value: float) -> float:
+    """Convert a coordinate to points."""
     return round(min(max(value, 0.0), 1.0), 4)
 
 
 @dataclass(slots=True)
 class Span:
+    """A run of text with its position and font."""
+
     text: str
     left: float
     top: float
@@ -31,37 +34,46 @@ class Span:
 
     @property
     def right(self) -> float:
+        """Return the right edge."""
         return self.left + (self.width or len(self.text) * self.size * _CHAR_WIDTH)
 
 
 @dataclass(slots=True)
 class Line:
+    """A line of text on a page with its position and font."""
+
     spans: list[Span]
     claimed: bool = False
     role: str = ""  # header, footer or empty
 
     @property
     def top(self) -> float:
+        """Return the top edge."""
         return min(s.top for s in self.spans)
 
     @property
     def size(self) -> float:
+        """Return the font size."""
         return max(s.size for s in self.spans)
 
     @property
     def left(self) -> float:
+        """Return the left edge."""
         return min(s.left for s in self.spans)
 
     @property
     def right(self) -> float:
+        """Return the right edge."""
         return max(s.right for s in self.spans)
 
     @property
     def bold(self) -> bool:
+        """Return whether the line is bold."""
         return all(s.bold for s in self.spans)
 
     @property
     def text(self) -> str:
+        """Return the line's text."""
         return " ".join(c[0] for c in self.cells())
 
     def cells(self) -> list[tuple[str, float]]:
@@ -78,6 +90,8 @@ class Line:
 
 @dataclass(slots=True)
 class PictureRef:
+    """A picture on a page with its position."""
+
     name: str
     left: float
     top: float
@@ -90,6 +104,8 @@ class PictureRef:
 
 @dataclass(slots=True)
 class PageView:
+    """One PDF page as lines, spans and pictures that the extractors share."""
+
     number: int
     width: float
     height: float
@@ -100,10 +116,12 @@ class PageView:
     claimed_pictures: set[str] = field(default_factory=set)
 
     def box(self, left: float, top: float, right: float, bottom: float) -> Box:
+        """Build a bounding box from its edges."""
         w, h = self.width or 1.0, self.height or 1.0
         return (_unit(left / w), _unit(top / h), _unit(right / w), _unit(bottom / h))
 
     def line_box(self, lines: list[Line]) -> Box:
+        """Return the box that holds the lines."""
         return self.box(
             min(ln.left for ln in lines),
             min(ln.top for ln in lines),
@@ -112,14 +130,17 @@ class PageView:
         )
 
     def free_lines(self) -> list[Line]:
+        """Return the lines that are not part of a table or form."""
         return [ln for ln in self.lines if not ln.claimed]
 
     @property
     def text_chars(self) -> int:
+        """Return the number of text characters on the page."""
         return sum(len(ln.text) for ln in self.lines)
 
     @property
     def body_size(self) -> float:
+        """Return the most common font size, taken as the body text size."""
         sizes = [ln.size for ln in self.free_lines() for _ in ln.text]
         return statistics.mode(round(s, 1) for s in sizes) if sizes else 11.0
 
@@ -133,6 +154,7 @@ def _measure(font: Any, text: str, size: float) -> float:
 
 
 def _spans(page: PageObject, height: float) -> list[Span]:
+    """Read the text spans of a page."""
     spans: list[Span] = []
 
     def visit(text: str, cm: list[float], tm: list[float], font: Any, size: float) -> None:
@@ -151,6 +173,7 @@ def _spans(page: PageObject, height: float) -> list[Span]:
 
 
 def _lines(spans: list[Span]) -> list[Line]:
+    """Group spans into lines."""
     lines: list[Line] = []
     for s in sorted(spans, key=lambda s: (s.top, s.left)):
         if lines and abs(lines[-1].top - s.top) <= 0.4 * max(s.size, lines[-1].size):
@@ -161,6 +184,7 @@ def _lines(spans: list[Span]) -> list[Line]:
 
 
 def _pictures(page: PageObject, reader: Any, height: float) -> list[PictureRef]:
+    """Find the pictures on a page."""
     resources = page.get("/Resources")
     xobjects = resources.get_object().get("/XObject") if resources is not None else None
     if xobjects is None:
@@ -207,5 +231,6 @@ def _pictures(page: PageObject, reader: Any, height: float) -> list[PictureRef]:
 
 
 def load_page(page: PageObject, number: int, reader: Any) -> PageView:
+    """Read one page into a view of its lines, spans and pictures."""
     width, height = float(page.mediabox.width), float(page.mediabox.height)
     return PageView(number, width, height, _lines(_spans(page, height)), _pictures(page, reader, height), page)

@@ -9,6 +9,7 @@ from kg_poc.docint.qa.model import DocAnswer, EvidenceItem
 
 
 def _source(item: EvidenceItem) -> str:
+    """Format an evidence item's source."""
     if not item.doc_id:
         return item.text
     where = f"{item.doc_title} {item.version}, page {item.page}"
@@ -20,6 +21,7 @@ def _source(item: EvidenceItem) -> str:
 
 
 def render(answer: DocAnswer) -> str:
+    """Format the answer as text."""
     lines = [f"[{answer.rung.value.upper()}]  route: {answer.route.path} ({answer.route.reason})", "", answer.text]
     for warning in answer.warnings:
         lines.append(f"  ! {warning}")
@@ -41,4 +43,5 @@ def render(answer: DocAnswer) -> str:
 
 
 def to_json(answer: DocAnswer) -> str:
+    """Serialize the answer as JSON."""
     return json.dumps(asdict(answer), indent=2, default=str)

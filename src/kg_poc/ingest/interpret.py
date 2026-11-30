@@ -14,10 +14,14 @@ _NUMBER = re.compile(r"^\d+(\.\d+)?$")
 
 
 class RowInterpreter:
+    """Turns each settings-table row into an instruction draft."""
+
     def __init__(self, resolver: EntityResolver) -> None:
+        """Create the row interpreter."""
         self._resolver = resolver
 
     def interpret(self, doc: Manual, tables: Sequence[SettingsTable]) -> list[InstructionDraft]:
+        """Turn table rows into instruction drafts."""
         drafts: list[InstructionDraft] = []
         for t_index, table in enumerate(tables, start=1):
             for row in table.rows:

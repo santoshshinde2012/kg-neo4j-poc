@@ -9,7 +9,10 @@ from kg_poc.docint.qa.terms import terms
 
 
 class VersionConflicts:
+    """Finds evidence from two versions of a document that disagree."""
+
     def find(self, evidence: Evidence) -> list[Conflict]:
+        """Find conflicts in the evidence."""
         by_key: dict[str, list[EvidenceItem]] = defaultdict(list)
         for item in evidence.items:
             if item.doc_key and item.kind in {"chunk", "table"}:

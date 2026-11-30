@@ -1,6 +1,9 @@
-"""A rule-based extractor for contracts, policies and vendor records. It runs with no model and gives the same answer
-every time; a model-based extractor can be used instead through the same interface. Each rule gives its own confidence:
-a company name with a legal suffix is near certain, an inferred party role is not."""
+"""A rule-based extractor for contracts, policies and vendor records.
+
+It runs with no model and gives the same answer every time; a model-based extractor can be used instead through the
+same interface. Each rule gives its own confidence: a company name with a legal suffix is near certain, an inferred
+party role is not.
+"""
 
 from __future__ import annotations
 
@@ -38,10 +41,12 @@ _SPLIT = re.compile(r"\n|(?<=[a-z0-9)])[.!?]\s+(?=[A-Z])")
 
 
 def _sentences(text: str) -> list[str]:
+    """Split the text into sentences."""
     return [s.strip() for s in _SPLIT.split(text) if s.strip()]
 
 
 def _org_name(match: re.Match[str]) -> str:
+    """Return the organization name in a match."""
     words = match.group(1).split()
     while len(words) > 1 and words[0] in _LEADING:
         words = words[1:]
@@ -49,10 +54,12 @@ def _org_name(match: re.Match[str]) -> str:
 
 
 def _orgs(sentence: str) -> list[str]:
+    """Find the organization names in a sentence."""
     return [_org_name(m) for m in _ORG.finditer(sentence)]
 
 
 def _ids_for(sentence: str) -> tuple[IdPair, ...]:
+    """Find the identifiers in a sentence."""
     found: list[IdPair] = [("tax_id", m) for m in _TAX.findall(sentence) if any(ch.isdigit() for ch in m)]
     found += [("domain", d) for d in _EMAIL.findall(sentence)]
     return tuple(found)
@@ -69,17 +76,22 @@ class _Scan:
     relations: list[R] = field(default_factory=list)
 
     def clause(self) -> str:
+        """Return the clause being scanned."""
         return next((e.name for e in self.entities if e.label == "Clause"), "")
 
 
 class RuleExtractor:
+    """Extracts entities and relations with fixed rules and a gazetteer, no model needed."""
+
     name = "rules"
     prompt_version = "rules-4"
 
     def __init__(self, gazetteer: Gazetteer | None = None) -> None:
+        """Create the rule extractor."""
         self._gazetteer = gazetteer or Gazetteer()
 
     def extract(self, text: str, context: str) -> ExtractionResult:
+        """Extract entities and relations from text."""
         parts = [p.strip() for p in context.split(">")]
         scan = _Scan(parts[0])
         section = re.sub(r"\s*\(page \d+\)$", "", parts[-1]) if len(parts) > 1 else ""
@@ -111,6 +123,7 @@ class RuleExtractor:
             scan.relations.append(R(scan.title, label, "HAS_CLAUSE", name, "Clause", 0.9, first))
 
     def _sentence(self, s: str, scan: _Scan) -> None:
+        """Apply every rule to one sentence."""
         orgs = _orgs(s)
         ids = _ids_for(s)
         for org in orgs:
@@ -135,8 +148,10 @@ class RuleExtractor:
 
     @staticmethod
     def _supplier_lines(s: str, known: set[str], scan: _Scan) -> None:
-        """ "<Name> supplies <goods>": the name is an organization (less sure when the vocabulary does not know it)
-        and the goods are a product."""
+        """Handle "<Name> supplies <goods>".
+
+        The name is an organization (less sure when the vocabulary does not know it) and the goods are a product.
+        """
         for m in _CUE.finditer(s):
             words = m.group(1).split()
             while len(words) > 1 and words[0] in _LEADING:
@@ -151,6 +166,7 @@ class RuleExtractor:
 
     @staticmethod
     def _things(s: str, scan: _Scan) -> None:
+        """Find product and material names in a sentence."""
         out = scan.entities
         out += [E(m.group(1), "Person", 0.8, s) for m in _PERSON.finditer(s)]
         out += [E(m.group(1), "Product", 0.85, s) for m in _PRODUCT.finditer(s)]
@@ -164,6 +180,7 @@ class RuleExtractor:
 
     @staticmethod
     def _places(s: str, scan: _Scan) -> None:
+        """Find places in a sentence."""
         region = _REGION.search(s)
         site = _SITE.search(s)
         if region:
@@ -178,6 +195,7 @@ class RuleExtractor:
 
     @staticmethod
     def _parties(s: str, orgs: list[str], scan: _Scan) -> None:
+        """Find the parties to an agreement in a sentence."""
         if scan.anchor == "Contract" and len(orgs) >= 2 and _BETWEEN.search(s):
             scan.parties[:] = orgs[:2]  # the first is the buyer, the second the supplier
             scan.relations += [R(o, "Organization", "PARTY_TO", scan.title, "Contract", 0.9, s) for o in orgs[:2]]
@@ -194,6 +212,7 @@ class RuleExtractor:
 
     @staticmethod
     def _obligations(s: str, scan: _Scan) -> None:
+        """Find obligations and who owes them in a sentence."""
         found = []
         if m := _NOTICE.search(s):
             found.append((f"{m.group(1)} days written notice", 0.85))
@@ -207,8 +226,10 @@ class RuleExtractor:
 
 
 def _is_risk_register(title: str, section: str) -> bool:
-    """A list is a list of risks when the section says so, or the document is a register. A vendor list inside a
-    risk review is a list of vendors."""
+    """A list is a list of risks when the section says so, or the document is a register.
+
+    A vendor list inside a risk review is a list of vendors.
+    """
     return "risk" in section.lower() or "register" in title.lower()
 
 
@@ -216,6 +237,7 @@ _VERBS = {"is", "are", "leave", "leaves", "comes", "carries", "moved", "reported
 
 
 def _risk_name(line: str) -> str:
+    """Return the risk name from a register line."""
     if ":" in line[:50]:
         return line.split(":", 1)[0].strip()
     words: list[str] = []

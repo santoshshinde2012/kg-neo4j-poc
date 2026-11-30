@@ -12,10 +12,13 @@ from kg_poc.docint.readers.xmlsafe import Package, PackageError, attr, find_all,
 
 
 class EpubReader:
+    """Reader for EPUB files."""
+
     name = "epub"
     file_types = frozenset({"epub"})
 
     def read(self, path: Path) -> ReadResult:
+        """Read the file into typed blocks."""
         try:
             with zipfile.ZipFile(path) as z:
                 return self._read(Package(z))
@@ -24,6 +27,7 @@ class EpubReader:
 
     @staticmethod
     def _read(package: Package) -> ReadResult:
+        """Read the opened package into blocks."""
         root_file = first(package.xml("META-INF/container.xml"), "rootfile")
         if root_file is None:
             raise PackageError("no package file declared")

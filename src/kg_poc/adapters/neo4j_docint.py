@@ -135,6 +135,7 @@ _EXPECTED_NEXT: Final[LiteralString] = (
 
 
 def _doc_from(p: dict[str, Any]) -> DocumentRecord:
+    """Rebuild a document record from its node properties."""
     meta = json.loads(p["metadata_json"]) if p.get("metadata_json") else []
     return DocumentRecord(
         id=p["id"],
@@ -153,6 +154,7 @@ def _doc_from(p: dict[str, Any]) -> DocumentRecord:
 
 
 def _chunk_from(p: dict[str, Any]) -> Chunk:
+    """Rebuild a chunk from its node properties."""
     box = p.get("box")
     return Chunk(
         id=p["id"],
@@ -171,6 +173,7 @@ def _chunk_from(p: dict[str, Any]) -> Chunk:
 
 
 def _artifact_row(a: Artifact) -> dict[str, Any]:
+    """Map an artifact to its database row."""
     return {
         "id": a.id,
         "doc_id": a.doc_id,
@@ -185,6 +188,7 @@ def _artifact_row(a: Artifact) -> dict[str, Any]:
 
 
 def _document_row(d: DocumentRecord) -> dict[str, Any]:
+    """Map a document record to its database row."""
     return {
         "id": d.id,
         "key": d.key,
@@ -202,6 +206,7 @@ def _document_row(d: DocumentRecord) -> dict[str, Any]:
 
 
 def _section_row(s: Section) -> dict[str, Any]:
+    """Map a section to its database row."""
     return {
         "id": s.id,
         "doc_id": s.doc_id,
@@ -213,6 +218,7 @@ def _section_row(s: Section) -> dict[str, Any]:
 
 
 def _chunk_row(c: Chunk) -> dict[str, Any]:
+    """Map a chunk to its database row."""
     return {
         "id": c.id,
         "doc_id": c.doc_id,
@@ -230,11 +236,15 @@ def _chunk_row(c: Chunk) -> dict[str, Any]:
 
 
 class Neo4jDocStore:
+    """Neo4j-backed document store."""
+
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+        """Create the Neo4j document store."""
         self._driver = driver
         self._db = database
 
     def _run(self, query: LiteralString, **params: Any) -> list[dict[str, Any]]:
+        """Run one read query and return its rows as dictionaries."""
         return [dict(r) for r in self._driver.execute_query(query, params, database_=self._db).records]
 
     def _implicit(self, query: LiteralString, **params: Any) -> None:
@@ -243,11 +253,13 @@ class Neo4jDocStore:
             session.run(query, params).consume()
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         for statement in SCHEMA:
             self._run(statement)
         self._run("CALL db.awaitIndexes(120)")
 
     def write(self, build: CorpusBuild) -> None:
+        """Store everything in the build, replacing any earlier copy of the same documents."""
         ids = [d.id for d in build.documents]
         self._implicit(_DELETE_DOCS, ids=ids)
         self._run(_DELETE_DOC_NODES, ids=ids)
@@ -261,12 +273,15 @@ class Neo4jDocStore:
             self._run(query, rows=[_artifact_row(a) for a in build.artifacts if a.kind == kind])
 
     def documents(self, as_of: str | None = None) -> list[DocumentRecord]:
+        """Document versions, or only those valid on ``as_of`` (an ISO date)."""
         return [_doc_from(r["p"]) for r in self._run(_DOCUMENTS, day=as_of)]
 
     def chunks(self, doc_id: str) -> list[Chunk]:
+        """Chunks of one document in reading order."""
         return [_chunk_from(r["p"]) for r in self._run(_CHUNKS, id=doc_id)]
 
     def sections(self, doc_id: str) -> list[Section]:
+        """Sections of one document in reading order."""
         return [
             Section(
                 id=r["p"]["id"],
@@ -280,6 +295,7 @@ class Neo4jDocStore:
         ]
 
     def artifacts(self, doc_id: str) -> list[Artifact]:
+        """Tables, figures and forms of one document, kept whole (the data behind a summary chunk)."""
         out = []
         for r in self._run(_ARTIFACTS, id=doc_id):
             p = r["p"]
@@ -301,19 +317,24 @@ class Neo4jDocStore:
         return out
 
     def delete_document(self, doc_id: str) -> None:
+        """Remove one document with its sections, chunks, tables, figures and forms."""
         self._implicit(_DELETE_DOCS, ids=[doc_id])
         self._run(_DELETE_DOC_NODES, ids=[doc_id])
 
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
+        """Record which embedding model produced the vectors of these chunks."""
         self._run(_MARK_EMBEDDED, ids=list(chunk_ids), model=model)
 
     def counts(self) -> dict[str, int]:
+        """Return the node and relationship counts by kind."""
         return {label: int(self._run(query)[0]["n"]) for label, query in _COUNTS}
 
     def next_links(self) -> int:
+        """How many NEXT links exist (one fewer than the chunks, per document)."""
         return int(self._run(_NEXT_COUNT)[0]["n"])
 
     def problems(self) -> list[str]:
+        """Integrity problems. A chunk without a page or a section, a section without a document, and so on."""
         found: list[str] = []
         for template, query in _PROBLEMS:
             found.extend(template.format(r["id"]) for r in self._run(query))
@@ -324,6 +345,7 @@ class Neo4jDocStore:
         return found
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         self._implicit(_RESET)
         for statement in DROPS:
             self._run(statement)

@@ -17,6 +17,8 @@ SCHEMA_VERSION: Final = "manual-slice/1"
 
 @dataclass(frozen=True, slots=True)
 class RelationshipRule:
+    """One relation the ontology allows between two entity kinds."""
+
     type: str
     source: str
     target: str
@@ -54,6 +56,7 @@ SETTINGS_HEADER: Final[tuple[str, ...]] = ("food", "mode", "temperature", "unit"
 
 
 def is_permitted(rel_type: str, source: str, target: str) -> bool:
+    """Return whether the ontology allows the relation between two classes."""
     return RelationshipRule(rel_type, source, target) in RELATIONSHIPS
 
 

@@ -1,5 +1,8 @@
-"""Ask back, short, with two or three choices, when equally good hits come from different documents and the question
-does not say which document it means."""
+"""Ask back when the question could mean more than one document.
+
+Ask back, short, with two or three choices, when equally good hits come from different documents and the question
+does not say which document it means.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +14,10 @@ CLOSE = 0.05  # support values this near each other count as a tie
 
 
 class DocumentAmbiguity:
+    """Finds equally good hits from different documents and asks which one is meant."""
+
     def choices(self, question: str, evidence: Evidence) -> tuple[str, ...]:
+        """Two or three ways to read the question, or nothing when it is clear enough."""
         wanted = terms(question)
         best: dict[str, tuple[float, str]] = {}
         for item in evidence.items[:6]:

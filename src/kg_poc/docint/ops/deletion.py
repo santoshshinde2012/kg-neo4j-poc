@@ -12,15 +12,21 @@ from kg_poc.docint.ports import DocStore
 
 @dataclass(frozen=True, slots=True)
 class DeletionReport:
+    """What a document deletion removed."""
+
     doc_id: str
     removed: dict[str, int]
 
 
 class DocumentNotFoundError(ValueError):
+    """Raised for document not found."""
+
     pass
 
 
 class DeletionService:
+    """Deletes a document and everything derived from it, prunes the graph and refreshes the community reports."""
+
     def __init__(
         self,
         docs: DocStore,
@@ -29,6 +35,7 @@ class DeletionService:
         auditor: Auditor,
         communities: CommunityService | None = None,
     ) -> None:
+        """Create the deletion service."""
         self._communities = communities
         self._docs = docs
         self._graph = graph
@@ -43,6 +50,7 @@ class DeletionService:
         return [d.id for d in documents if d.parent_id == doc_id]
 
     def delete(self, doc_id: str, actor: str = "user") -> DeletionReport:
+        """Delete a document and everything derived from it."""
         targets = self._targets(doc_id)
         if not targets:
             raise DocumentNotFoundError(f"no document '{doc_id}'")
@@ -58,6 +66,7 @@ class DeletionService:
         return DeletionReport(doc_id, removed)
 
     def _counts(self) -> dict[str, int]:
+        """Return the current counts used to report what a deletion removed."""
         counts = {**self._docs.counts(), **self._graph.counts()}
         return {k: counts[k] for k in _TRACKED if k in counts}
 

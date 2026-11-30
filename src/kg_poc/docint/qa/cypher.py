@@ -1,5 +1,8 @@
-"""Counting and listing by query. A planner writes a read-only query from a template, a guard checks it before it
-runs, and the evidence is the rows with the chunk each came from. The model never writes the database."""
+"""Counting and listing by query.
+
+A planner writes a read-only query from a template, a guard checks it before it runs, and the evidence is the rows
+with the chunk each came from. The model never writes the database.
+"""
 
 from __future__ import annotations
 
@@ -56,10 +59,12 @@ class CypherGuard:
     """Checks a query before it runs: one read-only statement, known labels and relationships, a bounded result."""
 
     def __init__(self, max_rows: int = MAX_ROWS) -> None:
+        """Create the Cypher guard."""
         self._max_rows = max_rows
 
     @staticmethod
     def _known_names(bare: str) -> None:
+        """Check that every label and relation in the query exists in the ontology."""
         for group in _NODE_LABELS.findall(bare):
             for label in (x for x in group.split(":") if x):
                 if label not in READ_LABELS:
@@ -94,6 +99,8 @@ class CypherGuard:
 
 @dataclass(frozen=True, slots=True)
 class QueryPlan:
+    """A fixed query with its parameters, ready for the read-only runner."""
+
     text: str
     params: Mapping[str, Any]
     template: str
@@ -146,6 +153,7 @@ class RuleCypherPlanner:
     graph: GraphReader
 
     def plan(self, question: str) -> CypherPlan | None:
+        """Turn a counting question into a fixed query, or return None."""
         build = self.graph.load()
         named = entities_in(question, build)
         orgs = [e for e in named if e.label == "Organization"]
@@ -174,12 +182,14 @@ class RuleCypherPlanner:
         return None
 
     def revise(self, plan: CypherPlan, problem: str) -> CypherPlan | None:  # noqa: ARG002
+        """A different plan after a failure or an empty result, or None when there is nothing left to try."""
         if plan.template == "contracts_of":
             return QueryPlan(_CONTRACTS_OF_LOOSE, {"text": plan.params["text"]}, "contracts_of_loose", plan.describe)
         return None
 
     @staticmethod
     def _type_for(question: str) -> str | None:
+        """Return the entity type the question asks about."""
         lowered = question.lower()
         for word, label in _TYPE_WORDS.items():
             if word in lowered:
@@ -195,12 +205,14 @@ class CountingHandler:
     def __init__(
         self, docs: DocStore, planner: CypherPlanner, runner: CypherRunner | None, guard: CypherGuard | None = None
     ) -> None:
+        """Create the counting handler."""
         self._docs = docs
         self._planner = planner
         self._runner = runner
         self._guard = guard or CypherGuard()
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
+        """Gather evidence for the question along this path."""
         if self._runner is None:
             return Evidence(notes=("there is no database to count in",), searched=("the graph (query)",))
         plan = self._planner.plan(question)
@@ -218,6 +230,7 @@ class CountingHandler:
         return Evidence(tuple(self._items(plan, rows, catalog)), tuple(notes), (f"the graph (query: {plan.template})",))
 
     def _attempt(self, runner: CypherRunner, plan: CypherPlan) -> tuple[list[dict[str, Any]], list[str]]:
+        """Run the planned query and return its rows or the error."""
         try:
             text = self._guard.check(plan.text)
             return runner.run(text, plan.params, timeout_s=TIMEOUT_S, max_rows=MAX_ROWS), []
@@ -226,6 +239,7 @@ class CountingHandler:
 
     @staticmethod
     def _items(plan: CypherPlan, rows: list[dict[str, Any]], catalog: DocCatalog) -> list[EvidenceItem]:
+        """Turn query rows into evidence items."""
         names: dict[str, dict[str, Any]] = {}
         for row in rows:
             names.setdefault(str(row["name"]), row)

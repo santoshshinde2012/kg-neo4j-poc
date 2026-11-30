@@ -25,6 +25,7 @@ def find_problems(
     artifacts: Sequence[Artifact],
     next_links: int,
 ) -> list[str]:
+    """Return the broken links in the documents, sections, chunks and artifacts."""
     doc_ids = {d.id for d in documents}
     section_ids = {s.id for s in sections}
     chunk_ids = {c.id for c in chunks}

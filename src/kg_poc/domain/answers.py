@@ -9,6 +9,8 @@ from kg_poc.domain.model import EvidenceRef, UseInstruction
 
 
 class AnswerStatus(StrEnum):
+    """The answer status values."""
+
     ANSWERED = "answered"
     NEEDS_CONTEXT = "needs_context"
     AMBIGUOUS_NAME = "ambiguous_name"
@@ -21,6 +23,8 @@ class AnswerStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Citation:
+    """A pointer to the passage and manual behind a finding."""
+
     passage_id: str
     evidence: EvidenceRef
     quote: str
@@ -47,6 +51,8 @@ class Finding:
 
 @dataclass(frozen=True, slots=True)
 class Answer:
+    """A finished answer with its status, findings, citations and notes."""
+
     question: str
     status: AnswerStatus
     release_id: str | None

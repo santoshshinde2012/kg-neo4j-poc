@@ -1,5 +1,8 @@
-"""A community report written from what the graph holds: the main entities, how they are linked, the documents they
-come from and one sentence of evidence per link type. No model, so it cannot add anything the sources do not say."""
+"""Community reports written from what the graph holds.
+
+A community report written from what the graph holds: the main entities, how they are linked, the documents they
+come from and one sentence of evidence per link type. No model, so it cannot add anything the sources do not say.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,10 @@ SENTENCES = 2
 
 
 class RuleSummarizer:
+    """Writes a community report from the graph without a model."""
+
     def summarize(self, members: Sequence[str], build: GraphBuild, doc_titles: Mapping[str, str]) -> tuple[str, str]:
+        """(title, report) for one group of entity ids."""
         inside = set(members)
         entities = {e.id: e for e in build.entities}
         facts = [f for f in build.facts if f.source_id in inside and f.target_id in inside]

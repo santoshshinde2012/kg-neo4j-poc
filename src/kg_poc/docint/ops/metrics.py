@@ -26,6 +26,8 @@ def p95(values: Sequence[float]) -> float:
 
 @dataclass(frozen=True, slots=True)
 class OpsReport:
+    """Usage numbers for a period: questions, answers by rung and gaps."""
+
     files_seen: int
     parse_failures: int
     pages: int
@@ -48,19 +50,24 @@ class OpsReport:
 
     @property
     def asked(self) -> int:
+        """Return how many questions were asked."""
         return self.answered + self.partial + self.declined
 
 
 class OpsMetrics:
+    """Builds the usage report from the audit events."""
+
     def __init__(
         self, docs: DocStore, graph: GraphReader, integrity: GraphIntegrity, rate: float = COST_PER_CPU_HOUR
     ) -> None:
+        """Create the operations metrics."""
         self._docs = docs
         self._graph = graph
         self._integrity = integrity
         self._rate = rate
 
     def report(self, events: Sequence[AuditEvent], now_iso: str) -> OpsReport:
+        """Build the usage report from the audit events."""
         ingests = [e for e in events if e.action == "ingest"]
         asks = [e for e in events if e.action == "ask"]
         files = sum(int(e.detail.get("files", 0)) for e in ingests)
@@ -105,6 +112,8 @@ class OpsMetrics:
 
 
 def render_report(r: OpsReport) -> str:
+    """Format the usage report as text."""
+
     def pct(n: int) -> str:
         return f"{n} ({n / r.asked:.0%})" if r.asked else "0"
 

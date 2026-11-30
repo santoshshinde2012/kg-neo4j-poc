@@ -11,7 +11,10 @@ from kg_poc.ingest.extract.text import normalize
 
 
 class PassageSupportChecker:
+    """Checks that a passage really states the value an instruction claims."""
+
     def check(self, instruction: UseInstruction, passage: Passage | None) -> SupportResult:
+        """Check whether the passage supports the instruction."""
         if passage is None:
             return SupportResult(False, None, ("no passage with the assertion's evidence identity was retrieved",))
         failures: list[str] = []

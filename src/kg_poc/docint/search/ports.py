@@ -9,33 +9,42 @@ from kg_poc.docint.search.model import Hit, SearchFilter
 
 
 class ChunkEmbedder(Protocol):
+    """Port for the chunk embedder."""
+
     @property
     def name(self) -> str:
         """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
         ...
 
     @property
-    def dimensions(self) -> int: ...
+    def dimensions(self) -> int:
+        """Return the length of the embedding vectors."""
 
-    def embed(self, text: str) -> tuple[float, ...]: ...
+    def embed(self, text: str) -> tuple[float, ...]:
+        """Turn the text into an embedding vector."""
 
 
 class ChunkVectors(Protocol):
     """Where vectors are kept."""
 
-    def ensure_index(self, dimensions: int) -> None: ...
+    def ensure_index(self, dimensions: int) -> None:
+        """Nothing to create in memory."""
 
-    def store(self, vectors: Mapping[str, tuple[float, ...]]) -> None: ...
+    def store(self, vectors: Mapping[str, tuple[float, ...]]) -> None:
+        """Store the embedding vectors by chunk id."""
 
-    def reset_all(self) -> None: ...
+    def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
 
 
 class ChunkSearcher(Protocol):
     """The two basic lookups a store can do. Fusion and re-ranking are built on top of them."""
 
-    def vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]: ...
+    def vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks nearest to the vector, honoring the filter."""
 
-    def text_hits(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]: ...
+    def text_hits(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks that best match the words, honoring the filter."""
 
 
 class ChunkBackend(ChunkVectors, ChunkSearcher, Protocol):
@@ -43,14 +52,22 @@ class ChunkBackend(ChunkVectors, ChunkSearcher, Protocol):
 
 
 class Retriever(Protocol):
-    @property
-    def name(self) -> str: ...
+    """Port for the retriever."""
 
-    def search(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]: ...
+    @property
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
+
+    def search(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the best hits for the query."""
 
 
 class Reranker(Protocol):
-    @property
-    def name(self) -> str: ...
+    """Port for the step that reorders hits for a query."""
 
-    def rerank(self, query: str, hits: Sequence[Hit]) -> list[Hit]: ...
+    @property
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
+
+    def rerank(self, query: str, hits: Sequence[Hit]) -> list[Hit]:
+        """Reorder the hits for the query."""

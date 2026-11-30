@@ -43,15 +43,21 @@ _TEXT_BY_SUFFIX = {
 
 @dataclass(frozen=True, slots=True)
 class DetectedType:
+    """A file type found from content, with how sure the detector is."""
+
     name: str
     note: str = ""  # set when the extension disagrees with the content
 
 
 class TypeDetector(Protocol):
-    def detect(self, path: Path) -> DetectedType: ...
+    """Port for the type detector."""
+
+    def detect(self, path: Path) -> DetectedType:
+        """Detect the true type of the file from its content."""
 
 
 def _decode(head: bytes) -> str | None:
+    """Decode the first bytes as text, or return None when they are binary."""
     if head.startswith((b"\xff\xfe", b"\xfe\xff")):
         return head.decode("utf-16", errors="replace")
     if b"\x00" in head:
@@ -65,6 +71,7 @@ def _decode(head: bytes) -> str | None:
 
 
 def _zip_type(path: Path) -> str:
+    """Return the type of a ZIP-based file, such as docx or xlsx."""
     try:
         with zipfile.ZipFile(path) as z:
             names = set(z.namelist())
@@ -82,7 +89,10 @@ def _zip_type(path: Path) -> str:
 
 
 class MagicTypeDetector:
+    """Detects the true file type from the first bytes, not the file name."""
+
     def detect(self, path: Path) -> DetectedType:
+        """Detect the true type of the file from its content."""
         with path.open("rb") as handle:
             head = handle.read(HEAD_BYTES)
         suffix = path.suffix.lower()
@@ -95,10 +105,12 @@ class MagicTypeDetector:
         return DetectedType(found)
 
     def _by_content(self, path: Path, head: bytes, suffix: str) -> str:
+        """Detect the type from the file's first bytes."""
         return _binary_type(path, head, suffix) or _text_type(path, head, suffix)
 
 
 def _binary_type(path: Path, head: bytes, suffix: str) -> str | None:
+    """Return the type of a binary file from its signature, or None."""
     for magic, name in _MAGIC:
         if head.startswith(magic):
             return name
@@ -112,6 +124,7 @@ def _binary_type(path: Path, head: bytes, suffix: str) -> str | None:
 
 
 def _text_type(path: Path, head: bytes, suffix: str) -> str:
+    """Return the type of a text file from its content and suffix."""
     text = _decode(head)
     if text is None:
         return "unknown"
@@ -126,6 +139,7 @@ def _text_type(path: Path, head: bytes, suffix: str) -> str:
 
 
 def _is_json(path: Path) -> bool:
+    """Return whether the file parses as JSON."""
     try:
         if path.stat().st_size > 5_000_000:
             return False

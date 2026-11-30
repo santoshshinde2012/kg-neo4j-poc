@@ -54,6 +54,7 @@ def lucene_query(text: str) -> str:
 
 
 def _passage(p: dict[str, Any]) -> Passage:
+    """Rebuild a passage from its node properties."""
     row = p.get("row")
     return Passage(
         passage_id=str(p["passage_id"]),
@@ -70,16 +71,21 @@ def _passage(p: dict[str, Any]) -> Passage:
 
 
 class Neo4jPassageStore:
+    """Neo4j-backed passage store."""
+
     def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+        """Create the Neo4j passage store."""
         self._driver = driver
         self._db = database
 
     def ensure_schema(self) -> None:
+        """Nothing to create in memory."""
         for statement in SCHEMA:
             self._driver.execute_query(statement, database_=self._db)
         self._driver.execute_query("CALL db.awaitIndexes(120)", database_=self._db)
 
     def write(self, release_id: str, passages: Sequence[Passage]) -> None:
+        """Store the passages for one release."""
         rows = [
             {
                 "passage_id": p.passage_id,
@@ -98,23 +104,28 @@ class Neo4jPassageStore:
 
     @staticmethod
     def _write_tx(tx: ManagedTransaction, rel: str, rows: list[dict[str, Any]]) -> None:
+        """Write the passage rows inside one transaction."""
         tx.run(_WRITE, rel=rel, rows=rows).consume()
         tx.run(_MARK, rel=rel, count=len(rows)).consume()
 
     def delete_release(self, release_id: str) -> None:
+        """Delete everything stored for one release."""
         with self._driver.session(database=self._db) as session:
             session.run(_DELETE, rel=release_id).consume()
 
     def reset_all(self) -> None:
+        """Delete everything this store holds, so the next run starts clean."""
         with self._driver.session(database=self._db) as session:
             session.run(_RESET).consume()
 
     def has_release(self, release_id: str) -> bool:
+        """Return whether anything is stored for the release."""
         return bool(self._driver.execute_query(_HAS, rel=release_id, database_=self._db).records[0]["ok"])
 
     def search(
         self, release_id: str, query: str, doc_version_ids: Sequence[str] | None, limit: int
     ) -> list[ScoredPassage]:
+        """Return the best matching passages of a release for the query."""
         q = lucene_query(query)
         if not q:
             return []

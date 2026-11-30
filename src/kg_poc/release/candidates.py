@@ -1,5 +1,7 @@
-"""Build a candidate beside the live release and validate it. A build that stops half way is marked failed and its
-artifacts are removed, so it never looks usable."""
+"""Build a candidate beside the live release and validate it.
+
+A build that stops half way is marked failed and its artifacts are removed, so it never looks usable.
+"""
 
 from __future__ import annotations
 
@@ -23,11 +25,13 @@ class ManifestFactory:
     """Describes a build: where its artifacts live, which documents went in, and how many things came out."""
 
     def __init__(self, clock: Clock, graph_store_name: str, passage_store_name: str) -> None:
+        """Create the manifest factory."""
         self._clock = clock
         self._graph_name = graph_store_name
         self._passage_name = passage_store_name
 
     def create(self, release_id: str, build: BuildResult, faults: Sequence[BuildFault]) -> ReleaseManifest:
+        """Create the release manifest for a build."""
         return ReleaseManifest(
             release_id=release_id,
             created_at=self._clock.now_iso(),
@@ -46,6 +50,8 @@ class ManifestFactory:
 
 
 class CandidateBuilder:
+    """Builds a release candidate: data, manifest and fault injection."""
+
     def __init__(
         self,
         *,
@@ -56,6 +62,7 @@ class CandidateBuilder:
         recorder: ReleaseRecorder,
         checks: Sequence[CheckFactory],
     ) -> None:
+        """Create the candidate builder."""
         self._builder = builder
         self._manifests = manifests
         self._graph_writer = graph_writer
@@ -64,6 +71,7 @@ class CandidateBuilder:
         self._checks = tuple(checks)
 
     def build(self, dataset_dir: Path, faults: Sequence[BuildFault] = ()) -> CandidateResult:
+        """Build a release candidate from a dataset folder."""
         build = self._builder.build(dataset_dir)
         for fault in faults:
             build = fault.apply(build)
@@ -86,8 +94,10 @@ class CandidateBuilder:
         return CandidateResult(manifest, build, report)
 
     def _abandon(self, release_id: str) -> None:
-        """Mark the build failed and clear what was written. Clean-up errors are logged, never raised over the
-        original error."""
+        """Mark the build failed and clear what was written.
+
+        Clean-up errors are logged, never raised over the original error.
+        """
         log.error("build of %s failed; marking it failed and removing partial artifacts", release_id)
         steps: tuple[Callable[[], object], ...] = (
             partial(self._graph_writer.delete_release, release_id),

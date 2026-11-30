@@ -9,20 +9,26 @@ from kg_poc.ingest.pipeline import BuildResult
 
 
 class BuildFault(Protocol):
-    @property
-    def name(self) -> str: ...
+    """Port for the build fault."""
 
-    def apply(self, build: BuildResult) -> BuildResult: ...
+    @property
+    def name(self) -> str:
+        """Saved on every chunk it embeds, so a change of model is visible and old vectors are not mixed in."""
+
+    def apply(self, build: BuildResult) -> BuildResult:
+        """Return the build with this fault applied."""
 
 
 class DropPassagesFault:
     """Simulates an index sync that silently skipped one document."""
 
     def __init__(self, doc_id: str) -> None:
+        """Create the drop passages fault."""
         self._doc_id = doc_id
         self.name = f"drop-passages:{doc_id}"
 
     def apply(self, build: BuildResult) -> BuildResult:
+        """Return the build with this fault applied."""
         kept = tuple(p for p in build.passages if not p.evidence.doc_version_id.startswith(f"{self._doc_id}@"))
         return replace(build, passages=kept)
 
@@ -34,11 +40,13 @@ class StaleTemperatureFault:
     """
 
     def __init__(self, appliance_id: str, temperature_text: str) -> None:
+        """Create the stale temperature fault."""
         self._appliance_id = appliance_id
         self._rate = temperature_text
         self.name = f"stale-temperature:{appliance_id}:{temperature_text}"
 
     def apply(self, build: BuildResult) -> BuildResult:
+        """Return the build with this fault applied."""
         targets = sorted(
             (u for u in build.batch.instructions if u.appliance_id == self._appliance_id),
             key=lambda u: (u.evidence.doc_version_id, u.evidence.page, u.evidence.row or 0),
@@ -56,6 +64,7 @@ class StaleTemperatureFault:
 
 
 def parse_fault(spec: str) -> BuildFault:
+    """Parse a fault name from the command line."""
     kind, _, rest = spec.partition(":")
     if kind == "drop-passages" and rest:
         return DropPassagesFault(rest)
