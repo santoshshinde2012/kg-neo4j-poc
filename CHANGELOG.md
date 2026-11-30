@@ -14,8 +14,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Google-style docstrings on every module, class, method and function in `src/`, enforced by ruff (`D` rules with the
   `google` convention). Tests and scripts are exempt.
 
+- **Step guides**: each of the 33 boxes of the seven stages has its own page, `docs/flow/<stage>/NN-<step>.md`, with its
+  purpose, a diagram, the real input, the exact command, the real output, what to notice, where the proof program
+  stops, and the proof. Pages are written by `scripts/flow_steps.py` from the saved outputs, so they cannot drift. New
+  samples: one file per format and a one-page PDF with an equation, a table, a chart picture and form fields. New probe
+  commands: `peek` and `detect`; `blocks` now marks hidden content. New figures: one per step, with its box lit.
+- `docs/production-readiness.md`: what is production-grade today, what a deployment would swap (embedder, vision model,
+  Neo4j edition and clustering, secrets, ClamAV signatures, observability), and a checklist with honest statuses.
+- `KG_OLLAMA_TIMEOUT` and `KG_OLLAMA_RETRIES`: model-service calls have a configurable time limit and bounded retries
+  (no connection, timeout, HTTP 429 and 5xx); a rejected request is never repeated.
+- `scripts/restore_drill.sh` and a recorded run: backup, change, restore, and a check that the change is gone.
+
 ### Changed
 
+- The Neo4j container runs as its own unprivileged user from the first process (`user: "7474:7474"`).
+- The Neo4j password is no longer part of the text form of the settings.
+- The runtime dependency `pillow` has an upper bound (`<14`); `uv.lock` is unchanged except for that bound.
 - The captured outputs and snapshots in the flow guides and the walkthrough were refreshed from a new run. Only
   timestamps, ids and timings differ from the 1.1.0 capture.
 - Test counts and coverage in the README come from a new `./run.sh verify`.

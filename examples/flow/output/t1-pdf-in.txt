@@ -1,0 +1,20 @@
+examples/flow/input/vendor-risk-review.pdf  (62,955 bytes)
+  page 1: 425 characters of text, 0 picture(s), form fields: []
+  | ACME Vendor Review
+  | Vendor risk review
+  | This review covers the three vendors under the supply agreement. Spend is in USD millions.
+  | 1. Vendors in scope
+  | - ABC Ltd supplies bearings
+  | - Globex supplies seals
+  | - Orion supplies sensors
+  | 2. Spend by vendor
+  | Vendor Region Spend Risk
+  | ABC Ltd EU 4.5 Low
+  | Globex US 3.0 Medium
+  | Orion APAC 1.2 High
+  page 2: 123 characters of text, 1 picture(s), form fields: []
+  | ACME Vendor Review
+  | 3. Spend by region
+  | Figure 1 shows the spend in each region. Europe is the largest.
+  | Confidential - Page 2
+  page 3: 0 characters of text, 1 picture(s), form fields: []

@@ -1,0 +1,5 @@
+2 result(s) for 'Widget-X' (keyword)
+1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 2. Products and price (page 1)>  score 1.6180
+   Table with 2 rows. Columns: Product, Unit price (USD), Minimum order. Widget-X | 13.50 | 500 Sensor-Y | 38.00 | 100
+2. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 1. Parties (page 1)>  score 1.1311
+   This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supply of Widg

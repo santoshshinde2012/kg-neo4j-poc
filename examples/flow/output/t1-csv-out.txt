@@ -1,0 +1,1 @@
+{"kind": "table", "page": 1, "text": "Vendor | Region | Spend | Risk\nABC Ltd | EU | 4.5 | Low\nGlobex | US | 3.0 | Medium\nOrion | APAC | 1.2 | High", "rows": [["Vendor", "Region", "Spend", "Risk"], ["ABC Ltd", "EU", "4.5", "Low"], ["Globex", "US", "3.0", "Medium"], ["Orion", "APAC", "1.2", "High"]], "parser": "delimited-table"}

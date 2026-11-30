@@ -1,0 +1,1 @@
+{"kind": "figure", "page": 1, "box": [0.14, 0.27, 0.62, 0.48], "text": "", "points": [["EU", 4.5], ["US", 3.0], ["APAC", 1.2]], "caption": "Chart read from the picture by pairing printed numbers with their labels; check against the image.", "ocr_confidence": 1.0, "parser": "picture"}

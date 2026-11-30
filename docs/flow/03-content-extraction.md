@@ -16,6 +16,22 @@ a scanned page 3. The commands below print real blocks as JSON lines.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [Text and layout](03-content-extraction/01-text-and-layout.md) | Text comes out with its structure: headings by font size, lists, and the repeated header and footer set apart as metadata. |
+| 2 | [Equations](03-content-extraction/02-equations.md) | An equation is kept whole as an `equation` block, so a formula is not chopped into words. |
+| 3 | [Forms](03-content-extraction/03-forms.md) | A fillable PDF form keeps its fields as data: the name of each field and what is in it, so `insured: checked` can be answered and not lost as drawing. |
+| 4 | [Images](03-content-extraction/04-images.md) | A picture is found with its box on the page. |
+| 5 | [Charts](03-content-extraction/05-charts.md) | A chart picture is read by pairing the numbers printed on it with their labels. |
+| 6 | [OCR](03-content-extraction/06-ocr.md) | A page that is a picture of text, a scan, has no text layer. |
+| 7 | [Tables](03-content-extraction/07-tables.md) | A table is detected from aligned columns and kept whole, with its header row, so a number is read from its cell and not from a sentence. |
+<!-- steps:end -->
+
 ## Step 1: Text and layout
 
 Text comes with its structure: headings by font size, lists, and the repeated header and footer separated out as metadata so they never reach an answer.

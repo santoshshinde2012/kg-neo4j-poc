@@ -9,7 +9,7 @@ reference you can open when you need it.
 |---|---|
 | [Walkthrough](walkthrough.md) | run the first slice end to end: ingest, gates, release, questions, rollback |
 | [Document walkthrough](document-walkthrough.md) | run the document layer on a mixed PDF and a contract, with every answer-ladder rung |
-| [Flow guides](flow/README.md) | follow one sample through the seven stages, one guide per stage |
+| [Flow guides](flow/README.md) | follow one sample through the seven stages: one guide per stage and one per box (33 step guides) |
 | [Running it](running.md) | install, start, stop and reset the local setup |
 
 ## Reference
@@ -32,6 +32,7 @@ reference you can open when you need it.
 | [Search](search.md) | chunks, the vector and keyword indexes, rank fusion, re-ranking, valid dates |
 | [Answers](answers.md) | the router, text-to-Cypher, the answer ladder, conflicts |
 | [Communities](communities.md) | communities and reports for whole-collection questions |
+| [Production readiness](production-readiness.md) | what is production-grade today, what a deployment would swap, and a checklist with honest statuses |
 | [Operations](operations.md) | audit, gaps, feedback, metrics, canary, deletion, re-ingest |
 | [Design notes](design-notes.md) | the choices behind the design, and what is left out |
 | [Use case](use-case.md) | the problem the project solves |

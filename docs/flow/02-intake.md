@@ -15,6 +15,18 @@ same two thread files go through here, plus a few small files made on the spot t
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [Detect type](02-intake/01-detect-type.md) | The extension on a file is a claim, not a fact. |
+| 2 | [Malware scan](02-intake/02-malware-scan.md) | Every file is scanned before it is read. |
+| 3 | [Capture ACL](02-intake/03-capture-acl.md) | A document carries its source's access rules from the first minute: what the manifest says, plus the owner and permission bits on disk. |
+<!-- steps:end -->
+
 ## Step 1: Detect type
 
 The type is read from the first bytes and the ZIP contents, not from the extension. A PDF renamed `.png` is read as a PDF and the mismatch is noted.

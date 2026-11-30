@@ -15,6 +15,19 @@ when it was valid) and a keyword index (the exact word). This guide queries each
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [Knowledge graph](06-knowledge-stores/01-knowledge-graph.md) | Documents, sections, chunks, mentions, entities, facts and communities are nodes and relationships in one graph, so a question can walk from an answer to its page. |
+| 2 | [Vector index](06-knowledge-stores/02-vector-index.md) | Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector index. |
+| 3 | [Provenance and versions](06-knowledge-stores/03-provenance-and-versions.md) | Every document is a version with valid dates, and every chunk keeps its page, box and where-am-I line. |
+| 4 | [Keyword index](06-knowledge-stores/04-keyword-index.md) | A full-text index finds the exact word, which is what a clause number or a product code needs and a vector search can miss. |
+<!-- steps:end -->
+
 ## Step 1: Knowledge graph
 
 Documents, sections, chunks, mentions, entities, facts and communities are nodes and relationships in one graph, so a question can walk from an answer to its page.

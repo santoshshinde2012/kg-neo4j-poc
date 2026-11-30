@@ -16,6 +16,19 @@ database.
 
 Every output below was captured from a real run on the sample (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
+## The step guides
+
+<!-- steps:begin -->
+Each box has its own guide, with a real input, the exact command, the real output and the proof:
+
+| Step | Guide | What it shows |
+|---|---|---|
+| 1 | [Ontology](05-graph-building/01-ontology.md) | The ontology is the vocabulary: 13 kinds of thing and a short list of relations. |
+| 2 | [Entities and relations](05-graph-building/02-entities-and-relations.md) | The extractor finds mentions in each chunk, the checker removes anything the ontology does not allow, and each fact keeps the sentence and chunk that support it. |
+| 3 | [Entity resolution](05-graph-building/03-entity-resolution.md) | The same thing written two ways is merged in layers: exact ids, normalized names, then a judge for the rest, with a review queue for pairs it cannot decide. |
+| 4 | [Communities and reports](05-graph-building/04-communities-and-reports.md) | Entities that link to each other are grouped (Louvain, in pure Python) and each group gets a short report. |
+<!-- steps:end -->
+
 ## Step 1: Ontology
 
 The ontology is the vocabulary: 13 kinds of thing and a short list of relations, each with a one-line description. Extraction may use only these, and a checker drops anything else.

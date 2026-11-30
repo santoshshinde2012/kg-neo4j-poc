@@ -4,6 +4,8 @@ The flow guides in docs/flow/ capture these outputs (scripts/capture_flow.sh). E
 "what would the system make of this file?" without storing anything.
 
     uv run python scripts/flow_probe.py describe FILE...      name, size, hash and the first lines of a text file
+    uv run python scripts/flow_probe.py peek FILE             the raw text inside a Word, PowerPoint, Excel or PDF file
+    uv run python scripts/flow_probe.py detect FILE...        the true type found from the content, beside the extension
     uv run python scripts/flow_probe.py source FILE...        true type, reader and the kinds of block found
     uv run python scripts/flow_probe.py blocks FILE [--kinds a,b] [--page N]   the blocks themselves, as JSON lines
     uv run python scripts/flow_probe.py intake-demo [--only detect|malware]   the front door on files made on the spot
@@ -20,10 +22,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
@@ -67,6 +71,8 @@ def _block_json(b: Block) -> dict[str, object]:
         out["caption"] = b.caption
     if b.quality is not None:
         out["ocr_confidence"] = round(b.quality, 2)
+    if b.hidden:
+        out["hidden"] = True
     out["parser"] = b.parser
     return out
 
@@ -84,6 +90,59 @@ def cmd_describe(files: list[Path], lines: int = 14) -> int:
         print("\n".join(f"  | {line}" for line in shown))
         if len(text.splitlines()) > lines:
             print(f"  | ... ({len(text.splitlines()) - lines} more lines)")
+    return 0
+
+
+OFFICE_TEXT = {  # container member -> the tag that holds its text runs
+    ".pptx": ("ppt/slides/slide", r"<a:t>([^<]*)</a:t>"),
+    ".docx": ("word/document", r"<w:t[^>]*>([^<]*)</w:t>"),
+    ".xlsx": ("xl/sharedStrings", r"<t[^>]*>([^<]*)</t>"),
+}
+
+
+def cmd_peek(path: Path, limit: int = 12) -> int:
+    """Print what is inside the file before any reader touches it: container members and raw text runs."""
+    size = path.stat().st_size
+    print(f"{_rel(path)}  ({size:,} bytes)")
+    if path.suffix in OFFICE_TEXT:
+        prefix, pattern = OFFICE_TEXT[path.suffix]
+        with zipfile.ZipFile(path) as z:
+            members = z.namelist()
+            print(f"  a zip container with {len(members)} parts, for example: {', '.join(members[:4])}")
+            runs: list[str] = []
+            for name in members:
+                if name.startswith(prefix) and name.endswith(".xml"):
+                    runs += re.findall(pattern, z.read(name).decode("utf-8"))
+        print(f"  raw text runs ({len(runs)}):")
+        for run in runs[:limit]:
+            print(f"  | {run}")
+        if len(runs) > limit:
+            print(f"  | ... ({len(runs) - limit} more)")
+        return 0
+    if path.suffix == ".pdf":
+        from pypdf import PdfReader  # noqa: PLC0415 - only this command needs it
+
+        reader = PdfReader(path)
+        for number, page in enumerate(reader.pages, start=1):
+            text = (page.extract_text() or "").strip()
+            fields = [a.get_object().get("/T") for a in page.get("/Annots", [])]
+            print(
+                f"  page {number}: {len(text)} characters of text, {len(page.images)} picture(s), form fields: {fields}"
+            )
+            for line in text.splitlines()[:limit]:
+                print(f"  | {line}")
+        return 0
+    return cmd_describe([path])
+
+
+def cmd_detect(files: list[Path]) -> int:
+    """Print the type the front door finds from each file's content, with any note about the extension."""
+    with build_app(_settings()) as app:
+        assert app.docint is not None
+        for path in files:
+            intake = app.docint.pipeline.inspect(path)
+            row = {"file": path.name, "extension": path.suffix or "none", "true_type": intake.doc_type}
+            print(json.dumps({**row, "notes": list(intake.notes), "stopped": intake.stop_reason}))
     return 0
 
 
@@ -252,6 +311,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("describe").add_argument("files", nargs="+", type=Path)
+    sub.add_parser("detect").add_argument("files", nargs="+", type=Path)
+    sub.add_parser("peek").add_argument("file", type=Path)
     sub.add_parser("source").add_argument("files", nargs="+", type=Path)
     b = sub.add_parser("blocks")
     b.add_argument("file", type=Path)
@@ -271,6 +332,8 @@ def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
     run: dict[str, Callable[[], int]] = {
         "describe": lambda: cmd_describe(a.files),
+        "detect": lambda: cmd_detect(a.files),
+        "peek": lambda: cmd_peek(a.file),
         "source": lambda: cmd_source(a.files),
         "blocks": lambda: cmd_blocks(a.file, {k for k in a.kinds.split(",") if k}, a.page),
         "intake-demo": lambda: cmd_intake_demo(a.only),
