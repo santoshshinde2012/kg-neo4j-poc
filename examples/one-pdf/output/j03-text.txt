@@ -1,0 +1,4 @@
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.1, 0.81, 0.11], "text": "This review covers the three vendors under the supply agreement. Spend is in USD millions.", "parser": "pdf"}
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.36, 0.29, 0.37], "text": "Table 1. Spend and risk by vendor.", "parser": "pdf"}
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.39, 0.95, 0.42], "text": "Orion Ltd carries the highest risk because it is a single source for sensors.¹ The notice terms are in the ...", "parser": "pdf"}
+{"kind": "paragraph", "page": 1, "box": [0.05, 0.89, 0.37, 0.9], "text": "¹ Orion Ltd is written Orion Limited in older contracts.", "parser": "pdf"}

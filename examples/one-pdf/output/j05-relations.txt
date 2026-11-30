@@ -1,0 +1,7 @@
+relation, source, target, confidence
+"SAME_AS", "Orion Limited", "Orion Ltd", 1.0
+"SUPPLIES", "ABC Ltd", "Widget-X", 0.9
+"SUPPLIES", "ABC Ltd", "bearings", 0.6
+"SUPPLIES", "Globex", "seals", 0.6
+"SUPPLIES", "Orion Ltd", "Sensor-Y", 0.9
+"SUPPLIES", "Orion Ltd", "sensors", 0.6

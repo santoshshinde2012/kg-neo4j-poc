@@ -1,0 +1,4 @@
+documents read: 1, sent to review: 0
+  VENDOR-REVIEW@1        pdf   valid 2026-11-01 to now            6 sections, 10 chunks, 2 artifacts
+store: Document 1, Section 6, Chunk 10, Table 1, Figure 1, Form 0, NEXT 9
+integrity: ok (4 rules)

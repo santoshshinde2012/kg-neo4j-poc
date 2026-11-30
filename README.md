@@ -523,6 +523,7 @@ total            PASS      152s  Neo4j is still up with the demo data loaded
 |---|---|
 | see the document flow with real output, including a warning, a partial answer and a decline | [docs/document-walkthrough.md](docs/document-walkthrough.md) |
 | follow one sample through all seven stages, box by box | [docs/flow/README.md](docs/flow/README.md) |
+| follow ONE PDF with every content type from the file to a graph in Neo4j Browser, and see where it stops | [docs/one-pdf-journey.md](docs/one-pdf-journey.md) |
 | follow the appliance example with a bad release and a rollback | [docs/walkthrough.md](docs/walkthrough.md) |
 | find any page of the docs | [docs/README.md](docs/README.md) |
 | look up a command and its options | [docs/cli.md](docs/cli.md) |
@@ -985,6 +986,7 @@ kg-neo4j-poc/
     answers.md               the answer ladder, the router paths and the checks on every claim
     stage-checklist.md       every box of the seven stages with its code, command and test
     document-types.md        every file type, its reader and its test
+    one-pdf-journey.md       one PDF with every content type, from the file to the graph and its pictures
     entity-graph.md          ontology, extraction, merging and the review queue
     communities.md           communities and their reports
     search.md                keyword, vector, hybrid and rerank search

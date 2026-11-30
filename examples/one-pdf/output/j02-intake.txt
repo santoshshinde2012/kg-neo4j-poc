@@ -1,0 +1,2 @@
+malware scanner: none installed (local signature check only)
+{"file": "vendor-review.pdf", "true_type": "pdf", "sha256": "a4478adc0dc5", "notes": [], "stopped": null}

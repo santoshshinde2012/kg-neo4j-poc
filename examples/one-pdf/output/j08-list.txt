@@ -1,0 +1,9 @@
+chunk, type, entity, relation, target
+"VENDOR-REVIEW@1:c002", "Organization", "ABC Ltd", "SUPPLIES", "Widget-X"
+"VENDOR-REVIEW@1:c002", "Organization", "ABC Ltd", "SUPPLIES", "bearings"
+"VENDOR-REVIEW@1:c002", "Organization", "Globex", "SUPPLIES", "seals"
+"VENDOR-REVIEW@1:c002", "Organization", "Orion Ltd", "SUPPLIES", "Sensor-Y"
+"VENDOR-REVIEW@1:c002", "Organization", "Orion Ltd", "SUPPLIES", "sensors"
+"VENDOR-REVIEW@1:c002", "Product", "bearings", NULL, NULL
+"VENDOR-REVIEW@1:c002", "Product", "seals", NULL, NULL
+"VENDOR-REVIEW@1:c002", "Product", "sensors", NULL, NULL

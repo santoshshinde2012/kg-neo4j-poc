@@ -1,0 +1,43 @@
+j01-input	P	describe	examples/one-pdf/input/vendor-review.pdf	examples/one-pdf/input/manifest.json
+j01-pages	uv	run	python	scripts/make_one_pdf_pages_image.py
+j02-intake	P	intake	examples/one-pdf/input/vendor-review.pdf
+j02-acl	P	acl	examples/one-pdf/input
+j03-source	P	source	examples/one-pdf/input/vendor-review.pdf
+j03-headings	P	blocks	examples/one-pdf/input/vendor-review.pdf	--kinds	heading
+j03-text	P	blocks	examples/one-pdf/input/vendor-review.pdf	--kinds	paragraph	--page	1
+j03-list	P	blocks	examples/one-pdf/input/vendor-review.pdf	--kinds	list
+j03-table	P	blocks	examples/one-pdf/input/vendor-review.pdf	--kinds	table
+j03-figure	P	blocks	examples/one-pdf/input/vendor-review.pdf	--page	2
+j03-columns	P	blocks	examples/one-pdf/input/vendor-review.pdf	--page	3
+j03-ocr	P	ocr	examples/one-pdf/input/vendor-review.pdf	--page	4
+j03-links	P	links	examples/one-pdf/input/vendor-review.pdf
+j03-furniture	P	blocks	examples/one-pdf/input/vendor-review.pdf	--kinds	header,footer
+j04-ingest	./run.sh	docs	ingest	examples/one-pdf/input
+j04-chunks	./run.sh	docs	show	--doc	VENDOR-REVIEW@1
+j04-sections	cypher	examples/one-pdf/queries/sections.cypher
+j04-chunk-list	cypher	examples/one-pdf/queries/chunks.cypher
+j05-build	./run.sh	docs	graph	build
+j05-entities	cypher	examples/one-pdf/queries/entities.cypher
+j05-relations	cypher	examples/one-pdf/queries/relations.cypher
+j05-communities	cypher	examples/one-pdf/queries/communities.cypher
+j06-counts	cypher	examples/one-pdf/queries/counts.cypher
+j06-relationships	cypher	examples/one-pdf/queries/relationships.cypher
+j06-document	cypher	examples/one-pdf/queries/document.cypher
+j07-index	./run.sh	docs	index
+j07-indexes	cypher	examples/one-pdf/queries/indexes.cypher
+j07-embedding	cypher	examples/one-pdf/queries/embedding.cypher
+j07-keyword	cypher	examples/one-pdf/queries/keyword.cypher
+j07-search	./run.sh	docs	search	renewal notice	--mode	hybrid	--limit	3
+j07-ask-scan	./run.sh	docs	ask	How many days before expiry must renewal notice be given?
+j07-ask-table	./run.sh	docs	ask	Which vendor carries the highest risk?
+j08-paragraph	cypher	examples/one-pdf/queries/trace-paragraph.cypher
+j08-list	cypher	examples/one-pdf/queries/trace-list.cypher
+j08-table	cypher	examples/one-pdf/queries/trace-table.cypher
+j08-figure	cypher	examples/one-pdf/queries/trace-figure.cypher
+j08-caption	cypher	examples/one-pdf/queries/trace-caption.cypher
+j08-footnote-text	cypher	examples/one-pdf/queries/trace-footnote-text.cypher
+j08-footnote	cypher	examples/one-pdf/queries/trace-footnote.cypher
+j08-columns-text	cypher	examples/one-pdf/queries/trace-columns-text.cypher
+j08-columns	cypher	examples/one-pdf/queries/trace-columns.cypher
+j08-scan	cypher	examples/one-pdf/queries/trace-scan.cypher
+j08-equation	cypher	examples/one-pdf/queries/trace-equation.cypher

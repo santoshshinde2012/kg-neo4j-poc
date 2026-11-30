@@ -1,0 +1,7 @@
+n, level, page, section, chunks, tables, figures
+1, 1, 1, "Vendor risk review", 1, 0, 0
+2, 2, 1, "1. Vendors in scope", 1, 0, 0
+3, 2, 1, "2. Spend by vendor", 2, 1, 0
+4, 2, 2, "3. Spend by region", 3, 0, 1
+5, 2, 2, "4. Scoring", 1, 0, 0
+6, 2, 3, "5. Terms in two columns", 2, 0, 0

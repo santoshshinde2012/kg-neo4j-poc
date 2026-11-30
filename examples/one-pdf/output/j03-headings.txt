@@ -1,0 +1,6 @@
+{"kind": "heading", "page": 1, "level": 1, "box": [0.05, 0.06, 0.35, 0.08], "text": "Vendor risk review", "parser": "pdf"}
+{"kind": "heading", "page": 1, "level": 2, "box": [0.05, 0.12, 0.27, 0.14], "text": "1. Vendors in scope", "parser": "pdf"}
+{"kind": "heading", "page": 1, "level": 2, "box": [0.05, 0.23, 0.27, 0.24], "text": "2. Spend by vendor", "parser": "pdf"}
+{"kind": "heading", "page": 2, "level": 2, "box": [0.05, 0.06, 0.26, 0.07], "text": "3. Spend by region", "parser": "pdf"}
+{"kind": "heading", "page": 2, "level": 2, "box": [0.05, 0.68, 0.17, 0.69], "text": "4. Scoring", "parser": "pdf"}
+{"kind": "heading", "page": 3, "level": 2, "box": [0.05, 0.06, 0.33, 0.07], "text": "5. Terms in two columns", "parser": "pdf"}

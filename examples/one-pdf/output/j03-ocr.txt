@@ -1,0 +1,3 @@
+OCR engine (KG_OCR=auto): AppleVisionOcr
+{"kind": "paragraph", "page": 4, "box": [0.09, 0.13, 0.71, 0.15], "text": "ADDENDUM 3 TO THE SUPPLY AGREEMENT", "ocr_confidence": 1.0, "parser": "picture-scan"}
+{"kind": "paragraph", "page": 4, "box": [0.09, 0.18, 0.82, 0.25], "text": "Renewal notice must be given 90 days before expiry. Late notice renews the contract for one year.", "ocr_confidence": 1.0, "parser": "picture-scan"}
