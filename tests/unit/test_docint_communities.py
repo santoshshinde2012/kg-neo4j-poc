@@ -20,7 +20,6 @@ BIG_PICTURE = "Give me the big picture across all contracts"
 
 def _app(*, communities: bool) -> App:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     app.docint.store.write(sample_build())
     app.docint.search.indexer.index_all()
     app.docint.graph.service.build()
@@ -78,10 +77,8 @@ def test_the_lookup_prefers_matching_reports_and_falls_back_to_the_largest() -> 
 
 def test_the_big_picture_question_is_answered_from_reports_and_declines_without_them() -> None:
     without = _app(communities=False)
-    assert without.docint is not None
     assert without.docint.qa.answerer.ask(BIG_PICTURE).rung is Rung.DECLINE
     app = _app(communities=True)
-    assert app.docint is not None
     answer = app.docint.qa.answerer.ask(BIG_PICTURE)
     assert answer.route.path == "big_picture"
     assert answer.rung in {Rung.ANSWER, Rung.WARNING}

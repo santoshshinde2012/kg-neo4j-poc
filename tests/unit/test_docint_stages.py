@@ -255,7 +255,6 @@ def test_the_reingest_command(app: App, tmp_path: Path, capsys: pytest.CaptureFi
         return capsys.readouterr().out
 
     assert "would read" in run(str(folder), "--dry-run")
-    assert app.docint is not None
     assert app.docint.store.documents() == []
     out = run(str(folder))
     assert "new" in out

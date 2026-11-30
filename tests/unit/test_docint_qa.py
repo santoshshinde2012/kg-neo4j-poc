@@ -49,7 +49,6 @@ class FakeRunner:
 @pytest.fixture
 def app() -> App:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
-    assert app.docint is not None
     app.docint.store.write(sample_build())
     app.docint.search.indexer.index_all()
     app.docint.graph.service.build()
@@ -111,7 +110,6 @@ def test_the_guard_allows_a_bounded_read_and_refuses_everything_else() -> None:
 
 
 def test_the_planner_writes_a_template_for_what_the_question_names(app: App) -> None:
-    assert app.docint is not None
     planner = RuleCypherPlanner(app.docint.graph.reader)
     both = planner.plan("Which contracts with ABC Ltd also mention Widget-X?")
     assert both is not None
@@ -136,7 +134,6 @@ def test_the_planner_writes_a_template_for_what_the_question_names(app: App) -> 
 
 
 def test_counting_runs_a_guarded_plan_retries_once_and_reports_failures(app: App) -> None:
-    assert app.docint is not None
     docs = app.docint.store
     chunk = docs.chunks("ACME-SUPPLY@1")[0]
     planner = RuleCypherPlanner(app.docint.graph.reader)
@@ -174,7 +171,6 @@ def test_counting_runs_a_guarded_plan_retries_once_and_reports_failures(app: App
 
 
 def test_a_count_cites_its_rows(app: App) -> None:
-    assert app.docint is not None
     chunks = app.docint.store.chunks("ACME-SUPPLY@1")[:2]
     answerer = _answerer(app, FakeRunner([{"name": "A", "chunk_id": c.id} for c in chunks]))
     answer = answerer.ask("How many contracts is Acme Corp party to?")
@@ -367,7 +363,6 @@ def test_the_big_picture_path_uses_a_lookup_when_one_is_given() -> None:
 
 
 def test_the_graph_walk_stops_at_the_fan_out_limit(app: App) -> None:
-    assert app.docint is not None
     build = app.docint.graph.reader.load()
     hub = max(build.entities, key=lambda e: e.mention_count)
     cut = walk(build, {hub.id}, fanout=1, depth=1)

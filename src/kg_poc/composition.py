@@ -123,8 +123,8 @@ class App(AbstractContextManager["App"]):
     composer: AnswerComposer
     resettables: Sequence[Resettable]
     health: HealthProbe
+    docint: DocIntServices
     _closers: list[Callable[[], None]] = field(default_factory=list)
-    docint: DocIntServices | None = None
 
     def reset(self) -> None:
         """Delete all data in every store."""
@@ -329,8 +329,8 @@ def _wire(
         TemplateAnswerComposer(),
         (graph, passages, registry, st.chunk_search, st.entities, st.docs),
         st.health,
-        list(st.closers),
         _wire_docint(settings, st, clock),
+        list(st.closers),
     )
 
 

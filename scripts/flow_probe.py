@@ -142,7 +142,6 @@ def cmd_peek(path: Path, limit: int = 12) -> int:
 def cmd_detect(files: list[Path]) -> int:
     """Print the type the front door finds from each file's content, with any note about the extension."""
     with build_app(_settings()) as app:
-        assert app.docint is not None
         for path in files:
             intake = app.docint.pipeline.inspect(path)
             row = {"file": path.name, "extension": path.suffix or "none", "true_type": intake.doc_type}
@@ -156,7 +155,6 @@ def cmd_intake(files: list[Path]) -> int:
     scanner = scanner_for(settings)
     print(f"malware scanner: {scanner.name if scanner else 'none installed (local signature check only)'}")
     with build_app(settings) as app:
-        assert app.docint is not None
         for path in files:
             intake = app.docint.pipeline.inspect(path)
             row = {"file": path.name, "true_type": intake.doc_type, "sha256": intake.sha256[:12]}
@@ -182,7 +180,6 @@ def cmd_links(path: Path) -> int:
 
 def cmd_source(files: list[Path]) -> int:
     with build_app(_settings()) as app:
-        assert app.docint is not None
         for path in files:
             intake = app.docint.pipeline.inspect(path)
             name, result = app.docint.pipeline.read_blocks(path)
@@ -197,7 +194,6 @@ def cmd_source(files: list[Path]) -> int:
 
 def cmd_blocks(path: Path, kinds: set[str], page: int | None) -> int:
     with build_app(_settings()) as app:
-        assert app.docint is not None
         _, result = app.docint.pipeline.read_blocks(path)
     for b in result.blocks:
         if (not kinds or b.kind.value in kinds) and (page is None or b.page == page):
@@ -213,7 +209,6 @@ def cmd_intake_demo(which: str = "all") -> int:
     print(f"malware scanner: {scanner.name if scanner else 'none installed (local signature check only)'}")
     pdf = ROOT / "examples" / "flow" / "input" / "vendor-risk-review.pdf"
     with build_app(settings) as app, tempfile.TemporaryDirectory() as tmp:
-        assert app.docint is not None
         work = Path(tmp)
         contract = ROOT / "examples" / "flow" / "input" / "acme-supply-agreement-v2.md"
         cases = {
@@ -263,7 +258,6 @@ def cmd_legacy() -> int:
         return 0
     source = ROOT / "data" / "docint" / "types" / "supply-agreement.docx"
     with build_app(_settings()) as app, tempfile.TemporaryDirectory() as tmp:
-        assert app.docint is not None
         target = Path(tmp) / "supply-agreement.doc"
         subprocess.run([textutil, "-convert", "doc", "-output", str(target), str(source)], check=True)  # noqa: S603
         intake = app.docint.pipeline.inspect(target)
@@ -293,7 +287,6 @@ def cmd_vision(path: Path) -> int:
 
 def cmd_acl(folder: Path) -> int:
     with build_app(_settings()) as app:
-        assert app.docint is not None
         build = app.docint.pipeline.build(entries_from_folder(folder))
     for d in build.documents:
         print(json.dumps({"id": d.id, "access_rules": list(d.acl)}))
@@ -313,7 +306,6 @@ def cmd_ontology() -> int:
 
 def cmd_unified(folder: Path) -> int:
     with build_app(_settings()) as app:
-        assert app.docint is not None
         build = app.docint.pipeline.build(entries_from_folder(folder))
     for d in build.documents:
         print(
