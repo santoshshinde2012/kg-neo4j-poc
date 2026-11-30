@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from kg_poc.docint.graph.model import GraphBuild
 from kg_poc.docint.graph.ports import GraphReader, GraphWriter
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 
 RULES = (
     "every Mention points at a Chunk that exists and at an Entity",
@@ -58,7 +58,7 @@ def pruned(build: GraphBuild, chunk_ids: set[str]) -> GraphBuild:
 class StoreIntegrity:
     """Checks and repairs a graph against the chunks that currently exist in the corpus store."""
 
-    def __init__(self, docs: DocStore, reader: GraphReader, writer: GraphWriter) -> None:
+    def __init__(self, docs: DocReader, reader: GraphReader, writer: GraphWriter) -> None:
         """Create the store integrity."""
         self._docs = docs
         self._reader = reader

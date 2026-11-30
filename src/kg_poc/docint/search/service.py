@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.search.model import Hit, SearchFilter
 from kg_poc.docint.search.ports import Retriever
 
@@ -12,7 +12,7 @@ from kg_poc.docint.search.ports import Retriever
 class SearchService:
     """Searches the chunks in one of several modes."""
 
-    def __init__(self, docs: DocStore, retrievers: Mapping[str, Retriever], default: str = "rerank") -> None:
+    def __init__(self, docs: DocReader, retrievers: Mapping[str, Retriever], default: str = "rerank") -> None:
         """Create the search service."""
         self._docs = docs
         self._retrievers = dict(retrievers)

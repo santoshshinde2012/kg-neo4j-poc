@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from kg_poc.docint.model import Artifact, Chunk, DocumentRecord
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.model import EvidenceItem
 
 
@@ -17,7 +17,7 @@ def section_title(context_line: str) -> str:
 class DocCatalog:
     """Documents by id, read once per question."""
 
-    def __init__(self, docs: DocStore, as_of: str | None = None) -> None:
+    def __init__(self, docs: DocReader, as_of: str | None = None) -> None:
         """Create the document catalog."""
         self._docs = docs
         self.documents = {d.id: d for d in docs.documents()}

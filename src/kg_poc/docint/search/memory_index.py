@@ -11,14 +11,14 @@ from collections import Counter
 from collections.abc import Mapping
 
 from kg_poc.docint.model import Chunk
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.search.model import Hit, SearchFilter, tokens
 
 
 class InMemoryChunkIndex:
     """In-memory chunk index, for tests and the offline demo."""
 
-    def __init__(self, docs: DocStore, *, use_context: bool = True, k1: float = 1.2, b: float = 0.75) -> None:
+    def __init__(self, docs: DocReader, *, use_context: bool = True, k1: float = 1.2, b: float = 0.75) -> None:
         """Create the in-memory chunk index."""
         self._docs = docs
         self._use_context = use_context

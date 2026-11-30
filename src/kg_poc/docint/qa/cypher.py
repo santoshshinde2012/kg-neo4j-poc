@@ -13,7 +13,7 @@ from typing import Any
 
 from kg_poc.docint.graph.ports import GraphReader
 from kg_poc.docint.graph.resolution.names import clean_name
-from kg_poc.docint.ports import DocStore
+from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.catalog import DocCatalog
 from kg_poc.docint.qa.graph_walk import entities_in, group_ids
 from kg_poc.docint.qa.model import AskContext, Evidence, EvidenceItem
@@ -203,7 +203,7 @@ class CountingHandler:
     path = "counting"
 
     def __init__(
-        self, docs: DocStore, planner: CypherPlanner, runner: CypherRunner | None, guard: CypherGuard | None = None
+        self, docs: DocReader, planner: CypherPlanner, runner: CypherRunner | None, guard: CypherGuard | None = None
     ) -> None:
         """Create the counting handler."""
         self._docs = docs
