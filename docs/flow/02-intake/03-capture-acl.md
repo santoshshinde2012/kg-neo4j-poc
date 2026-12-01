@@ -9,13 +9,13 @@ Step 3 of 3 in [Intake](../02-intake.md), part 2 of 7 in the [document flow](../
   </picture>
 </p>
 
-A document carries its source's access rules from the first minute: what the manifest says, plus the owner and permission bits on disk. They are stored as metadata so a later access layer has them.
+A document carries its source's access rules from the first minute: what the manifest says, plus the owner and permission bits on disk. They are stored as metadata, and every question is checked against them.
 
 Every output below was captured from a real run (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
 ## Input
 
-- `examples/flow/input/manifest.json`: ids, versions, valid dates and the groups allowed to read the contract
+- `examples/flow/input/manifest.json`: ids, versions, valid dates and the groups allowed to read each document
 
 The manifest next to the files:
 
@@ -24,7 +24,7 @@ The manifest next to the files:
 {
   "documents": [
     {"file": "acme-supply-agreement-v2.md", "key": "ACME-SUPPLY", "title": "Acme Supply Agreement", "version": "2", "valid_from": "2026-07-01", "acl": ["group:procurement", "group:legal"]},
-    {"file": "vendor-risk-review.pdf", "key": "VENDOR-RISK-REVIEW", "title": "Vendor Risk Review", "version": "1", "valid_from": "2026-11-01"}
+    {"file": "vendor-risk-review.pdf", "key": "VENDOR-RISK-REVIEW", "title": "Vendor Risk Review", "version": "1", "valid_from": "2026-11-01", "acl": ["group:risk", "group:procurement"]}
   ]
 }
 ```
@@ -43,7 +43,7 @@ The rules captured for each document:
 <!-- output: s2-acl-out -->
 ```text
 {"id": "ACME-SUPPLY@2", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
-{"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"]}
+{"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
 ```
 
 ## In the graph
@@ -52,12 +52,12 @@ Not applicable: The access rules are only captured here; they are stored later a
 
 ## What to notice
 
-- The contract has two group rules from the manifest and two file-system rules; the PDF has only the file-system rules.
-- The rules are stored on the document and shown by `docs show`; they are never used to filter an answer in this POC.
+- Each document has the group rules from the manifest and two file-system rules (the owner and the mode).
+- The rules are stored on the document and shown by `docs show`; every question then reads only the documents its requester may read (`group:`, `user:` or `public`; the file-system rules grant nothing).
 
 ## Limits
 
-- Access rules are captured, not enforced. Enforcement is a separate task: an access-control layer that reads these rules.
+- A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it. The requester is a name and groups the caller states; there is no sign-in.
 
 ## Proof
 

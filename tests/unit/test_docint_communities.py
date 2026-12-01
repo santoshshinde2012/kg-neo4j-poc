@@ -7,6 +7,7 @@ import pytest
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
+from kg_poc.docint.access import Scope
 from kg_poc.docint.graph.communities.detect import LouvainDetector
 from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
 from kg_poc.docint.graph.communities.model import Community
@@ -14,6 +15,9 @@ from kg_poc.docint.graph.communities.service import StoredCommunities
 from kg_poc.docint.qa.model import Rung
 from tests.contracts.community_store_contract import check_community_store_contract
 from tests.contracts.docstore_contract import sample_build
+from tests.helpers import ANALYST
+
+EVERYONE = Scope(None, frozenset({"A@1", "G@1"}), frozenset())
 
 BIG_PICTURE = "Give me the big picture across all contracts"
 
@@ -70,16 +74,16 @@ def test_the_lookup_prefers_matching_reports_and_falls_back_to_the_largest() -> 
         ]
     )
     lookup = StoredCommunities(store)
-    assert [t for t, _ in lookup.summaries("what do we buy from ABC", 5)] == ["Acme / ABC"]
-    assert [t for t, _ in lookup.summaries("tell me everything", 1)] == ["Globex"]
-    assert StoredCommunities(InMemoryCommunityStore()).summaries("anything", 3) == []
+    assert [t for t, _ in lookup.summaries("what do we buy from ABC", 5, EVERYONE)] == ["Acme / ABC"]
+    assert [t for t, _ in lookup.summaries("tell me everything", 1, EVERYONE)] == ["Globex"]
+    assert StoredCommunities(InMemoryCommunityStore()).summaries("anything", 3, EVERYONE) == []
 
 
 def test_the_big_picture_question_is_answered_from_reports_and_declines_without_them() -> None:
     without = _app(communities=False)
-    assert without.docint.qa.answerer.ask(BIG_PICTURE).rung is Rung.DECLINE
+    assert without.docint.qa.answerer.ask(BIG_PICTURE, requester=ANALYST).rung is Rung.DECLINE
     app = _app(communities=True)
-    answer = app.docint.qa.answerer.ask(BIG_PICTURE)
+    answer = app.docint.qa.answerer.ask(BIG_PICTURE, requester=ANALYST)
     assert answer.route.path == "big_picture"
     assert answer.rung in {Rung.ANSWER, Rung.WARNING}
     assert answer.claims

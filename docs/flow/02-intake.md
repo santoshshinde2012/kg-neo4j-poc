@@ -128,7 +128,7 @@ The manifest next to the files:
 {
   "documents": [
     {"file": "acme-supply-agreement-v2.md", "key": "ACME-SUPPLY", "title": "Acme Supply Agreement", "version": "2", "valid_from": "2026-07-01", "acl": ["group:procurement", "group:legal"]},
-    {"file": "vendor-risk-review.pdf", "key": "VENDOR-RISK-REVIEW", "title": "Vendor Risk Review", "version": "1", "valid_from": "2026-11-01"}
+    {"file": "vendor-risk-review.pdf", "key": "VENDOR-RISK-REVIEW", "title": "Vendor Risk Review", "version": "1", "valid_from": "2026-11-01", "acl": ["group:risk", "group:procurement"]}
   ]
 }
 ```
@@ -146,7 +146,7 @@ The rules captured for each document:
 <!-- output: s2-acl-out -->
 ```text
 {"id": "ACME-SUPPLY@2", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
-{"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"]}
+{"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
 ```
 
 <!-- graph:begin -->
@@ -179,7 +179,7 @@ Not applicable: The access rules are only captured here; they are stored later a
 ## Limits
 
 - Without ClamAV only local signatures are checked; install ClamAV for a real scan.
-- Access rules are captured and shown, not enforced: this guide's documents are readable by anyone who can run the CLI.
+- The requester is a name and groups the caller states; there is no sign-in. A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it.
 - Encrypted files are stopped because they cannot be read without the password; there is no password flow.
 
 ## Next steps

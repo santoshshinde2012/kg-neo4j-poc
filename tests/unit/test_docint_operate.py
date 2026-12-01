@@ -29,6 +29,7 @@ from kg_poc.wiring.docint import DocIntServices
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from kg_poc.wiring.docint_ops import build_ops_sinks
 from tests.contracts.docstore_contract import sample_build
+from tests.helpers import ANALYST
 
 GOLD = Path(__file__).resolve().parents[2] / "data" / "docint" / "gold" / "answers.json"
 NOTICE = "What is the notice period for the Globex contract?"
@@ -58,7 +59,7 @@ def _run_docs(app: App, capsys: pytest.CaptureFixture[str], *words: str) -> tupl
 
 def test_every_answer_is_audited_with_the_question_masked_and_the_time_it_took(app: App) -> None:
     d = _d(app)
-    answer = d.qa.answerer.ask("What does anna.berg@abc.example say about notice for Globex?")
+    answer = d.qa.answerer.ask("What does anna.berg@abc.example say about notice for Globex?", requester=ANALYST)
     assert answer.answer_id
     assert answer.elapsed_ms >= 0
     event = d.ops.auditor.events("ask")[-1]
@@ -70,18 +71,18 @@ def test_every_answer_is_audited_with_the_question_masked_and_the_time_it_took(a
 
 def test_a_declined_question_goes_to_the_gap_log_with_its_reason(app: App) -> None:
     d = _d(app)
-    answer = d.qa.answerer.ask(NOT_THERE)
+    answer = d.qa.answerer.ask(NOT_THERE, requester=ANALYST)
     gaps = d.ops.gaps.entries()
     assert [g.question for g in gaps] == [NOT_THERE]
     assert gaps[0].answer_id == answer.answer_id
     assert gaps[0].reason is GapReason.NOT_IN_DOCUMENTS
-    d.qa.answerer.ask(NOTICE)
+    d.qa.answerer.ask(NOTICE, requester=ANALYST)
     assert len(d.ops.gaps.entries()) == 1
 
 
 def test_one_tap_report_and_thumbs_feed_the_gap_log_and_the_audit_trail(app: App) -> None:
     d = _d(app)
-    answer = d.qa.answerer.ask(NOTICE)
+    answer = d.qa.answerer.ask(NOTICE, requester=ANALYST)
     entry = d.ops.feedback.report(answer.answer_id, "the date looks old")
     assert entry.reason is GapReason.REPORTED
     assert entry.question == NOTICE
@@ -158,8 +159,8 @@ def test_metrics_come_from_the_audit_trail_and_the_stores(app: App, capsys: pyte
         pages=40,
         seconds=36.0,
     )
-    answer = d.qa.answerer.ask(NOTICE)
-    d.qa.answerer.ask(NOT_THERE)
+    answer = d.qa.answerer.ask(NOTICE, requester=ANALYST)
+    d.qa.answerer.ask(NOT_THERE, requester=ANALYST)
     d.ops.feedback.thumb(answer.answer_id, up=True)
     report = d.ops.metrics.report(d.ops.auditor.events(), d.ops.clock.now_iso())
     assert (report.files_seen, report.parse_failures, report.pages) == (10, 1, 40)
@@ -194,7 +195,7 @@ def test_metrics_come_from_the_audit_trail_and_the_stores(app: App, capsys: pyte
 
 
 def test_quality_measures_follow_from_the_golden_run(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    results = qa_eval.run(_d(app).qa.answerer, qa_eval.load(GOLD)[:IN_MEMORY])
+    results = qa_eval.run(_d(app).qa.answerer, qa_eval.load(GOLD)[:IN_MEMORY], ANALYST)
     quality = measure(results)
     assert quality.answered > 0
     assert 0.0 <= quality.faithfulness <= 1.0
@@ -257,7 +258,7 @@ def test_compare_with_the_last_good_run_blocks_a_regression(
 
 
 def test_compare_notices_changes_that_are_not_failures(app: App, tmp_path: Path) -> None:
-    results = qa_eval.run(_d(app).qa.answerer, qa_eval.load(GOLD))
+    results = qa_eval.run(_d(app).qa.answerer, qa_eval.load(GOLD), ANALYST)
     now = snapshot(results)
     assert compare(None, now).baseline
     assert compare(now, now).changes == ()

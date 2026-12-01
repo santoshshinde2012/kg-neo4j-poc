@@ -27,7 +27,7 @@ class CorpusEntry:
     valid_to: str | None = None
     parent_id: str | None = None
     archive_sha: str | None = None  # the sha256 of the archive this file came out of
-    acl: tuple[str, ...] = ()  # the source's access rules, as the manifest states them (stored, not enforced)
+    acl: tuple[str, ...] = ()  # the source's access rules, as the manifest states them (see access.py)
 
 
 def entries_from_folder(folder: Path) -> list[CorpusEntry]:

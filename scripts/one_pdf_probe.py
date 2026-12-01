@@ -17,6 +17,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from kg_poc.cli.requester import requester_from
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.qa.model import DocAnswer, EvidenceItem
@@ -33,7 +34,9 @@ def _where(item: EvidenceItem) -> str:
 
 def cite(app: App, question: str, as_of: str | None = None) -> str:
     """Return the answer's rung and path and a line for each piece of evidence: id, document, page, chunk, section."""
-    answer: DocAnswer = app.docint.qa.answerer.ask(question, as_of=as_of)
+    answer: DocAnswer = app.docint.qa.answerer.ask(
+        question, as_of=as_of, requester=requester_from(argparse.Namespace())
+    )
     lines = [f"question: {question}", f"rung: {answer.rung.name}   path: {answer.route.path}", f"answer: {answer.text}"]
     for item in answer.evidence:
         what = f"{item.doc_id} {_where(item)}  <{item.section}>" if item.doc_id else item.text
@@ -47,7 +50,7 @@ def by_type(app: App, questions: list[dict[str, str]]) -> str:
     """Ask one question for each content type; return a table of how each was answered and from where."""
     rows = [("content type", "rung", "path", "cited", "question")]
     for q in questions:
-        answer = app.docint.qa.answerer.ask(q["question"])
+        answer = app.docint.qa.answerer.ask(q["question"], requester=requester_from(argparse.Namespace()))
         cited = [_where(i).split(" box")[0] for i in answer.evidence if i.doc_id]
         shown = ", ".join(dict.fromkeys(cited)) or (
             "none; related " + ", ".join(dict.fromkeys(_where(i).split(" box")[0] for i in answer.related[:2]))

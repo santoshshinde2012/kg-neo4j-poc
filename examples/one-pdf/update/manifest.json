@@ -5,7 +5,11 @@
       "key": "VENDOR-REVIEW",
       "title": "Vendor Review",
       "version": "2",
-      "valid_from": "2026-12-01"
+      "valid_from": "2026-12-01",
+      "acl": [
+        "group:risk",
+        "group:procurement"
+      ]
     }
   ]
 }

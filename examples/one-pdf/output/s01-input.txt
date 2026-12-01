@@ -1,6 +1,6 @@
 examples/one-pdf/input/vendor-review.pdf  (64,747 bytes, sha256 a4478adc0dc5)
   binary file; the next step shows what is read from it
-examples/one-pdf/input/manifest.json  (189 bytes, sha256 26af709453da)
+examples/one-pdf/input/manifest.json  (263 bytes, sha256 9493f8fb1e42)
   | {
   |   "documents": [
   |     {
@@ -8,7 +8,11 @@ examples/one-pdf/input/manifest.json  (189 bytes, sha256 26af709453da)
   |       "key": "VENDOR-REVIEW",
   |       "title": "Vendor Review",
   |       "version": "1",
-  |       "valid_from": "2026-11-01"
+  |       "valid_from": "2026-11-01",
+  |       "acl": [
+  |         "group:risk",
+  |         "group:procurement"
+  |       ]
   |     }
   |   ]
-  | }
+  | ... (1 more lines)

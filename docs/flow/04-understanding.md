@@ -115,7 +115,7 @@ Two documents, their sections, the access rules and the masked-data counts:
   ACME-SUPPLY@2:s3  level 2  page 1  3. Notice period
   ACME-SUPPLY@2:s4  level 2  page 2  4. Approval and vendor list
   ACME-SUPPLY@2:s5  level 2  page 2  5. Delivery
-{"id": "VENDOR-RISK-REVIEW@1", "title": "Vendor Risk Review", "type": "pdf", "parser": "pdf", "valid_from": "2026-11-01", "valid_to": null, "sha256": "d7cff0c0ce44", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {}}
+{"id": "VENDOR-RISK-REVIEW@1", "title": "Vendor Risk Review", "type": "pdf", "parser": "pdf", "valid_from": "2026-11-01", "valid_to": null, "sha256": "d7cff0c0ce44", "access_rules": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {}}
   VENDOR-RISK-REVIEW@1:s1  level 1  page 1  Vendor risk review
   VENDOR-RISK-REVIEW@1:s2  level 2  page 1  1. Vendors in scope
   VENDOR-RISK-REVIEW@1:s3  level 2  page 1  2. Spend by vendor
@@ -172,7 +172,7 @@ The documents and sections from the unified model, read from the folder by `docs
   ACME-SUPPLY@2:s3  level 2  page 1  3. Notice period
   ACME-SUPPLY@2:s4  level 2  page 2  4. Approval and vendor list
   ACME-SUPPLY@2:s5  level 2  page 2  5. Delivery
-{"id": "VENDOR-RISK-REVIEW@1", "title": "Vendor Risk Review", "type": "pdf", "parser": "pdf", "valid_from": "2026-11-01", "valid_to": null, "sha256": "d7cff0c0ce44", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {}}
+{"id": "VENDOR-RISK-REVIEW@1", "title": "Vendor Risk Review", "type": "pdf", "parser": "pdf", "valid_from": "2026-11-01", "valid_to": null, "sha256": "d7cff0c0ce44", "access_rules": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {}}
   VENDOR-RISK-REVIEW@1:s1  level 1  page 1  Vendor risk review
   VENDOR-RISK-REVIEW@1:s2  level 2  page 1  1. Vendors in scope
   VENDOR-RISK-REVIEW@1:s3  level 2  page 1  2. Spend by vendor
@@ -206,7 +206,7 @@ The seven chunks of the PDF, with the where-am-I line and the page of each. c007
 <!-- output: s4-chunking-out -->
 ```text
 VENDOR-RISK-REVIEW@1  Vendor Risk Review  (valid 2026-11-01 to now, parser pdf, sha256 d7cff0c0ce44)
-  source access rules (stored, not enforced): fs-owner:santosh, fs-mode:-rw-r--r--
+  source access rules (enforced on every question): group:risk, group:procurement, fs-owner:santosh, fs-mode:-rw-r--r--
   c001 p.1 text  <Vendor Risk Review > Vendor risk review (page 1)>
       This review covers the three vendors under the supply agreement. Spend is in USD millions.
   c002 p.1 text  <Vendor Risk Review > Vendor risk review > 1. Vendors in scope (page 1)>

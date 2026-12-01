@@ -33,7 +33,7 @@ Seventeen questions that stay open until the team decides. For each one the regi
 | 1 | Neo4j edition and hosting | Community has one administrator and no clustering or read-only roles | Community in Docker on one machine | |
 | 2 | May document text go to an outside model provider | Decides whether extraction, embedding, vision and answer writing can use a hosted model | No. Everything runs locally; a local Ollama model is optional (`KG_EXTRACT_MODEL`, `KG_ANSWER_MODEL`, `KG_VISION_MODEL`, `KG_EMBED_MODEL`) | |
 | 3 | Pilot scope | Which document family, which team | Contracts, vendor lists and a policy in `data/docint/corpus` | |
-| 4 | Where files and permissions live today | Intake must read the same source of truth that access control uses | Files in a folder; the source's rules are copied as metadata, not enforced | |
+| 4 | Where files and permissions live today | Intake must read the same source of truth that access control uses | Files in a folder; the source's rules are copied as metadata and enforced on every question | |
 | 5 | Who owns the ontology | Every new kind of thing or link needs one decision-maker | `src/kg_poc/docint/graph/ontology.py`, edited in code review | |
 | 6 | Who reviews the merge queue and the gap log each week | Without a named person both queues grow and quality drifts | `./run.sh docs graph review` and `./run.sh docs gaps` exist; nobody is assigned | |
 | 7 | Golden question set owner | The set is the definition of "correct" | `data/docint/gold/answers.json`, kept by the repository owners | |

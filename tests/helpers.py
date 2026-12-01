@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from kg_poc.docint.access import Requester
 from kg_poc.domain.model import (
     Appliance,
     Entity,
@@ -20,6 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / "data" / "datasets"
 V1 = DATASETS / "v1"
 V2 = DATASETS / "v2"
+
+# Who the sample files are labeled for: every group named in the manifests of data/ and examples/.
+ANALYST = Requester.of("analyst", ("procurement", "legal", "risk", "finance"))
 
 
 def project_text() -> str:

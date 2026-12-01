@@ -74,6 +74,7 @@ def test_the_command_line_is_one_package_that_nothing_else_imports() -> None:
         "failure.py",
         "ops.py",
         "release.py",
+        "requester.py",
     }
     importers = {
         str(p.relative_to(SRC))

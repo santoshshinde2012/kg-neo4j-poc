@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from kg_poc.cli.ops import OPS_ACTIONS, OPS_HANDLERS, add_ops_parser
+from kg_poc.cli.requester import add_requester_arguments, requester_from
 from kg_poc.composition import App
 from kg_poc.docint import report as docint_report
 from kg_poc.docint.graph import report as graph_report
@@ -37,17 +38,21 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     sch.add_argument("query")
     sch.add_argument("--mode", choices=("keyword", "vector", "hybrid", "rerank"), default="rerank")
     sch.add_argument("--limit", type=int, default=5)
+    add_requester_arguments(sch)
     sch.add_argument("--as-of", dest="as_of", help="only document versions valid on this date (YYYY-MM-DD)")
     sev = ds.add_parser("search-eval", help="the same questions with and without the where-am-I line, in every mode")
     sev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
+    add_requester_arguments(sev)
     red = ds.add_parser("redact", help="show what personal-data masking does to a text (nothing is stored)")
     red.add_argument("text")
     ask = ds.add_parser("ask", help="answer a question from the stored corpus, with sources and a rung label")
     ask.add_argument("question")
     ask.add_argument("--as-of", dest="as_of", help="answer from document versions valid on this date (YYYY-MM-DD)")
     ask.add_argument("--json", action="store_true", help="print the answer as JSON")
+    add_requester_arguments(ask)
     aev = ds.add_parser("ask-eval", help="run the golden questions (including ones with no answer) and score them")
     aev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    add_requester_arguments(aev)
     add_ops_parser(ds)
     graph = ds.add_parser("graph", help="entities, mentions and links found in the stored corpus")
     gs = graph.add_subparsers(dest="graph_action", required=True)
@@ -127,7 +132,8 @@ def _index(_args: argparse.Namespace, app: App) -> int:
 
 def _search(args: argparse.Namespace, app: App) -> int:
     """Handle `docs search`: find chunks."""
-    hits = app.docint.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of)
+    scope = app.docint.access.scope(requester_from(args))
+    hits = app.docint.search.service.search(args.query, mode=args.mode, limit=args.limit, as_of=args.as_of, scope=scope)
     print(search_report.hits_table(args.query, args.mode, hits))
     return 0
 
@@ -137,13 +143,14 @@ def _search_eval(args: argparse.Namespace, app: App) -> int:
     path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "search.json"
     questions, k = load_questions(path)
     search = app.docint.search
-    print(render_search_eval(compare_context(search.variants, search.docs, questions, k), len(questions), k))
+    allowed = app.docint.access.scope(requester_from(args)).allowed
+    print(render_search_eval(compare_context(search.variants, search.docs, questions, k, allowed), len(questions), k))
     return 0
 
 
 def _ask(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask`: answer a question over the documents."""
-    answer = app.docint.qa.answerer.ask(args.question, as_of=args.as_of)
+    answer = app.docint.qa.answerer.ask(args.question, as_of=args.as_of, requester=requester_from(args))
     print(qa_render.to_json(answer) if args.json else qa_render.render(answer))
     return 0
 
@@ -151,7 +158,7 @@ def _ask(args: argparse.Namespace, app: App) -> int:
 def _ask_eval(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask-eval`: run the golden questions and score them."""
     path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "answers.json"
-    results = qa_eval.run(app.docint.ops.evaluator, qa_eval.load(path))
+    results = qa_eval.run(app.docint.ops.evaluator, qa_eval.load(path), requester_from(args))
     print(qa_eval.render(results))
     return 0 if all(r.passed for r in results) else 1
 

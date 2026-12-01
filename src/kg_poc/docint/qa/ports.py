@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Protocol
 
+from kg_poc.docint.access import Scope
 from kg_poc.docint.qa.model import AskContext, Claim, Conflict, DocAnswer, Evidence, Review, Route
 
 
@@ -112,8 +113,8 @@ class CypherPlan(Protocol):
 class CypherPlanner(Protocol):
     """Port for the Cypher planner."""
 
-    def plan(self, question: str) -> CypherPlan | None:
-        """Plan a query for the question, or return None."""
+    def plan(self, question: str, scope: Scope) -> CypherPlan | None:
+        """Plan a query for the question using only what the scope may see, or return None."""
 
     def revise(self, plan: CypherPlan, problem: str) -> CypherPlan | None:
         """A different plan after a failure or an empty result, or None when there is nothing left to try."""
@@ -130,15 +131,18 @@ class CypherRunner(Protocol):
 class CommunityLookup(Protocol):
     """Port for the community lookup."""
 
-    def summaries(self, question: str, limit: int) -> list[tuple[str, str]]:
-        """(community title, summary) pairs that best match the question."""
+    def summaries(self, question: str, limit: int, scope: Scope) -> list[tuple[str, str]]:
+        """(community title, summary) pairs that best match the question.
+
+        A community that draws on a document the scope may not read is left out whole.
+        """
         ...
 
 
 class TermStatistics(Protocol):
     """Port for the term statistics."""
 
-    def weights(self, question_terms: set[str]) -> dict[str, float]:
+    def weights(self, question_terms: set[str], scope: Scope) -> dict[str, float]:
         """How much each word of the question tells documents apart: a word found everywhere counts little."""
         ...
 

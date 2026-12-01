@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import docint_pdf_builders as pdfs
 
@@ -22,17 +23,18 @@ MANIFEST = {
             "title": "Vendor Review",
             "version": "1",
             "valid_from": "2026-11-01",
+            "acl": ["group:risk", "group:procurement"],
         }
     ]
 }
 
 
-def _manifest(version: str, valid_from: str) -> dict[str, list[dict[str, str]]]:
+def _manifest(version: str, valid_from: str) -> dict[str, Any]:
     document = {**MANIFEST["documents"][0], "version": version, "valid_from": valid_from}
     return {"documents": [document]}
 
 
-def _write(folder: Path, manifest: dict[str, list[dict[str, str]]], notice_days: int) -> None:
+def _write(folder: Path, manifest: dict[str, Any], notice_days: int) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         pdfs.build_one_pdf_review(folder / "vendor-review.pdf", Path(tmp), notice_days)

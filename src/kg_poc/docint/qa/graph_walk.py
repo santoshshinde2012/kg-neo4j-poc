@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass
 
+from kg_poc.docint.access import Scope
 from kg_poc.docint.graph.model import Entity, Fact, GraphBuild
 from kg_poc.docint.graph.resolution.names import clean_name
 
@@ -24,12 +25,22 @@ class WalkResult:
     truncated: tuple[str, ...]  # names of nodes whose links were cut at the limit
 
 
-def entities_in(text: str, build: GraphBuild) -> list[Entity]:
-    """Canonical entities whose name or alias appears in the text (longer names first)."""
+def visible_entities(build: GraphBuild, scope: Scope) -> frozenset[str]:
+    """Ids of the entities the scope may see: mentioned in a document it may read, with their canonical entity."""
+    canon = {e.id: (e.merged_into or e.id) for e in build.entities}
+    seen: set[str] = set()
+    for m in build.mentions:
+        if scope.permits(m.doc_id) and m.entity_id:
+            seen |= {m.entity_id, canon.get(m.entity_id, m.entity_id)}
+    return frozenset(seen)
+
+
+def entities_in(text: str, build: GraphBuild, visible: Collection[str] | None = None) -> list[Entity]:
+    """Canonical entities whose name or alias appears in the text (longer names first), limited to the visible ones."""
     cleaned = f" {clean_name(text)} "
     found: dict[str, Entity] = {}
     for e in build.entities:
-        if e.merged_into:
+        if e.merged_into or (visible is not None and e.id not in visible):
             continue
         names = (e.name, *e.aliases)
         if any(f" {clean_name(n)} " in cleaned for n in names if len(clean_name(n)) > 2):
@@ -47,10 +58,16 @@ def walk(
     start: Collection[str],
     *,
     valid_docs: Collection[str] | None = None,
+    scope: Scope | None = None,
     depth: int = MAX_DEPTH,
     fanout: int = FANOUT,
 ) -> WalkResult:
-    """Walk the graph from a starting entity within a depth and fan-out."""
+    """Walk the graph from a starting entity within a depth and fan-out.
+
+    With a scope, access is checked on every hop: a link whose evidence sits in a document the scope may not read is
+    never followed, so the walk cannot reach the node behind it. Withheld links are reported by id.
+    """
+    denied: set[str] = set()
     names = {e.id: e.name for e in build.entities}
     canon = {e.id: (e.merged_into or e.id) for e in build.entities}
     seen_nodes: set[str] = set()
@@ -64,13 +81,12 @@ def walk(
                 continue
             seen_nodes.add(node)
             members = group_ids(build, node)
+            around = [f for f in build.facts if f.source_id in members or f.target_id in members]
+            if scope is not None:
+                denied.update(f.id for f in around if not scope.permits(f.doc_id))
+                around = [f for f in around if scope.permits(f.doc_id)]
             touching = sorted(
-                (
-                    f
-                    for f in build.facts
-                    if (f.source_id in members or f.target_id in members)
-                    and (valid_docs is None or f.doc_id in valid_docs)
-                ),
+                (f for f in around if valid_docs is None or f.doc_id in valid_docs),
                 key=lambda f: (-f.confidence, f.id),
             )
             if len(touching) > fanout:
@@ -80,4 +96,6 @@ def walk(
                 facts.setdefault(f.id, f)
                 nxt.update({canon.get(f.source_id, f.source_id), canon.get(f.target_id, f.target_id)})
         frontier = nxt - seen_nodes
+    if scope is not None:
+        scope.deny("fact", denied)
     return WalkResult(tuple(sorted(facts.values(), key=lambda f: (-f.confidence, f.id))), tuple(truncated))

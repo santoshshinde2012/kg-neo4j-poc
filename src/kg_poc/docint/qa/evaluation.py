@@ -11,14 +11,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from kg_poc.docint.access import Requester
 from kg_poc.docint.qa.model import DocAnswer
 
 
 class Asker(Protocol):
     """Port for anything that can answer a question as of a date."""
 
-    def ask(self, question: str, *, as_of: str | None = None) -> DocAnswer:
-        """Answer a question as of a date."""
+    def ask(self, question: str, *, as_of: str | None = None, requester: Requester | None = None) -> DocAnswer:
+        """Answer a question as of a date, for a requester."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,11 +84,11 @@ def judge(gold: GoldQuestion, answer: DocAnswer) -> tuple[str, ...]:
     return tuple(problems)
 
 
-def run(asker: Asker, questions: list[GoldQuestion]) -> list[Result]:
-    """Ask every gold question and return the results."""
+def run(asker: Asker, questions: list[GoldQuestion], requester: Requester | None = None) -> list[Result]:
+    """Ask every gold question as the requester and return the results."""
     out = []
     for g in questions:
-        answer = asker.ask(g.question, as_of=g.as_of)
+        answer = asker.ask(g.question, as_of=g.as_of, requester=requester)
         out.append(Result(g, answer, judge(g, answer)))
     return out
 

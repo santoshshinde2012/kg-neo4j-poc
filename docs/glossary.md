@@ -23,7 +23,7 @@ this page explains the words.
 | Front door | The intake step that runs before any reader: hash, true type, then every check | [Flow guide 2](flow/02-intake.md), `src/kg_poc/docint/frontdoor/door.py` |
 | Detect type | Type detection from the first bytes, not the file name | `src/kg_poc/docint/frontdoor/types.py` |
 | Malware scan | A scanner port with ClamAV, a local signature check and a stub | [Protection](protection.md), `src/kg_poc/docint/frontdoor/scanners.py` |
-| Capture ACL | Source access rules stored as metadata on the document. Enforcing them is out of scope | `src/kg_poc/docint/acl.py` |
+| Capture ACL | Source access rules stored as metadata on the document. Every question enforces them, deny by default | `src/kg_poc/docint/acl.py`, `src/kg_poc/docint/access.py` |
 | Hold, review queue | A file that fails intake is held with a reason and shown to a person; the rest continues | [Troubleshooting](troubleshooting.md) |
 | Archive | A ZIP file, expanded and read file by file | `src/kg_poc/docint/archive.py` |
 

@@ -139,7 +139,7 @@ PPT, PDF, DOCX, DOC, Excel, text, CSV, JSON, XML, HTML and Markdown arrive as th
   </picture>
 </p>
 
-The front door detects the real type, scans for malware and captures the access rules, so a file is accepted or sent to review before anything reads it. Guide: [Intake](docs/flow/02-intake.md).
+The front door detects the real type, scans for malware and captures the access rules, so a file is accepted or sent to review before anything reads it. Every question later reads only the documents those rules allow for the person asking, and an unlabeled document or a question with no requester reads nothing. Guide: [Intake](docs/flow/02-intake.md).
 
 <!-- stage:begin -->
 - **In:** The files of the folder.
@@ -351,7 +351,9 @@ Needs Docker and [uv](https://docs.astral.sh/uv/). The sample data is in the rep
 ./run.sh verify    # the whole thing from a clean slate, with saved results
 ```
 
-Then try the documents: `./run.sh docs ingest`, `./run.sh docs ask "..."`. Every command is in the
+Then try the documents: `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance` (who is asking; every question reads
+only the documents its access rules allow, see [protection](docs/protection.md)), then `./run.sh docs ingest` and
+`./run.sh docs ask "..."`. Every command is in the
 [CLI reference](docs/cli.md), every setting in the [configuration reference](docs/configuration.md), and the full
 [quick start](docs/reference.md#quick-start) has the prerequisites and the other ways in.
 

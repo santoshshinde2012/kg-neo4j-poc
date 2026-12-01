@@ -1,7 +1,7 @@
 """Capture of the source's access rules.
 
-They are stored on the document as metadata and shown; nothing here decides who may see what. Enforcement belongs to
-a separate access-control layer.
+They are stored on the document as metadata. Nothing here decides who may see what; ``kg_poc.docint.access`` reads
+these rules and enforces them on every question.
 """
 
 from __future__ import annotations

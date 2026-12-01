@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from kg_poc.docint.access import AccessGuard
 from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.privacy.redaction import BlockRedactor
@@ -24,3 +25,4 @@ class DocIntServices:
     qa: QaServices
     redactor: BlockRedactor
     ops: OpsServices
+    access: AccessGuard

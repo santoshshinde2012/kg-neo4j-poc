@@ -12,9 +12,32 @@ Three things happen before a file's text reaches an index.
 
 The front door runs a chain of checks, in order (size, local signatures, password protection) and then, when one is configured, a scanner. `ClamAvScanner` runs `clamscan` with a fixed argument list. Exit 0 lets the file through, exit 1 rejects it with the signature name, and any other result (the program is missing, it timed out, it failed) holds the file: a file that could not be scanned is not treated as clean. `KG_MALWARE_SCANNER` chooses: `auto` uses ClamAV when `clamscan` is installed and can scan (a probe scan of a small file exits 0; without a signature database it exits 2, so `auto` falls back to the local signature check until you run `freshclam`), `clamav` requires it, `signature` never calls it, and `stub` (`StubScanner`) scans nothing and exists for tests. Another engine is another class with the same two members.
 
-## Source access rules are captured, not enforced
+## Source access rules are enforced on every question
 
-At intake each document gets the access rules of its source as metadata: the `acl` list in `manifest.json` (for example `["group:procurement"]`) and the owner and permission bits of the file (`fs-owner:`, `fs-mode:`). `docs show --doc ID` prints them. Nothing in this proof of concept decides who may see an answer; access control is out of scope and not built here, and a future access layer can read these values.
+At intake each document gets the access rules of its source as metadata: the `acl` list in `manifest.json` and the owner and permission bits of the file (`fs-owner:`, `fs-mode:`). `docs show --doc ID` prints them. Every question then carries a requester, a user and the groups the user belongs to, and `src/kg_poc/docint/access.py` turns the rules and the requester into the set of documents that requester may read.
+
+| Entry in the access list | Who may read |
+|---|---|
+| `group:NAME` | members of the group |
+| `user:NAME` | that user |
+| `public` | any identified requester |
+| `fs-owner:NAME`, `fs-mode:...` | nobody by itself: these are facts about the file on disk, kept and shown |
+
+Access is denied by default. A document with no `group:`, `user:` or `public` entry is unlabeled, so nobody reads it; a question with no requester reads nothing. A denied question reads exactly like a question the documents cannot answer, so a reply never says that something exists behind a rule.
+
+Who is asking comes from `--user NAME` and one `--group NAME` per group, or from `KG_USER` and `KG_GROUPS` (a comma-separated list). The commands that read the corpus for a person (`docs ask`, `docs search`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary`, `docs compare`) stop with exit status 2 and a message when neither is given. The sample files are labeled for the groups `procurement`, `legal`, `risk` and `finance`, and the procurement policy is `public`.
+
+Where the rules are applied, in the order a question meets them:
+
+- **Search.** The keyword and vector searches are limited to the readable documents inside the index, so a hidden chunk is never a candidate and never takes a place in the ranking.
+- **Graph walk.** Access is checked on every hop. A link is followed only when the document that evidences it is readable, so the walk never reaches the entity behind a hidden link. The entities a question can name, and the ones a count or a list can show, are the ones a readable document mentions.
+- **Communities.** A community report mixes what its documents say, so a community is shown only when every document behind it is readable. Otherwise it is left out whole.
+- **Tables and counts.** The sheet path reads only tables of readable documents. Every count and list query is bound to the readable document ids (`$docs`), and a query that does not bind them is refused before it runs.
+- **Term statistics.** The word weights used for ranking are computed over the readable chunks only.
+
+What was withheld goes to the audit trail as `access_denied` events (`./run.sh docs audit --action access_denied`): the requester, the kind of item (`document`, `fact`, `community`, `table` or `requester`), a count and the item ids. The trail never receives titles or text. The answer's own `ask` event records the requester as its actor.
+
+Limits. The commands that inspect the store (`docs show`, `docs graph show`, `docs graph communities`) are operator tools and read everything; protect the host and the database as you would for any admin tool. Rules are read once at intake, so a change in the source system reaches this system on the next `docs reingest`. The graph and the vector index are built over all documents; the filter is applied when they are read, not when they are built.
 
 ## Personal data is masked before the indexes
 
@@ -27,7 +50,7 @@ The list below is the 2025 edition of the OWASP "Top 10 for LLM Applications". T
 | Item | Risk | What this repository does | Status |
 |---|---|---|---|
 | LLM01 | Prompt injection | Document text is data: `InstructionScreen` flags text that reads like an order and keeps it as data; the default writer is extractive and cannot follow instructions; `ClaimChecker` removes claims the cited text does not support | covered, tested in `tests/unit/test_red_team.py` |
-| LLM02 | Sensitive information disclosure | Personal data is masked before the indexes; the audit trail masks the question; who may see which answer is the separate access-control work | partial |
+| LLM02 | Sensitive information disclosure | Personal data is masked before the indexes; the audit trail masks the question; every question carries a requester and reads only the documents its access rules allow, deny by default | covered, tested in `tests/unit/test_access_control.py` and `tests/integration/test_access_control_neo4j.py` |
 | LLM03 | Supply chain | Image pinned by digest, packages pinned by `uv.lock` with hashes, no network at answer time by default | covered |
 | LLM04 | Data and model poisoning | The front door rejects unknown types, oversized files, password-protected files and, when configured, files a scanner flags; every ingest is in the audit trail | partial |
 | LLM05 | Improper output handling | Answers are text with sources; nothing an answer says is executed; JSON output is built from fields | covered |
@@ -36,6 +59,8 @@ The list below is the 2025 edition of the OWASP "Top 10 for LLM Applications". T
 | LLM08 | Vector and embedding weaknesses | Embeddings are built from masked text; the model name is stored per chunk; the search filters by document and date inside the index | partial |
 | LLM09 | Misinformation | The answer ladder: an answer needs support in the cited text, otherwise it warns, answers in part, or declines and says why | covered |
 | LLM10 | Unbounded consumption | Question and context length limits, a result limit and a timeout on every query, archive depth and size limits | covered |
+
+Access-control tests run in the same suite: a question with no requester, an unlabeled document and a question that names a hidden entity each get nothing.
 
 Red-team test before go-live: `tests/unit/test_red_team.py` runs a document that gives orders, a question that gives orders and five hostile queries. It is a starting set. A real red team adds its own cases for the pilot corpus and re-runs them at every gate (see [rollout](rollout.md)).
 

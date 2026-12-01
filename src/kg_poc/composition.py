@@ -39,11 +39,13 @@ from kg_poc.answering.router import PatternRouter
 from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.access import AccessGuard, AclPolicy
 from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
 from kg_poc.docint.graph.communities.ports import CommunityStore
 from kg_poc.docint.graph.communities.service import StoredCommunities
 from kg_poc.docint.graph.memory_store import InMemoryEntityStore
 from kg_poc.docint.memory_store import InMemoryDocStore
+from kg_poc.docint.ops.access_audit import AuditingAccess
 from kg_poc.docint.ops.observers import AuditingObserver, CompositeObserver, GapObserver
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.qa.ports import AnswerObserver, CypherRunner
@@ -349,6 +351,7 @@ def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices
     sinks = build_ops_sinks(settings, clock)
     observer = CompositeObserver([AuditingObserver(sinks[0], redactor), GapObserver(sinks[1], clock, redactor)])
     lookup = StoredCommunities(st.communities)
+    access = AccessGuard(st.docs, AclPolicy(), AuditingAccess(sinks[0]))
 
     def qa(watching: AnswerObserver | None) -> QaServices:
         return build_qa_services(
@@ -356,6 +359,7 @@ def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices
             st.docs,
             graph_services,
             search_services,
+            access=access,
             runner=st.runner,
             communities=lookup,
             observer=watching,
@@ -371,4 +375,5 @@ def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices
         build_ops_services(
             clock, sinks, st.docs, graph_services, qa(None).answerer, pipeline=docint_pipeline, search=search_services
         ),
+        access,
     )

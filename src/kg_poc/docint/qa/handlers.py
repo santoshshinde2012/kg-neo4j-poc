@@ -11,7 +11,7 @@ from kg_poc.docint.graph.ports import GraphReader
 from kg_poc.docint.model import Artifact
 from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.catalog import DocCatalog
-from kg_poc.docint.qa.graph_walk import entities_in, walk
+from kg_poc.docint.qa.graph_walk import entities_in, visible_entities, walk
 from kg_poc.docint.qa.model import AskContext, Evidence, EvidenceItem
 from kg_poc.docint.qa.ports import CommunityLookup
 from kg_poc.docint.qa.terms import support, terms
@@ -39,8 +39,8 @@ class SimpleFactHandler:
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
         """Gather evidence for the question along this path."""
-        hits = self._search.search(question, mode=self._mode, limit=HITS, as_of=ctx.as_of)
-        catalog = DocCatalog(self._docs, ctx.as_of)
+        hits = self._search.search(question, mode=self._mode, limit=HITS, as_of=ctx.as_of, scope=ctx.scope)
+        catalog = DocCatalog(self._docs, ctx.as_of, ctx.scope)
         return Evidence(tuple(_hits_to_items(catalog, hits)), searched=(f"documents ({self._mode} search)",))
 
 
@@ -57,18 +57,19 @@ class LinkedHandler:
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
         """Gather evidence for the question along this path."""
-        hits = self._search.search(question, mode="hybrid", limit=HITS, as_of=ctx.as_of)
-        catalog = DocCatalog(self._docs, ctx.as_of)
+        hits = self._search.search(question, mode="hybrid", limit=HITS, as_of=ctx.as_of, scope=ctx.scope)
+        catalog = DocCatalog(self._docs, ctx.as_of, ctx.scope)
         items = _hits_to_items(catalog, hits)
         build = self._graph.load()
         searched = ["documents (hybrid search)"]
         notes: list[str] = []
         if not build.entities:
             return Evidence(tuple(items), ("the entity graph is empty (run docs graph build)",), tuple(searched))
-        start = {e.id for e in entities_in(question, build)}
+        visible = visible_entities(build, ctx.scope)
+        start = {e.id for e in entities_in(question, build, visible)}
         top = {h.chunk.id for h in hits[:3]}
         start |= {m.entity_id for m in build.mentions if m.chunk_id in top and m.label in _HUBS}
-        result = walk(build, start, valid_docs=catalog.valid)
+        result = walk(build, start, valid_docs=catalog.valid, scope=ctx.scope)
         searched.append(f"the entity graph ({len(start)} starting entities, up to 2 steps)")
         chunks = catalog.chunks(catalog.valid)
         names = {e.id: e.name for e in build.entities}
@@ -138,6 +139,11 @@ _AGGREGATES = (
 )
 
 
+def _matches(rows: list[list[str]], wanted: set[str]) -> bool:
+    """Return whether a table has a row or a column the question names."""
+    return any(wanted & set(tokens(h)) for h in rows[0][1:]) or any(wanted & set(tokens(r[0])) for r in rows[1:])
+
+
 def _number(cell: str) -> float | None:
     """Parse a table cell as a number, or return None."""
     try:
@@ -157,7 +163,7 @@ class SheetHandler:
 
     def gather(self, question: str, ctx: AskContext) -> Evidence:
         """Gather evidence for the question along this path."""
-        catalog = DocCatalog(self._docs, ctx.as_of)
+        catalog = DocCatalog(self._docs, ctx.as_of, ctx.scope)
         wanted = set(tokens(question))
         items: list[EvidenceItem] = []
         for doc_id in sorted(catalog.valid):
@@ -166,7 +172,18 @@ class SheetHandler:
                 if not isinstance(rows, list) or len(rows) < 2:
                     continue
                 items += self._read(catalog, art, rows, wanted)
+        ctx.scope.deny("table", self._withheld(ctx, wanted))
         return Evidence(tuple(items[: HITS * 2]), searched=("tables (read directly)",))
+
+    def _withheld(self, ctx: AskContext, wanted: set[str]) -> list[str]:
+        """Ids of tables in unreadable documents that would have matched the question. For the audit trail only."""
+        out: list[str] = []
+        for doc_id in sorted(ctx.scope.denied):
+            for art in self._docs.artifacts(doc_id):
+                rows = art.data.get("rows") if art.kind == "Table" else None
+                if isinstance(rows, list) and len(rows) >= 2 and _matches(rows, wanted):
+                    out.append(art.id)
+        return out
 
     def _read(self, catalog: DocCatalog, art: Artifact, rows: list[list[str]], wanted: set[str]) -> list[EvidenceItem]:
         """Read the wanted cells from a sheet."""
@@ -215,13 +232,13 @@ class BigPictureHandler:
         """Create the big picture handler."""
         self._communities = communities
 
-    def gather(self, question: str, ctx: AskContext) -> Evidence:  # noqa: ARG002
+    def gather(self, question: str, ctx: AskContext) -> Evidence:
         """Gather evidence for the question along this path."""
         if self._communities is None:
             return Evidence(notes=("no community summaries have been built",), searched=("community summaries",))
         items = tuple(
             EvidenceItem(kind="community", text=f"{title}: {summary}", section=title)
-            for title, summary in self._communities.summaries(question, HITS)
+            for title, summary in self._communities.summaries(question, HITS, ctx.scope)
         )
         return Evidence(items, searched=("community summaries",))
 

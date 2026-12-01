@@ -1,5 +1,5 @@
 ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown, sha256 ca24ee627ddc)
-  source access rules (stored, not enforced): group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
+  source access rules (enforced on every question): group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
   masked before indexing: 1 email, 1 phone
   c001 p.1 text  <Acme Supply Agreement > 1. Parties (page 1)>
       This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supp

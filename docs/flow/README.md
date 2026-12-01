@@ -28,6 +28,7 @@ One sample goes through every stage of the architecture: a mixed PDF (text, a ta
 | Docker Desktop or Docker Engine with Compose | Neo4j, stages 5 to 7 | the `neo4j` image is pulled once; no API keys or accounts after that |
 | [uv](https://docs.astral.sh/uv/) | Python 3.12 and the dependencies | `./run.sh` calls it for you |
 | Google Chrome | only to retake the Neo4j Browser screenshots | a failed screenshot is a warning, not a stop |
+| A requester | `docs ask`, `docs search` and the evaluations | `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance`; every question reads only the documents its access rules allow, and the sample files are labeled for these groups |
 | ClamAV, Ollama, Tesseract or Apple Vision | optional | the guides say where one would be used; without them the local signature check, the rule-based extractor and the hashing embedder run |
 
 Stages 1 to 4 (the probe commands) need no database. The full list of prerequisites, ports and timings is in the [project reference](../reference.md#prerequisites). Stage 5 and later read and write Neo4j, so run `./run.sh up` first.
@@ -168,6 +169,7 @@ The step guides go one level deeper, one page per box: a diagram with the box li
 
 ```bash
 ./run.sh up
+export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance   # who is asking; the sample files are labeled for these groups
 ./run.sh docs ingest examples/flow/input
 ./run.sh docs graph build
 ./run.sh docs index

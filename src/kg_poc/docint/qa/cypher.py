@@ -11,11 +11,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from kg_poc.docint.access import Scope
 from kg_poc.docint.graph.ports import GraphReader
 from kg_poc.docint.graph.resolution.names import clean_name
 from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.catalog import DocCatalog
-from kg_poc.docint.qa.graph_walk import entities_in, group_ids
+from kg_poc.docint.qa.graph_walk import entities_in, group_ids, visible_entities
 from kg_poc.docint.qa.model import AskContext, Evidence, EvidenceItem
 from kg_poc.docint.qa.ports import CypherError, CypherPlan, CypherPlanner, CypherRunner
 
@@ -125,24 +126,32 @@ _TYPE_WORDS = {
     "regulation": "Regulation",
 }
 _CONTRACTS_OF = (
-    "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE o.id IN $ids AND c.type = 'Contract' "
+    "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE o.id IN $ids AND c.type = 'Contract' AND f.doc_id IN $docs "
     "RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name LIMIT 100"
 )
 _CONTRACTS_OF_LOOSE = (
     "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE any(n IN o.clean_names WHERE n CONTAINS $text) "
-    "AND c.type = 'Contract' RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name LIMIT 100"
+    "AND c.type = 'Contract' AND f.doc_id IN $docs "
+    "RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name LIMIT 100"
 )
 _CONTRACTS_WITH_PRODUCT = (
-    "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE o.id IN $ids AND c.type = 'Contract' "
+    "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE o.id IN $ids AND c.type = 'Contract' AND f.doc_id IN $docs "
     "MATCH (m:Mention) WHERE m.entity_id IN $other_ids AND m.doc_id = f.doc_id "
     "RETURN DISTINCT c.name AS name, m.chunk_id AS chunk_id ORDER BY name LIMIT 100"
 )
+# An entity is visible when a document the requester may read mentions it, or mentions an alias merged into it.
+_SEEN = (
+    "EXISTS { MATCH (v:Mention) WHERE v.doc_id IN $docs AND (v.entity_id = e.id OR "
+    "EXISTS { MATCH (a:Entity) WHERE a.id = v.entity_id AND a.merged_into = e.id }) }"
+)
 _LIST_TYPE = (
-    "MATCH (e:Entity) WHERE e.type = $type AND e.merged_into = '' OPTIONAL MATCH (m:Mention) WHERE m.entity_id = e.id "
+    f"MATCH (e:Entity) WHERE e.type = $type AND e.merged_into = '' AND {_SEEN} "
+    "OPTIONAL MATCH (m:Mention) WHERE m.entity_id = e.id AND m.doc_id IN $docs "
     "RETURN e.name AS name, min(m.chunk_id) AS chunk_id ORDER BY name LIMIT 100"
 )
 _BY_TYPE = (
-    "MATCH (e:Entity) WHERE e.merged_into = '' RETURN e.type AS name, count(e) AS n ORDER BY n DESC, name LIMIT 100"
+    f"MATCH (e:Entity) WHERE e.merged_into = '' AND {_SEEN} "
+    "RETURN e.type AS name, count(e) AS n ORDER BY n DESC, name LIMIT 100"
 )
 
 
@@ -152,10 +161,10 @@ class RuleCypherPlanner:
 
     graph: GraphReader
 
-    def plan(self, question: str) -> CypherPlan | None:
-        """Turn a counting question into a fixed query, or return None."""
+    def plan(self, question: str, scope: Scope) -> CypherPlan | None:
+        """Turn a counting question into a fixed query over what the scope may see, or return None."""
         build = self.graph.load()
-        named = entities_in(question, build)
+        named = entities_in(question, build, visible_entities(build, scope))
         orgs = [e for e in named if e.label == "Organization"]
         products = [e for e in named if e.label == "Product"]
         wants = self._type_for(question)
@@ -215,25 +224,30 @@ class CountingHandler:
         """Gather evidence for the question along this path."""
         if self._runner is None:
             return Evidence(notes=("there is no database to count in",), searched=("the graph (query)",))
-        plan = self._planner.plan(question)
+        plan = self._planner.plan(question, ctx.scope)
         if plan is None:
             return Evidence(notes=("no query template fits this question",), searched=("the graph (query)",))
-        rows, notes = self._attempt(self._runner, plan)
+        docs = sorted(ctx.scope.allowed)
+        rows, notes = self._attempt(self._runner, plan, docs)
         if not rows:
             revised = self._planner.revise(plan, notes[-1] if notes else "no rows")
             if revised is not None:
                 notes.append("the first query found nothing, so a looser one was tried")
                 plan = revised
-                rows, more = self._attempt(self._runner, plan)
+                rows, more = self._attempt(self._runner, plan, docs)
                 notes += more
-        catalog = DocCatalog(self._docs, ctx.as_of)
+        catalog = DocCatalog(self._docs, ctx.as_of, ctx.scope)
         return Evidence(tuple(self._items(plan, rows, catalog)), tuple(notes), (f"the graph (query: {plan.template})",))
 
-    def _attempt(self, runner: CypherRunner, plan: CypherPlan) -> tuple[list[dict[str, Any]], list[str]]:
-        """Run the planned query and return its rows or the error."""
+    def _attempt(
+        self, runner: CypherRunner, plan: CypherPlan, docs: list[str]
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        """Run the planned query, bound to the documents the requester may read, and return its rows or the error."""
         try:
+            if "$docs" not in plan.text:
+                raise CypherRejectedError("the query does not limit itself to the documents the requester may read")
             text = self._guard.check(plan.text)
-            return runner.run(text, plan.params, timeout_s=TIMEOUT_S, max_rows=MAX_ROWS), []
+            return runner.run(text, {**plan.params, "docs": docs}, timeout_s=TIMEOUT_S, max_rows=MAX_ROWS), []
         except CypherError as exc:
             return [], [f"the query was not run or failed: {exc}"]
 

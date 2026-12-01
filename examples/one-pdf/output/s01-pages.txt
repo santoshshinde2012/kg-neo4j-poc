@@ -1,1 +1,2 @@
-wrote docs/images/one-pdf/input-pages.png (4 pages)
+wrote docs/images/one-pdf/input-pages-light.png (4 pages)
+wrote docs/images/one-pdf/input-pages-dark.png (4 pages)
