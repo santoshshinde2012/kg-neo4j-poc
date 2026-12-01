@@ -21,6 +21,7 @@ from kg_poc.cli.args import (
     release_id_arg,
     text_arg,
 )
+from kg_poc.cli.auth import add_auth_parser, run_auth
 from kg_poc.cli.docs import add_docs_parser, run_docs
 from kg_poc.cli.failure import report_failure
 from kg_poc.cli.release import add_health_parser, add_release_parser, run_health, run_release
@@ -65,6 +66,7 @@ def _parser() -> argparse.ArgumentParser:
     add_release_parser(sub)
     add_health_parser(sub)
     add_docs_parser(sub)
+    add_auth_parser(sub)
 
     sub.add_parser("demo", help="reset, seed v1, ask the sample questions, then exercise the release protocol")
     return p
@@ -143,6 +145,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.offline:
             settings = replace(settings, backend="memory", passage_store="memory-keyword")
         configure_logging(args.log_level or settings.log_level, settings.log_format)
+        if args.command == "auth":
+            return run_auth(args, settings)
         trace = QueryTrace() if getattr(args, "trace", False) else None
         if trace is not None and settings.backend != "neo4j":
             raise ValueError("--trace shows Neo4j queries, so it cannot be used with --offline")

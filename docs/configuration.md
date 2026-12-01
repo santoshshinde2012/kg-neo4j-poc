@@ -77,7 +77,9 @@ Keycloak runs from `docker-compose.yml` through profiles: `auth-dev` (developmen
 | `KG_SYNC_CLIENT_SECRET` | empty | required, at least 16 characters: the secret of the `kgpoc-sync` service account, put into the realm when it is imported. `./run.sh auth init` writes a random value |
 | `KEYCLOAK_DB_PASSWORD` | empty | the PostgreSQL password of the `auth-prod` profile (required for `KG_AUTH_PROFILE=prod`). `./run.sh auth init` writes a random value |
 | `KEYCLOAK_LOG_LEVEL` | `info` | the Keycloak server log level |
-| `KG_OIDC_ISSUER` | `http://127.0.0.1:<KEYCLOAK_PORT>/realms/kgpoc` | the issuer every token must name exactly |
+| `KG_OIDC_ISSUER` | `http://127.0.0.1:<KEYCLOAK_PORT>/realms/kgpoc` | the issuer every token must name exactly. An https address, or http on 127.0.0.1 only |
+| `KG_OIDC_CLIENT` | `kgpoc-cli` | the public client `kgpoc auth login` uses; tokens issued to another client are refused by the command line |
+| `KG_OIDC_AUDIENCE` | `kgpoc-api` | the audience every accepted access token must contain |
 
 ## Compose and ports
 

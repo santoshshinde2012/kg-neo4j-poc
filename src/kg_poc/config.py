@@ -82,6 +82,9 @@ class Settings:
     models: ModelMode = "auto"  # local models (embeddings, re-ranker, name detection) or the offline fallbacks
     spend_cap: float | None = None  # US dollars; a run whose estimated cost is higher stops before it starts
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
+    oidc_issuer: str = "http://127.0.0.1:18080/realms/kgpoc"  # the Keycloak realm that signs access tokens
+    oidc_client: str = "kgpoc-cli"  # the public client the command line logs in with
+    oidc_audience: str = "kgpoc-api"  # the audience every accepted access token must name
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
@@ -110,6 +113,9 @@ class Settings:
             embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
+            oidc_issuer=e.get("KG_OIDC_ISSUER", d.oidc_issuer).rstrip("/"),
+            oidc_client=e.get("KG_OIDC_CLIENT", d.oidc_client),
+            oidc_audience=e.get("KG_OIDC_AUDIENCE", d.oidc_audience),
             malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
             pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
             communities=cast("CommunityMethod", e.get("KG_COMMUNITIES", d.communities).lower()),
@@ -146,6 +152,7 @@ class Settings:
         if urlparse(self.ollama_url).scheme not in ("http", "https") or not urlparse(self.ollama_url).hostname:
             found.append(f"KG_OLLAMA_URL is '{self.ollama_url}'; use http://host:port")
         found.extend(self._limit_problems())
+        found.extend(self._sign_in_problems())
         if self.backend != "memory":
             found.extend(self._neo4j_problems())
         return found
@@ -163,6 +170,19 @@ class Settings:
             found.append("NEO4J_CONNECT_RETRIES must be at least 1")
         if self.neo4j_retry_seconds < 0:
             found.append("NEO4J_RETRY_SECONDS must not be negative")
+        return found
+
+    def _sign_in_problems(self) -> list[str]:
+        """Return the problems with the identity provider settings."""
+        found: list[str] = []
+        issuer = urlparse(self.oidc_issuer)
+        local_http = issuer.scheme == "http" and (issuer.hostname or "") in LOCAL_HOSTS
+        if not issuer.hostname or not (issuer.scheme == "https" or local_http):
+            found.append(f"KG_OIDC_ISSUER is '{self.oidc_issuer}'; use an https address, or http on 127.0.0.1")
+        if not self.oidc_client.strip():
+            found.append("KG_OIDC_CLIENT must not be empty")
+        if not self.oidc_audience.strip():
+            found.append("KG_OIDC_AUDIENCE must not be empty")
         return found
 
     def _choice_problems(self) -> list[str]:

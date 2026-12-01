@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
+from kg_poc.auth.model import AuthError as SignInError
 from kg_poc.config import ConfigError
 from kg_poc.docint.ops.spend import SpendCapError
 from kg_poc.release.manager import ReleaseError
@@ -64,6 +65,7 @@ def _interrupted(_exc: BaseException, _uri: str) -> str:
 RULES: tuple[FailureRule, ...] = (
     FailureRule((ConfigError,), SETUP, _same),
     FailureRule((SpendCapError,), OVER_BUDGET, _same),
+    FailureRule((SignInError,), SETUP, _same),
     FailureRule((AuthError,), SETUP, _auth),
     FailureRule((ServiceUnavailable, ConnectionError), SETUP, _unreachable),
     FailureRule((ReleaseError, ValueError), FAILED, _same),

@@ -14,6 +14,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
   code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
   `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
+- `kgpoc auth login | whoami | logout` (also `./run.sh auth ...`): device code login by default, or `--browser` for
+  the authorization code flow with PKCE on a 127.0.0.1 redirect. Tokens live in the system credential store (the
+  macOS Keychain), are renewed before they expire, and are revoked at sign-out. New settings `KG_OIDC_CLIENT` and
+  `KG_OIDC_AUDIENCE`.
 - Local access-token checks (`kg_poc.auth`): signature against the realm's cached key set (rotation picked up, refresh
   rate limited), a fixed algorithm allowlist, issuer, audience, expiry with 30 seconds of skew, token type and client.
   Forged, misdirected, stale and wrong-kind tokens are refused with a reason that never contains the token.

@@ -25,7 +25,7 @@ case "$1" in
     case "$*" in
       *" up "*) touch "$FAKE_LOG.up" ;;
       *" down "*) rm -f "$FAKE_LOG.up" ;;
-      *"ps "*"--services"*) [ -f "$FAKE_LOG.up" ] && echo neo4j ;;
+      *"ps "*"--services"*) [ -f "$FAKE_LOG.up" ] && printf 'neo4j\nkeycloak-dev\n' ;;
     esac
     exit 0 ;;
 esac
@@ -342,3 +342,13 @@ def test_a_bad_auth_profile_or_equal_keycloak_ports_are_reported(sandbox: Sandbo
     assert result.returncode == 2
     assert "KG_AUTH_PROFILE='staging' must be dev or prod" in result.stderr
     assert "KEYCLOAK_PORT and KEYCLOAK_TEST_PORT must differ" in result.stderr
+
+
+def test_auth_login_whoami_and_logout_run_the_python_command_once_keycloak_is_up(sandbox: Sandbox) -> None:
+    assert sandbox.run("auth", "whoami").returncode == 2
+    secrets = {"KEYCLOAK_ADMIN_PASSWORD": "a" * 24, "KG_SYNC_CLIENT_SECRET": "b" * 24}
+    assert sandbox.run("auth", "up", extra_env=secrets).returncode == 0
+    for action in (["login", "--browser"], ["whoami", "--json"], ["logout"]):
+        result = sandbox.run("auth", *action)
+        assert result.returncode == 0, result.stderr
+        assert f"uv run --locked kgpoc auth {' '.join(action)}" in sandbox.calls()

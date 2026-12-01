@@ -395,6 +395,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_SYNC_CLIENT_SECRET` | empty | the secret of the `kgpoc-sync` service account; `./run.sh auth init` writes a random value |
 | `KEYCLOAK_DB_PASSWORD` | empty | PostgreSQL password of the `auth-prod` profile; `./run.sh auth init` writes a random value |
 | `KEYCLOAK_LOG_LEVEL` | `info` | Keycloak server log level |
+| `KG_OIDC_ISSUER` / `KG_OIDC_CLIENT` / `KG_OIDC_AUDIENCE` | the local realm / `kgpoc-cli` / `kgpoc-api` | the realm whose tokens are accepted, the login client, and the audience a token must name |
 | `KG_LOG_LEVEL` / `KG_LOG_FORMAT` | `WARNING` / `text` | stderr logs: `DEBUG`, `INFO`, `WARNING`, `ERROR`; `text` or `json` (the CLI also takes `--log-level`) |
 | `KG_READ_GUARD` | `process` | how document readers run: `process` (a child process with a time and CPU limit, so one bad file fails alone) or `direct` |
 | `KG_OCR` | `auto` | text from scans and pictures: `auto` picks Apple Vision on a Mac, else Tesseract, else none; or name `tesseract`, `apple-vision` (macOS) or `none` |

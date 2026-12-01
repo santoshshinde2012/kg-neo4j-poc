@@ -15,7 +15,7 @@ command needs it and then calls the Python command line (`kgpoc`). This page is 
 |---|---|
 | 0 | success |
 | 1 | a check, release or evaluation failed, or the work itself failed |
-| 2 | bad arguments, invalid settings, or Neo4j unreachable |
+| 2 | bad arguments, invalid settings, Neo4j unreachable, or sign-in needed or refused |
 | 3 | the estimated cost is over `KG_SPEND_CAP`; the run stopped before it started and nothing was read or written |
 | 130 | interrupted |
 
@@ -87,6 +87,19 @@ Entity graph (`docs graph`):
 | `./run.sh docs graph eval` | `[<gold>]` | precision and recall per class against the marked sample (exit 1 below the floor) |
 | `./run.sh docs graph prune` | none | remove mentions, entities and facts whose evidence chunk is gone |
 
+## Sign-in: `auth`
+
+These commands need no database. Tokens go to the system credential store (the macOS Keychain) and are never printed.
+See [sign-in](sign-in.md).
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `./run.sh auth login` | `--browser` | sign in: device code by default (open the page, check the code, approve); `--browser` uses this machine's browser with PKCE and a 127.0.0.1 redirect |
+| `./run.sh auth whoami` | `--json` | the signed-in user and groups, read from an access token checked like any other (renewed when it is about to expire) |
+| `./run.sh auth logout` | none | end the session at Keycloak and remove the tokens from the credential store |
+
+`uv run kgpoc auth login`, `uv run kgpoc auth whoami` and `uv run kgpoc auth logout` are the same commands.
+
 ## Wrapper commands that are not in the Python command line
 
 These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text of each.
@@ -108,6 +121,10 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 | `./run.sh restore FILE --yes` | replace the demo volume with a backup |
 | `./run.sh models [install]` | install the model libraries and download the pinned embedding, re-ranking and name models (optional) |
 | `./run.sh models status` | which local models are installed and downloaded |
+| `./run.sh auth init` | create `.env` from `.env.example` if needed and fill every empty Keycloak secret at random (none is printed) |
+| `./run.sh auth up` / `./run.sh auth down` | start Keycloak for `KG_AUTH_PROFILE` and wait until the realm answers / stop it and keep its data |
+| `./run.sh auth reset` | stop Keycloak and delete its data volumes |
+| `./run.sh auth status` / `./run.sh auth logs` | container health and the issuer / follow the Keycloak log |
 | `./run.sh models test` | run the tests that load the real models, plus the golden questions and the red-team set on them |
 
 ## Examples

@@ -187,6 +187,9 @@ Sign-in with Keycloak (optional; see docs/sign-in.md). KG_AUTH_PROFILE=dev (defa
   auth reset              stop Keycloak and delete its data volumes (the realm is imported again on the next up)
   auth status             container health and the issuer URL
   auth logs               follow the Keycloak log
+  auth login [--browser]  sign in (device code; --browser: PKCE in this machine's browser); tokens go to the Keychain
+  auth whoami [--json]    the signed-in user and groups, from a checked access token
+  auth logout             end the Keycloak session and remove the tokens
 
 Local models (optional; without them the offline fallbacks are used, see KG_MODELS)
   models [install]        install the model libraries (about 1 GB) and download the pinned models (about 190 MB)
@@ -466,7 +469,8 @@ case "$cmd" in
         echo "issuer: $KG_OIDC_ISSUER"
         ;;
       logs) guard_project; docker compose "${auth_profiles[@]}" logs -f "$(auth_service)" ;;
-      "") usage_error "auth needs an action: init, up, down, reset, status or logs" ;;
+      login|logout|whoami) preflight; need_keycloak; kg auth "$action" "$@" ;;
+      "") usage_error "auth needs an action: init, up, down, reset, status, logs, login, logout or whoami" ;;
       *) usage_error "unknown auth action '$action'" ;;
     esac
     ;;
