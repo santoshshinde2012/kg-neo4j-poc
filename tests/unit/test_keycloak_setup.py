@@ -1,0 +1,103 @@
+"""The Keycloak services in docker-compose.yml and the realm file follow the rules in docs/sign-in.md."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+REALM: dict[str, Any] = json.loads((ROOT / "deploy" / "keycloak" / "kgpoc-realm.json").read_text(encoding="utf-8"))
+
+
+def _client(client_id: str) -> dict[str, Any]:
+    return next(c for c in REALM["clients"] if c["clientId"] == client_id)
+
+
+def _service(name: str) -> str:
+    match = re.search(rf"^  {name}:\n(.*?)(?=^  [a-z][\w-]*:\n|^volumes:)", COMPOSE, re.M | re.S)
+    assert match, f"{name} is not a service in docker-compose.yml"
+    return match.group(1)
+
+
+def test_every_image_is_pinned_by_version_and_digest() -> None:
+    images = re.findall(r"^\s+image: (\S+)", COMPOSE, re.M)
+    assert len(images) == 3
+    for image in images:
+        assert re.fullmatch(r"[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}", image), image
+
+
+def test_keycloak_services_use_profiles_loopback_ports_and_health_checks() -> None:
+    for name, profile in (
+        ("keycloak-dev", "auth-dev"),
+        ("keycloak-prod", "auth-prod"),
+        ("keycloak-db", "auth-prod"),
+        ("keycloak-test", "auth-test"),
+    ):
+        body = _service(name)
+        assert f'profiles: ["{profile}"]' in body, name
+        for port in re.findall(r'- "([^"]+)"', body):
+            if ":" in port and port[0].isdigit():
+                assert port.startswith("127.0.0.1:"), (name, port)
+    assert "/health/ready" in COMPOSE
+    assert "pg_isready" in _service("keycloak-db")
+    assert "condition: service_healthy" in _service("keycloak-prod")
+    assert "KC_DB: postgres" in _service("keycloak-prod")
+    assert "KC_DB: dev-mem" in _service("keycloak-test")
+
+
+def test_no_secret_is_written_in_the_compose_file_or_the_realm() -> None:
+    keycloak = COMPOSE.split("x-keycloak:", 1)[1].split("\nservices:", 1)[0]
+    keycloak += "".join(_service(n) for n in ("keycloak-dev", "keycloak-prod", "keycloak-db", "keycloak-test"))
+    checked = 0
+    for line in keycloak.splitlines():
+        if re.search(r"(PASSWORD|SECRET):", line):
+            checked += 1
+            assert re.search(r":\s*\$\{[A-Z_]+:-\}\s*$", line), line
+    assert checked >= 4
+    assert _client("kgpoc-sync")["secret"] == "${KG_SYNC_CLIENT_SECRET}"
+
+
+def test_the_cli_client_is_public_with_device_code_and_pkce_and_no_password_grant() -> None:
+    cli = _client("kgpoc-cli")
+    assert cli["publicClient"] is True
+    assert cli["attributes"]["pkce.code.challenge.method"] == "S256"
+    assert cli["attributes"]["oauth2.device.authorization.grant.enabled"] == "true"
+    assert cli["redirectUris"] == ["http://127.0.0.1/*"]
+    assert all(c.get("directAccessGrantsEnabled") is False for c in REALM["clients"])
+    assert all(c.get("implicitFlowEnabled") is False for c in REALM["clients"])
+
+
+def test_tokens_carry_full_group_paths_and_the_api_audience() -> None:
+    mappers = {m["protocolMapper"]: m["config"] for m in _client("kgpoc-cli")["protocolMappers"]}
+    groups = mappers["oidc-group-membership-mapper"]
+    assert groups["claim.name"] == "groups"
+    assert groups["full.path"] == "true"
+    assert groups["access.token.claim"] == "true"
+    assert mappers["oidc-audience-mapper"]["included.custom.audience"] == "kgpoc-api"
+
+
+def test_the_sync_service_account_has_only_view_users() -> None:
+    sync = _client("kgpoc-sync")
+    assert sync["serviceAccountsEnabled"] is True
+    assert sync["fullScopeAllowed"] is False
+    assert "kc-admin-api" in sync["defaultClientScopes"]
+    account = next(u for u in REALM["users"] if u.get("serviceAccountClientId") == "kgpoc-sync")
+    assert account["clientRoles"] == {"realm-management": ["view-users"]}
+    assert "realmRoles" not in account
+
+
+def test_the_demo_users_have_the_groups_the_docs_name() -> None:
+    people = {u["username"]: u["groups"] for u in REALM["users"] if "groups" in u}
+    assert people == {
+        "priya": ["/procurement"],
+        "leo": ["/legal"],
+        "ravi": ["/risk"],
+        "dana": ["/finance/ap"],
+    }
+    assert REALM["accessTokenLifespan"] == 300
+    assert REALM["revokeRefreshToken"] is True
+    assert REALM["bruteForceProtected"] is True
+    assert REALM["adminEventsEnabled"] is True

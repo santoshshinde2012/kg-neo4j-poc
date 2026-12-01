@@ -64,7 +64,7 @@ branch = true
 [tool.coverage.report]
 # Unit tests alone must keep at least this much of src/kg_poc covered (the Neo4j adapters are exercised by the
 # integration tests, which append to the same data file; their combined number is printed by ./run.sh integration).
-fail_under = 88
+fail_under = 90
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "^\\s*\\.\\.\\.$", "raise AssertionError"]

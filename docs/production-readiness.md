@@ -23,7 +23,7 @@ page adds one.
 | Backup and restore | `./run.sh backup` and `restore` of the data volume, with a drill that proves it: back up, change the data, restore, check the change is gone | `./scripts/restore_drill.sh`; the recorded run is in [`examples/ops/restore-drill.txt`](../examples/ops/restore-drill.txt) |
 | Access control | Every question carries a requester and reads only the documents its stored access rules allow, deny by default, in search, on every graph hop, in communities, tables and counts; denials are audited by id | `tests/unit/test_access_control.py`, [protection](protection.md) |
 | Injection and input | Cypher is parameterized only (a test enforces it); document text is data, flagged when it gives orders; every CLI argument has length and format limits | `test_no_query_is_built_from_strings`, [protection](protection.md) |
-| Quality gate | `./run.sh verify` runs lint, format, strict types, unit tests (coverage floor 88%), a clean start, seed, demo, health, an offline demo and the integration tests against a real Neo4j, then prints a PASS/FAIL table | `./run.sh verify` |
+| Quality gate | `./run.sh verify` runs lint, format, strict types, unit tests (coverage floor 90%), a clean start, seed, demo, health, an offline demo and the integration tests against a real Neo4j, then prints a PASS/FAIL table | `./run.sh verify` |
 
 ### The restore drill
 

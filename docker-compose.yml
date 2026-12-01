@@ -40,6 +40,50 @@ x-neo4j: &neo4j
       max-size: 10m
       max-file: "3"
 
+# Keycloak (sign-in, users and groups) for the access rules. Opt-in through profiles, so `./run.sh up` still starts
+# only Neo4j. Image versions are pinned by digest (multi-architecture indexes of keycloak 26.8.2 and postgres
+# 18.7-trixie). Secrets come only from .env or the shell (see .env.example); none is written in this file.
+#   auth-dev   : keycloak in development mode, realm imported on first start, data in the keycloak-dev-data volume
+#   auth-prod  : keycloak in production mode on PostgreSQL (keycloak-db), started only after the database is healthy
+#   auth-test  : a throwaway keycloak for integration tests, run under its own project name and port by run.sh
+x-keycloak: &keycloak
+  image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+  environment: &keycloak-env
+    KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kgpoc-admin}
+    KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+    KC_HEALTH_ENABLED: "true"
+    KC_HTTP_ENABLED: "true"
+    KC_HOSTNAME: http://127.0.0.1:${KEYCLOAK_PORT:-18080}
+    KC_LOG_LEVEL: ${KEYCLOAK_LOG_LEVEL:-info}
+    # Read by the realm file's placeholder ${KG_SYNC_CLIENT_SECRET} when the realm is imported.
+    KG_SYNC_CLIENT_SECRET: ${KG_SYNC_CLIENT_SECRET:-}
+  volumes:
+    - ./deploy/keycloak/kgpoc-realm.json:/opt/keycloak/data/import/kgpoc-realm.json:ro
+  healthcheck:
+    # The image has no curl: ask the management port for /health/ready over bash's /dev/tcp.
+    test:
+      - CMD-SHELL
+      - >-
+        exec 3<>/dev/tcp/127.0.0.1/9000 &&
+        printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+        grep -q '"status": *"UP"' <&3
+    interval: 5s
+    timeout: 5s
+    retries: 60
+    start_period: 20s
+  restart: unless-stopped
+  mem_limit: 1536m
+  cpus: 2.0
+  pids_limit: 512
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
 services:
   neo4j:
     <<: *neo4j
@@ -59,5 +103,76 @@ services:
     tmpfs:
       - /data
 
+  keycloak-dev:
+    <<: *keycloak
+    profiles: ["auth-dev"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      <<: *keycloak-env
+      KC_DB: dev-file
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-18080}:8080"
+    volumes:
+      - keycloak-dev-data:/opt/keycloak/data
+      - ./deploy/keycloak/kgpoc-realm.json:/opt/keycloak/data/import/kgpoc-realm.json:ro
+
+  keycloak-db:
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    profiles: ["auth-prod"]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 512m
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  keycloak-prod:
+    <<: *keycloak
+    profiles: ["auth-prod"]
+    command: ["start", "--import-realm"]
+    environment:
+      <<: *keycloak-env
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
+      KC_HOSTNAME_STRICT: "true"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-18080}:8080"
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+
+  keycloak-test:
+    <<: *keycloak
+    profiles: ["auth-test"]
+    command: ["start-dev", "--import-realm"]
+    restart: "no"
+    environment:
+      <<: *keycloak-env
+      KC_DB: dev-mem
+      KC_HOSTNAME: http://127.0.0.1:${KEYCLOAK_TEST_PORT:-18081}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_TEST_PORT:-18081}:8080"
+
 volumes:
   neo4j-data:
+  keycloak-dev-data:
+  keycloak-db-data:

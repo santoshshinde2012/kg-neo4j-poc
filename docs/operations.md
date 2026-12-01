@@ -17,6 +17,8 @@ already exported in your shell wins over `.env`. [`.env.example`](../.env.exampl
 | Passwords are at least 8 characters | Neo4j itself refuses shorter ones; both `run.sh` and the CLI say so before the container does |
 | Secrets are not logged or echoed | the CLI never prints the password, and an authentication failure says which variables to check without repeating them |
 | Remote servers use TLS | a non-local `NEO4J_URI` without `bolt+s://` or `neo4j+s://` logs a warning |
+| Keycloak secrets are generated, not written by hand | `./run.sh auth init` fills `KEYCLOAK_ADMIN_PASSWORD`, `KG_SYNC_CLIENT_SECRET` and `KEYCLOAK_DB_PASSWORD` in `.env` with random values, sets the file to mode 600 and prints none of them; `./run.sh auth up` refuses to start when one is missing or shorter than 16 characters |
+| No secret in the repository | `docker-compose.yml` and the realm file only refer to variables; the realm reads the service-account secret through a `${KG_SYNC_CLIENT_SECRET}` placeholder when it is imported |
 
 For anything shared, put the password in the environment of the process (or a secret manager), not in a file in the
 repository. Neo4j Community has a single user; see "What a real deployment still needs" below.
@@ -27,6 +29,14 @@ repository. Neo4j Community has a single user; see "What a real deployment still
     <img src="images/config-precedence-light.svg" alt="A setting is read from the shell first, then the .env file, then the built-in default. The result is checked as a whole. If every value is valid the command runs, otherwise it exits with status 2 and lists every problem." width="856">
   </picture>
 </p>
+
+### Keycloak
+
+Keycloak runs in Docker Compose under the `auth-dev` or `auth-prod` profile ([sign-in](sign-in.md)). The production-like
+profile stores its data in PostgreSQL (`keycloak-db`, volume `keycloak-db-data`) and starts Keycloak only when the
+database is healthy. Both wait for `/health/ready` on the management port and then for the realm to answer, because a
+first start reports healthy a few seconds before the realm import finishes. `./run.sh down` stops Keycloak with
+everything else; `./run.sh reset` keeps Keycloak data, and `./run.sh auth reset` deletes it.
 
 ## Logging
 

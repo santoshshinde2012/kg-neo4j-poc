@@ -357,6 +357,9 @@ Then try the documents: `export KG_USER=analyst KG_GROUPS=procurement,legal,risk
 only the documents its access rules allow, see [protection](docs/protection.md)), then `./run.sh docs ingest` and
 `./run.sh docs ask "..."`.
 
+Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random secrets in `.env`) and
+`./run.sh auth up` start Keycloak with the demo realm ([sign-in](docs/sign-in.md)).
+
 Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
 a spaCy name model (about 1 GB of libraries and 190 MB of model files, once, pinned in `uv.lock` and to model commits).
 Until you run it the hashing and word-overlap fallbacks are used; `KG_MODELS=offline` forces them (the saved guides were

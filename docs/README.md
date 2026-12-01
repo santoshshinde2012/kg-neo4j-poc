@@ -110,6 +110,7 @@ There are four walkthroughs. They overlap on purpose in the sample they use, and
 | [Answers](answers.md) | the router, text-to-Cypher, the answer ladder, conflicts |
 | [Communities](communities.md) | communities and reports for whole-collection questions |
 | [Production readiness](production-readiness.md) | what is production-grade today, what a deployment would swap, and a checklist with honest statuses |
+| [Sign-in](sign-in.md) | Keycloak through Docker Compose profiles (dev, production-like on PostgreSQL, a throwaway test server), the realm, its clients and its secrets |
 | [Operations](operations.md) | settings and secrets, logs, health, exit status, backup and restore, upgrades, container hardening and the weekly routine |
 | [Design notes](design-notes.md) | the choices behind the design, and what is left out |
 | [Use case](use-case.md) | the problem the project solves |

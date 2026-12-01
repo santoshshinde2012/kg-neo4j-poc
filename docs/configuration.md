@@ -63,6 +63,22 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_USER` | empty | the user a question is asked as, for `docs ask`, `docs search`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary` and `docs compare`. `--user` wins over it. Without a user these commands stop with exit status 2 |
 | `KG_GROUPS` | empty | the user's groups, a comma-separated list. One `--group` per group wins over it. A document is readable when its access rules name one of the groups, the user, or `public` ([protection](protection.md)) |
 
+## Sign-in (Keycloak)
+
+Keycloak runs from `docker-compose.yml` through profiles: `auth-dev` (development mode, data in a volume), `auth-prod` (production mode on PostgreSQL, started after the database is healthy) and `auth-test` (a throwaway server for the integration tests, under its own compose project). See [sign-in](sign-in.md).
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `KG_AUTH_PROFILE` | `dev` | `dev` or `prod`: which Keycloak setup `./run.sh auth up`, `down`, `status` and `logs` use |
+| `KEYCLOAK_PORT` | `18080` | host port of Keycloak, bound to 127.0.0.1 |
+| `KEYCLOAK_TEST_PORT` | `18081` | host port of the throwaway `keycloak-test`; must differ from `KEYCLOAK_PORT` |
+| `KEYCLOAK_ADMIN_USER` | `kgpoc-admin` | the bootstrap administrator of the Keycloak server |
+| `KEYCLOAK_ADMIN_PASSWORD` | empty | required, at least 16 characters. `./run.sh auth init` writes a random value to `.env`. Never commit it |
+| `KG_SYNC_CLIENT_SECRET` | empty | required, at least 16 characters: the secret of the `kgpoc-sync` service account, put into the realm when it is imported. `./run.sh auth init` writes a random value |
+| `KEYCLOAK_DB_PASSWORD` | empty | the PostgreSQL password of the `auth-prod` profile (required for `KG_AUTH_PROFILE=prod`). `./run.sh auth init` writes a random value |
+| `KEYCLOAK_LOG_LEVEL` | `info` | the Keycloak server log level |
+| `KG_OIDC_ISSUER` | `http://127.0.0.1:<KEYCLOAK_PORT>/realms/kgpoc` | the issuer every token must name exactly |
+
 ## Compose and ports
 
 | Variable | Default | Accepted values and effect |
