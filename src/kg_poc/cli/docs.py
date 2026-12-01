@@ -87,7 +87,11 @@ def _ingest(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ingest`: read a folder, build sections and chunks, store them."""
     folder = Path(args.folder) if args.folder else _data_dir(app) / "docint" / "corpus"
     outcome = app.docint.ops.ingest.ingest(folder)
-    print(docint_report.ingest_summary(outcome.build, outcome.counts, outcome.next_links, outcome.problems))
+    print(
+        docint_report.ingest_summary(
+            outcome.build, outcome.counts, outcome.next_links, outcome.problems, outcome.unresolved
+        )
+    )
     return 0 if outcome.ok else 1
 
 

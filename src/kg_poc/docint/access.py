@@ -41,11 +41,15 @@ class Requester:
     groups: frozenset[str] = frozenset()
     caller: str = ""
     basis: str = ""
+    membership: str = ""  # for a sign-in: where the groups came from ("token" or "live"), for the audit trail
 
     @classmethod
-    def of(cls, user: str, groups: Iterable[str] = (), *, caller: str = "", basis: str = "") -> Requester:
+    def of(
+        cls, user: str, groups: Iterable[str] = (), *, caller: str = "", basis: str = "", membership: str = ""
+    ) -> Requester:
         """Build a requester from raw text, dropping blanks."""
-        return cls(user.strip(), frozenset(g.strip() for g in groups if g.strip()), caller.strip(), basis.strip())
+        clean = frozenset(g.strip() for g in groups if g.strip())
+        return cls(user.strip(), clean, caller.strip(), basis.strip(), membership.strip())
 
 
 def rules_in(acl: Iterable[str]) -> tuple[str, ...]:

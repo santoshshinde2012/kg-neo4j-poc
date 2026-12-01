@@ -79,9 +79,10 @@ token's group paths mapped exactly to source group names. By default `/procureme
 does not see a document labeled only `group:finance`. To map names that differ, set `KG_PRINCIPAL_MAP` to a JSON file
 such as `{"groups": {"finance": ["/finance", "/finance/ap"]}}`; then a path it does not name is ignored and logged.
 
-The audit trail keeps who asked (`caller`: the signed-in account with its id and session, or the local account for a
-stated name), the user the question was asked as (`actor`), how that was established (`basis`), and, for every item
-withheld, its id. A stated name is never proof: anyone at the keyboard can type one. Use `KG_AUTH=oidc` wherever that
+The audit trail keeps who asked (`caller`: the signed-in account with its id, client and session, or the local account
+for a stated name), the user the question was asked as (`actor`), how that was established (`basis`), the groups the
+rules were matched against (`groups`), where a signed-in user's groups came from (`membership`: `token` or `live`),
+and, for every item withheld, its id. A stated name is never proof: anyone at the keyboard can type one. Use `KG_AUTH=oidc` wherever that
 matters.
 
 ## The HTTP API
@@ -131,7 +132,10 @@ re-reading any text:
 
 The next question, from any user, uses the new rules. Stored documents the folder no longer has are reported and left
 as they are (`docs reingest --prune` removes them). With `KG_PRINCIPAL_MAP` set, a rule naming a group that no
-sign-in group grants is reported as a warning, since nobody could be given that access by signing in.
+sign-in group grants is reported as a warning, since nobody could be given that access by signing in. `docs ingest`
+gives the same warning at intake and records the rules in the `ingest` audit event (`unresolved`). Such a document
+stays closed to that group: an unmapped principal is denied, never guessed. To run the refresh on a schedule, see
+[operations](operations.md#running-the-document-corpus-week-by-week).
 
 ## How a token is checked
 

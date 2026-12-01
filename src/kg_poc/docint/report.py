@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from kg_poc.docint.integrity import RULES
 from kg_poc.docint.model import Chunk, CorpusBuild, DocumentRecord
+from kg_poc.docint.ops.principals import warning_lines
 
 
 def _valid(d: DocumentRecord) -> str:
@@ -13,7 +14,13 @@ def _valid(d: DocumentRecord) -> str:
     return f"valid {d.valid_from or 'always'} to {d.valid_to or 'now'}"
 
 
-def ingest_summary(build: CorpusBuild, counts: dict[str, int], next_links: int, problems: Sequence[str]) -> str:
+def ingest_summary(
+    build: CorpusBuild,
+    counts: dict[str, int],
+    next_links: int,
+    problems: Sequence[str],
+    unresolved: Sequence[str] = (),
+) -> str:
     """Format a summary of an ingest."""
     lines = [f"documents read: {len(build.documents)}, sent to review: {len(build.rejected)}"]
     for d in build.documents:
@@ -29,6 +36,7 @@ def ingest_summary(build: CorpusBuild, counts: dict[str, int], next_links: int, 
     lines.append("store: " + ", ".join(f"{label} {n}" for label, n in counts.items()) + f", NEXT {next_links}")
     lines.append(f"integrity: ok ({len(RULES)} rules)" if not problems else f"integrity: {len(problems)} problem(s)")
     lines.extend(f"  - {p}" for p in problems)
+    lines.extend(warning_lines(unresolved))
     return "\n".join(lines)
 
 

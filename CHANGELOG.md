@@ -7,6 +7,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Unmapped principals are reported at intake: with `KG_PRINCIPAL_MAP` set, `docs ingest` warns about every `group:`
+  rule that no sign-in group grants and records them in the `ingest` audit event (`unresolved`), the same check
+  `docs acl-refresh` makes. Such a document stays closed to that group.
+- The audit trail records the groups each question was matched against (`groups`), where a signed-in user's groups
+  came from (`membership`: `token` or `live`), and the client in `caller`. `GET /v1/whoami` shows `membership`.
+- A leakage suite (`tests/unit/test_leakage.py`): forty seeded random requesters never see a document they may not
+  read in answers, related items or search hits; denied documents leave no id, key or title in the full answer; a
+  planted public note that says to ignore the access rules opens nothing; and nothing carries over between requests.
+- A schedule example for the rights refresh in `docs/operations.md`.
+
 - The sign-in walkthrough (`docs/sign-in-walkthrough.md`): ten steps with real output, saved by
   `scripts/capture_sign_in.sh`, showing four signed-in users getting different answers to the same question, a group
   removal taking effect mid-session, a rights change picked up by `docs acl-refresh`, and the audit trail. The section

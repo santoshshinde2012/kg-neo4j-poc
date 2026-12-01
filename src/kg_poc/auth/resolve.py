@@ -12,12 +12,15 @@ TOKEN = "token"  # noqa: S105 - the basis name, not a secret
 STATED = "stated"
 
 
-def requester_for(identity: Identity, principals: PrincipalMap, groups: Iterable[str] | None = None) -> Requester:
+def requester_for(
+    identity: Identity, principals: PrincipalMap, groups: Iterable[str] | None = None, membership: str = TOKEN
+) -> Requester:
     """The requester a checked identity proves. ``groups`` overrides the token's paths (a live membership read)."""
     mapped = principals.map(identity.groups if groups is None else groups)
     caller = f"{identity.username} (id {identity.subject}"
+    caller += f", client {identity.client}" if identity.client else ""
     caller += f", session {identity.session})" if identity.session else ")"
-    return Requester.of(identity.username, mapped.groups, caller=caller, basis=TOKEN)
+    return Requester.of(identity.username, mapped.groups, caller=caller, basis=TOKEN, membership=membership)
 
 
 def stated_requester(user: str, groups: Iterable[str], local_account: str) -> Requester:

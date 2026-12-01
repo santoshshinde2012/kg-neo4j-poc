@@ -23,6 +23,7 @@ class Membership:
 
     enabled: bool
     groups: frozenset[str]
+    mode: str = "token"  # where the groups came from: "token" (the access token) or "live" (read from Keycloak)
 
 
 class MembershipSource(Protocol):
@@ -65,9 +66,14 @@ class CachedMembership:
         return fresh
 
 
-def current_groups(identity: Identity, source: MembershipSource) -> frozenset[str]:
-    """The groups to use for a question, or ``SignInRequiredError`` when the account is disabled."""
+def current_membership(identity: Identity, source: MembershipSource) -> Membership:
+    """The membership to use for a question, or ``SignInRequiredError`` when the account is disabled."""
     standing = source.membership(identity)
     if not standing.enabled:
         raise SignInRequiredError(f"the account '{identity.username}' is disabled in the identity provider")
-    return standing.groups
+    return standing
+
+
+def current_groups(identity: Identity, source: MembershipSource) -> frozenset[str]:
+    """The groups to use for a question, or ``SignInRequiredError`` when the account is disabled."""
+    return current_membership(identity, source).groups

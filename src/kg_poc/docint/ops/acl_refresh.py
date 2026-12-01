@@ -9,14 +9,13 @@ no identity-provider group grants are reported, since nobody could ever be given
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from kg_poc.docint.access import GROUP_PREFIX, rules_in
 from kg_poc.docint.acl import AclReader
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.ops.audit import Auditor
+from kg_poc.docint.ops.principals import Resolves, unresolved_groups, warning_lines
 from kg_poc.docint.ports import DocReader, DocWriter
 
 
@@ -59,7 +58,7 @@ class AclRefresher:
         writer: DocWriter,
         reader: AclReader,
         auditor: Auditor,
-        resolves: Callable[[str], bool] | None = None,
+        resolves: Resolves | None = None,
     ) -> None:
         """Create the refresher. ``resolves`` says whether a source group name is granted by some sign-in group."""
         self._docs = docs
@@ -74,14 +73,14 @@ class AclRefresher:
         changes: list[AclChange] = []
         missing: list[str] = []
         unchanged = 0
-        groups: set[str] = set()
+        acls: list[tuple[str, ...]] = []
         for doc in self._docs.documents():
             entry = source.get(doc.id)
             if entry is None:
                 missing.append(doc.id)
                 continue
             after = tuple(self._reader.read(entry))
-            groups.update(r[len(GROUP_PREFIX) :] for r in rules_in(after) if r.startswith(GROUP_PREFIX))
+            acls.append(after)
             if after == doc.acl:
                 unchanged += 1
                 continue
@@ -98,8 +97,7 @@ class AclRefresher:
                     added=list(change.added),
                     removed=list(change.removed),
                 )
-        resolves = self._resolves
-        unresolved = tuple(sorted(f"group:{g}" for g in groups if resolves is not None and not resolves(g)))
+        unresolved = unresolved_groups(acls, self._resolves)
         return AclRefresh(tuple(changes), unchanged, tuple(missing), unresolved, applied=not dry_run)
 
 
@@ -116,6 +114,5 @@ def render(result: AclRefresh) -> str:
     lines.append(f"{len(result.changes)} changed, {result.unchanged} unchanged")
     if result.not_in_source:
         lines.append(f"not in the source folder (left as they are): {', '.join(result.not_in_source)}")
-    for rule in result.unresolved:
-        lines.append(f"warning: {rule} is granted by no sign-in group (check KG_PRINCIPAL_MAP)")
+    lines.extend(warning_lines(result.unresolved))
     return "\n".join(lines)

@@ -102,7 +102,7 @@ def build_ops_services(
         last_good,
         clock,
         ReingestService(docs, pipeline, auditor, refresh_steps(graph, search), remove=deletion.delete, spend=spend),
-        IngestService(pipeline, docs, auditor, spend),
+        IngestService(pipeline, docs, auditor, spend, resolves),
         evaluator,
         AclRefresher(docs, docs, source_acl(), auditor, resolves),
     )
