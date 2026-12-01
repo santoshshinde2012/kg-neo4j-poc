@@ -14,6 +14,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
   code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
   `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
+- Questions asked as the signed-in user: `KG_AUTH=auto | oidc | stated`. Group paths map exactly to source groups
+  (no inheritance), or through a `KG_PRINCIPAL_MAP` file. A typed `--user` still works offline but is labeled
+  `stated` with a note on stderr, and `KG_AUTH=oidc` refuses it. The audit trail records who asked (`caller`), as
+  whom (`actor`), how it was established (`basis`), and what was withheld by id.
 - `kgpoc auth login | whoami | logout` (also `./run.sh auth ...`): device code login by default, or `--browser` for
   the authorization code flow with PKCE on a 127.0.0.1 redirect. Tokens live in the system credential store (the
   macOS Keychain), are renewed before they expire, and are revoked at sign-out. New settings `KG_OIDC_CLIENT` and

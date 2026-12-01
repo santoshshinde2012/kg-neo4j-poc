@@ -30,15 +30,22 @@ USER_PREFIX = "user:"
 
 @dataclass(frozen=True, slots=True)
 class Requester:
-    """Who is asking: a user and the groups the user belongs to."""
+    """Who is asking: a user and the groups the user belongs to.
+
+    ``user`` and ``groups`` are what the access rules are matched against (who the question is asked as). ``caller``
+    and ``basis`` are for the audit trail only: who actually asked, and how that was established (for example a
+    checked sign-in, or a name typed on the command line). The rules never read them.
+    """
 
     user: str
     groups: frozenset[str] = frozenset()
+    caller: str = ""
+    basis: str = ""
 
     @classmethod
-    def of(cls, user: str, groups: Iterable[str] = ()) -> Requester:
+    def of(cls, user: str, groups: Iterable[str] = (), *, caller: str = "", basis: str = "") -> Requester:
         """Build a requester from raw text, dropping blanks."""
-        return cls(user.strip(), frozenset(g.strip() for g in groups if g.strip()))
+        return cls(user.strip(), frozenset(g.strip() for g in groups if g.strip()), caller.strip(), basis.strip())
 
 
 def rules_in(acl: Iterable[str]) -> tuple[str, ...]:

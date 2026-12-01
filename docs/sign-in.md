@@ -63,6 +63,27 @@ token when it is within 30 seconds of expiry. The refresh token rotates on every
 When the session ends (sign-out, idle for 30 minutes, an administrator ending it, or the user disabled), the next
 command says to sign in again and removes the stored tokens.
 
+## Who is asking
+
+Every command that reads the corpus asks as one requester: a user and the source groups the user is in.
+
+| `KG_AUTH` | The requester | Audit label |
+|---|---|---|
+| `auto` (default) | `--user` and `--group` (or `KG_USER`, `KG_GROUPS`) when given; otherwise the signed-in user | `stated` or `token` |
+| `oidc` | the signed-in user only; a stated name is refused | `token` |
+| `stated` | a stated name only (offline and development use, no Keycloak needed) | `stated` |
+
+A signed-in requester comes from a checked access token: the user is `preferred_username`, and the groups are the
+token's group paths mapped exactly to source group names. By default `/procurement` is `group:procurement` and
+`/finance/ap` is `group:finance/ap`. There is no inheritance: `/finance/ap` does not grant `group:finance`, so `dana`
+does not see a document labeled only `group:finance`. To map names that differ, set `KG_PRINCIPAL_MAP` to a JSON file
+such as `{"groups": {"finance": ["/finance", "/finance/ap"]}}`; then a path it does not name is ignored and logged.
+
+The audit trail keeps who asked (`caller`: the signed-in account with its id and session, or the local account for a
+stated name), the user the question was asked as (`actor`), how that was established (`basis`), and, for every item
+withheld, its id. A stated name is never proof: anyone at the keyboard can type one. Use `KG_AUTH=oidc` wherever that
+matters.
+
 ## How a token is checked
 
 Every access token is checked on this machine before anything is read (`src/kg_poc/auth/verify.py`, following RFC 8725

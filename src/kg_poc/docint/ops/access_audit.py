@@ -26,6 +26,8 @@ class AuditingAccess:
             kind,
             actor=who,
             groups=sorted(requester.groups) if requester else [],
+            caller=requester.caller if requester else "",
+            basis=requester.basis if requester else "",
             count=len(ids),
             ids=list(ids[:MAX_IDS]),
             reason="no requester" if requester is None else "no matching access rule",

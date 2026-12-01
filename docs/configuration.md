@@ -60,7 +60,9 @@ Docker, and the command line prints every problem in one message and exits with 
 
 | Variable | Default | Accepted values and effect |
 |---|---|---|
-| `KG_USER` | empty | the user a question is asked as, for `docs ask`, `docs search`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary` and `docs compare`. `--user` wins over it. Without a user these commands stop with exit status 2 |
+| `KG_AUTH` | `auto` | where the requester comes from. `auto`: a stated `--user` or `KG_USER` when given, else the signed-in user (`./run.sh auth login`). `oidc`: the signed-in user only; a stated name is refused. `stated`: only a stated name (offline and development use). A stated name is not proven: it is labeled `stated` in the audit trail and a note says so on stderr |
+| `KG_PRINCIPAL_MAP` | empty | a JSON file `{"groups": {"<source group>": "/keycloak/path" or ["/path", ...]}}`. Empty: a group path maps to the same name without the leading slash (`/finance/ap` is `group:finance/ap`). With a file, only the paths it names count; others are ignored and logged. A parent group never includes its children |
+| `KG_USER` | empty | the user a question is asked as, stated and unverified, for `docs ask`, `docs search`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary` and `docs compare`. `--user` wins over it. Without a user these commands stop with exit status 2 |
 | `KG_GROUPS` | empty | the user's groups, a comma-separated list. One `--group` per group wins over it. A document is readable when its access rules name one of the groups, the user, or `public` ([protection](protection.md)) |
 
 ## Sign-in (Keycloak)

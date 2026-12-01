@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from kg_poc.adapters.auth.http import Http, UrllibHttp
 from kg_poc.adapters.auth.jwks import Fetch, HttpSigningKeys
 from kg_poc.adapters.auth.keyring_store import KeyringTokenStore
 from kg_poc.adapters.auth.oidc import OidcLogin
 from kg_poc.auth.ports import TokenStore
+from kg_poc.auth.principals import PrincipalMap
+from kg_poc.auth.resolve import requester_for
 from kg_poc.auth.session import SignIn
 from kg_poc.auth.verify import JwtVerifier
-from kg_poc.config import Settings
+from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.access import Requester
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,3 +53,19 @@ def build_sign_in(settings: Settings, *, http: Http | None = None, store: TokenS
     verifier = build_verifier(settings, login, client, clients=(settings.oidc_client,))
     tokens = store or KeyringTokenStore(settings.oidc_issuer, settings.oidc_client)
     return SignInKit(login=login, verifier=verifier, session=SignIn(login, tokens, verifier))
+
+
+def principal_map(settings: Settings) -> PrincipalMap:
+    """The group mapping: the file named by KG_PRINCIPAL_MAP, or a path maps to itself."""
+    if not settings.principal_map:
+        return PrincipalMap.by_group_path()
+    try:
+        return PrincipalMap.load(Path(settings.principal_map))
+    except ValueError as exc:
+        raise ConfigError(f"KG_PRINCIPAL_MAP: {exc}") from exc
+
+
+def signed_in_requester(settings: Settings, kit: SignInKit | None = None) -> Requester:
+    """The requester of the signed-in user: a checked access token, its groups mapped to source groups."""
+    kit = kit or build_sign_in(settings)
+    return requester_for(kit.session.identity(), principal_map(settings))

@@ -99,6 +99,8 @@ class DocQuestionAnswerer:
             answer_id=f"A{next(self._counter):04d}-{time.time_ns() % 1_000_000:06d}",
             elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
             asked_by=requester.user if requester else "",
+            caller=requester.caller if requester else "",
+            basis=requester.basis if requester else "",
         )
         self._observer.observe(answer)
         return answer
