@@ -1,4 +1,4 @@
-"""Louvain community detection in plain Python.
+"""Louvain community detection in plain Python, the offline fallback for the Leiden detector.
 
 Louvain modularity optimization in plain Python: move single nodes to the neighbor group that raises modularity
 most, then treat each group as one node and repeat. Order is fixed and ties go to the smaller id, so a rebuild on

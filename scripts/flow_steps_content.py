@@ -688,7 +688,8 @@ GRAPH = [
         ("tests/unit/test_docint_graph.py",),
     ),
     Step(
-        "Entities that link to each other are grouped (Louvain, in pure Python) and each group gets a short report. "
+        "Entities that link to each other are grouped (Leiden, in Neo4j Graph Data Science) and each group gets a "
+        "short report. "
         "Whole-collection questions are answered from these reports.",
         ((FLOWIN, "the thread's two files"),),
         (C("s5-relations-out", "The relations that join the entities:"),),
@@ -704,9 +705,14 @@ GRAPH = [
         ),
         (
             "Only one community forms on two documents; a larger corpus gives more.",
-            "Louvain stands in for Graph Data Science's Leiden, which is not in Neo4j Community.",
+            "Leiden runs in Neo4j Graph Data Science (the Community edition bundled in the image). Without a database, "
+            "the memory backend uses the plain-Python Louvain method.",
         ),
-        ("src/kg_poc/docint/graph/communities/service.py", "src/kg_poc/docint/graph/communities/detect.py"),
+        (
+            "src/kg_poc/docint/graph/communities/service.py",
+            "src/kg_poc/adapters/neo4j_leiden.py",
+            "src/kg_poc/docint/graph/communities/detect.py",
+        ),
         ("tests/unit/test_docint_communities.py",),
     ),
 ]

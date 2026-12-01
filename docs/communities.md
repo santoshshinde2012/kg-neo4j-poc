@@ -11,7 +11,7 @@ A question such as "give me the big picture across all contracts" has no single 
 
 ## How they are built
 
-`CommunityService.refresh` reads the entity graph, joins merged entities to their canonical one, and weighs each link between two entities by how many facts connect them. `HAS_CLAUSE` and `HAS_OBLIGATION` count a quarter as much as a link between businesses and products, because a clause hangs off its contract and says little about how businesses relate. `LouvainDetector` groups the entities (it moves one entity at a time to the neighboring group that raises modularity most, then repeats on the groups; the order is fixed so a rebuild on the same graph gives the same groups). Groups of fewer than three entities are left out: two linked entities are a fact, not a community.
+`CommunityService.refresh` reads the entity graph, joins merged entities to their canonical one, and weighs each link between two entities by how many facts connect them. `HAS_CLAUSE` and `HAS_OBLIGATION` count a quarter as much as a link between businesses and products, because a clause hangs off its contract and says little about how businesses relate. `Neo4jLeidenDetector` groups the entities with the Leiden algorithm of Neo4j Graph Data Science: the weighted links are projected into a temporary in-memory graph, `gds.leiden.stream` runs on it with a fixed seed and one thread so a rebuild on the same graph gives the same groups, and the projection is dropped again. Nothing is written for the algorithm itself. Leiden improves on Louvain by splitting any group that is not internally connected, so every community is one connected piece. Groups of fewer than three entities are left out: two linked entities are a fact, not a community.
 
 `RuleSummarizer` writes each report from what the graph holds: how many entities and documents, the main entities (clauses are left out of the title), the link types with counts, and up to two sentences of evidence taken from the facts. Nothing in a report comes from a model, so it cannot say anything the sources do not.
 
@@ -29,7 +29,7 @@ The router sends overview questions to the big-picture path. `StoredCommunities`
 
 ## Limits
 
-- The grouping is Louvain. Leiden is a related method that fixes a rare case where Louvain leaves a poorly connected group; it is not in the Community edition and is not implemented here.
+- Leiden needs Graph Data Science. The bundled image ships the Community edition of it (no download) and `docker-compose.yml` turns it on with `NEO4J_PLUGINS`. If it is missing, the build stops with a message that says how to enable it; it never falls back silently. `KG_COMMUNITIES=louvain` picks the plain-Python Louvain method (`LouvainDetector`) on purpose, and the memory backend always uses it because it has no database. The Community edition of GDS runs on up to four threads; the detector uses one for repeatable results.
 - Reports are extractive and short. A model-written report would be another `CommunitySummarizer`; it is not exercised here.
 - On this small corpus the groups mostly follow documents. A larger corpus gives groups that cross documents.
-- Reports are built over everything; building them per access level would need access control, which is not built here.
+- Reports are built over everything, and a report is shown only when the requester may read every document it draws on; otherwise it is left out whole and the denial is audited. A report per access level is not built.

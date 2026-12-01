@@ -19,9 +19,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `kg_poc.docint.access` (`Requester`, `AccessPolicy`, `AccessGuard`, `Scope`), the `access_denied` audit event, and
   the unit and integration tests `tests/unit/test_access_control.py` and
   `tests/integration/test_access_control_neo4j.py` (walks, communities, tables, counts, search and the audit trail).
+- Leiden community detection through Neo4j Graph Data Science (`Neo4jLeidenDetector`, `gds.leiden`, GDS 2026.10.2 in
+  the pinned image). `docker-compose.yml` enables the bundled Community edition (nothing is downloaded). A missing or
+  too old library stops the build with a message that says how to enable it; there is no silent fallback.
+- `KG_COMMUNITIES` (`auto`, `leiden`, `louvain`). The memory backend, and `louvain` on Neo4j, use the plain-Python
+  Louvain detector, kept as the offline fallback behind the same `CommunityDetector` port.
 
 ### Changed
 
+- Communities are grouped with Leiden instead of Louvain on the Neo4j backend. Leiden splits any group that is not
+  internally connected. The projection lives only in memory for the run and is dropped again.
 - The sample manifests carry access rules: the contracts and the vendor data name `procurement`, `legal`, `risk` and
   `finance`, and the procurement policy is `public`. The capture scripts run as a user in all four groups.
 - The documents that print the source's access rules no longer say they are "not enforced".

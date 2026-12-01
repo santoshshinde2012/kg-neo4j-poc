@@ -40,7 +40,7 @@ box in [flow/README.md](flow/README.md).
 | 5 Graph building | Ontology | covered | `src/kg_poc/docint/graph/checker.py` | `./run.sh docs graph build` | `tests/unit/test_docint_graph.py` | - |
 | 5 Graph building | Entities and relations | covered | `src/kg_poc/docint/graph/extractors/rules.py` | `./run.sh docs graph build` | `tests/unit/test_docint_graph.py` | Rule-based extractor; LLM extractor tested with a fake post only |
 | 5 Graph building | Entity resolution | covered | `src/kg_poc/docint/graph/resolution/layers.py` | `./run.sh docs graph review` | `tests/unit/test_docint_graph.py` | - |
-| 5 Graph building | Communities and reports | covered | `src/kg_poc/docint/graph/communities/service.py` | `./run.sh docs graph communities` | `tests/unit/test_docint_communities.py` | Louvain in pure Python, not GDS Leiden |
+| 5 Graph building | Communities and reports | covered | `src/kg_poc/docint/graph/communities/service.py` | `./run.sh docs graph communities` | `tests/unit/test_docint_communities.py` | Leiden through Neo4j GDS; Louvain in pure Python is the offline fallback |
 | 6 Knowledge stores | Knowledge graph | covered | `src/kg_poc/adapters/neo4j_entities.py` | `./run.sh docs graph build` | `tests/integration/test_neo4j_adapters.py` | - |
 | 6 Knowledge stores | Vector index | covered | `src/kg_poc/docint/search/embedding.py` | `./run.sh docs index` | `tests/unit/test_docint_search.py` | Hashing embedder matches words, not meaning |
 | 6 Knowledge stores | Provenance and versions | covered | `src/kg_poc/adapters/neo4j_docint.py` | `./run.sh docs show` | `tests/integration/test_neo4j_adapters.py` | - |
