@@ -35,8 +35,13 @@ step() {
 
 P() { uv run python scripts/sign_in_probe.py "$@"; }
 API_PID=""
+stop_tree() {  # stop a process and everything it started (run.sh starts uv, which starts the API)
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do stop_tree "$child"; done
+  kill "$1" 2>/dev/null
+}
 finish() {
-  [ -n "$API_PID" ] && kill "$API_PID" 2>/dev/null
+  [ -n "$API_PID" ] && stop_tree "$API_PID"
   P forget >/dev/null 2>&1
   ./run.sh auth logout >/dev/null 2>&1
 }
@@ -112,7 +117,7 @@ step s09-audit-denied ./run.sh docs audit --action access_denied
 step s09-audit-acl ./run.sh docs audit --action acl_change
 
 # ---- 10 Sign out, stop the API, put Neo4j back ---------------------------------------------------------------------
-kill "$API_PID" 2>/dev/null
+stop_tree "$API_PID"
 wait "$API_PID" 2>/dev/null
 API_PID=""
 step s10-forget P forget
