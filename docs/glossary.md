@@ -84,6 +84,9 @@ this page explains the words.
 | Group path, principal map | A Keycloak group is named by its path (`/finance/ap`); it maps to the source group of the same name, or as a map file says, with no inheritance | `src/kg_poc/auth/principals.py` |
 | Live membership | Reading a user's current groups from Keycloak on each request (`KG_MEMBERSHIP=live`), so a removal applies at once | `src/kg_poc/auth/membership.py` |
 | ACL refresh | Reading the rights from the source again and updating the stored ones without re-reading the text | `src/kg_poc/docint/ops/acl_refresh.py` |
+| PKCE | Proof Key for Code Exchange: the browser login of `auth login --browser`, which binds the returned code to a secret only this program holds | [Sign-in](sign-in.md) |
+| Service account | The `kgpoc-sync` client: it signs in with its own secret and may only read users and their groups, for live membership | `deploy/keycloak/kgpoc-realm.json` |
+| Unresolved rule, unmapped principal | A source `group:` rule that no sign-in group grants, or a group path the principal map does not name. Both are denied, never guessed, and reported at intake and refresh | `src/kg_poc/docint/ops/principals.py` |
 | Rollout, phase gate | Phases with entry and exit gates, and a register of open decisions | [Rollout](rollout.md) |
 
 ## First slice (appliance manuals)

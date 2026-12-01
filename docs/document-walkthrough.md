@@ -640,7 +640,7 @@ Relationships drawn: 99
 - These captures use the offline fallbacks, so the embedder matches words, not meaning. `./run.sh models` adds a small local embedding model and a cross-encoder re-ranker; an Ollama embedder (`KG_EMBED_MODEL`) is tested with a fake server only.
 - Communities on a corpus this small mostly follow the documents. Leiden (Neo4j Graph Data Science) is used.
 - OCR reads the scanned page only where an OCR engine is installed. Handwriting and equations in PDF files are not read.
-- The requester is a user and groups the caller states (`KG_USER`, `KG_GROUPS`); there is no sign-in.
+- This walkthrough asks as a user and groups the caller states (`KG_USER`, `KG_GROUPS`, the labeled stated mode); a Keycloak sign-in proves who is asking instead (`docs/sign-in.md`).
 
 ## Next steps
 

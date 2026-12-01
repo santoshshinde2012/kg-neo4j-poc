@@ -57,7 +57,7 @@ Not applicable: The access rules are only captured here; they are stored later a
 
 ## Limits
 
-- A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it. The requester is a name and groups the caller states; there is no sign-in.
+- A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it. This guide asks as a name and groups the caller states (the labeled stated mode); a Keycloak sign-in proves who is asking instead (`docs/sign-in.md`).
 
 ## Proof
 
