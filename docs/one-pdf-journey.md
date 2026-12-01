@@ -2117,9 +2117,9 @@ Operations metrics
     partial               0 (0%)
     declined              5 (24%)
   thumbs-up rate          no votes yet
-  p95 answer time         575.6 ms
-  cost per 1,000 pages    $0.063771 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00001215 (ingest compute spread over the questions asked)
+  p95 answer time         200.0 ms
+  cost per 1,000 pages    $0.024236 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000462 (ingest compute spread over the questions asked)
   graph health            Entity 15, Canonical 14, Mention 21, SAME_AS 1, Fact 5, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -2345,8 +2345,8 @@ Both deletes are in the audit trail (times are UTC):
 <!-- output: s13-audit -->
 ```text
 audit trail: 2 events
-  2026-12-01T11:41:33+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
-  2026-12-01T11:42:04+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-12-01T13:52:37+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-12-01T13:53:10+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
 ```
 
 Loading the original folder again brings the graph back, the same as before:

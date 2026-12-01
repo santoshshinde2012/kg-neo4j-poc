@@ -37,7 +37,7 @@ Where the rules are applied, in the order a question meets them:
 
 What was withheld goes to the audit trail as `access_denied` events (`./run.sh docs audit --action access_denied`): the requester, the kind of item (`document`, `fact`, `community`, `table` or `requester`), a count and the item ids. The trail never receives titles or text. The answer's own `ask` event records the requester as its actor.
 
-Limits. The commands that inspect the store (`docs show`, `docs graph show`, `docs graph communities`) are operator tools and read everything; protect the host and the database as you would for any admin tool. Rules are read once at intake, so a change in the source system reaches this system on the next `docs reingest`. The graph and the vector index are built over all documents; the filter is applied when they are read, not when they are built.
+Limits. The commands that inspect the store (`docs show`, `docs graph show`, `docs graph communities`) are operator tools and read everything; protect the host and the database as you would for any admin tool. The appliance-manual sample behind the top-level `ask` (and `demo`) is made-up public data with no access lists, so it runs outside this access layer; the rules apply to the document corpus behind `docs`. Rules are read once at intake, so a change in the source system reaches this system on the next `docs reingest`. The graph and the vector index are built over all documents; the filter is applied when they are read, not when they are built.
 
 ## Personal data is masked before the indexes
 
