@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "kg_poc"
-CORE = ("domain", "ingest", "answering", "release", "docint")
+CORE = ("domain", "ingest", "answering", "release", "docint", "auth")
 FORBIDDEN_FOR_CORE = ("kg_poc.adapters", "kg_poc.retrieval", "kg_poc.composition", "kg_poc.cli", "neo4j")
 
 
@@ -54,13 +54,18 @@ def test_only_the_composition_root_and_wiring_name_concrete_adapters() -> None:
 DOCINT_FORBIDDEN = ("subprocess", "urllib", "http", "socket", "ssl", "multiprocessing", "resource")
 
 
-def test_docint_core_opens_no_network_connection_and_starts_no_process() -> None:
+def test_docint_and_auth_cores_open_no_network_connection_and_start_no_process() -> None:
     offenders = {}
-    for path in sorted((SRC / "docint").rglob("*.py")):
+    for path in sorted([*(SRC / "docint").rglob("*.py"), *(SRC / "auth").rglob("*.py")]):
         bad = sorted(m for m in _imports(path) if m.split(".")[0] in DOCINT_FORBIDDEN)
         if bad:
             offenders[str(path.relative_to(SRC))] = bad
     assert not offenders, offenders
+
+
+def test_the_access_rules_know_nothing_about_sign_in() -> None:
+    access = _imports(SRC / "docint" / "access.py")
+    assert not {m for m in access if m.startswith(("kg_poc.auth", "jwt", "keyring", "fastapi"))}, sorted(access)
 
 
 def test_the_command_line_is_one_package_that_nothing_else_imports() -> None:

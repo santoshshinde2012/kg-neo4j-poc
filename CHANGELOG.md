@@ -14,6 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
   code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
   `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
+- Local access-token checks (`kg_poc.auth`): signature against the realm's cached key set (rotation picked up, refresh
+  rate limited), a fixed algorithm allowlist, issuer, audience, expiry with 30 seconds of skew, token type and client.
+  Forged, misdirected, stale and wrong-kind tokens are refused with a reason that never contains the token.
 - Access control on every question. A question carries a requester (a user and groups); a document is readable when
   its stored access rules name one of the requester's groups, the user, or `public`. Everything else is denied:
   an unlabeled document, a question with no requester, and the file-system owner and mode, which are facts and not
