@@ -16,6 +16,14 @@ SUPER_NODE_FACTS = 50  # an entity with more facts than this is a super node tha
 COST_PER_CPU_HOUR = 0.10  # an assumption in US dollars; set it to what the machine really costs
 
 
+def measured_cost_per_1000_pages(events: Sequence[AuditEvent], rate: float = COST_PER_CPU_HOUR) -> float | None:
+    """US dollars per 1,000 pages over every ingest in the events (compute time at ``rate`` per hour), or None."""
+    ingests = [e for e in events if e.action == "ingest"]
+    pages = sum(int(e.detail.get("pages", 0)) for e in ingests)
+    seconds = sum(float(e.detail.get("seconds", 0.0)) for e in ingests)
+    return seconds / 3600 * rate / pages * 1000 if pages else None
+
+
 def p95(values: Sequence[float]) -> float:
     """Nearest-rank 95th percentile."""
     if not values:

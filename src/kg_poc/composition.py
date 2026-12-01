@@ -385,7 +385,14 @@ def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices
         qa(observer),
         redactor,
         build_ops_services(
-            clock, sinks, st.docs, graph_services, qa(None).answerer, pipeline=docint_pipeline, search=search_services
+            clock,
+            sinks,
+            st.docs,
+            graph_services,
+            qa(None).answerer,
+            pipeline=docint_pipeline,
+            search=search_services,
+            spend_cap=settings.spend_cap,
         ),
         access,
     )

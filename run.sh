@@ -129,7 +129,7 @@ Operate
   help                    this text
 
 Exit status: 0 success, 1 a check or release failed or an error occurred, 2 bad arguments, invalid settings or
-Neo4j unreachable.
+Neo4j unreachable, 3 the estimated cost is over KG_SPEND_CAP (nothing was started).
 Settings come from .env and the environment (see .env.example). Logs go to stderr: --log-level or KG_LOG_LEVEL.
 U
 }

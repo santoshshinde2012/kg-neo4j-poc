@@ -48,6 +48,8 @@ If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/
 
 `./run.sh docs metrics` prints cost per 1,000 pages and per question. The rate behind it (`COST_PER_CPU_HOUR`) is an assumption, so the figure compares runs on one machine and is not a price. No vendor price list was available to the authors, so any budget needs the vendors' current prices.
 
+`KG_SPEND_CAP` turns that figure into a limit. Before `docs ingest` or `docs reingest` reads anything, the pages it is about to read (`FilePageCounter`: PDF pages, slides, and one page for any other file) are multiplied by the cost per 1,000 pages that earlier ingests measured. When the result is over the cap, the run stops with exit status 3 and a message that gives the pages, the estimate, the rate and the cap, and nothing is read or written. With no earlier ingest there is nothing to estimate from, so the first run goes ahead.
+
 ## Short answers
 
 **Do long-context models make retrieval unnecessary?** No. A model that reads a whole folder still cannot show which page proves a claim, cannot tell which version was valid on a date, and costs more per question than reading three chunks. Retrieval gives a citation, a date filter and a small bill; a long context helps with the last step, reading the retrieved pages. The proof of concept keeps retrieval and checks every claim against the cited text.
