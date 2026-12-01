@@ -52,7 +52,7 @@ The appliance-manual slice has its own packages, which share the database and th
 
 Every external system sits behind a port: the database, the passage store, OCR, the malware scanner, the chart reader,
 the extraction model, the answer writer and the clock. A different implementation is one new class plus one line in
-`composition.py`; the README's extension recipes show five examples.
+`composition.py`; the extension recipes in the [project reference](reference.md#extending-it) show five examples.
 
 ## Why it is split this way
 

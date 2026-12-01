@@ -18,7 +18,7 @@ command needs it and then calls the Python command line (`kgpoc`). This page is 
 | 2 | bad arguments, invalid settings, or Neo4j unreachable |
 | 130 | interrupted |
 
-Settings come from `.env` and the environment; the README lists each one.
+Settings come from `.env` and the environment; the [configuration reference](configuration.md) lists each one.
 
 ## First slice: appliance manuals and releases
 

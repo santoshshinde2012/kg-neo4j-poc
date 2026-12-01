@@ -1,4 +1,4 @@
-"""Every recipe under "Extending it" in the README, proven by swapping one piece and running the real flow."""
+"""Every recipe under "Extending it" in docs/reference.md, proven by swapping one piece and running the real flow."""
 
 from __future__ import annotations
 

@@ -65,7 +65,7 @@ rungs.
 ### Run the walkthrough by hand (Docker running)
 
 Release ids continue from the last release stored in the demo volume. Run `./run.sh reset` first if you want the
-R0001, R0002, R0003 numbering shown in this README.
+R0001, R0002, R0003 numbering shown in the walkthrough.
 
 ```bash
 ./run.sh up
@@ -596,7 +596,7 @@ kg-neo4j-poc/
   results/
     sample-demo-output.txt   full `./run.sh demo` output from the captured run
     summary.json             parsed numbers used by the terminal snapshots and findings tables
-    findings.md              the findings tables shown in this README (generated, checked by a test)
+    findings.md              the findings tables shown in the project reference (generated, checked by a test)
     r0001-convection-graph.json  live query used to redraw the release graph
     walkthrough/             per-command excerpts used by the snapshots
 ```
