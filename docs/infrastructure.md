@@ -11,7 +11,7 @@ The knowledge base and the graph live in one Neo4j database: the graph (nodes an
 | Graph, full-text and vector indexes in one database | Yes: `./run.sh verify` builds and queries all three | Nothing for this part |
 | Read-only database user for answering | No: Community has one administrator, so read-only is enforced per query by a guard (`Neo4jReadOnlyRunner`) | A real read-only role |
 | Clustering, online backup, rolling upgrades | No: backup is a stop-copy-start of one volume (`./run.sh backup`) | Yes |
-| Per-database or per-label access rules | Not used; access control is not built here | Yes |
+| Per-database or per-label access rules | Not used: the code enforces the stored document access rules on every question (`src/kg_poc/docint/access.py`) | Yes |
 | Graph Data Science (Leiden) | Yes: the Community edition of GDS is bundled in the image and enabled in `docker-compose.yml`; communities use `gds.leiden` (`src/kg_poc/adapters/neo4j_leiden.py`) | The Enterprise edition for more than four threads |
 
 If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/docint/search/ports.py` is the interface to implement, and the other stores stay.
