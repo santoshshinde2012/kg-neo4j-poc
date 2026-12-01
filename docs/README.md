@@ -121,6 +121,7 @@ There are four walkthroughs. They overlap on purpose in the sample they use, and
 | [Rollout](rollout.md) | phases, gates and the register of open decisions |
 | [Infrastructure](infrastructure.md) | sizing, scaling, cost and security mapping |
 | [Stage checklist](stage-checklist.md) | every box of the seven stages with its code, command and test |
+| [Design steps and the POC stages](design-mapping.md) | the seven steps of the production design mapped to the POC stages, with what is partial or out of scope |
 
 ## Every diagram
 

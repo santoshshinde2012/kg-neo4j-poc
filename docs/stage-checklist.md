@@ -56,8 +56,8 @@ box in [flow/README.md](flow/README.md).
 - Costs and price lists are not claimed. `./run.sh docs metrics` reports a rate that compares runs on one machine.
 - The POC runs on Neo4j Community, so existence constraints (Enterprise only) are replaced by a check that runs at
   release time (`./run.sh docs check` and the release gates).
-- Access control is not built here: source access rules are copied as metadata and never enforced
-  ([protection](protection.md)).
+- Access control is built here: the access rules copied at intake are enforced on every question ([protection](protection.md)).
+  The seven steps of the production design are mapped to these stages in [design-mapping.md](design-mapping.md).
 - The full list of file types, with the reader, library and test for each, is in [document-types.md](document-types.md).
 
 **In the graph.** Not applicable: this page maps boxes to code, commands and tests and does not touch the graph. The views of the graph are indexed in [graph-views.md](graph-views.md).

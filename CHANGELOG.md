@@ -29,6 +29,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   the cap; nothing is read, written or audited as a run. With no earlier ingest there is nothing to estimate from, so the
   first run goes ahead. Code: `kg_poc.docint.ops.spend` (`SpendGuard`, `FilePageCounter`, `AuditedCostRate`).
 
+- `docs/design-mapping.md`: a table that maps the seven steps of the production design to the POC stages, with what
+  is partial and what is out of scope.
+
 ### Changed
 
 - Communities are grouped with Leiden instead of Louvain on the Neo4j backend. Leiden splits any group that is not
