@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,6 +64,14 @@ def principal_map(settings: Settings) -> PrincipalMap:
         return PrincipalMap.load(Path(settings.principal_map))
     except ValueError as exc:
         raise ConfigError(f"KG_PRINCIPAL_MAP: {exc}") from exc
+
+
+def group_resolver(settings: Settings) -> Callable[[str], bool] | None:
+    """Whether a source group is granted by some sign-in group: known only when a map file names the paths."""
+    principals = principal_map(settings)
+    if not principals.explicit:
+        return None
+    return lambda name: bool(principals.paths_for(name))
 
 
 def signed_in_requester(settings: Settings, kit: SignInKit | None = None) -> Requester:

@@ -9,9 +9,9 @@ from pathlib import Path
 
 from kg_poc.cli.requester import add_requester_arguments, requester_from
 from kg_poc.docint.corpus import entries_from_folder
+from kg_poc.docint.ops import acl_refresh, regression
 from kg_poc.docint.ops import canary as canary_report
 from kg_poc.docint.ops import quality as quality_report
-from kg_poc.docint.ops import regression
 from kg_poc.docint.ops.gaps import weekly_review
 from kg_poc.docint.ops.metrics import render_report
 from kg_poc.docint.ops.reingest import render_plan
@@ -61,6 +61,12 @@ def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type
     reingest.add_argument("folder", nargs="?", help="the corpus folder (default: data/docint/corpus)")
     reingest.add_argument("--dry-run", action="store_true", help="show what would be read and change nothing")
     reingest.add_argument("--prune", action="store_true", help="also delete stored documents whose file is gone")
+    acl = ds.add_parser(
+        "acl-refresh", help="read the access rules from the source again and update the stored ones (no re-read)"
+    )
+    acl.add_argument("folder", nargs="?", help="the corpus folder (default: data/docint/corpus)")
+    acl.add_argument("--dry-run", action="store_true", help="show what would change and change nothing")
+    acl.add_argument("--by", default="operator", help="who is running the refresh, for the audit trail")
     delete = ds.add_parser("delete", help="delete one document and everything only it supported")
     delete.add_argument("doc_id")
     delete.add_argument("--by", default="user", help="who is deleting, for the audit trail")
@@ -139,6 +145,15 @@ def _compare_command(args: argparse.Namespace, services: DocIntServices, data_di
     return _compare(args, services, _gold_path(args, data_dir))
 
 
+def _acl_refresh(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
+    """Handle `docs acl-refresh`: apply the source's current access rules to the stored documents."""
+    folder = Path(args.folder) if args.folder else data_dir / "docint" / "corpus"
+    if not folder.is_dir():
+        raise ValueError(f"no folder {folder}")
+    print(acl_refresh.render(services.ops.acl.refresh(folder, dry_run=args.dry_run, actor=args.by)))
+    return 0
+
+
 def _delete(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
     """Handle `docs delete`: delete one document and everything only it supported."""
     done = services.ops.deletion.delete(args.doc_id, actor=args.by)
@@ -196,6 +211,7 @@ OPS_HANDLERS: dict[str, OpsHandler] = {
     "canary": _canary,
     "compare": _compare_command,
     "delete": _delete,
+    "acl-refresh": _acl_refresh,
     "reingest": _reingest,
 }
 OPS_ACTIONS = tuple(OPS_HANDLERS)

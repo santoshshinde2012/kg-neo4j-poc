@@ -60,6 +60,12 @@ class InMemoryDocStore:
         """Remove one document with its sections, chunks, tables, figures and forms."""
         self._drop(doc_id)
 
+    def set_acl(self, doc_id: str, acl: Sequence[str]) -> None:
+        """Replace one document's access rules, keeping the rest of its metadata."""
+        doc = self._docs[doc_id]
+        kept = tuple(m for m in doc.metadata if m[0] != "acl")
+        self._docs[doc_id] = replace(doc, metadata=(*(("acl", a) for a in acl), *kept))
+
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         """Record which embedding model produced the vectors of these chunks."""
         for cid in chunk_ids:

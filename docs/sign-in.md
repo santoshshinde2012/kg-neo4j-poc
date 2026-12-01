@@ -84,6 +84,21 @@ stated name), the user the question was asked as (`actor`), how that was establi
 withheld, its id. A stated name is never proof: anyone at the keyboard can type one. Use `KG_AUTH=oidc` wherever that
 matters.
 
+## When the source's rights change
+
+Rights stay on the document: each stored document keeps the access rules its source states, and every question
+builds its scope from them. When the source changes (a group added to a contract, or removed), apply it without
+re-reading any text:
+
+```bash
+./run.sh docs acl-refresh --dry-run   # what would change
+./run.sh docs acl-refresh             # apply; each change is audited as acl_change with the rules before and after
+```
+
+The next question, from any user, uses the new rules. Stored documents the folder no longer has are reported and left
+as they are (`docs reingest --prune` removes them). With `KG_PRINCIPAL_MAP` set, a rule naming a group that no
+sign-in group grants is reported as a warning, since nobody could be given that access by signing in.
+
 ## How a token is checked
 
 Every access token is checked on this machine before anything is read (`src/kg_poc/auth/verify.py`, following RFC 8725

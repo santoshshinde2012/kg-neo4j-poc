@@ -14,6 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
   code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
   `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
+- `docs acl-refresh [<folder>] [--dry-run] [--by]`: re-reads the source's access rules and updates the stored ones in
+  place (a new `set_acl` on every corpus store), audits each change as `acl_change`, and warns about groups no
+  sign-in group grants.
 - Questions asked as the signed-in user: `KG_AUTH=auto | oidc | stated`. Group paths map exactly to source groups
   (no inheritance), or through a `KG_PRINCIPAL_MAP` file. A typed `--user` still works offline but is labeled
   `stated` with a note on stderr, and `KG_AUTH=oidc` refuses it. The audit trail records who asked (`caller`), as

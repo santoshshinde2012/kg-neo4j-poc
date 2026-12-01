@@ -70,6 +70,10 @@ class DocWriter(Protocol):
         """Record which embedding model produced the vectors of these chunks."""
         ...
 
+    def set_acl(self, doc_id: str, acl: Sequence[str]) -> None:
+        """Replace one document's access rules, keeping the rest of its metadata. ``KeyError`` for an unknown id."""
+        ...
+
     def reset_all(self) -> None:
         """Delete everything this store holds, so the next run starts clean."""
 
