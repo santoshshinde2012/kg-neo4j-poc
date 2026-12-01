@@ -110,7 +110,9 @@ class DocAnswer:
     elapsed_ms: float = 0.0
     unsupported: int = 0  # claims the checker removed
     notes: tuple[str, ...] = field(default_factory=tuple)
-    asked_by: str = ""  # the user who asked, for the audit trail
+    asked_by: str = ""  # the user the question was asked as, for the audit trail
+    caller: str = ""  # who actually asked (for example the signed-in account), for the audit trail
+    basis: str = ""  # how the identity was established: "token" (a checked sign-in) or "stated" (typed, unverified)
 
 
 @dataclass(frozen=True, slots=True)

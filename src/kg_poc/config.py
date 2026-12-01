@@ -25,6 +25,7 @@ MalwareScannerName = Literal["auto", "clamav", "signature", "stub"]
 PiiMode = Literal["on", "off"]
 CommunityMethod = Literal["auto", "leiden", "louvain"]
 ModelMode = Literal["auto", "local", "offline"]
+AuthMode = Literal["auto", "oidc", "stated"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -37,6 +38,7 @@ MALWARE_SCANNERS: tuple[str, ...] = get_args(MalwareScannerName)
 PII_MODES: tuple[str, ...] = get_args(PiiMode)
 COMMUNITY_METHODS: tuple[str, ...] = get_args(CommunityMethod)
 MODEL_MODES: tuple[str, ...] = get_args(ModelMode)
+AUTH_MODES: tuple[str, ...] = get_args(AuthMode)
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -85,6 +87,8 @@ class Settings:
     oidc_issuer: str = "http://127.0.0.1:18080/realms/kgpoc"  # the Keycloak realm that signs access tokens
     oidc_client: str = "kgpoc-cli"  # the public client the command line logs in with
     oidc_audience: str = "kgpoc-api"  # the audience every accepted access token must name
+    auth_mode: AuthMode = "auto"  # who is asking: auto (--user if given, else the sign-in), oidc (sign-in only), stated
+    principal_map: str = ""  # a JSON file mapping source group names to group paths; empty maps a path to itself
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
@@ -116,6 +120,8 @@ class Settings:
             oidc_issuer=e.get("KG_OIDC_ISSUER", d.oidc_issuer).rstrip("/"),
             oidc_client=e.get("KG_OIDC_CLIENT", d.oidc_client),
             oidc_audience=e.get("KG_OIDC_AUDIENCE", d.oidc_audience),
+            auth_mode=cast("AuthMode", e.get("KG_AUTH", d.auth_mode).lower()),
+            principal_map=e.get("KG_PRINCIPAL_MAP", d.principal_map),
             malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
             pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
             communities=cast("CommunityMethod", e.get("KG_COMMUNITIES", d.communities).lower()),
@@ -197,6 +203,7 @@ class Settings:
             ("KG_PII", self.pii, PII_MODES),
             ("KG_COMMUNITIES", self.communities, COMMUNITY_METHODS),
             ("KG_MODELS", self.models, MODEL_MODES),
+            ("KG_AUTH", self.auth_mode, AUTH_MODES),
         )
         return [
             f"{name} is '{value}'; use one of {', '.join(known)}"

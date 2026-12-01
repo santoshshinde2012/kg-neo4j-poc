@@ -28,6 +28,8 @@ class AuditingObserver:
             "ask",
             answer.answer_id,
             actor=answer.asked_by or self._actor,
+            caller=answer.caller,
+            basis=answer.basis,
             question=question,
             rung=answer.rung.name,
             path=answer.route.path,

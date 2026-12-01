@@ -25,12 +25,14 @@ from kg_poc.cli.auth import add_auth_parser, run_auth
 from kg_poc.cli.docs import add_docs_parser, run_docs
 from kg_poc.cli.failure import report_failure
 from kg_poc.cli.release import add_health_parser, add_release_parser, run_health, run_release
+from kg_poc.cli.requester import attach_sign_in
 from kg_poc.composition import App, build_app
 from kg_poc.config import LOG_LEVELS, Settings
 from kg_poc.demo import run_demo
 from kg_poc.domain.questions import UseContext
 from kg_poc.domain.trace import QueryTrace
 from kg_poc.logging_config import configure_logging
+from kg_poc.wiring.auth import signed_in_requester
 from kg_poc.wiring.v1 import build_pipeline
 
 log = logging.getLogger(__name__)
@@ -147,6 +149,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         configure_logging(args.log_level or settings.log_level, settings.log_format)
         if args.command == "auth":
             return run_auth(args, settings)
+        signed_in_settings = settings
+        attach_sign_in(args, settings.auth_mode, lambda: signed_in_requester(signed_in_settings))
         trace = QueryTrace() if getattr(args, "trace", False) else None
         if trace is not None and settings.backend != "neo4j":
             raise ValueError("--trace shows Neo4j queries, so it cannot be used with --offline")
