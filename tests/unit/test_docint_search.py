@@ -19,7 +19,8 @@ from kg_poc.docint.search.ports import Retriever
 from kg_poc.docint.search.rerank import OverlapReranker
 from kg_poc.docint.search.retrievers import FusedRetriever, RerankedRetriever
 from kg_poc.docint.search.service import SearchService
-from kg_poc.wiring.docint_search import embedder_for, retrievers_for
+from kg_poc.wiring.docint_models import offline_kit
+from kg_poc.wiring.docint_search import retrievers_for
 from tests.contracts.docstore_contract import CORPUS, sample_build
 
 
@@ -148,9 +149,11 @@ def test_measure_reports_the_questions_it_missed() -> None:
 
 
 def test_the_embedder_choice_follows_the_setting() -> None:
-    assert isinstance(embedder_for(Settings()), HashingChunkEmbedder)
-    assert embedder_for(Settings(embed_model="nomic")).name == "ollama:nomic"
-    assert list(retrievers_for(search_backend(), HashingChunkEmbedder())) == ["keyword", "vector", "hybrid", "rerank"]
+    assert isinstance(offline_kit(Settings()).embedder, HashingChunkEmbedder)
+    assert offline_kit(Settings(embed_model="nomic")).embedder.name == "ollama:nomic"
+    assert isinstance(offline_kit(Settings()).reranker, OverlapReranker)
+    retrievers = retrievers_for(search_backend(), HashingChunkEmbedder(), OverlapReranker())
+    assert list(retrievers) == ["keyword", "vector", "hybrid", "rerank"]
 
 
 def search_backend() -> InMemoryChunkIndex:

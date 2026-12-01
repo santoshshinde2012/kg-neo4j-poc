@@ -6,6 +6,7 @@
 # results/sample-demo-output.txt plus a test log for the charts.
 # This script does not reset the database.
 set -euo pipefail
+export KG_MODELS="${KG_MODELS:-offline}"  # the saved outputs must be the same on every machine
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 WALK="$ROOT/results/walkthrough"

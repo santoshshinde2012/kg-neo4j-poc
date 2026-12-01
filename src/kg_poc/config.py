@@ -24,6 +24,7 @@ OcrEngine = Literal["auto", "tesseract", "apple-vision", "none"]
 MalwareScannerName = Literal["auto", "clamav", "signature", "stub"]
 PiiMode = Literal["on", "off"]
 CommunityMethod = Literal["auto", "leiden", "louvain"]
+ModelMode = Literal["auto", "local", "offline"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -35,6 +36,7 @@ OCR_ENGINES: tuple[str, ...] = get_args(OcrEngine)
 MALWARE_SCANNERS: tuple[str, ...] = get_args(MalwareScannerName)
 PII_MODES: tuple[str, ...] = get_args(PiiMode)
 COMMUNITY_METHODS: tuple[str, ...] = get_args(CommunityMethod)
+MODEL_MODES: tuple[str, ...] = get_args(ModelMode)
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -60,6 +62,7 @@ class Settings:
     neo4j_database: str = "neo4j"
     data_dir: Path = PROJECT_ROOT / "data"
     state_dir: Path = PROJECT_ROOT / ".state"
+    models_dir: Path = PROJECT_ROOT / ".models"  # downloaded model files; kept when .state/ is reset
     log_level: LogLevel = "WARNING"
     log_format: LogFormat = "text"
     neo4j_connect_timeout: float = 10.0  # seconds to open one connection
@@ -76,6 +79,7 @@ class Settings:
     malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
     pii: PiiMode = "on"  # mask personal data before any index sees the text
     communities: CommunityMethod = "auto"  # leiden (Neo4j Graph Data Science) or louvain (plain Python)
+    models: ModelMode = "auto"  # local models (embeddings, re-ranker, name detection) or the offline fallbacks
     spend_cap: float | None = None  # US dollars; a run whose estimated cost is higher stops before it starts
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
 
@@ -96,6 +100,7 @@ class Settings:
             neo4j_database=e.get("NEO4J_DATABASE", d.neo4j_database),
             data_dir=Path(e.get("KG_DATA_DIR", str(d.data_dir))),
             state_dir=Path(e.get("KG_STATE_DIR", str(d.state_dir))),
+            models_dir=Path(e.get("KG_MODELS_DIR", str(d.models_dir))),
             log_level=cast("LogLevel", e.get("KG_LOG_LEVEL", d.log_level).upper()),
             log_format=cast("LogFormat", e.get("KG_LOG_FORMAT", d.log_format).lower()),
             read_guard=cast("ReadGuardName", e.get("KG_READ_GUARD", d.read_guard).lower()),
@@ -108,6 +113,7 @@ class Settings:
             malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
             pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
             communities=cast("CommunityMethod", e.get("KG_COMMUNITIES", d.communities).lower()),
+            models=cast("ModelMode", e.get("KG_MODELS", d.models).lower()),
             ollama_timeout=_number(e, "KG_OLLAMA_TIMEOUT", d.ollama_timeout, float, errors),
             ollama_retries=_number(e, "KG_OLLAMA_RETRIES", d.ollama_retries, int, errors),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
@@ -170,6 +176,7 @@ class Settings:
             ("KG_MALWARE_SCANNER", self.malware_scanner, MALWARE_SCANNERS),
             ("KG_PII", self.pii, PII_MODES),
             ("KG_COMMUNITIES", self.communities, COMMUNITY_METHODS),
+            ("KG_MODELS", self.models, MODEL_MODES),
         )
         return [
             f"{name} is '{value}'; use one of {', '.join(known)}"

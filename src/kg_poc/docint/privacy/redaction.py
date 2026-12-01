@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from kg_poc.docint.model import Block
+from kg_poc.docint.model import Block, BlockKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,17 +148,40 @@ DEFAULT_PII_DETECTORS: tuple[type[PiiDetector], ...] = (
 )
 
 
-class PatternRedactor:
-    """Applies the detectors in order; a span already masked is not masked again by a later detector."""
+_PERSON_COLUMN = re.compile(
+    r"\b(?:(?:full|first|last|given|family|sur|person|employee|contact|signer|signatory)\s*name|contact|owner|manager|"
+    r"signed|signatory|author|person|employee|approver|buyer|representative|director|officer|requester|reviewer|"
+    r"assignee|attendee)\b",
+    re.IGNORECASE,
+)
 
-    def __init__(self, detectors: Iterable[PiiDetector]) -> None:
+
+def is_person_column(header: str) -> bool:
+    """Return whether a table column or form field holds people (Contact, Owner, Full name), not products or places."""
+    return bool(_PERSON_COLUMN.search(header))
+
+
+class PatternRedactor:
+    """Applies the detectors in order; a span already masked is not masked again by a later detector.
+
+    The pattern detectors (email, phone, card, ...) work on any text. The name detectors, which read meaning rather
+    than shape, work on prose and on table columns or form fields that hold people. A bare table cell such as
+    "Omega Bolt" has no sentence around it, so a name model would take products for people and erase them.
+    """
+
+    def __init__(self, detectors: Iterable[PiiDetector], names: Iterable[PiiDetector] = ()) -> None:
         """Create the pattern redactor."""
-        self._detectors = tuple(detectors)
+        self._patterns = tuple(detectors)
+        self._names = tuple(names)
 
     def redact(self, text: str) -> tuple[str, Counter[str]]:
         """Mask personal data in the text and count what was masked by kind."""
+        return self._mask(text, (*self._patterns, *self._names))
+
+    def _mask(self, text: str, detectors: Sequence[PiiDetector]) -> tuple[str, Counter[str]]:
+        """Mask what the given detectors find."""
         spans: list[tuple[Span, str]] = []
-        for d in self._detectors:
+        for d in detectors:
             for s in d.find(text):
                 if not any(s.start < o.end and o.start < s.end for o, _ in spans):
                     spans.append((s, d.kind))
@@ -168,25 +191,66 @@ class PatternRedactor:
             out = out[: s.start] + s.replacement + out[s.end :]
         return out, found
 
+    def _cell(self, text: str, person: bool) -> tuple[str, Counter[str]]:
+        """Mask one table cell or form value; names only when the column holds people."""
+        return self._mask(text, (*self._patterns, *self._names) if person else self._patterns)
+
     def redact_blocks(self, blocks: Sequence[Block]) -> tuple[list[Block], Counter[str]]:
         """Mask personal data in every block and count what was masked by kind."""
         total: Counter[str] = Counter()
         out: list[Block] = []
         for b in blocks:
-            text, c1 = self.redact(b.text)
-            caption, c2 = self.redact(b.caption) if b.caption else (b.caption, Counter())
-            rows = []
-            for row in b.rows:
-                cells = []
-                for cell in row:
-                    masked, c3 = self.redact(cell)
-                    total.update(c3)
-                    cells.append(masked)
-                rows.append(tuple(cells))
-            total.update(c1)
-            total.update(c2)
-            out.append(replace(b, text=text, caption=caption, rows=tuple(rows)))
+            if b.kind in (BlockKind.TABLE, BlockKind.FORM_FIELD):
+                masked, found = self._structured(b)
+            else:
+                text, c1 = self.redact(b.text)
+                caption, c2 = self.redact(b.caption) if b.caption else (b.caption, Counter())
+                rows, c3 = self._rows(b.rows, lambda _r, _c: True)
+                masked, found = replace(b, text=text, caption=caption, rows=rows), c1 + c2 + c3
+            total.update(found)
+            out.append(masked)
         return out, total
+
+    def _rows(
+        self, rows: tuple[tuple[str, ...], ...], person: Callable[[int, int], bool]
+    ) -> tuple[tuple[tuple[str, ...], ...], Counter[str]]:
+        """Mask every cell of the rows; person(row, column) says whether names are looked for in that cell."""
+        total: Counter[str] = Counter()
+        out = []
+        for i, row in enumerate(rows):
+            cells = []
+            for j, cell in enumerate(row):
+                masked, found = self._cell(cell, person(i, j))
+                total.update(found)
+                cells.append(masked)
+            out.append(tuple(cells))
+        return tuple(out), total
+
+    def _structured(self, block: Block) -> tuple[Block, Counter[str]]:
+        """Mask a table (the first row names the columns) or a form (each row is a field name and its value)."""
+        rows = block.rows
+        if block.kind is BlockKind.TABLE:
+            heads = rows[0] if rows else ()
+
+            def person(i: int, j: int) -> bool:
+                return i > 0 and j < len(heads) and is_person_column(heads[j])
+        else:
+
+            def person(i: int, j: int) -> bool:
+                return j > 0 and is_person_column(rows[i][0])
+
+        masked_rows, found = self._rows(rows, person)
+        text, c_text = self._mask(block.text, self._patterns)
+        for old_row, new_row in zip(rows, masked_rows, strict=True):
+            for old, new in zip(old_row, new_row, strict=True):
+                if old != new and old in text:
+                    text = text.replace(old, new)
+        caption, c_caption = self._mask(block.caption, self._patterns) if block.caption else (block.caption, Counter())
+        # the summary text repeats the cells, so what it masks is the same personal data, counted once from the cells
+        found.update(c_caption)
+        if not rows:
+            found.update(c_text)
+        return replace(block, text=text, caption=caption, rows=masked_rows), found
 
 
 class NoRedaction:

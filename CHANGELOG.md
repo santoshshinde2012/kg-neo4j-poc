@@ -37,6 +37,19 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The golden questions for documents grow from 15 to 43 (`data/docint/gold/answers.json`): dated versions, tables,
   declines, an injection, and questions asked as named people (`as`) with words that must not leak (`excludes`).
   `tests/unit/test_golden_set.py` runs them in memory and `tests/integration/test_golden_neo4j.py` on Neo4j.
+- Local models behind the existing ports, with the offline versions kept as fallbacks. `./run.sh models` installs the
+  `models` dependency group (sentence-transformers, spaCy; locked in `uv.lock`) and downloads pinned model files
+  (`sentence-transformers/all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L6-v2`, about 180 MB, into `.models/`);
+  `./run.sh models status` and `./run.sh models test` check and test them. `SentenceTransformerEmbedder`
+  (384 dimensions), `CrossEncoderReranker` and `SpacyNameDetector` (person names, `[name]`) load on first use.
+  `KG_MODELS` (`auto`, `local`, `offline`) and `KG_MODELS_DIR` choose; `auto` uses the models when they are
+  installed and downloaded and warns once when it falls back, `local` stops with the command to run.
+  Code: `kg_poc.adapters.docint.local_models`, `kg_poc.wiring.docint_models` (`ModelKit`).
+- A vector search against an index of another size (a changed embedding model whose chunks were not embedded again)
+  stops with a message that says to run `docs index`, instead of searching vectors of another size.
+- Tests: `tests/unit/test_local_models.py` (fakes, no model loads), `tests/unit/test_real_models.py` (marked `models`,
+  skipped when the models are missing) and a Neo4j test for the index size. `./run.sh models test` also runs the golden
+  questions and the red-team set on the real models; they pass with the same thresholds.
 
 ### Fixed
 
@@ -51,6 +64,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Personal-data masking looks for names in prose and in table columns or form fields whose header says they hold
+  people, never in other table cells, and a table's summary text is masked from its cells, so each value is counted once.
+  `PatternRedactor` takes the name detectors as a second argument, `redactor_for(settings, names)` passes them in.
 - Communities are grouped with Leiden instead of Louvain on the Neo4j backend. Leiden splits any group that is not
   internally connected. The projection lives only in memory for the run and is dropped again.
 - The sample manifests carry access rules: the contracts and the vendor data name `procurement`, `legal`, `risk` and
