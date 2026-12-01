@@ -58,9 +58,9 @@ SHOTS = (
     wb.Shot("one-pdf-citation-path", "one-pdf", _query("view-citation-path"), themed=True),
     wb.Shot("one-pdf-versions-two", "one-pdf", _query("view-versions"), themed=True, layout="hierarchical"),
     wb.Shot("one-pdf-versions-one", "one-pdf", _query("view-versions"), themed=True, layout="hierarchical"),
-    wb.Shot("one-pdf-keyword-table", "one-pdf", _query("keyword"), view="table"),
-    wb.Shot("one-pdf-vector-table", "one-pdf", _query("retrieval-vector"), view="table"),
-    wb.Shot("one-pdf-expansion-table", "one-pdf", _query("retrieval-expansion"), view="table"),
+    wb.Shot("one-pdf-keyword-table", "one-pdf", _query("keyword"), view="table", themed=True),
+    wb.Shot("one-pdf-vector-table", "one-pdf", _query("retrieval-vector"), view="table", themed=True),
+    wb.Shot("one-pdf-expansion-table", "one-pdf", _query("retrieval-expansion"), view="table", themed=True),
 )
 # The two lifecycle views are taken at their own moment (after the update, after the delete), not with the rest.
 LIFECYCLE = {"one-pdf-versions-two", "one-pdf-versions-one"}

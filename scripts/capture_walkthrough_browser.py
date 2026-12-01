@@ -12,7 +12,8 @@ Shots belong to a database state, because the release pointer changes during the
 
     uv run --with playwright --with pillow python scripts/capture_walkthrough_browser.py --state seeded
 
-Screenshots are single theme (the Browser's own light theme) and are saved as optimized 8-bit PNGs.
+A shot marked ``themed`` is taken twice, in the Browser's light theme and in its dark theme (``NAME-light.png`` and
+``NAME-dark.png``); the others are single theme. All are saved as optimized 8-bit PNGs.
 """
 
 from __future__ import annotations
@@ -320,17 +321,27 @@ def _graph_only(png: bytes, masks: list[tuple[float, float, float, float]], path
 
 
 def _open(browser: Any, shot: Shot, target: Target, theme: str, viewport: dict[str, int]) -> Any:
-    context = browser.new_context(viewport=viewport, device_scale_factor=SCALE, color_scheme=theme)
-    context.add_init_script(f"window.localStorage.setItem({STYLE_KEY!r}, {styling_json(shot.style)!r});")
-    page = context.new_page()
-    page.goto(target.http_url, wait_until="domcontentloaded", timeout=60_000)
-    page.wait_for_timeout(2500)
-    _connect(page, target.host, target.user, target.password)
-    _dismiss(page)
-    _collapse_sidebar(page)
-    _run(page, shot.query)
-    _dismiss(page)
-    return page
+    """Open the Browser, connect and run the query. The Browser sometimes answers "No active database" right after a
+    connect; one fresh start is tried before the failure (and its debug screenshot) is raised."""
+    for attempt in (1, 2):
+        context = browser.new_context(viewport=viewport, device_scale_factor=SCALE, color_scheme=theme)
+        context.add_init_script(f"window.localStorage.setItem({STYLE_KEY!r}, {styling_json(shot.style)!r});")
+        page = context.new_page()
+        try:
+            page.goto(target.http_url, wait_until="domcontentloaded", timeout=60_000)
+            page.wait_for_timeout(2500)
+            _connect(page, target.host, target.user, target.password)
+            _dismiss(page)
+            _collapse_sidebar(page)
+            _run(page, shot.query)
+            _dismiss(page)
+        except Exception:  # Playwright timeouts and errors: start again once, then raise
+            context.close()
+            if attempt == 2:
+                raise
+        else:
+            return page
+    raise AssertionError("unreachable")
 
 
 def _shoot(browser: Any, shot: Shot, target: Target, *, debug: bool) -> None:
@@ -340,14 +351,15 @@ def _shoot(browser: Any, shot: Shot, target: Target, *, debug: bool) -> None:
     result frame. The node counts a reader wants are in the document, beside the picture, and come from the same query.
     """
     if shot.view == "table":
-        page = _open(browser, shot, target, "light", VIEWPORT)
-        page.get_by_role("tab", name="Table").first.click()
-        page.wait_for_timeout(800)
-        path = OUT / f"{shot.name}.png"
-        page.screenshot(path=str(path), clip=_clip(page))
-        _optimize(path)
-        print(f"wrote {path.relative_to(ROOT)}")
-        page.context.close()
+        for theme in ("light", "dark") if shot.themed else ("light",):
+            page = _open(browser, shot, target, theme, VIEWPORT)
+            page.get_by_role("tab", name="Table").first.click()
+            page.wait_for_timeout(800)
+            path = OUT / f"{shot.name}-{theme}.png" if shot.themed else OUT / f"{shot.name}.png"
+            page.screenshot(path=str(path), clip=_clip(page))
+            _optimize(path)
+            print(f"wrote {path.relative_to(ROOT)}")
+            page.context.close()
         return
     for theme in ("light", "dark") if shot.themed else ("light",):
         page = _open(browser, shot, target, theme, {"width": shot.size[0], "height": shot.size[1]})

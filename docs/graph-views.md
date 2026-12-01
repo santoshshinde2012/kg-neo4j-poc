@@ -66,6 +66,9 @@ table, `scripts/browser_style.py`, which also writes the two style files; a test
 | Chunks the keyword search ranks highest | `docs/images/one-pdf/one-pdf-keyword-light.png` | `examples/one-pdf/queries/view-keyword.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
 | Chunks nearest to one chunk by vector | `docs/images/one-pdf/one-pdf-vector-light.png` | `examples/one-pdf/queries/view-vector.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
 | The walk from an entity over SUPPLIES and SAME_AS | `docs/images/one-pdf/one-pdf-expansion-light.png` | `examples/one-pdf/queries/view-expansion.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
+| The keyword search as a table of chunks and scores | `docs/images/one-pdf/one-pdf-keyword-table-light.png` | `examples/one-pdf/queries/keyword.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
+| The vector search as a table of chunks and distances | `docs/images/one-pdf/one-pdf-vector-table-light.png` | `examples/one-pdf/queries/retrieval-vector.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
+| The neighbours of one entity as a table | `docs/images/one-pdf/one-pdf-expansion-table-light.png` | `examples/one-pdf/queries/retrieval-expansion.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
 | The citation followed back to the PDF | `docs/images/one-pdf/one-pdf-citation-path-light.png` | `examples/one-pdf/queries/view-citation-path.cypher` | [Stage 11](one-pdf-journey.md#stage-11-answer-with-citations) |
 | Both versions after the update | `docs/images/one-pdf/one-pdf-versions-two-light.png` | `examples/one-pdf/queries/view-versions.cypher` | [Stage 13](one-pdf-journey.md#stage-13-re-run-update-and-remove) |
 | Version 1 alone after version 2 is deleted | `docs/images/one-pdf/one-pdf-versions-one-light.png` | `examples/one-pdf/queries/view-versions.cypher` | [Stage 13](one-pdf-journey.md#stage-13-re-run-update-and-remove) |
