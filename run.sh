@@ -21,6 +21,8 @@ export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
 export NEO4J_TEST_URI="${NEO4J_TEST_URI:-bolt://localhost:${NEO4J_TEST_BOLT_PORT}}"
 
 die() { echo "error: $*" >&2; exit 1; }
+# Neo4j is not reachable: the same status (2) that the command line uses when it cannot connect.
+unreachable() { echo "error: $*" >&2; exit 2; }
 # A command used wrongly: print the usage, then the reason, and exit 2 (the "bad arguments" status).
 usage_error() { usage >&2; echo "error: $*" >&2; exit 2; }
 step() { printf '\n==> %s\n' "$*"; }
@@ -86,7 +88,7 @@ port_free_or_ours() {  # $1 port, $2 compose service
 
 need_neo4j() {
   docker compose ps --status running --services 2>/dev/null | grep -qx neo4j \
-    || die "neo4j is not running. Run ./run.sh up first."
+    || unreachable "neo4j is not running. Run ./run.sh up first."
 }
 
 kg() { uv run --locked kgpoc "$@"; }
@@ -106,8 +108,9 @@ Start and explore
   offline-demo            the same walkthrough on in-memory adapters (no Docker)
   health [--json]         readiness: server, database, schema, active release (exit 1 if not ready)
   docs <action>           the document corpus: ingest [FOLDER] | show [--as-of DATE] [--doc ID] | check | graph | index |
-                          search | ask | ask-eval | redact | audit | gaps | report | feedback | metrics | quality |
-                          canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run] [--prune]
+                          search | search-eval | ask | ask-eval | redact | audit | gaps | gap-close | report | feedback |
+                          metrics | quality | canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run]
+                          [--prune]
 
 Verify
   check                   ruff lint, ruff format check, mypy --strict
@@ -318,7 +321,7 @@ case "$cmd" in
     command -v docker >/dev/null && docker info >/dev/null 2>&1 || die "the Docker daemon is not running. Start Docker Desktop and retry."
     guard_project
     docker compose ps --status running --services 2>/dev/null | grep -qx neo4j \
-      || { usage >&2; die "neo4j is not running. Run ./run.sh up first."; }
+      || { usage >&2; unreachable "neo4j is not running. Run ./run.sh up first."; }
     docker compose ps
     preflight
     kg release list

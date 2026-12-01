@@ -102,13 +102,13 @@ def test_release_without_an_action_prints_usage(sandbox: Sandbox) -> None:
 
 def test_status_with_neo4j_stopped_prints_usage_then_the_fix(sandbox: Sandbox) -> None:
     result = sandbox.run("status")
-    assert result.returncode != 0
+    assert result.returncode == 2, "Neo4j unreachable is status 2, as in the command line"
     assert result.stderr.index("usage: ./run.sh") < result.stderr.index("neo4j is not running. Run ./run.sh up first.")
 
 
 def test_ask_with_a_question_still_reports_a_stopped_neo4j(sandbox: Sandbox) -> None:
     result = sandbox.run("ask", "Which appliances can cook Chicken wings in Convection mode?")
-    assert result.returncode != 0
+    assert result.returncode == 2
     assert "neo4j is not running. Run ./run.sh up first." in result.stderr
 
 
@@ -157,6 +157,19 @@ def test_help_lists_every_command_the_script_dispatches(sandbox: Sandbox) -> Non
     result = sandbox.run("help")
     assert result.returncode == 0
     assert "Exit status" in result.stdout
+
+
+def test_help_names_every_docs_action_of_the_command_line() -> None:
+    import argparse
+
+    from kg_poc import cli
+
+    parser = cli._parser()
+    top = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    docs = next(a for a in top.choices["docs"]._actions if isinstance(a, argparse._SubParsersAction))
+    text = (ROOT / "run.sh").read_text().split("usage: ./run.sh <command> [args]")[1].split("Verify")[0]
+    missing = sorted(name for name in docs.choices if not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text))
+    assert not missing, f"./run.sh help leaves out the docs actions {missing}"
 
 
 def test_unknown_command_and_no_command_exit_with_usage_status(sandbox: Sandbox) -> None:
