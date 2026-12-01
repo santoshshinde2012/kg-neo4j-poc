@@ -154,7 +154,10 @@ Stage 1 of 13. **In:** The PDF file and `manifest.json`. **Out:** A file with an
 the same every time, and `manifest.json` beside it gives the document an id, a version and a valid-from date.
 
 <p align="center">
-  <img src="images/one-pdf/input-pages.png" alt="The four pages of the sample PDF side by side. Page 1 has a heading, a list, a table with a caption and a footnote. Page 2 has a chart picture with a caption, a chart drawn as shapes and an equation. Page 3 has two columns. Page 4 is a scanned page." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/input-pages-dark.png">
+    <img src="images/one-pdf/input-pages-light.png" alt="The four pages of the sample PDF side by side. Page 1 has a heading, a list, a table with a caption and a footnote. Page 2 has a chart picture with a caption, a chart drawn as shapes and an equation. Page 3 has two columns. Page 4 is a scanned page." width="900">
+  </picture>
 </p>
 
 | Page | What is on it |
@@ -1514,7 +1517,10 @@ Orion Ltd carries the highest risk"
 ```
 
 <p align="center">
-  <img src="images/one-pdf/one-pdf-keyword-table.png" alt="Neo4j Browser table of the keyword search for the word notice. Three rows: chunk c010 with score 0.71, chunk c004 with 0.45 and chunk c009 with 0.28, each with the first words of its text." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-keyword-table-dark.png">
+    <img src="images/one-pdf/one-pdf-keyword-table-light.png" alt="Neo4j Browser table of the keyword search for the word notice. Three rows: chunk c010 with score 0.71, chunk c004 with 0.45 and chunk c009 with 0.28, each with the first words of its text." width="900">
+  </picture>
 </p>
 
 Queries `examples/one-pdf/queries/keyword.cypher` (the table) and `examples/one-pdf/queries/view-keyword.cypher` (the
@@ -1541,7 +1547,10 @@ score = "
 ```
 
 <p align="center">
-  <img src="images/one-pdf/one-pdf-vector-table.png" alt="Neo4j Browser table of the four chunks nearest to chunk c010 by vector. Chunk c010 is first with score 1.0, then c009 with 0.723, c001 with 0.671 and c008 with 0.664, each with page and the first words of its text." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-vector-table-dark.png">
+    <img src="images/one-pdf/one-pdf-vector-table-light.png" alt="Neo4j Browser table of the four chunks nearest to chunk c010 by vector. Chunk c010 is first with score 1.0, then c009 with 0.723, c001 with 0.671 and c008 with 0.664, each with page and the first words of its text." width="900">
+  </picture>
 </p>
 
 Queries `examples/one-pdf/queries/retrieval-vector.cypher` (the table) and `examples/one-pdf/queries/view-vector.cypher`
@@ -1626,7 +1635,10 @@ hops, neighbour, type, evidence_chunks
 ```
 
 <p align="center">
-  <img src="images/one-pdf/one-pdf-expansion-table.png" alt="Neo4j Browser table of the neighbours of Sensor-Y. At one step Orion Ltd with four evidence chunks, at two steps Orion Limited with one chunk and sensors with one chunk." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-expansion-table-dark.png">
+    <img src="images/one-pdf/one-pdf-expansion-table-light.png" alt="Neo4j Browser table of the neighbours of Sensor-Y. At one step Orion Ltd with four evidence chunks, at two steps Orion Limited with one chunk and sensors with one chunk." width="900">
+  </picture>
 </p>
 
 Queries `examples/one-pdf/queries/retrieval-expansion.cypher` (the table) and `examples/one-pdf/queries/view-expansion.cypher`

@@ -81,11 +81,9 @@ TYPES_BY_QUESTION = [
     "Vector chart",
     "Header and footer",
 ]
-SHOTS = [
-    "input-pages",
+SHOTS = ["input-pages"]  # drawn by scripts/make_one_pdf_pages_image.py, for the light and the dark theme
+GRAPH_SHOTS = [  # taken in Neo4j Browser for the light and the dark theme
     *(f"one-pdf-{k}-table" for k in ("keyword", "vector", "expansion")),
-]
-GRAPH_SHOTS = [  # drawn for the light and the dark theme
     *(f"one-pdf-{k}" for k in ("whole-graph", "schema", "lexical", "embedded", "entities-in-chunks")),
     *(f"one-pdf-{k}" for k in ("entity-network", "same-as", "communities", "keyword", "vector", "expansion")),
     *(f"one-pdf-{k}" for k in ("citation-path", "versions-two", "versions-one")),
@@ -164,11 +162,7 @@ def test_the_figures_and_screenshots_exist_and_are_shown() -> None:
             assert (ROOT / "docs" / "images" / "one-pdf" / f"{key}-{theme}.svg").is_file(), key
             assert (ROOT / "docs" / "images" / "one-pdf" / f"{key}-{theme}.png").is_file(), key
             assert f"images/one-pdf/{key}-{theme}.svg" in _doc(), key
-    for name in SHOTS:
-        folder = "images/one-pdf/"
-        assert (ROOT / "docs" / folder / f"{name}.png").is_file(), name
-        assert f"({folder}{name}.png)" in _doc() or f'"{folder}{name}.png"' in _doc(), name
-    for name in GRAPH_SHOTS:
+    for name in [*SHOTS, *GRAPH_SHOTS]:
         for theme in ("light", "dark"):
             path = f"images/one-pdf/{name}-{theme}.png"
             assert (ROOT / "docs" / path).is_file(), path
@@ -177,7 +171,7 @@ def test_the_figures_and_screenshots_exist_and_are_shown() -> None:
 
 def test_every_screenshot_of_the_script_is_listed_here() -> None:
     taken = set(re.findall(r'wb\.Shot\(\s*"([\w-]+)"', BROWSER.read_text("utf-8")))
-    assert taken == {n for n in SHOTS if n != "input-pages"} | set(GRAPH_SHOTS)
+    assert taken == set(GRAPH_SHOTS)
 
 
 def test_the_page_has_the_thirteen_stages_in_order() -> None:
