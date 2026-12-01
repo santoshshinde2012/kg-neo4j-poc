@@ -67,10 +67,11 @@ Not applicable: Users and their roles are kept in a store outside the graph, and
 
 - The JSON carries what a screen would show: the text, the rung, the route and the evidence with page and chunk.
 - `feedback` and `report` return an id; the report turned the decline into an entry in the gap log (next step).
+- Signed in, four business users asking the same question get different answers, a removal applies on the next request and a rights change after `docs acl-refresh`: the sign-in walkthrough (`docs/sign-in-walkthrough.md`) shows it with real output.
 
 ## Limits
 
-- There is no web screen: business users reach the system through the CLI. A screen would call the same service.
+- There is no web screen: business users reach the system through the CLI or the HTTP API (`./run.sh api`, a Keycloak bearer token on every request). A screen would call the same service.
 
 ## Proof
 

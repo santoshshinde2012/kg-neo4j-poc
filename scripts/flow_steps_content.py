@@ -346,8 +346,9 @@ INTAKE = [
             "documents its requester may read (`group:`, `user:` or `public`; the file-system rules grant nothing).",
         ),
         (
-            "A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it. The requester "
-            "is a name and groups the caller states; there is no sign-in.",
+            "A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it. This guide "
+            "asks as a name and groups the caller states (the labeled stated mode); a Keycloak sign-in proves who is "
+            "asking instead (`docs/sign-in.md`).",
         ),
         ("src/kg_poc/docint/acl.py",),
         ("tests/unit/test_docint_protect.py",),
@@ -894,10 +895,13 @@ USE = [
             "chunk.",
             "`feedback` and `report` return an id; the report turned the decline into an entry in the gap log (next "
             "step).",
+            "Signed in, four business users asking the same question get different answers, a removal applies on the "
+            "next request and a rights change after `docs acl-refresh`: the sign-in walkthrough "
+            "(`docs/sign-in-walkthrough.md`) shows it with real output.",
         ),
         (
-            "There is no web screen: business users reach the system through the CLI. A screen would call the same "
-            "service.",
+            "There is no web screen: business users reach the system through the CLI or the HTTP API "
+            "(`./run.sh api`, a Keycloak bearer token on every request). A screen would call the same service.",
         ),
         ("src/kg_poc/docint/ops/feedback.py", "src/kg_poc/cli/ops.py"),
         ("tests/unit/test_docint_operate.py",),

@@ -179,7 +179,7 @@ Not applicable: The access rules are only captured here; they are stored later a
 ## Limits
 
 - Without ClamAV only local signatures are checked; install ClamAV for a real scan.
-- The requester is a name and groups the caller states; there is no sign-in. A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it.
+- This guide asks as a name and groups the caller states (the labeled stated mode); a Keycloak sign-in proves who is asking instead (`docs/sign-in.md`). A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it.
 - Encrypted files are stopped because they cannot be read without the password; there is no password flow.
 
 ## Next steps

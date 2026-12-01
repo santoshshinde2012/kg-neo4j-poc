@@ -60,4 +60,4 @@ Seventeen questions that stay open until the team decides. For each one the regi
 
 - The phase names and gate thresholds are a proposal. The proposal is four gates and a phase 0 to 4 rollout; the numbers (30 questions, 18 of 20 answers, and so on) are starting points that decision 11 replaces.
 - No rollout was run. The commands named here are the ones this repository has and tests.
-- The access layer here trusts the user and groups the caller states; there is no sign-in. Gate 3 assumes sign-in is in place before real documents are loaded.
+- The access layer takes who is asking from a Keycloak sign-in (`./run.sh auth login`, or a bearer token on the HTTP API); a typed name is a labeled offline mode. Gate 3 requires `KG_AUTH=oidc` before real documents are loaded.

@@ -246,7 +246,7 @@ Honest notes: no ClamAV is installed on this machine, so the malware scan is the
 line says so), see [protection](protection.md). The access rules are enforced on every question, and this file is labeled
 for the groups `risk` and `procurement`; set who is asking with `KG_USER` and `KG_GROUPS` (see [protection](protection.md)).
 
-**Limits.** No ClamAV is installed here, so the malware scan is the local signature check; the requester is a name and groups the caller states, there is no sign-in.
+**Limits.** No ClamAV is installed here, so the malware scan is the local signature check; this page asks as a name and groups the caller states (the labeled stated mode); a Keycloak sign-in proves who is asking instead (`docs/sign-in.md`).
 
 ### In the graph
 
@@ -2515,7 +2515,7 @@ Other limits that showed up on this page:
 - The page was captured with the offline fallbacks, so the embedder is a hashing stand-in: it matches words, not meaning. "What is the notice period?" is declined although the
   PDF holds the answer.
 - No ClamAV is installed here, so the malware scan is the local signature check.
-- The requester is a name and groups the caller states; there is no sign-in. Personal data masking is outside this page.
+- This page asks as a name and groups the caller states (the labeled stated mode); a Keycloak sign-in proves who is asking instead (`docs/sign-in.md`). Personal data masking is outside this page.
 - Version 1 keeps answering after version 2 is loaded unless it has a `valid_to` or is deleted.
 - Deleting every document leaves the `GraphRun` record of the last build.
 - One PDF has no cross-document links, so there is nothing to join to. The entity graph of several documents is in the

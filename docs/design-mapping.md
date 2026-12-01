@@ -76,6 +76,8 @@ is the map between the two. All paths are under `src/kg_poc/`. For every box of 
 | Audit, feedback, gaps, metrics | Append-only audit trail, thumbs, a gap log, metrics and a canary (`docint/ops/`) | Built as commands; no web screen |
 | Who is asking | Keycloak sign-in: the command line logs in with a device code, the HTTP API checks a bearer token on every request; group paths map to the source's groups (`auth/`, `adapters/auth/`, `api/`) | Built; typed names stay as a labeled offline mode ([sign-in](sign-in.md)) |
 | Rights changes | A group change in Keycloak applies on the next request (live) or at token expiry; a rights change at the source applies after `docs acl-refresh` (`auth/membership.py`, `docint/ops/acl_refresh.py`) | Built |
+| Unmapped principals | A source group rule no sign-in group grants, or a group path the map does not name, is denied and reported at intake and at every refresh (`auth/principals.py`, `docint/ops/principals.py`) | Built |
+| Leakage across users | Seeded random requesters, the same questions for several users, a planted note that says to ignore the rules, and no carry-over between requests (`tests/unit/test_leakage.py`) | Built |
 
 ## Partial and out of scope
 
