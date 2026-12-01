@@ -11,7 +11,7 @@ import pytest
 
 from kg_poc.adapters.docint.ollama_extractor import OllamaExtractor
 from kg_poc.cli import _parser, _run
-from kg_poc.cli_docs import docs_graph as _docs_graph
+from kg_poc.cli.docs import docs_graph as _docs_graph
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
 from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache, MemoryExtractionCache, cache_key
