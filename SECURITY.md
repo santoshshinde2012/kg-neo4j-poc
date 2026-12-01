@@ -8,9 +8,11 @@ host other than localhost.
 
 If you find a security problem in the code, the Docker setup or the dependencies:
 
-1. Open an issue at <https://github.com/santoshshinde2012/kg-neo4j-poc/issues> titled "Security", and describe the
-   area only. Please leave out exploit details, secrets and personal data.
-2. The maintainer will reply there to arrange a private way to share the rest.
+1. Report it privately: open <https://github.com/santoshshinde2012/kg-neo4j-poc/security/advisories/new> (the
+   "Report a vulnerability" button on the Security tab). Only the maintainer can read the report. Include the area, the
+   steps to reproduce and the version; leave out real secrets and personal data.
+2. If you cannot use that page, open an issue at <https://github.com/santoshshinde2012/kg-neo4j-poc/issues> titled
+   "Security" that names the area only. The maintainer will reply there to arrange a private way to share the rest.
 
 There is no bug bounty, and fixes are made on a best-effort basis. Only the latest commit on `main` is supported.
 

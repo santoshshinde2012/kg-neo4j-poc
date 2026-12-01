@@ -3,3 +3,6 @@ contact_links:
   - name: Read the walkthrough first
     url: https://github.com/santoshshinde2012/kg-neo4j-poc/blob/main/docs/walkthrough.md
     about: One small use case end to end, with real output and Neo4j Browser snapshots.
+  - name: Report a security problem privately
+    url: https://github.com/santoshshinde2012/kg-neo4j-poc/security/advisories/new
+    about: Only the maintainer can read the report. See SECURITY.md for what to include.
