@@ -12,6 +12,7 @@
 # deletes it and loads it back), so run
 # ./run.sh reset && ./run.sh up && ./run.sh demo afterwards if you want the normal demo state back.
 set -uo pipefail
+export KG_MODELS="${KG_MODELS:-offline}"  # the saved outputs must be the same on every machine
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 export KG_USER="${KG_USER:-analyst}" KG_GROUPS="${KG_GROUPS:-procurement,legal,risk,finance}"  # who is asking

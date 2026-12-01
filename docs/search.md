@@ -17,13 +17,25 @@ Search works on the stored chunks. Every chunk is indexed together with its wher
 | `keyword` | full-text search on `chunk_text` with the Cypher 25 SEARCH clause |
 | `vector` | cosine search on the vector index `chunk_vec`, again with SEARCH, filtered inside the index by document |
 | `hybrid` | both lists merged by reciprocal rank fusion: each list gives a chunk 1 / (60 + rank) and the sums decide. Raw scores (cosine and full-text) are never added |
-| `rerank` (default) | the fused list put in a better order by a re-rank step that rewards the question's words, the exact phrase and the document and section named in the where-am-I line |
+| `rerank` (default) | the fused list put in a better order by a re-rank step. With the local models it is a cross-encoder that reads the question and each chunk together; without them it is a word-overlap step that rewards the question's words, the exact phrase and the document and section named in the where-am-I line |
 
 `--as-of DATE` keeps only the document versions that were valid on that date, so a question asked about March sees version 1 of an agreement and a question about August sees version 2. Hidden content (comments, speaker notes, tracked changes) is never returned.
 
 ## Embeddings
 
-`docs index` embeds every chunk that may be searched, stores the vector, and saves the name of the embedding model on the chunk (`embedding_model`). The default embedder is a deterministic hashing embedder (256 dimensions): it needs no network and it matches shared words, not meaning. Set `KG_EMBED_MODEL` to use an Ollama embedding model instead; the vector size is learned from the model, and if it differs from the index the index is dropped and rebuilt with the new size. Changing the model means running `docs index` again, and the model name on each chunk shows which chunks were embedded with what.
+`docs index` embeds every chunk that may be searched, stores the vector, and saves the name of the embedding model on the chunk (`embedding_model`). Which embedder, re-ranker and name detector run is chosen by `KG_MODELS`:
+
+| | Local models (`./run.sh models`) | Offline fallbacks |
+|---|---|---|
+| Embeddings | `sentence-transformers/all-MiniLM-L6-v2`, 384 dimensions, pinned to one commit | A deterministic hashing embedder (256 dimensions). It needs nothing installed and matches shared words, not meaning |
+| Re-ranking | `cross-encoder/ms-marco-MiniLM-L6-v2`, pinned to one commit | The word-overlap re-ranker (`OverlapReranker`) |
+| Names in personal-data masking | spaCy `en_core_web_sm` (see [protection](protection.md#personal-data-is-masked-before-the-indexes)) | Patterns only, no names |
+
+`auto` (the default) uses the local models when they are installed and downloaded and otherwise the fallbacks with one warning; `local` insists and stops with the command to run; `offline` never loads them. `KG_EMBED_MODEL` still selects an Ollama embedding model, and wins for embeddings. The models load on first use, so commands that never embed or re-rank start as fast as before, and nothing is ever downloaded except by `./run.sh models`.
+
+The vector size is learned from the model. If it differs from the index, `docs index` drops the index and builds it again with the new size, and a question asked before that is refused with a message that says to run `docs index`, instead of searching vectors of another size. Changing the model therefore means running `docs index` again; the model name on each chunk shows which chunks were embedded with what.
+
+`./run.sh models test` runs the golden questions (41 of 43 pass without Neo4j, the same two counting questions need it) and the 86 red-team cases on the real models too. They pass with unchanged thresholds. They found one real problem on the way: the small name model takes product names such as "Omega Bolt" and defined terms such as "the Supplier" for people, which erased words a question needed. Names are therefore looked for in prose and in person columns only, and a name that follows an article, ends in a company word or is a part of a document (Annex B) is left alone.
 
 The vector index is created with the server's defaults. On the Neo4j used here, that means binary quantization; the POC does not measure recall with and without it.
 

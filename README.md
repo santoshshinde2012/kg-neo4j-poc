@@ -353,7 +353,12 @@ Needs Docker and [uv](https://docs.astral.sh/uv/). The sample data is in the rep
 
 Then try the documents: `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance` (who is asking; every question reads
 only the documents its access rules allow, see [protection](docs/protection.md)), then `./run.sh docs ingest` and
-`./run.sh docs ask "..."`. Every command is in the
+`./run.sh docs ask "..."`.
+
+Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
+a spaCy name model (about 1 GB of libraries and 180 MB of model files, once, pinned in `uv.lock` and to model commits).
+Until you run it the hashing and word-overlap fallbacks are used; `KG_MODELS=offline` forces them (the saved guides were
+captured that way). Every command is in the
 [CLI reference](docs/cli.md), every setting in the [configuration reference](docs/configuration.md), and the full
 [quick start](docs/reference.md#quick-start) has the prerequisites and the other ways in.
 

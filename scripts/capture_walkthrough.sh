@@ -13,6 +13,7 @@
 # It deletes the demo data first (./run.sh reset) and ends with the data deleted and Neo4j stopped, so run ./run.sh up
 # and ./run.sh demo afterwards if you want the normal demo state back.
 set -uo pipefail
+export KG_MODELS="${KG_MODELS:-offline}"  # the saved outputs must be the same on every machine
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 OUT="$ROOT/examples/walkthrough/output"

@@ -86,6 +86,7 @@ from kg_poc.wiring.docint_ingest import (
     redactor_for,
     scanner_for,
 )
+from kg_poc.wiring.docint_models import model_kit_for
 from kg_poc.wiring.docint_ops import build_ops_services, build_ops_sinks
 from kg_poc.wiring.docint_qa import QaServices, build_qa_services
 from kg_poc.wiring.docint_search import build_search_services
@@ -351,8 +352,9 @@ def _wire(
 def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices:
     """Connect the document-intelligence services to the stores."""
     graph_services = build_graph_services(settings, st.docs, st.entities, st.communities, st.detector, clock=clock)
-    search_services = build_search_services(settings, st.docs, st.chunk_search)
-    redactor = redactor_for(settings)
+    kit = model_kit_for(settings)
+    search_services = build_search_services(st.docs, st.chunk_search, kit)
+    redactor = redactor_for(settings, kit.name_detectors)
     docint_pipeline = build_docint_pipeline(
         guard=read_guard_for(settings),
         ocr=ocr_for(settings),

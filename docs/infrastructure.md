@@ -27,6 +27,30 @@ If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/
 | Workflow tool that can retry and resume | Long jobs survive a crash | The extraction cache keyed by chunk text, extractor and prompt version means a rebuild after a crash makes no new model calls |
 | Secret manager, TLS, alerting | Basic production hygiene | `.env` and plain Bolt on loopback; see the [production table](reference.md#production-readiness) |
 
+## Local models
+
+Three small models run on the machine itself, with no key and no network after the one-time download. Nothing downloads
+until you run `./run.sh models` (`./run.sh models status` shows what is in place, `./run.sh models test` runs the tests
+that load them).
+
+| Model | What it does | Pinned to | Size |
+|---|---|---|---|
+| `sentence-transformers/all-MiniLM-L6-v2` | Embeddings for the vector index (384 dimensions) | commit `1110a243` | about 90 MB |
+| `cross-encoder/ms-marco-MiniLM-L6-v2` | Re-ranks the fused search results | commit `233902d2` | about 90 MB |
+| spaCy `en_core_web_sm` 3.8.0 | Finds person names for personal-data masking | the wheel and its hash in `uv.lock` | about 15 MB |
+
+The Python libraries (PyTorch, sentence-transformers, spaCy and what they need) are the `models` dependency group in
+`pyproject.toml`, locked in `uv.lock`; they add about 1 GB to `.venv`. The model files go to `.models/` (git-ignored,
+`KG_MODELS_DIR` moves it), which `./run.sh reset` leaves alone. A rerun of `./run.sh models` resumes a broken download.
+The first question after a start loads the models, which takes a few seconds; commands that never embed or re-rank do
+not load them. They run on the CPU.
+
+Without them everything still works on the offline fallbacks: the hashing embedder, the word-overlap re-ranker and
+pattern-only masking. They sit behind the same ports (`ChunkEmbedder`, `Reranker`, `PiiDetector`), and
+`KG_MODELS=offline` selects them; unit tests use them or small fakes, and only `tests/unit/test_real_models.py` loads the
+real models. After switching models run `./run.sh docs index`: the vector index is rebuilt at the new size and every
+chunk is embedded again.
+
 ## Scaling
 
 - Ingest is bulk work: add workers that each take a share of the files. The pipeline is a function from entries to a build (`DocIntPipeline.build`), so a queue can hand it batches.
@@ -54,7 +78,7 @@ If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/
 
 **Do long-context models make retrieval unnecessary?** No. A model that reads a whole folder still cannot show which page proves a claim, cannot tell which version was valid on a date, and costs more per question than reading three chunks. Retrieval gives a citation, a date filter and a small bill; a long context helps with the last step, reading the retrieved pages. The proof of concept keeps retrieval and checks every claim against the cited text.
 
-**Does it work for other languages?** Not in version 1. Chunking, the extraction rules, the personal-data patterns and the hashing embedder assume English. A multilingual embedding model and per-language rules are the first things to add. It is decision 9 in the register.
+**Does it work for other languages?** Not in version 1. Chunking, the extraction rules, the personal-data patterns, the local embedding and re-ranking models and the name model assume English. A multilingual embedding model and per-language rules are the first things to add. It is decision 9 in the register.
 
 **Do the lighter graph methods replace this?** They are different trade-offs. The table says which behavior of this proof of concept each one resembles, and which would need a pilot to compare.
 

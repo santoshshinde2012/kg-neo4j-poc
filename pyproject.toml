@@ -42,12 +42,20 @@ dev = [
     "pytest-cov>=7",
     "fonttools>=4.55",
 ]
+models = [
+    "en-core-web-sm",
+    "sentence-transformers>=6.3.0",
+    "spacy>=3.8.18",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts"]  # the helper scripts import each other as top-level modules, as they do when run directly
-addopts = "-ra --strict-markers"
-markers = ["integration: tests that need the throwaway Neo4j test container (./run.sh integration)"]
+addopts = "-ra --strict-markers -m 'not models'"
+markers = [
+    "integration: tests that need the throwaway Neo4j test container (./run.sh integration)",
+    "models: tests that run the real local models (./run.sh models test); skipped unless the models are downloaded",
+]
 
 [tool.coverage.run]
 source = ["kg_poc"]
@@ -98,5 +106,17 @@ module = ["fpdf", "fpdf.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["cairosvg", "playwright", "playwright.*", "fontTools", "fontTools.*"]
+module = [
+    "cairosvg",
+    "playwright",
+    "playwright.*",
+    "fontTools",
+    "fontTools.*",
+    "sentence_transformers",
+    "spacy",
+    "huggingface_hub",
+]
 ignore_missing_imports = true
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }

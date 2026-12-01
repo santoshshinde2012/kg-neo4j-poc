@@ -52,6 +52,8 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_MALWARE_SCANNER` | `auto` | `auto` uses ClamAV only when a test scan succeeds, else the local signature check. `clamav` requires ClamAV and holds a file it cannot scan. `signature` keeps the local check only. `stub` scans nothing |
 | `KG_SPEND_CAP` | empty | A limit in US dollars. `docs ingest` and `docs reingest` estimate their cost before they start (the pages they will read times the cost per 1,000 pages that earlier ingests measured, see `docs metrics`) and stop with exit status 3 when the estimate is over the limit. Empty means no cap. `0` stops every run with a measured cost. With no earlier ingest there is nothing to estimate from, so the first run goes ahead |
 | `KG_COMMUNITIES` | `auto` | `auto` and `leiden` group communities with the Leiden algorithm of Neo4j Graph Data Science (memory backend: plain-Python Louvain). `louvain` forces the plain-Python method on Neo4j too |
+| `KG_MODELS` | `auto` | `auto` uses the local models (embeddings, re-ranker, name detection) when they are installed and downloaded, and the offline fallbacks (hashing, word overlap, patterns only) otherwise, with one warning. `local` requires them and stops with the fix when they are missing. `offline` never loads them. `KG_EMBED_MODEL` (Ollama) still wins for embeddings when set |
+| `KG_MODELS_DIR` | `.models/` | where `./run.sh models` puts the downloaded model files (about 180 MB). Kept when `./run.sh reset` deletes `.state/` |
 | `KG_PII` | `on` | `on` masks personal data before any index sees the text. `off` keeps the text as read |
 
 ## Compose and ports

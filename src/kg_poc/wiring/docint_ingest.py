@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 
 from kg_poc.adapters.docint.apple_vision import AppleVisionOcr
 from kg_poc.adapters.docint.clamav import ClamAvScanner, clamav_ready
@@ -36,7 +36,13 @@ from kg_poc.docint.pdf.text import TextExtractor
 from kg_poc.docint.pictures import PictureReader
 from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import BlockReader, ReadGuard
-from kg_poc.docint.privacy.redaction import DEFAULT_PII_DETECTORS, BlockRedactor, NoRedaction, PatternRedactor
+from kg_poc.docint.privacy.redaction import (
+    DEFAULT_PII_DETECTORS,
+    BlockRedactor,
+    NoRedaction,
+    PatternRedactor,
+    PiiDetector,
+)
 from kg_poc.docint.readers.csv_reader import DelimitedTableReader
 from kg_poc.docint.readers.docx import DocxReader
 from kg_poc.docint.readers.epub import EpubReader
@@ -108,11 +114,11 @@ def scanner_for(settings: Settings) -> MalwareScanner | None:
     return None
 
 
-def redactor_for(settings: Settings) -> BlockRedactor:
-    """Choose the personal-data redactor named in the settings."""
+def redactor_for(settings: Settings, names: Sequence[PiiDetector] = ()) -> BlockRedactor:
+    """Choose the personal-data redactor named in the settings. Name detectors run after the pattern detectors."""
     if settings.pii == "off":
         return NoRedaction()
-    return PatternRedactor([d() for d in DEFAULT_PII_DETECTORS])
+    return PatternRedactor([d() for d in DEFAULT_PII_DETECTORS], names)
 
 
 def chart_interpreters_for(settings: Settings) -> list[ChartInterpreter]:

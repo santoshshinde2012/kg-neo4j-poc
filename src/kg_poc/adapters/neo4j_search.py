@@ -13,6 +13,7 @@ from typing import Any, Final, LiteralString
 from neo4j import Driver
 
 from kg_poc.adapters.neo4j_docint import _chunk_from
+from kg_poc.config import ConfigError
 from kg_poc.docint.model import Chunk
 from kg_poc.docint.search.model import Hit, SearchFilter
 
@@ -89,8 +90,15 @@ class Neo4jChunkSearcher:
 
     def vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]:
         """Return the chunks nearest to the vector, honoring the filter."""
-        if not self._run(_SHOW):
+        existing = self._run(_SHOW)
+        if not existing:
             return []
+        have = existing[0]["options"]["indexConfig"].get("vector.dimensions")
+        if have != len(vector):
+            raise ConfigError(
+                f"the vector index holds {have}-number vectors but the embedding model gives {len(vector)}; "
+                "the chunks were embedded with another model. Run ./run.sh docs index to embed them again"
+            )
         if flt.doc_ids is None:
             rows = self._run(_VECTOR, vec=list(vector), top_k=max(VECTOR_TOP_K, limit), limit=limit)
         else:

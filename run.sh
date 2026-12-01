@@ -75,7 +75,7 @@ preflight() {
   docker compose version >/dev/null 2>&1 || die "'docker compose' (v2) is not available. Update Docker."
   guard_project
   command -v uv >/dev/null || die "uv not found. Install it from https://docs.astral.sh/uv/ and retry."
-  uv sync --quiet --locked || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
+  uv sync --quiet --locked --inexact || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
 }
 
 port_free_or_ours() {  # $1 port, $2 compose service
@@ -111,6 +111,11 @@ Start and explore
                           search | search-eval | ask | ask-eval | redact | audit | gaps | gap-close | report | feedback |
                           metrics | quality | canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run]
                           [--prune]
+
+Local models (optional; without them the offline fallbacks are used, see KG_MODELS)
+  models [install]        install the model libraries (about 1 GB) and download the pinned models (about 180 MB)
+  models status           which local models are installed and downloaded
+  models test             run the tests that load the real models
 
 Verify
   check                   ruff lint, ruff format check, mypy --strict
@@ -262,6 +267,27 @@ case "$cmd" in
     [ "$#" -ge 1 ] || usage_error "docs needs an action: ingest, show or check"
     preflight; need_neo4j
     kg docs "$@"
+    ;;
+  models)
+    command -v uv >/dev/null || die "uv not found. Install it from https://docs.astral.sh/uv/ and retry."
+    action="${1:-install}"
+    case "$action" in
+      install)
+        echo "Installing the model libraries (PyTorch, sentence-transformers, spaCy: about 1 GB) from uv.lock ..."
+        uv sync --locked --inexact --group models || die "could not install the model libraries (see the message above)."
+        uv run --locked --group models python -m kg_poc.adapters.docint.local_models fetch \
+          || die "the model download failed. Check the network and run ./run.sh models again; it resumes."
+        echo "Done. Local models are used when KG_MODELS is auto (the default) or local; set KG_MODELS=offline to turn them off."
+        echo "Chunks embedded with another model are re-embedded by './run.sh docs index'."
+        ;;
+      status) uv run --locked python -m kg_poc.adapters.docint.local_models status ;;
+      test)
+        shift
+        KG_TEST_MODELS=local uv run --locked --group models pytest -m "" -q -p no:cacheprovider \
+          tests/unit/test_real_models.py tests/unit/test_golden_set.py tests/unit/test_red_team.py "$@"
+        ;;
+      *) usage_error "models needs an action: install, status or test" ;;
+    esac
     ;;
   ingest-report)
     command -v uv >/dev/null || die "uv not found."

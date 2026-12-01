@@ -146,6 +146,22 @@ def test_neo4j_vector_index_is_rebuilt_when_the_dimension_changes(driver: Driver
     searcher.reset_all()
 
 
+def test_neo4j_vector_search_says_so_when_the_model_changed_and_the_chunks_were_not_embedded_again(
+    driver: Driver,
+) -> None:
+    from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
+    from kg_poc.config import ConfigError
+    from kg_poc.docint.search.model import SearchFilter
+
+    searcher = Neo4jChunkSearcher(driver)
+    searcher.reset_all()
+    searcher.ensure_index(8)
+    with pytest.raises(ConfigError, match=r"holds 8-number vectors.*gives 384.*docs index"):
+        searcher.vector_hits(tuple([0.1] * 384), 3, SearchFilter())
+    assert searcher.vector_hits(tuple([0.1] * 8), 3, SearchFilter()) == []
+    searcher.reset_all()
+
+
 def test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema(driver: Driver) -> None:
     from kg_poc.adapters.neo4j_docint import Neo4jDocStore
     from tests.contracts.docstore_contract import sample_build

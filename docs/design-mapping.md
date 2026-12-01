@@ -46,10 +46,10 @@ is the map between the two. All paths are under `src/kg_poc/`. For every box of 
 
 | Part of the step | In the POC | Status |
 |---|---|---|
-| Embeddings | A hashing embedder that needs no network, or an Ollama embedding model when `KG_EMBED_MODEL` is set (`docint/search/embedding.py`) | Partial: the default matches words, not meaning |
+| Embeddings | A local sentence-transformers model (`adapters/docint/sentence_embedder.py`), or an Ollama model when `KG_EMBED_MODEL` is set, or a hashing embedder as the offline fallback (`docint/search/embedding.py`) | Built with the local models (`./run.sh models`); partial offline, where the fallback matches words, not meaning |
 | Keyword index | Neo4j full-text index, or a file index offline (`adapters/neo4j_docint.py`, `docint/search/retrievers.py`) | Built |
 | Ranked merge | Reciprocal rank fusion of the vector and keyword lists (`docint/search/retrievers.py`) | Built |
-| Re-rank | A word-overlap re-ranker behind a port (`docint/search/rerank.py`) | Partial: not a learned model |
+| Re-rank | A cross-encoder (`adapters/docint/cross_encoder_reranker.py`), with the word-overlap re-ranker as the offline fallback, both behind one port (`docint/search/rerank.py`) | Built with the local models; partial offline |
 | Access filter | Inside both indexes, so a chunk the requester may not read never ranks (`docint/search/service.py`) | Built |
 
 ### Steps 4 to 6: Knowledge graph
