@@ -194,6 +194,11 @@ CONCEPTS: dict[str, str] = {
     "entity-score": "target-arrow",
     "search-score": "radar-2",
     "quality-score": "chart-radar",
+    # signing in: the identity provider, its tokens and what it refuses
+    "identity-provider": "shield-check",
+    "token": "id",
+    "device-login": "device-laptop",
+    "refused": "ban",
 }
 
 

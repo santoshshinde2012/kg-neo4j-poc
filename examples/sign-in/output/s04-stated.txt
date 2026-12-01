@@ -1,0 +1,14 @@
+note: asking as 'leo' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+[COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+I could not find this. I looked in documents (rerank search).
+  Why: the information is not in the documents
+
+Related, not an answer:
+  [E1] Supplier Services Contract for Project Orion 1, page 1, 1. Scope (valid from 2026-03-01): This contract is between Acme Corp and A.B.C. Ltd for Project Orion. The Supplier provides Widget-X 
+  [E2] Acme Supply Agreement 1, page 1, 1. Parties (valid from 2026-01-01 to 2026-06-30): This agreement is made between Acme Corp ("the Customer") and ABC Ltd ("the Supplier"). It covers th
+  [E3] Acme Supply Agreement 1, page 1, 2. Products and price (valid from 2026-01-01 to 2026-06-30): Table with 2 rows. Columns: Product, Unit price (USD), Minimum order.
+Widget-X | 12.00 | 500
+Sensor-
+
+Ask with other words, name the document, or send the file that holds the answer.

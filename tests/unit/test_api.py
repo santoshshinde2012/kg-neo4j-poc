@@ -102,8 +102,13 @@ def test_health_needs_no_token_and_every_other_route_does(app: App, idp: FakeIss
     assert c.get("/healthz").json() == {"status": "ok"}
     reply = c.post("/v1/ask", json={"question": RISK})
     assert reply.status_code == 401
-    assert reply.headers["WWW-Authenticate"].startswith('Bearer realm="kgpoc", error="invalid_token"')
-    assert c.get("/v1/whoami", headers={"Authorization": "Basic dXNlcjpwYXNz"}).status_code == 401
+    assert reply.headers["WWW-Authenticate"] == 'Bearer realm="kgpoc"'  # no token: a challenge without an error code
+    assert reply.json() == {"detail": "sign-in needed: no token"}
+    basic = c.get("/v1/whoami", headers={"Authorization": "Basic dXNlcjpwYXNz"})
+    assert basic.status_code == 401
+    assert "no token" in basic.text
+    bad = c.post("/v1/ask", json={"question": RISK}, headers={"Authorization": "Bearer x.y"})
+    assert bad.headers["WWW-Authenticate"].startswith('Bearer realm="kgpoc", error="invalid_token"')
     assert c.get("/docs").status_code == 404
     assert c.get("/openapi.json").status_code == 404
 

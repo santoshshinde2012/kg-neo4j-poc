@@ -1,0 +1,31 @@
+s01-auth-up	./run.sh	auth	up
+s01-auth-status	./run.sh	auth	status
+s02-ingest	./run.sh	docs	ingest
+s02-index	./run.sh	docs	index
+s02-graph	./run.sh	docs	graph	build
+s03-login	./run.sh	auth	login
+s03-whoami	./run.sh	auth	whoami
+s04-ask	./run.sh	docs	ask	What is the single-source risk for Widget-X?
+s04-stated	./run.sh	docs	ask	What is the single-source risk for Widget-X?	--user	leo	--group	legal
+s04-logout	./run.sh	auth	logout
+s04-after-logout	./run.sh	docs	ask	What is the single-source risk for Widget-X?
+s05-health	curl	-s	http://127.0.0.1:18000/healthz
+s05-no-token	P	raw-ask		What is the single-source risk for Widget-X?
+s05-bad-token	P	raw-ask	not-a-token	What is the single-source risk for Widget-X?
+s05-sign-in	P	token	priya	leo	ravi	dana
+s05-whoami	P	whoami	ravi
+s06-risk	P	ask	What is the single-source risk for Widget-X?	priya	leo	ravi	dana
+s06-master	P	ask	What are the payment terms in the vendor master data?	priya	dana
+s07-remove	P	group	ravi	remove	/risk
+s07-ask	P	ask	What is the single-source risk for Widget-X?	ravi
+s07-add	P	group	ravi	add	/risk
+s07-ask-again	P	ask	What is the single-source risk for Widget-X?	ravi
+s08-dry-run	./run.sh	docs	acl-refresh	results/sign-in/corpus	--dry-run
+s08-refresh	./run.sh	docs	acl-refresh	results/sign-in/corpus	--by	the sign-in walkthrough
+s08-ask	P	ask	What is the single-source risk for Widget-X?	leo
+s08-restore	./run.sh	docs	acl-refresh	data/docint/corpus	--by	the sign-in walkthrough
+s08-ask-again	P	ask	What is the single-source risk for Widget-X?	leo
+s09-audit-ask	./run.sh	docs	audit	--action	ask
+s09-audit-denied	./run.sh	docs	audit	--action	access_denied
+s09-audit-acl	./run.sh	docs	audit	--action	acl_change
+s10-forget	P	forget

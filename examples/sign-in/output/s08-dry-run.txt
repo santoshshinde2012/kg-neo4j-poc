@@ -1,0 +1,3 @@
+would update VENDOR-RISKS@1: group:risk, group:procurement, fs-owner:santosh, fs-mode:-rw-r--r-- -> group:risk, group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
+  added:   group:legal
+1 changed, 7 unchanged

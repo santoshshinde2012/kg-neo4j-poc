@@ -13,7 +13,7 @@ from .theme import THEMES, Theme
 IMAGES = Path(__file__).resolve().parents[2] / "docs" / "images"
 
 # Figures whose name starts with one of these go in that folder, beside the screenshots of the same page.
-FOLDERS = ("one-pdf",)
+FOLDERS = ("one-pdf", "sign-in")
 
 
 def folder_for(name: str, out: Path = IMAGES) -> Path:

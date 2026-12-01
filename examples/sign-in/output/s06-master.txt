@@ -1,0 +1,7 @@
+question: What are the payment terms in the vendor master data?
+priya  HTTP 200  COULD NOT ANSWER
+       sources: (none)
+       answer:  I could not find this. I looked in documents (rerank search).
+dana   HTTP 200  COULD NOT ANSWER
+       sources: (none)
+       answer:  I could not find this. I looked in documents (rerank search).

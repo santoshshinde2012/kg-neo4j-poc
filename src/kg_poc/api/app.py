@@ -69,17 +69,22 @@ class SearchBody(BaseModel):
     as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+NO_TOKEN = "no token"  # noqa: S105 - a refusal reason, not a secret
+
+
 def _client(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
 def _unauthorized(reason: str) -> HTTPException:
-    """401 with the RFC 6750 header. The reason is a short phrase, never the token."""
-    return HTTPException(
-        status_code=401,
-        detail=f"sign-in needed: {reason}",
-        headers={"WWW-Authenticate": f'Bearer realm="kgpoc", error="invalid_token", error_description="{reason}"'},
-    )
+    """401 with the RFC 6750 header. The reason is a short phrase, never the token.
+
+    A request with no token gets the challenge without an error code, as RFC 6750 section 3.1 asks.
+    """
+    challenge = 'Bearer realm="kgpoc"'
+    if reason != NO_TOKEN:
+        challenge += f', error="invalid_token", error_description="{reason}"'
+    return HTTPException(status_code=401, detail=f"sign-in needed: {reason}", headers={"WWW-Authenticate": challenge})
 
 
 class Gate:
@@ -100,7 +105,7 @@ class Gate:
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
         try:
             if scheme.lower() != "bearer" or not token.strip():
-                raise TokenRejectedError("missing claim", "no bearer token")
+                raise TokenRejectedError(NO_TOKEN, "no bearer token")
             identity = self._verifier.verify(token.strip())
         except TokenRejectedError as exc:
             wait = self._failures.allow(_client(request))

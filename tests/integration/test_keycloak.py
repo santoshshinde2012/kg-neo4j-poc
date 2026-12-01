@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from keycloak_browser import sign_in
 from kg_poc.adapters.auth.http import UrllibHttp
 from kg_poc.adapters.auth.jwks import HttpSigningKeys
 from kg_poc.adapters.auth.keycloak_admin import KeycloakMembership
@@ -27,7 +28,6 @@ from kg_poc.config import Settings
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.contracts.docstore_contract import CORPUS
-from tests.integration.browser_login import sign_in
 from tests.integration.keycloak_fixture import ThrowawayKeycloak, keycloak  # noqa: F401 - the fixture
 
 pytestmark = pytest.mark.integration

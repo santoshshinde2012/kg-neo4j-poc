@@ -1,4 +1,8 @@
-"""A scripted browser for the throwaway Keycloak: fills the real login page, as a person would. Tests only."""
+"""A scripted browser for a local Keycloak: fills the real login page, as a person would.
+
+Only the integration tests and the sign-in capture use it, against loopback servers with made-up demo users. It is not
+part of the installed package and no command of the program calls it.
+"""
 
 from __future__ import annotations
 
