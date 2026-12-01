@@ -75,6 +75,7 @@ def test_the_command_line_is_one_package_that_nothing_else_imports() -> None:
         "__init__.py",
         "__main__.py",
         "args.py",
+        "auth.py",
         "docs.py",
         "failure.py",
         "ops.py",

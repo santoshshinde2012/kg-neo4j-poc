@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
-from kg_poc.auth.model import Identity
+from kg_poc.auth.model import DevicePrompt, Identity, Tokens
 
 
 class SigningKeys(Protocol):
@@ -29,4 +29,40 @@ class Clock(Protocol):
 
     def __call__(self) -> float:
         """Return the current time."""
+        ...
+
+
+class TokenStore(Protocol):
+    """Keeps the signed-in tokens between commands (the macOS Keychain in practice)."""
+
+    def load(self) -> Tokens | None:
+        """Return the stored tokens, or None."""
+        ...
+
+    def save(self, tokens: Tokens) -> None:
+        """Store the tokens, replacing any earlier ones."""
+        ...
+
+    def clear(self) -> None:
+        """Forget the tokens. Clearing an empty store is not an error."""
+        ...
+
+
+class LoginFlow(Protocol):
+    """The identity provider's login endpoints."""
+
+    def device(self, show: Callable[[DevicePrompt], None]) -> Tokens:
+        """Run the device code login: ``show`` tells the person where to approve; this waits until they do."""
+        ...
+
+    def browser(self, show: Callable[[str], None]) -> Tokens:
+        """Run the authorization code login with PKCE on a loopback redirect; ``show`` gets the URL to open."""
+        ...
+
+    def refresh(self, refresh_token: str) -> Tokens:
+        """Exchange a refresh token for new tokens, or raise ``LoginError``."""
+        ...
+
+    def revoke(self, refresh_token: str) -> None:
+        """End the session the refresh token belongs to."""
         ...

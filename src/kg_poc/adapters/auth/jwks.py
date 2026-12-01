@@ -46,7 +46,7 @@ class HttpSigningKeys:
 
     def __init__(
         self,
-        url: str,
+        url: str | Callable[[], str],
         *,
         ttl: float = 300.0,
         min_refresh: float = 30.0,
@@ -54,8 +54,10 @@ class HttpSigningKeys:
         fetch: Fetch = http_fetch,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """Create the key cache. Nothing is fetched until the first token arrives."""
-        self._url = check_url(url, "the JWKS URL")
+        """Create the key cache. ``url`` may be a function (read from discovery); nothing is fetched before a token."""
+        self._url_source = url if callable(url) else (lambda: url)
+        if isinstance(url, str):
+            check_url(url, "the JWKS URL")
         self._ttl = ttl
         self._min_refresh = min_refresh
         self._timeout = timeout
@@ -79,15 +81,17 @@ class HttpSigningKeys:
 
     def _refresh(self, now: float, *, keep_old: bool) -> None:
         self._attempted_at = now
+        url = "the identity provider"
         try:
-            data = json.loads(self._fetch(self._url, self._timeout))
-        except (OSError, ValueError) as exc:
+            url = check_url(self._url_source(), "the JWKS URL")
+            data = json.loads(self._fetch(url, self._timeout))
+        except (OSError, ValueError, AuthError) as exc:
             if keep_old and self._keys:
                 return  # the provider is unreachable: keep the keys we have until they go stale
-            raise AuthError(f"could not read the signing keys from {self._url}: {exc}") from exc
+            raise AuthError(f"could not read the signing keys from {url}: {exc}") from exc
         keys = data.get("keys") if isinstance(data, dict) else None
         if not isinstance(keys, list):
-            raise AuthError(f"{self._url} did not return a JSON Web Key Set")
+            raise AuthError(f"{url} did not return a JSON Web Key Set")
         self._keys = {
             str(k["kid"]): k for k in keys if isinstance(k, dict) and k.get("kid") and k.get("use", "sig") == "sig"
         }

@@ -47,6 +47,22 @@ overwritten). It holds:
 - token and session limits: access tokens live 300 seconds, refresh tokens rotate and cannot be reused, brute-force
   protection is on, passwords need at least 12 characters, and admin events are recorded.
 
+## Sign in from the command line
+
+```bash
+./run.sh auth login            # device code: open the page it prints, check the code, approve
+./run.sh auth login --browser  # or: this machine's browser, PKCE with a 127.0.0.1 redirect on a free port
+./run.sh auth whoami           # the user and the group paths, read from a checked access token
+./run.sh auth logout           # end the session at Keycloak and forget the tokens
+```
+
+Both logins use PKCE (S256), which the realm requires, and neither sends a password to this program. The tokens are
+kept in the system credential store (the macOS Keychain, service `kgpoc`), never in `.env`, a file or the environment;
+a plaintext or missing credential store is refused. An access token lives five minutes and is renewed from the refresh
+token when it is within 30 seconds of expiry. The refresh token rotates on every use, so a copied one stops working.
+When the session ends (sign-out, idle for 30 minutes, an administrator ending it, or the user disabled), the next
+command says to sign in again and removes the stored tokens.
+
 ## How a token is checked
 
 Every access token is checked on this machine before anything is read (`src/kg_poc/auth/verify.py`, following RFC 8725
