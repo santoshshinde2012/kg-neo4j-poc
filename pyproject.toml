@@ -18,11 +18,13 @@ requires-python = ">=3.12"
 authors = [{ name = "Santosh Shinde" }]
 urls = { Homepage = "https://github.com/santoshshinde2012/kg-neo4j-poc", Repository = "https://github.com/santoshshinde2012/kg-neo4j-poc", Issues = "https://github.com/santoshshinde2012/kg-neo4j-poc/issues" }
 dependencies = [
+    "fastapi>=0.165,<1",
     "keyring>=25.7,<26",
     "neo4j>=6.4,<7",
     "pillow>=11,<14",
     "pyjwt[crypto]>=2.15,<3",
     "pypdf>=7.2,<8",
+    "uvicorn>=0.55,<1",
 ]
 
 [project.scripts]
@@ -43,6 +45,7 @@ dev = [
     "fpdf2>=2.9",
     "pytest-cov>=7",
     "fonttools>=4.55",
+    "httpx>=0.28",
 ]
 models = [
     "en-core-web-sm",

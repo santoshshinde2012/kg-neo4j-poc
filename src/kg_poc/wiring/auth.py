@@ -92,3 +92,10 @@ def signed_in_requester(
     identity = kit.session.identity()
     groups = current_groups(identity, membership or membership_source(settings))
     return requester_for(identity, principal_map(settings), groups=groups)
+
+
+def build_api_verifier(settings: Settings, http: Http | None = None) -> JwtVerifier:
+    """The API's verifier: the realm's tokens for the kgpoc-api audience, from any client of the realm."""
+    client = http or UrllibHttp()
+    login = OidcLogin(settings.oidc_issuer, settings.oidc_client, http=client)
+    return build_verifier(settings, login, client)

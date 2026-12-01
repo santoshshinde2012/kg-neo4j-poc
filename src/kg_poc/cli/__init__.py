@@ -26,6 +26,7 @@ from kg_poc.cli.docs import add_docs_parser, run_docs
 from kg_poc.cli.failure import report_failure
 from kg_poc.cli.release import add_health_parser, add_release_parser, run_health, run_release
 from kg_poc.cli.requester import attach_sign_in
+from kg_poc.cli.serve import add_serve_parser, run_serve
 from kg_poc.composition import App, build_app
 from kg_poc.config import LOG_LEVELS, Settings
 from kg_poc.demo import run_demo
@@ -69,6 +70,7 @@ def _parser() -> argparse.ArgumentParser:
     add_health_parser(sub)
     add_docs_parser(sub)
     add_auth_parser(sub)
+    add_serve_parser(sub)
 
     sub.add_parser("demo", help="reset, seed v1, ask the sample questions, then exercise the release protocol")
     return p
@@ -127,6 +129,7 @@ RUNNERS: dict[str, Runner] = {
     "health": run_health,
     "demo": _demo,
     "docs": run_docs,
+    "serve": run_serve,
 }
 
 

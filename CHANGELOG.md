@@ -14,6 +14,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
   code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
   `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
+- The HTTP API (`./run.sh api`, `kgpoc serve`): `POST /v1/ask`, `POST /v1/search`, `GET /v1/whoami` for callers with
+  a Keycloak bearer token, through the same access guard. Tokens are checked on every request; per-user and
+  failed-token rate limits, a body limit, a time limit, bounded concurrency, no OpenAPI page, `Cache-Control:
+  no-store`. Settings `KG_API_HOST`, `KG_API_PORT`, `KG_API_RATE`, `KG_API_TIMEOUT`, `KG_API_MAX_BODY`,
+  `KG_API_CONCURRENCY`.
 - `KG_MEMBERSHIP=token | live`: group removals take effect at token expiry (default), or within `KG_MEMBERSHIP_TTL`
   seconds when read live from Keycloak by the `kgpoc-sync` service account (`view-users` only). A disabled account
   is refused, and a failed live read refuses the question.

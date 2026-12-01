@@ -101,6 +101,14 @@ See [sign-in](sign-in.md).
 
 `uv run kgpoc auth login`, `uv run kgpoc auth whoami` and `uv run kgpoc auth logout` are the same commands.
 
+## HTTP API: `serve`
+
+| Command | Arguments | What it does |
+|---|---|---|
+| `./run.sh api` | `--host`, `--port` | run the HTTP API (`uv run kgpoc serve`): `POST /v1/ask`, `POST /v1/search`, `GET /v1/whoami` with a Keycloak bearer token, and `GET /healthz`. Needs Neo4j and Keycloak |
+
+`uv run kgpoc serve` is the same command.
+
 ## Wrapper commands that are not in the Python command line
 
 These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text of each.

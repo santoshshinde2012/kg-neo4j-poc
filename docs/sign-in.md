@@ -84,6 +84,28 @@ stated name), the user the question was asked as (`actor`), how that was establi
 withheld, its id. A stated name is never proof: anyone at the keyboard can type one. Use `KG_AUTH=oidc` wherever that
 matters.
 
+## The HTTP API
+
+```bash
+./run.sh api      # http://127.0.0.1:18000 (needs Neo4j and Keycloak up)
+```
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /healthz` | none, no token | `{"status": "ok"}` |
+| `GET /v1/whoami` | none | the user, the mapped groups, who asked and the basis (`token`) |
+| `POST /v1/ask` | `{"question": "...", "as_of": "YYYY-MM-DD"}` | the answer as JSON, from the documents this user may read |
+| `POST /v1/search` | `{"query": "...", "mode": "rerank", "limit": 5}` | the hits this user may see |
+
+Every request needs `Authorization: Bearer <access token>` for the `kgpoc-api` audience. The token is checked locally
+on every request (as described below) and the requester is built again each time, so nothing one user saw can reach
+another request. A refused token gets 401 with a `WWW-Authenticate: Bearer` header naming the reason. Other limits:
+429 over `KG_API_RATE` per user or 30 failed tokens per minute per address, 413 over `KG_API_MAX_BODY`, 422 for a
+malformed body, 504 after `KG_API_TIMEOUT`, 403 for a disabled account, and 503 when the keys or the live
+membership cannot be read (never a fallback). There is no OpenAPI page, and responses carry `Cache-Control: no-store`.
+
+The API listens on 127.0.0.1. To serve other machines, put TLS in front of it and use an https issuer.
+
 ## When a user's groups change
 
 | `KG_MEMBERSHIP` | A user removed from a group, or disabled, loses access | Cost |
