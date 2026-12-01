@@ -3,8 +3,10 @@
 This index is a map of the workflow. A file goes in at the left of the stage map and a cited answer comes out at the
 right; each stage below has a guide with real input and output, a diagram, and the pages that explain how it works.
 Start at [the README](../README.md) for the short tour, or at the stage you care about.
-Altogether there are 61 workflow sections: the seven README stages, this index, the seven stage guides and 33 step
-guides in the document flow, and the 13 one-PDF stages.
+Altogether there are 83 workflow sections: the seven README stages, this index, the seven stage guides and 33 step
+guides in the document flow, the 13 one-PDF stages, the 11 steps of the [release walkthrough](walkthrough.md), the nine
+steps of the [document walkthrough](document-walkthrough.md), the release section of the README and the
+[stage checklist](stage-checklist.md).
 
 <p align="center">
   <picture>

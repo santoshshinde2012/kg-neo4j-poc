@@ -29,7 +29,9 @@ def _all_docs() -> str:
 
 def test_every_section_of_every_workflow_document_is_complete() -> None:
     sections = section_checklist.all_sections()
-    assert len(sections) == 7 + 1 + 7 + 33 + 13, "README stages, docs index, stage guides, step guides, one-PDF stages"
+    assert len(sections) == 7 + 1 + 7 + 33 + 13 + 11 + 9 + 1 + 1, (
+        "stages, index, guides, one-PDF, walkthroughs, README, checklist"
+    )
     incomplete = {s.name: s.missing for s in sections if s.missing}
     assert not incomplete, incomplete
 
@@ -38,7 +40,7 @@ def test_the_checklist_covers_all_seven_items_for_every_section() -> None:
     for section in section_checklist.all_sections():
         assert set(section.status) == set(section_checklist.ITEMS), section.name
     table = section_checklist.table(section_checklist.all_sections())
-    assert table.count("\n") == 61 + 1
+    assert table.count("\n") == 83 + 1
 
 
 def test_a_section_without_a_view_says_so_and_a_section_with_a_view_shows_it() -> None:
@@ -180,3 +182,56 @@ def test_the_checklist_fails_on_a_section_that_is_incomplete() -> None:
     assert section_checklist._links("Previous: [a](#x)", {"x"}, base) == "no Next link"
     assert section_checklist._links("Previous: [a](#x) Next: [b](#y)", {"x"}, base) == "Next link #y leads nowhere"
     assert section_checklist._diagram("no figure here", base, "flow-x") == "no picture of flow-x-light.svg"
+
+
+def test_the_walkthrough_steps_show_a_view_or_link_to_one_or_say_why_not() -> None:
+    graph = {s.name: s.status["graph"] for s in section_checklist.walkthrough()}
+    shown = {n for n, v in graph.items() if v == section_checklist.DONE}
+    assert shown == {f"walkthrough step {n}: {t}" for n, t in _walkthrough_titles((5, 6, 7, 9, 10))}
+    assert {n for n, v in graph.items() if v == section_checklist.NA} == {
+        f"walkthrough step {n}: {t}" for n, t in _walkthrough_titles((1, 2, 3, 4, 8, 11))
+    }
+    document = {s.name.split(":")[0]: s.status["graph"] for s in section_checklist.document_walkthrough()}
+    assert {k for k, v in document.items() if v == section_checklist.DONE} == {
+        f"document walkthrough step {n}" for n in (2, 3, 9)
+    }
+    assert {k for k, v in document.items() if v == section_checklist.NA} == {
+        f"document walkthrough step {n}" for n in (1, 4, 5, 6, 7, 8)
+    }
+
+
+def _walkthrough_titles(numbers: tuple[int, ...]) -> list[tuple[int, str]]:
+    names = {
+        int(s.name.split(":")[0].rsplit(" ", 1)[1]): s.name.split(": ", 1)[1] for s in section_checklist.walkthrough()
+    }
+    return [(n, names[n]) for n in numbers]
+
+
+def test_a_step_listed_as_not_applicable_really_lacks_it_and_every_reason_is_used() -> None:
+    sections = section_checklist.walkthrough()
+    for n, items in section_checklist.WALKTHROUGH_NA.items():
+        for item, reason in items.items():
+            assert sections[n - 1].status[item] == section_checklist.NA, f"step {n} {item}"
+            assert reason
+    na = {(s, i) for s in range(1, 12) for i in ("command", "output", "diagram") if sections[s - 1].status[i] == "n/a"}
+    assert na == {(n, i) for n, items in section_checklist.WALKTHROUGH_NA.items() for i in items}
+
+
+def test_the_release_section_count_is_the_saved_count_of_its_query() -> None:
+    counts = (ROOT / "examples" / "walkthrough" / "output" / "view-counts-full-graph.txt").read_text("utf-8")
+    nodes = re.search(r"Nodes drawn: (\d+)", counts)
+    rels = re.search(r"Relationships drawn: (\d+)", counts)
+    assert nodes
+    assert rels
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"draws {nodes[1]} nodes and {rels[1]} relationships" in readme
+    assert section_checklist.release_section()[0].status["graph"] == section_checklist.DONE
+
+
+def test_the_checklist_fails_on_a_reuse_link_to_a_section_without_a_view() -> None:
+    base = ROOT / "docs"
+    body = "**In the graph.** Drawn in [x](#nowhere)."
+    assert section_checklist._graph_or_reuse(body, base, {"somewhere"}) == "#nowhere does not show a view"
+    assert section_checklist._graph_or_reuse(body, base, {"nowhere"}) == section_checklist.DONE
+    assert section_checklist._item(True, "output", {"output": "x"}, "no") == "listed as n/a but present (x)"
+    assert section_checklist._item(False, "output", {}, "no real output") == "no real output"

@@ -84,8 +84,10 @@ the part of it that the stage inserts, with the Cypher query that draws it and a
 The same sample goes through every stage in the [document flow](docs/flow/README.md), with the real input, command and
 output of each step. [One PDF into a knowledge graph](docs/one-pdf-journey.md) follows a single file through all thirteen
 steps. The [stage checklist](docs/stage-checklist.md) maps every box to its code, command and test.
-Altogether there are 61 workflow sections: the seven README stages, the [docs index](docs/README.md), the seven stage
-guides and 33 step guides in the document flow, and the 13 one-PDF stages.
+Altogether there are 83 workflow sections: the seven README stages, the [docs index](docs/README.md), the seven stage
+guides and 33 step guides in the document flow, the 13 one-PDF stages, the 11 steps of the
+[release walkthrough](docs/walkthrough.md), the nine steps of the [document walkthrough](docs/document-walkthrough.md),
+the release section of this README and the [stage checklist](docs/stage-checklist.md).
 
 ### How the seven stages and the thirteen steps line up
 
@@ -319,6 +321,23 @@ release.
 Candidate, gates, switch and rollback are walked through with real output and Neo4j Browser screenshots in
 [the walkthrough](docs/walkthrough.md). The document layer, with every rung of the answer ladder, is in
 [the document walkthrough](docs/document-walkthrough.md).
+
+<!-- release:begin -->
+- **In:** A new manual version: a folder with the catalog, the vocabulary, the golden questions and the manual.
+- **Out:** A release that is live, or a candidate that stays out, with the result of each of the six gates.
+- **Command:** `./run.sh seed examples/walkthrough/toaster-v1`
+- **Real input and output:** [the walkthrough](docs/walkthrough.md), steps 5 to 10.
+- **In Neo4j:** The graph of release R0001: the appliance, its feature, food and mode, the manual and two instructions. Query `examples/walkthrough/queries/view-full-graph.cypher`; counted from it, the picture draws 7 nodes and 10 relationships.
+- **Limits:** The gates check the sample's contract and golden questions only, and the review queue gate reports without blocking. More in [the walkthrough](docs/walkthrough.md#13-what-this-shows).
+- Previous: [Use and operate](#7-use-and-operate). Next: [Run it](#run-it).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/walkthrough/browser-full-graph-dark.png">
+    <img src="docs/images/walkthrough/browser-full-graph-light.png" alt="Neo4j Browser showing the sample graph for release R0001 with its seven connected nodes. Two green use instruction nodes, Wire rack 200 and Crumb tray 190, connect to the blue Toaster Oven 100 appliance, the orange Bagel food, the purple Toast mode and the gray manual node, and the appliance links to a pink timer feature and the manual, with a relationship line for each link." width="760">
+  </picture>
+</p>
+<!-- release:end -->
 
 ## Run it
 

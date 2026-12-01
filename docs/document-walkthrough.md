@@ -24,6 +24,8 @@ Every answer ends on one of four rungs, and a question that is unclear gets a qu
 
 ## Step 1: Start Neo4j
 
+Previous: [The answer ladder](#the-answer-ladder). Next: [Step 2: Ingest the files](#step-2-ingest-the-files).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/walk-start-dark.svg">
@@ -68,7 +70,13 @@ constraints and indexes are in place
 Neo4j is up: bolt://localhost:17687  (browser: http://localhost:17474)
 ```
 
+**In the graph.** Not applicable: the database is empty.
+
+**Limits.** This is one local Neo4j Community instance. `./run.sh reset` deletes the data of this project in Docker, so back it up first if you want to keep it.
+
 ## Step 2: Ingest the files
+
+Previous: [Step 1: Start Neo4j](#step-1-start-neo4j). Next: [Step 3: Build the graph](#step-3-build-the-graph).
 
 <p align="center">
   <picture>
@@ -103,7 +111,13 @@ store: Document 2, Section 9, Chunk 13, Table 2, Figure 1, Form 0, NEXT 11
 integrity: ok (4 rules)
 ```
 
+**In the graph.** Drawn in [step 9](#step-9-look-at-it-in-neo4j): the documents, sections, chunks, tables and figure that this step stores (`view-lexical`).
+
+**Limits.** Only the types in this sample are shown; every other type, with its reader and test, is in [document-types.md](document-types.md). OCR reads a scanned page only where an OCR engine is installed.
+
 ## Step 3: Build the graph
+
+Previous: [Step 2: Ingest the files](#step-2-ingest-the-files). Next: [Step 4: Index the chunks](#step-4-index-the-chunks).
 
 <p align="center">
   <picture>
@@ -168,7 +182,13 @@ type, name, mentions
 "Product", "sensors", 1
 ```
 
+**In the graph.** Drawn in [step 9](#step-9-look-at-it-in-neo4j): the facts between entities, the merged organization and the community (`view-entity-graph`, `view-resolution`, `view-communities`).
+
+**Limits.** The extractor is rule-based by default: it finds organizations by a legal suffix, a name in the vocabulary or a "supplies" line, and misses a vendor outside all three. Communities on a corpus this small mostly follow the documents.
+
 ## Step 4: Index the chunks
+
+Previous: [Step 3: Build the graph](#step-3-build-the-graph). Next: [Step 5: Ask: ANSWER](#step-5-ask-answer).
 
 <p align="center">
   <picture>
@@ -198,7 +218,13 @@ The index summary:
 embedded 13 chunks with hashing-256 (256 dimensions); 0 hidden chunks left out
 ```
 
+**In the graph.** Not applicable: indexing adds search data to the chunks that step 2 stored and draws no new node or relationship.
+
+**Limits.** The default embedder matches words, not meaning. A model embedder (`KG_EMBED_MODEL`) is optional and tested with a fake server only.
+
 ## Step 5: Ask: ANSWER
+
+Previous: [Step 4: Index the chunks](#step-4-index-the-chunks). Next: [Step 6: Ask: ANSWER WITH A WARNING](#step-6-ask-answer-with-a-warning).
 
 <p align="center">
   <picture>
@@ -272,7 +298,13 @@ Sources:
   [E1] Vendor Risk Review 1, page 1 (valid from 2026-11-01, box (0.1, 0.3, 0.8, 0.3))
 ```
 
+**In the graph.** Not applicable: asking only reads the graph and writes nothing.
+
+**Limits.** The router, the writer and the checker are rule-based by default. A question phrased with words the page does not use can decline even when the page has the answer.
+
 ## Step 6: Ask: ANSWER WITH A WARNING
+
+Previous: [Step 5: Ask: ANSWER](#step-5-ask-answer). Next: [Step 7: Ask: PARTIAL ANSWER](#step-7-ask-partial-answer).
 
 <p align="center">
   <picture>
@@ -308,7 +340,13 @@ Sources:
   [E3] Vendor Risk Review 1, page 1, 2. Spend by vendor (valid from 2026-11-01, box (0.1, 0.3, 0.8, 0.3))
 ```
 
+**In the graph.** Not applicable: asking only reads the graph and writes nothing.
+
+**Limits.** A warning means the evidence fits thinly or two versions disagree; it does not say which one is right. Choosing between versions is left to the person who reads it.
+
 ## Step 7: Ask: PARTIAL ANSWER
+
+Previous: [Step 6: Ask: ANSWER WITH A WARNING](#step-6-ask-answer-with-a-warning). Next: [Step 8: Ask: a question the system declines](#step-8-ask-a-question-the-system-declines).
 
 <p align="center">
   <picture>
@@ -344,7 +382,13 @@ Sources:
   [E1] Acme Supply Agreement 2, page 1 (valid from 2026-07-01)
 ```
 
+**In the graph.** Not applicable: asking only reads the graph and writes nothing.
+
+**Limits.** The part that is not found is named, never filled in. The checks are rule-based by default, so a question phrased with words the page does not use can decline.
+
 ## Step 8: Ask: a question the system declines
+
+Previous: [Step 7: Ask: PARTIAL ANSWER](#step-7-ask-partial-answer). Next: [Step 9: Look at it in Neo4j](#step-9-look-at-it-in-neo4j).
 
 <p align="center">
   <picture>
@@ -404,7 +448,13 @@ Items:
   G0003  [reported by a person]  What is the penalty for late delivery?
 ```
 
+**In the graph.** Not applicable: asking only reads the graph and writes nothing.
+
+**Limits.** The related items shown with a refusal are labeled as not an answer. Who may see which answer is not decided here: source access rules are copied as metadata and never enforced.
+
 ## Step 9: Look at it in Neo4j
+
+Previous: [Step 8: Ask: a question the system declines](#step-8-ask-a-question-the-system-declines). Next: [Advantages, and where you saw each one](#advantages-and-where-you-saw-each-one).
 
 <p align="center">
   <picture>
@@ -451,6 +501,23 @@ The unified document model as stored: Document, Section, Chunk, Table and Figure
   </picture>
 </p>
 
+Counted from the same query:
+
+<!-- output: view-counts-lexical -->
+```text
+Nodes drawn: 27
+  Chunk          13
+  Section         9
+  Document        2
+  Table           2
+  Figure          1
+Relationships drawn: 25
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_TABLE       2
+  HAS_FIGURE      1
+```
+
 The facts between entities (query `examples/flow/queries/view-entity-graph.cypher`):
 
 <p align="center">
@@ -459,6 +526,20 @@ The facts between entities (query `examples/flow/queries/view-entity-graph.cyphe
     <img src="images/flow/flow-entity-graph-light.png" alt="Neo4j Browser graph of purple entity nodes joined by arrows named after the relation, such as PARTY_TO, SUPPLIES and HAS_OBLIGATION." width="760">
   </picture>
 </p>
+
+Counted from the same query:
+
+<!-- output: view-counts-entity-graph -->
+```text
+Nodes drawn: 15
+  Entity           15
+Relationships drawn: 13
+  HAS_CLAUSE        6
+  SUPPLIES          3
+  PARTY_TO          2
+  HAS_OBLIGATION    1
+  SAME_AS           1
+```
 
 The mentions in both documents that resolve to the merged organization (query `examples/flow/queries/view-resolution.cypher`):
 
@@ -469,6 +550,24 @@ The mentions in both documents that resolve to the merged organization (query `e
   </picture>
 </p>
 
+Counted from the same query:
+
+<!-- output: view-counts-resolution -->
+```text
+Nodes drawn: 13
+  Chunk           3
+  Mention         3
+  Section         3
+  Document        2
+  Entity          2
+Relationships drawn: 13
+  HAS_CHUNK       3
+  HAS_MENTION     3
+  HAS_SECTION     3
+  RESOLVES_TO     3
+  SAME_AS         1
+```
+
 The community and its entities (query `examples/flow/queries/view-communities.cypher`):
 
 <p align="center">
@@ -478,6 +577,17 @@ The community and its entities (query `examples/flow/queries/view-communities.cy
   </picture>
 </p>
 
+Counted from the same query:
+
+<!-- output: view-counts-communities -->
+```text
+Nodes drawn: 7
+  Entity          6
+  Community       1
+Relationships drawn: 6
+  IN_COMMUNITY    6
+```
+
 The whole knowledge graph (query `examples/flow/queries/view-knowledge-graph.cypher`; the counts are in [the knowledge graph step](flow/06-knowledge-stores/01-knowledge-graph.md)):
 
 <p align="center">
@@ -486,6 +596,30 @@ The whole knowledge graph (query `examples/flow/queries/view-knowledge-graph.cyp
     <img src="images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
   </picture>
 </p>
+
+Counted from the same query:
+
+<!-- output: view-counts-knowledge-graph -->
+```text
+Nodes drawn: 75
+  Mention        31
+  Entity         19
+  Chunk          13
+  Section         9
+  Document        2
+  Community       1
+Relationships drawn: 99
+  HAS_MENTION    31
+  RESOLVES_TO    31
+  HAS_CHUNK      13
+  HAS_SECTION     9
+  HAS_CLAUSE      6
+  IN_COMMUNITY    6
+  PARTY_TO        2
+  SAME_AS         1
+```
+
+**Limits.** Neo4j Browser draws what a query returns, so a larger graph needs a limit or a filter in the query. The counts under a picture are of that picture, not of the whole database.
 
 ## Advantages, and where you saw each one
 

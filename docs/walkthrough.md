@@ -265,6 +265,10 @@ Three Neo4j features carry the rest of the page:
 
 ## 1. The sample set
 
+**In:** Nothing yet. The files are in the repository, and no command runs in this step. **Out:** An understanding of the sample: one appliance, a manual with three short sections, a second manual version and the golden questions.
+
+Previous: [Neo4j in five minutes](#neo4j-in-five-minutes). Next: [2. Set up](#2-set-up).
+
 One appliance, one manual with three short sections, and a second version of that manual for the release steps. The
 files live in [`examples/walkthrough/`](../examples/walkthrough/). They use the same format as the larger demo data in
 `data/datasets/`, so every command works the same way on them.
@@ -419,7 +423,15 @@ reads `version 2`, and the first table row now reads:
 | Bagel | Toast | 180 | °C | 3 to 4 minutes | Wire rack | F1 |
 ```
 
+**In the graph.** Not applicable: nothing is in Neo4j yet.
+
+**Limits.** The sample is tiny on purpose: one appliance, three sections and two versions. It shows the mechanism, not the scale (see [13.2](#132-limits-stated-plainly)).
+
 ## 2. Set up
+
+**In:** A machine with Docker and uv, and a clone of the repository. **Out:** A Python environment with every dependency installed. Neo4j is not started yet.
+
+Previous: [1. The sample set](#1-the-sample-set). Next: [3. Start Neo4j and check health](#3-start-neo4j-and-check-health).
 
 You need Docker, [uv](https://docs.astral.sh/uv/) and the repository. No `.env` file is required, because the defaults
 work. Copy the example file only if you want to change a port or the project name.
@@ -434,7 +446,15 @@ cp .env.example .env         # optional: only to change ports or the project nam
 > The next command deletes the demo data in Docker so the release ids start at R0001. If you already loaded the larger
 > demo and want to keep it, run `./run.sh backup` first.
 
+**In the graph.** Not applicable: nothing is written to Neo4j yet.
+
+**Limits.** Docker and uv must already be installed; this step does not install them. The defaults work without a `.env` file, and the ports and project name can be changed there.
+
 ## 3. Start Neo4j and check health
+
+**In:** The installed project and Docker. **Out:** A healthy, empty Neo4j with its constraints and indexes, and a health report that says "NOT ready" until a release is live.
+
+Previous: [2. Set up](#2-set-up). Next: [4. Dry run: what would be extracted](#4-dry-run-what-would-be-extracted).
 
 `reset` removes any earlier containers and data. `up` starts Neo4j in Docker, waits until it reports healthy, and
 creates the constraints and indexes. The database is empty after this step.
@@ -499,7 +519,15 @@ so it reports that and exits with status 1.
 NOT ready
 ```
 
+**In the graph.** Not applicable: the database is empty, so there is nothing to draw until step 5.
+
+**Limits.** `reset` deletes the data of this project in Docker (run `./run.sh backup` first to keep it). This is one local Neo4j Community instance, not a cluster.
+
 ## 4. Dry run: what would be extracted
+
+**In:** The files of `examples/walkthrough/toaster-v1`. **Out:** A report of the rows that would become facts and the rows that would be held. Nothing is written.
+
+Previous: [3. Start Neo4j and check health](#3-start-neo4j-and-check-health). Next: [5. Build, check and publish the first release](#5-build-check-and-publish-the-first-release).
 
 `ingest-report` reads the files and prints what would be published, held or reported as unsupported. It writes
 nothing and needs no database. This is the first half of the pipeline below, run on its own.
@@ -528,7 +556,15 @@ warnings: 0
 It read one document. Row 3 is held because its unit is `°F`, and the contract allows `°C` only. A held row is never
 shown as a fact. It stays visible here so a person can fix it.
 
+**In the graph.** Not applicable: a dry run writes nothing to Neo4j.
+
+**Limits.** The dry run applies only the extraction rules and the contract. It does not run the gates and does not look at what Neo4j holds.
+
 ## 5. Build, check and publish the first release
+
+**In:** The `toaster-v1` folder. **Out:** Release R0001, live, with the result of each of the six gates.
+
+Previous: [4. Dry run: what would be extracted](#4-dry-run-what-would-be-extracted). Next: [6. Look at the graph](#6-look-at-the-graph).
 
 `seed` does the whole job for one dataset: build a candidate release, run the six gates, and make it live only if
 every blocking gate passes. The picture above is the whole path. The last two boxes, the gates and the release tag, are
@@ -633,8 +669,15 @@ R0001    active     2026-12-01T04:37:34+00:00  toaster-v1
 
 The dataset column shows the folder name. Times are UTC.
 
+**In the graph.** Drawn in [6.2](#62-the-graph-in-neo4j-browser): the graph of release R0001, with its counts.
+
+**Limits.** The gates check this sample's contract and the golden questions, nothing more. The review queue gate only reports and never blocks. A release goes live only if every blocking gate passes.
 
 ## 6. Look at the graph
+
+**In:** Release R0001 in Neo4j. **Out:** Pictures, counts and Cypher queries that show what the release holds.
+
+Previous: [5. Build, check and publish the first release](#5-build-check-and-publish-the-first-release). Next: [7. Ask questions](#7-ask-questions).
 
 This step opens the database in four ways: a drawing of the graph, real screenshots from Neo4j Browser, Cypher queries
 with their results, and the schema (indexes and constraints). Every node carries a `release_id`, and all releases share
@@ -1048,8 +1091,13 @@ active_release, previous_release
 
 [Step 9](#9-a-new-manual-version-a-bad-release-then-a-good-one) shows how this changes.
 
+**Limits.** Each picture draws only the nodes its query returns, so a larger graph needs a limit or a filter in the query. The counts under a picture are of that picture; the counts of the whole database are in [6.3](#63-count-it-with-cypher).
 
 ## 7. Ask questions
+
+**In:** A question in words, and the live release R0001. **Out:** A cited answer with the evidence check shown field by field.
+
+Previous: [6. Look at the graph](#6-look-at-the-graph). Next: [8. A question that is refused, and one that is flagged](#8-a-question-that-is-refused-and-one-that-is-flagged).
 
 Each `ask` goes through the same stages: the graph picks the facts, the passage store finds the exact manual text, a
 support check compares the two, and only then is the answer printed with its citation. The picture shows the full path
@@ -1534,7 +1582,15 @@ holds a whole section. A row passage holds one table row and the footnote it poi
 | `MAN-100@1:p2:t1:r3` | line 19 | Cooking guide table (Cooking guide), manual MAN-100@1. Food: Frozen pizza; Mode: Bake; Temperature: 425; Unit: °F; Cook time: 12 to 15 minutes; Accessory: Wire rack; Notes: . |
 <!-- /generated -->
 
+**In the graph.** Drawn in [6.2](#62-the-graph-in-neo4j-browser): the instruction and the passage that prove an answer.
+
+**Limits.** The router and the writer are rule-based by default. A question phrased with words the sample does not use can be declined even when the manual has the answer.
+
 ## 8. A question that is refused, and one that is flagged
+
+**In:** Two questions that the published facts do not fully support. **Out:** A refusal that says why, and an answer that carries a warning.
+
+Previous: [7. Ask questions](#7-ask-questions). Next: [9. A new manual version: a bad release, then a good one](#9-a-new-manual-version-a-bad-release-then-a-good-one).
 
 Both of these have text in the manual, but neither has a published fact. The system says so instead of guessing.
 
@@ -1595,8 +1651,15 @@ Note: Document search found 2 passage(s) naming both; they are leads for review,
 Unchecked: Separate documents a manual can refer readers to (for example accessory sheets or regional safety notices) are not indexed in this slice and were not checked.
 ```
 
+**In the graph.** Not applicable: asking only reads the graph and writes nothing.
+
+**Limits.** A refusal is only as good as the checks behind it. The router is rule-based, so an unusual phrasing is declined rather than guessed.
 
 ## 9. A new manual version: a bad release, then a good one
+
+**In:** The version 2 manual: first with a stale temperature, then fixed. **Out:** R0002 fails the gates and stays out; R0003 passes and becomes the live release.
+
+Previous: [8. A question that is refused, and one that is flagged](#8-a-question-that-is-refused-and-one-that-is-flagged). Next: [10. Roll back](#10-roll-back).
 
 Manual version 2 changes the bagel setting on the wire rack from 200 °C to 180 °C. A new release is built beside the
 live one, so the people asking keep getting R0001 answers while it is checked.
@@ -1877,7 +1940,13 @@ Relationships drawn: 24
   STATED_IN         6
 ```
 
+**Limits.** A candidate is judged only by the six gates and the golden questions of this sample. A fault they do not test for can still go live; step 10 is the way back.
+
 ## 10. Roll back
+
+**In:** R0003 live, with R0001 as the previous release. **Out:** R0001 live again, and R0003 retired.
+
+Previous: [9. A new manual version: a bad release, then a good one](#9-a-new-manual-version-a-bad-release-then-a-good-one). Next: [11. Clean up](#11-clean-up).
 
 Suppose version 2 turns out to be wrong after it went live. One command moves the pointer back to the previous
 release. R0001 is still complete, so nothing has to be rebuilt. Rollback uses the same single-transaction switch as
@@ -2017,7 +2086,13 @@ R0002    discarded  2026-12-01T04:41:30+00:00  toaster-v2 (faults: stale-tempera
 R0003    retired    2026-12-01T04:41:34+00:00  toaster-v2
 ```
 
+**Limits.** A rollback moves the pointer to the previous release only. It rebuilds nothing and deletes nothing: the retired release stays in the registry.
+
 ## 11. Clean up
+
+**In:** The running demo database. **Out:** Containers stopped and the demo data removed. The repository is unchanged.
+
+Previous: [10. Roll back](#10-roll-back). Next: [12. All steps at a glance](#12-all-steps-at-a-glance).
 
 `down` stops the containers and keeps the data. `reset` also deletes the data volume.
 
@@ -2046,6 +2121,10 @@ R0003    retired    2026-12-01T04:41:34+00:00  toaster-v2
 ```
 
 To get back to the larger demo, run `./run.sh up` and `./run.sh demo`.
+
+**In the graph.** Not applicable: the step deletes the graph.
+
+**Limits.** `./run.sh reset` removes the data of this project in Docker, so back it up first if you want to keep it. The larger demo is rebuilt with `./run.sh up` and `./run.sh demo`.
 
 ## 12. All steps at a glance
 
