@@ -253,6 +253,14 @@ def test_logs_go_to_stderr_as_text_or_json(capsys: pytest.CaptureFixture[str]) -
     assert capsys.readouterr().err == ""
 
 
+def test_pypdf_warnings_about_a_damaged_file_stay_quiet_unless_debug_is_asked_for() -> None:
+    configure_logging("WARNING", "text")
+    assert logging.getLogger("pypdf").level == logging.ERROR
+    configure_logging("DEBUG", "text")
+    assert logging.getLogger("pypdf").level == logging.DEBUG
+    configure_logging("WARNING", "text")
+
+
 def test_the_cli_log_level_flag_shows_release_steps(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--offline", "--log-level", "INFO", "seed", "v1"]) == 0
     err = capsys.readouterr().err

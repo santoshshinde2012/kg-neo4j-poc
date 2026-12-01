@@ -11,7 +11,6 @@ class OntologyClass:
 
     name: str
     description: str
-    id_kinds: tuple[str, ...] = ()  # strong ids that identify this kind of thing
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,10 +74,10 @@ _ANY = (
 
 ONTOLOGY = Ontology(
     classes=(
-        OntologyClass("Organization", "A company or institution, such as a vendor or the buyer", ("tax_id", "domain")),
-        OntologyClass("Person", "A named individual, such as a contact or a signatory", ("email",)),
+        OntologyClass("Organization", "A company or institution, such as a vendor or the buyer"),
+        OntologyClass("Person", "A named individual, such as a contact or a signatory"),
         OntologyClass("Department", "A team inside the buyer, such as Legal or Procurement"),
-        OntologyClass("Contract", "A signed agreement between parties", ("contract_no",)),
+        OntologyClass("Contract", "A signed agreement between parties"),
         OntologyClass("Clause", "A numbered or titled part of a contract or policy"),
         OntologyClass("Obligation", "Something a party must do, with its time limit"),
         OntologyClass("Policy", "An internal rule set, such as the procurement policy"),

@@ -144,11 +144,6 @@ def _delete(args: argparse.Namespace, services: DocIntServices, _data_dir: Path)
 OpsHandler = Callable[[argparse.Namespace, DocIntServices, Path], int]
 
 
-def run_ops(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
-    """Run an operations subcommand and return the exit code. To add one, add a parser entry and a handler above."""
-    return OPS_HANDLERS[args.docs_action](args, services, data_dir)
-
-
 def _compare(args: argparse.Namespace, services: DocIntServices, path: Path) -> int:
     """Handle `docs compare`: compare answers with the last good run."""
     ops = services.ops
