@@ -139,9 +139,21 @@ _AGGREGATES = (
 )
 
 
+def _names_row(label: str, wanted: set[str]) -> bool:
+    """Return whether the question names the row.
+
+    Sharing a word is not enough: the letters and digits that tell one product from another (the X in Widget-X)
+    must be in the question too, or a question about Widget-Z would read the row of Widget-X.
+    """
+    own = set(tokens(label))
+    if not wanted & own:
+        return False
+    return all(t in wanted for t in own if len(t) <= 2 or any(c.isdigit() for c in t))
+
+
 def _matches(rows: list[list[str]], wanted: set[str]) -> bool:
     """Return whether a table has a row or a column the question names."""
-    return any(wanted & set(tokens(h)) for h in rows[0][1:]) or any(wanted & set(tokens(r[0])) for r in rows[1:])
+    return any(wanted & set(tokens(h)) for h in rows[0][1:]) or any(_names_row(r[0], wanted) for r in rows[1:])
 
 
 def _number(cell: str) -> float | None:
@@ -189,7 +201,7 @@ class SheetHandler:
         """Read the wanted cells from a sheet."""
         header = rows[0]
         columns = [i for i, h in enumerate(header) if i > 0 and wanted & set(tokens(h))]
-        body = [r for r in rows[1:] if wanted & set(tokens(r[0]))]
+        body = [r for r in rows[1:] if _names_row(r[0], wanted)]
         out: list[EvidenceItem] = []
         title = ", ".join(header)
         for r in body:

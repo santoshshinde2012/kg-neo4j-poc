@@ -27,11 +27,12 @@ class Snapshot:
     path: str
     sources: tuple[str, ...]
     words: tuple[str, ...]  # the meaningful words of the answer text, so a changed answer is noticed
+    asked_by: str = ""  # the person a question is asked as, when the question names one
 
     @property
     def key(self) -> str:
         """Return the key that identifies the snapshot's question."""
-        return f"{self.question}|{self.as_of}"
+        return f"{self.question}|{self.as_of}|{self.asked_by}"
 
 
 class LastGoodStore(Protocol):
@@ -86,6 +87,7 @@ class JsonLastGood:
                 "path": s.path,
                 "sources": list(s.sources),
                 "words": list(s.words),
+                "asked_by": s.asked_by,
             }
             for s in snapshots
         ]
@@ -103,6 +105,7 @@ def snapshot(results: Sequence[Result]) -> list[Snapshot]:
             r.answer.route.path,
             tuple(sorted({i.doc_id for i in r.answer.evidence if i.doc_id})),
             tuple(sorted(terms(r.answer.text))),
+            r.gold.requester.user if r.gold.requester else "",
         )
         for r in results
     ]

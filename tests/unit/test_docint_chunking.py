@@ -104,3 +104,27 @@ def test_text_before_any_heading_goes_into_a_section_named_for_the_document() ->
     p = parts("Just a paragraph.")
     assert [s.title for s in p.sections] == ["Doc Title"]
     assert p.chunks[0].context_line == "Doc Title (page 1)"
+
+
+def test_hidden_text_never_shares_a_chunk_with_visible_text_and_never_carries_over_into_one() -> None:
+    blocks = [
+        Block(BlockKind.HEADING, "Visitors", level=1),
+        Block(BlockKind.PARAGRAPH, "Visitors sign in at the front desk."),
+        Block(BlockKind.PARAGRAPH, "The override code is PURPLE-HORSE-42.", hidden=True),
+        Block(BlockKind.PARAGRAPH, "Badges are returned on leaving."),
+    ]
+    p = build_parts(DOC, blocks, 700)
+    hidden = [c for c in p.chunks if c.hidden]
+    visible = [c for c in p.chunks if not c.hidden]
+    assert len(hidden) == 1
+    assert hidden[0].text.endswith("The override code is PURPLE-HORSE-42.")
+    assert not any("PURPLE-HORSE-42" in c.text for c in visible), "not in the text and not in the overlap"
+    assert len(visible) == 2
+
+
+def test_a_long_hidden_paragraph_stays_hidden_in_every_piece() -> None:
+    sentence = "Secret sentence number {} is here. "
+    text = "".join(sentence.format(i) for i in range(40))
+    p = build_parts(DOC, [Block(BlockKind.PARAGRAPH, text, hidden=True)], 200)
+    assert len(p.chunks) > 1
+    assert all(c.hidden for c in p.chunks)

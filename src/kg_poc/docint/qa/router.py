@@ -45,7 +45,7 @@ DEFAULT_RULES: tuple[RouteRule, ...] = (
     ),
     _rule(
         "sheet",
-        r"\b(level|rating|score|status|grade|region|owner|spend|due)\b",
+        r"\b(level|rating|score|status|grade|region|owner|spend|due|tax id|category)\b",
         "a value in a table is read from the table itself",
     ),
     _rule(
