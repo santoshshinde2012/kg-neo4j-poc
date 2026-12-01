@@ -48,7 +48,8 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
   a missing file, a gate, status or setting the code does not have, or output that no longer matches a saved run.
   `docs/walkthrough.md` embeds the real output saved by `scripts/capture_walkthrough.sh` (it resets the demo data);
   if a command's output changes, rerun the script and update the page, and `tests/docs/test_walkthrough.py` will tell
-  you what is stale. `docs/README.md` is the index: a new page under `docs/` must be linked there, and
+  you what is stale. `docs/sign-in-walkthrough.md` works the same way with `scripts/capture_sign_in.sh` (it needs
+  Keycloak, resets the demo data, and puts the one-PDF state back at the end). `docs/README.md` is the index: a new page under `docs/` must be linked there, and
   `tests/docs/test_docs_index.py` checks every relative link and anchor. `docs/configuration.md` must name every
   environment variable (`tests/docs/test_configuration_reference.py`).
 

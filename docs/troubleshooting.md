@@ -74,12 +74,30 @@ so in its warning.
 | `no document` | `./run.sh docs delete` and `docs reingest --prune` need an id that exists. List ids with `./run.sh docs show` |
 | `no answer` followed by an id in the audit trail | Feedback needs the id of an answer that was given in this audit trail |
 
+## Sign-in
+
+| Symptom | Cause and fix |
+|---|---|
+| `is not an OpenID Connect issuer (is Keycloak up? ./run.sh auth up)` | Keycloak is not running or not ready. Run `./run.sh auth up` (it waits for the health check) and `./run.sh auth status` |
+| `./run.sh auth up` says a secret is empty | Run `./run.sh auth init` once; it fills every empty Keycloak secret in `.env` at random |
+| `not signed in; sign in with ./run.sh auth login` | No sign-in is stored, or the session ended (sign-out, or the refresh token expired). Run `./run.sh auth login` |
+| The device login waits and then fails with `expired_token` | The code was not approved within ten minutes. Run the login again and approve it in the browser |
+| `the macOS Keychain is not available` (or a plaintext keyring is refused) | The token store needs a real credential store. On a server, use the HTTP API with tokens from the caller instead of `auth login` |
+| `note: asking as 'NAME' as stated (not verified ...)` | `--user` or `KG_USER` was given, so the question is asked as a typed name. Leave them out to ask as the signed-in user, or set `KG_AUTH=oidc` to refuse typed names |
+| The API answers 401 `sign-in needed: no token` | The request has no `Authorization: Bearer` header |
+| The API answers 401 with another reason | The token failed a check; the reason names it (`expired`, `wrong audience`, `bad signature` and so on). The table in [sign-in.md](sign-in.md#how-a-token-is-checked) lists them |
+| The API answers 403 `disabled` | The account is disabled or deleted in Keycloak (`KG_MEMBERSHIP=live`) |
+| The API answers 503 | The signing keys or the live group read could not be fetched, so the API refuses rather than guess. Check `./run.sh auth status` and the sync client secret |
+| A removed user still sees a document | With `KG_MEMBERSHIP=token`, groups come from the access token, so a change applies when it expires (five minutes). Use `KG_MEMBERSHIP=live` for the next request |
+| A rights change at the source is not seen | Run `./run.sh docs acl-refresh FOLDER`; ingest keeps the rights of a document whose text did not change |
+| A member of `/finance/ap` does not see a `group:finance` document | Groups do not inherit. List the subgroup in the source, or map both paths to the source name in a `KG_PRINCIPAL_MAP` file |
+
 ## Tests and checks
 
 | Symptom | Cause and fix |
 |---|---|
 | `./run.sh verify` ends with FAIL | Open the log named in the detail column, `results/verify/<n>-<stage>.log`. A stage after a failed `reset+up` shows SKIP |
-| Integration tests fail to connect | `./run.sh integration` starts `neo4j-test` itself. Check that port 17688 is free |
+| Integration tests fail to connect | `./run.sh integration` starts `neo4j-test` and a throwaway `keycloak-test` itself. Check that ports 17688 and 18081 are free |
 | A real-tool test is skipped | Tesseract, ClamAV or LibreOffice is not installed. That is expected, and the other tests do not need them |
 | A test marked `models` is skipped | The local models are not downloaded. Run `./run.sh models`, then `./run.sh models test` |
 | The docs tests fail after a command's output changed | Run the capture script named in [the contributing guide](../CONTRIBUTING.md) and commit the refreshed pages |

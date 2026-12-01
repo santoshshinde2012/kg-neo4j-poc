@@ -102,7 +102,7 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | Non-root container | done | `user: "7474:7474"`; checked with `ps`; root filesystem is not read-only |
 | Backup and restore documented and tested | done | the restore drill above; off-site copies and recovery objectives not built |
 | TLS | not built | loopback only |
-| Per-document access control | partial | every question carries a requester and reads only what the stored access rules allow, deny by default, with a denial audit; the requester is a name and groups the caller states, so sign-in is not built |
+| Per-document access control | partial | every question carries a requester and reads only what the stored access rules allow, deny by default, with a denial audit; the requester comes from a Keycloak sign-in (command line and HTTP API, [sign-in](sign-in.md)); still open: Neo4j Browser and direct Bolt access bypass it, because the Community edition has one administrator and no per-user roles |
 | Real malware signatures | partial | ClamAV adapter tested with the real `clamscan` and a one-line database where installed; not installed on this machine |
 | Local embedding, re-ranking and name models | done | `./run.sh models` installs pinned models; `./run.sh models test` runs the golden questions and the red-team set on them; the saved guides use the offline fallbacks |
 | Vision and language models | not built | Ollama adapters exist and are tested with fakes; none ran in this guide |

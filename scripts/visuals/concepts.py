@@ -195,10 +195,10 @@ CONCEPTS: dict[str, str] = {
     "search-score": "radar-2",
     "quality-score": "chart-radar",
     # signing in: the identity provider, its tokens and what it refuses
-    "identity-provider": "shield-check",
-    "token": "id",
-    "device-login": "device-laptop",
-    "refused": "ban",
+    "identity-provider": "user-shield",
+    "token": "ticket",
+    "device-login": "password",
+    "refused": "hand-stop",
 }
 
 

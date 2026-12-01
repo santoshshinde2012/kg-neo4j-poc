@@ -74,6 +74,8 @@ is the map between the two. All paths are under `src/kg_poc/`. For every box of 
 | Decline | An answer ladder from answer to warning to partial to decline, decided outside the model (`docint/qa/policy.py`) | Built |
 | Injection screen | A pattern list over the question and the text it reads (`docint/safety/injection.py`) | Partial: it catches common phrasings, not every attack |
 | Audit, feedback, gaps, metrics | Append-only audit trail, thumbs, a gap log, metrics and a canary (`docint/ops/`) | Built as commands; no web screen |
+| Who is asking | Keycloak sign-in: the command line logs in with a device code, the HTTP API checks a bearer token on every request; group paths map to the source's groups (`auth/`, `adapters/auth/`, `api/`) | Built; typed names stay as a labeled offline mode ([sign-in](sign-in.md)) |
+| Rights changes | A group change in Keycloak applies on the next request (live) or at token expiry; a rights change at the source applies after `docs acl-refresh` (`auth/membership.py`, `docint/ops/acl_refresh.py`) | Built |
 
 ## Partial and out of scope
 

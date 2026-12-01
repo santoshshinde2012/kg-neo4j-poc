@@ -7,6 +7,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The sign-in walkthrough (`docs/sign-in-walkthrough.md`): ten steps with real output, saved by
+  `scripts/capture_sign_in.sh`, showing four signed-in users getting different answers to the same question, a group
+  removal taking effect mid-session, a rights change picked up by `docs acl-refresh`, and the audit trail. The section
+  checklist now covers 93 workflow sections.
+- Integration tests against a throwaway Keycloak (`tests/integration/test_keycloak.py`, run by `./run.sh
+  integration`): real tokens checked against the realm's key set, forged and misdirected tokens refused, browser login
+  with PKCE and device login (approved by a scripted browser), refresh token rotation and revocation at sign-out, the
+  sync account able to read but not change users, groups or events, and a live removal through the HTTP API. The test
+  password client exists only on the throwaway server.
 - Keycloak through Docker Compose profiles: `auth-dev` (development mode), `auth-prod` (production mode on PostgreSQL,
   `depends_on` with `service_healthy`) and `auth-test` (a throwaway server under its own compose project and port for the
   integration tests). Images are pinned by digest, ports bind to 127.0.0.1, and every container has a health check and
@@ -82,6 +91,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The HTTP API answers a request with no bearer token with the reason `no token` and a challenge without an error
+  code (RFC 6750), instead of `missing claim`.
 - Hidden text (hidden HTML elements, comments, notes) could share a chunk with visible text, which made it
   searchable and answerable. Hidden and visible text now never share a chunk, and the overlap sentence never carries
   hidden text into a visible chunk.

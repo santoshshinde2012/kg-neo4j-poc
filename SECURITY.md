@@ -2,7 +2,8 @@
 
 This is a local proof of concept. It runs Neo4j on `127.0.0.1` with a development-only password, and it is not meant
 to be exposed to a network or used with real data. Settings validation refuses the development password for any
-host other than localhost.
+host other than localhost. The optional Keycloak sign-in ([docs/sign-in.md](docs/sign-in.md)) runs on `127.0.0.1` too;
+its realm users have made-up demo passwords, and its secrets are generated at random into the gitignored `.env`.
 
 ## Reporting a problem
 
@@ -23,6 +24,10 @@ There is no bug bounty, and fixes are made on a best-effort basis. Only the late
 - Personal data that survives masking into an index, an answer or the audit trail.
 - Text inside a document that makes the system follow it as an instruction.
 - Secrets or the development password leaking into logs, output or committed files.
-- A pinned dependency or the pinned Neo4j image with a known vulnerability.
+- A pinned dependency or the pinned Neo4j or Keycloak image with a known vulnerability.
+- A token that the sign-in check accepts when it should not (a bad signature, another issuer or audience, an expired
+  token, `alg: none`, an unknown key id), a stated name treated as a checked identity, or a group change or rights
+  change that does not take effect as [sign-in.md](docs/sign-in.md) describes.
+- A token, password or client secret that reaches a log, an output, the audit trail or a committed file.
 
 The sample manuals, documents, people, brands and products are made up, so there is nothing sensitive in the data.

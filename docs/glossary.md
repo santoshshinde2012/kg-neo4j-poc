@@ -77,6 +77,13 @@ this page explains the words.
 | Spend cap | A limit in US dollars that stops `docs ingest` and `docs reingest` before they start (`KG_SPEND_CAP`, exit status 3) | [Infrastructure](infrastructure.md#where-the-money-goes) |
 | Monitoring | Metrics, canary questions, quality scores and a comparison with the last good run | `src/kg_poc/docint/ops/metrics.py` |
 | Re-ingest | Read only what is new or changed, remove what vanished, then rebuild the graph, indexes and reports | `src/kg_poc/docint/ops/reingest.py` |
+| Sign-in, identity provider | Keycloak, run through Docker Compose, proves who is asking with a signed access token; the realm `kgpoc` holds the users and groups | [Sign-in](sign-in.md) |
+| Access token, bearer token | A short-lived signed token from Keycloak that names the user and their groups; the API reads it from `Authorization: Bearer` | [Sign-in](sign-in.md#how-a-token-is-checked) |
+| Device login | A login where the terminal shows a code and the user approves it in a browser; the program never sees the password | [Sign-in](sign-in.md#sign-in-from-the-command-line) |
+| Requester basis | How a requester was established: `token` (a checked sign-in) or `stated` (a typed name, for offline and development use) | `src/kg_poc/auth/resolve.py` |
+| Group path, principal map | A Keycloak group is named by its path (`/finance/ap`); it maps to the source group of the same name, or as a map file says, with no inheritance | `src/kg_poc/auth/principals.py` |
+| Live membership | Reading a user's current groups from Keycloak on each request (`KG_MEMBERSHIP=live`), so a removal applies at once | `src/kg_poc/auth/membership.py` |
+| ACL refresh | Reading the rights from the source again and updating the stored ones without re-reading the text | `src/kg_poc/docint/ops/acl_refresh.py` |
 | Rollout, phase gate | Phases with entry and exit gates, and a register of open decisions | [Rollout](rollout.md) |
 
 ## First slice (appliance manuals)

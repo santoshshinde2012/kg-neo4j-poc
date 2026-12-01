@@ -1,8 +1,8 @@
 """Check that every section of every workflow document is complete, and print the checklist.
 
 A section is a stage or a step of the workflow: a README stage, a flow stage guide, a flow step guide or a stage of the
-one-PDF page, a step of the release walkthrough or of the document walkthrough, the release section of the README, the
-docs index and the stage checklist. Each is checked for the same seven things:
+one-PDF page, a step of the release walkthrough, the document walkthrough or the sign-in walkthrough, the release
+section of the README, the docs index and the stage checklist. Each is checked for the same seven things:
 
     in/out   what goes in and what comes out
     command  the command that does it
@@ -330,6 +330,12 @@ def document_walkthrough() -> list[Section]:
     )
 
 
+def sign_in_walkthrough() -> list[Section]:
+    return _walkthrough_sections(
+        DOCS / "sign-in-walkthrough.md", "sign-in walkthrough", r"Step \d+: ", {}, ("Input", "Output")
+    )
+
+
 def release_section() -> list[Section]:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     m = re.search(r"^## The release workflow around it\n(.*?)(?=^## )", text, re.M | re.S)
@@ -380,6 +386,7 @@ def all_sections() -> list[Section]:
         *one_pdf(),
         *walkthrough(),
         *document_walkthrough(),
+        *sign_in_walkthrough(),
         *release_section(),
         *stage_checklist(),
     ]
