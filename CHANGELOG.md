@@ -5,10 +5,52 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-01
+
+Gap-review release: the command line moved into a package, `run.sh` and the command line agree on exit codes, every
+Neo4j Browser picture has a light and a dark version, and the workflow checklist now covers 83 sections. No change to
+what the commands compute; the only behavior change is that exit code.
+
+### Added
+
+- Light and dark Neo4j Browser pictures for the release walkthrough (11 views) and for the appliance sample in the
+  overview. Each comes from a Cypher file in `examples/walkthrough/queries/`, is drawn with the release style
+  (`examples/neo4j-browser/release.grass` and `release-schema.grass`) and has the counts of what it draws beside it.
+  The views guide gains the release legend and a table of these views.
+- Light and dark versions of the four images on the one-PDF page: the input pages and the three result tables
+  (keyword, vector and expansion).
+- The workflow checklist covers 22 more sections, 83 in all: the 11 steps of the release walkthrough, the 9 steps of the
+  document walkthrough, the README release section and the stage checklist. Each has In and Out, previous and next
+  links, limits, and a graph view, a link to the section that shows it, or one line saying it is not applicable. The
+  document walkthrough shows the counts of its Browser views.
+- `python -m kg_poc.cli` keeps working after the move into a package, and two architecture tests guard it.
+- Private vulnerability reporting is on for the repository. `SECURITY.md`, `CODE_OF_CONDUCT.md` and the issue chooser
+  point to GitHub's private report page, with a public issue as the fallback.
+- `scripts/view_counts.py` prints `Rows returned` for a table view.
+
+### Changed
+
+- The command line modules moved into one package, `kg_poc/cli/` (`args`, `docs`, `failure`, `ops` and `release` next
+  to `__init__`). Public commands and imports are unchanged; nothing else imports the package's internals.
+- `./run.sh` help lists every `docs` action, including `search-eval` and `gap-close`. When Neo4j is stopped,
+  `./run.sh` now exits with status 2, as the command line does; tests assert both.
+- The pypdf logger is held at ERROR so a normal ingest is quiet; `--log-level DEBUG` brings it back.
+- `InMemoryDocStore.reset_all` assigns fresh stores, so a reset is a real reset.
+- Stale README pointers and test strings were corrected, and the docs say how the schema view is reset and that the
+  demo volume is shared by every clone of the repository (set `COMPOSE_PROJECT_NAME` to keep one apart).
+- The walkthrough's duplicate rollback screenshot was retired; the rollback step reuses the "before" picture with its
+  own counts.
+
+### Removed
+
+- Dead code: `run_ops`, `OntologyClass.id_kinds` and the positional arguments that fed it.
+- The unthemed Neo4j Browser pictures of the walkthrough and the overview, and `scripts/capture_neo4j_browser.py`.
+
 ### Documentation
 
-- Stated that the workflow has 61 sections: seven README stages, the docs index, seven stage guides, 33 step guides
-  and 13 one-PDF stages.
+- Stated that the workflow has 83 sections: the seven README stages, the docs index, seven stage guides, 33 step
+  guides, 13 one-PDF stages, 11 walkthrough steps, nine document walkthrough steps, the README release section and the
+  stage checklist.
 
 
 ## [1.2.2] - 2026-11-30
@@ -185,3 +227,11 @@ reviews, PDFs with tables, charts and scanned pages), with every claim cited and
 
 First release: a Neo4j graph plus manual passages answering appliance-manual questions with checked evidence, released
 like software with six gates, a one-transaction switch and a one-command rollback.
+
+[Unreleased]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.2...v1.2.3
+[1.2.2]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/santoshshinde2012/kg-neo4j-poc/releases/tag/v1.0.0
