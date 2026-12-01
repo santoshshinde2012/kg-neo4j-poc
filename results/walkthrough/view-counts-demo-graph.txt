@@ -1,0 +1,11 @@
+Nodes drawn: 9
+  UseInstruction    3
+  Appliance         2
+  Manual            2
+  Food              1
+  Mode              1
+Relationships drawn: 12
+  FOR_APPLIANCE     3
+  FOR_FOOD          3
+  IN_MODE           3
+  STATED_IN         3

@@ -180,16 +180,25 @@ the figure can be redrawn offline with `--from-json`.
   </picture>
 </p>
 
-A real Neo4j Browser view of the same release, captured from the running database after the walkthrough below:
+A real Neo4j Browser view of the same release, captured from the running database after the walkthrough below, in the
+light and the dark theme:
 
 <p align="center">
-  <img src="images/neo4j-browser.png" alt="Neo4j Browser showing the Cypher query and a graph of 9 nodes and 12 relationships for Chicken wings in Convection mode in release R0001" width="860">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-demo-graph-dark.png">
+    <img src="images/walkthrough/browser-demo-graph-light.png" alt="Neo4j Browser graph of 9 nodes and 12 relationships for Chicken wings in Convection mode in release R0001: three green use instruction nodes, the blue appliance nodes they apply to, their features and manuals" width="860">
+  </picture>
 </p>
 
+Query `examples/walkthrough/queries/view-demo-graph.cypher`; the Browser draws 9 nodes and 12 relationships
+(`uv run python scripts/view_counts.py` on that file prints the count; the saved result is
+`results/walkthrough/view-counts-demo-graph.txt`).
+
 Redraw the figures with `uv run python scripts/render_diagrams.py` and
-`uv run python scripts/render_release_graph.py` (add `--sample` for the walkthrough graph). Recapture the Browser screenshot against a running
-demo database with `uv run --with playwright python scripts/capture_neo4j_browser.py` (uses the installed Chrome at
-<http://127.0.0.1:17474/browser/>).
+`uv run python scripts/render_release_graph.py` (add `--sample` for the walkthrough graph). Recapture the Browser pictures
+against a running demo database with
+`uv run --with playwright --with pillow python scripts/capture_walkthrough_browser.py --state demo` (uses the installed
+Chrome at <http://127.0.0.1:17474/browser/>).
 
 ### Release protocol
 

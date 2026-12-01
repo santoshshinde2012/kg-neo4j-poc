@@ -566,7 +566,6 @@ kg-neo4j-poc/
     render_release_graph.py  release-graph and sample-graph figures from a live Neo4j query (light and dark SVG, 2x PNG)
     visuals/                 shared drawing kit: palette, Tabler icons by concept, outlined Inter text, cards and arrows
     check_mermaid.sh         validate every Mermaid block in the docs with mermaid-cli
-    capture_neo4j_browser.py Neo4j Browser screenshot (Playwright + installed Chrome)
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
     capture_walkthrough.sh   run docs/walkthrough.md from a clean database and save the real output of each step
     walkthrough_trace.py     joins the manual file and the saved runs (passage ids, instruction ids, lines) for one end-to-end trace
@@ -598,7 +597,7 @@ kg-neo4j-poc/
     communities.md           communities and their reports
     search.md                keyword, vector, hybrid and rerank search
     running.md               running the POC and its operational limits
-    images/                  README figures (light and dark SVG with 2x PNG), terminal snapshots, one Neo4j Browser capture,
+    images/                  README figures (light and dark SVG with 2x PNG), terminal snapshots, Neo4j Browser pictures (light and dark),
                              and social-preview.png (upload it under Settings, Social preview)
   results/
     sample-demo-output.txt   full `./run.sh demo` output from the captured run

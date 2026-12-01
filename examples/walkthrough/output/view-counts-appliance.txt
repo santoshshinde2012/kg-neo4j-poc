@@ -1,0 +1,11 @@
+Nodes drawn: 6
+  UseInstruction    2
+  Alias             1
+  Appliance         1
+  Feature           1
+  Manual            1
+Relationships drawn: 5
+  FOR_APPLIANCE     2
+  HAS_FEATURE       1
+  HAS_MANUAL        1
+  NAMES             1

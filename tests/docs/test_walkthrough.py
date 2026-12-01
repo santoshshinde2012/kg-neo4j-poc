@@ -72,10 +72,13 @@ def test_the_page_steps_and_the_saved_outputs_are_the_same_set() -> None:
 def test_the_sample_files_and_queries_are_shown_verbatim() -> None:
     doc = _doc()
     files = [*sorted(V1.rglob("*")), *sorted((EXAMPLE / "queries").glob("*.cypher"))]
+    files = [f for f in files if not f.name.startswith("view-")]  # a view query is named by its file, see below
     shown = [f for f in files if f.is_file()]
     assert shown, "no sample files"
     missing = [str(f.relative_to(ROOT)) for f in shown if f.read_text(encoding="utf-8").rstrip("\n") not in doc]
     assert not missing, missing
+    for view in sorted((EXAMPLE / "queries").glob("view-*.cypher")):
+        assert f"examples/walkthrough/queries/{view.name}" in doc or view.name == "view-demo-graph.cypher", view.name
 
 
 def test_the_v2_manual_differs_from_v1_by_the_version_and_one_temperature() -> None:
@@ -89,7 +92,9 @@ def test_the_v2_manual_differs_from_v1_by_the_version_and_one_temperature() -> N
 def test_every_cypher_statement_is_release_scoped_and_read_only() -> None:
     for query in (EXAMPLE / "queries").glob("*.cypher"):
         text = query.read_text(encoding="utf-8")
-        if not query.name.startswith("show-"):  # SHOW INDEXES and SHOW CONSTRAINTS describe the schema, not a release
+        if (
+            not query.name.startswith("show-") and query.stem != "view-schema"
+        ):  # these describe the schema, not a release
             assert "release_id" in text, query.name
         assert not re.search(r"\b(CREATE|MERGE|DELETE|SET|REMOVE|DROP)\b", text), query.name
 
@@ -214,6 +219,8 @@ def test_every_image_the_page_links_exists_and_every_walkthrough_image_is_linked
     for rel in linked:
         assert (ROOT / "docs" / rel).is_file(), rel
     used = {Path(rel).name for rel in linked if rel.startswith("images/walkthrough/")}
+    overview = (ROOT / "docs" / "overview.md").read_text(encoding="utf-8")  # the demo graph is shown on the overview
+    used |= {Path(rel).name for rel in re.findall(r'(?:src|srcset)="(images/walkthrough/[^"]+)"', overview)}
     used |= {Path(name).with_suffix(".png").name for name in used if name.endswith(".svg")}  # the PNG beside an SVG
     shipped = {p.name for p in WALKTHROUGH_IMAGES.iterdir() if p.suffix in {".png", ".svg"}}
     assert shipped == used, f"unused or missing: {sorted(shipped ^ used)}"
@@ -221,8 +228,11 @@ def test_every_image_the_page_links_exists_and_every_walkthrough_image_is_linked
 
 def test_screenshots_and_terminal_snapshots_say_they_are_single_theme_and_stay_small() -> None:
     doc = _doc()
-    assert "light theme" in doc
-    assert "do not have a dark twin" in doc
+    doc = " ".join(doc.split())
+    assert "light theme" in doc, "the page must say the Browser pictures come in both themes"
+    assert "dark theme" in doc
+    assert "Terminal snapshots" in doc
+    assert "single" in doc
     for svg in WALKTHROUGH_IMAGES.glob("*.svg"):
         assert svg.with_suffix(".png").is_file(), f"{svg.name} has no PNG beside it"
     for png in WALKTHROUGH_IMAGES.glob("*.png"):

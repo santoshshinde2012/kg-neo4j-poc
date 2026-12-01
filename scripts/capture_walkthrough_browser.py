@@ -8,7 +8,7 @@ Shots belong to a database state, because the release pointer changes during the
 
     seeded     after step 5: only R0001 exists (full graph, neighborhood, evidence, schema, search, "before")
     switched   after step 11: R0001 retired, R0002 failed, R0003 active (release views, "after")
-    rolled     after step 12: R0001 active again (rollback)
+    demo       after ./run.sh demo: the appliance sample of the project overview
 
     uv run --with playwright --with pillow python scripts/capture_walkthrough_browser.py --state seeded
 
@@ -34,27 +34,16 @@ SCALE = 2
 MARGIN = 44  # css pixels of canvas kept around the graph
 STYLE_KEY = "nx.v1.nx.graphStyling"
 
-PATH_RELS = "FOR_FOOD|IN_MODE|FOR_APPLIANCE|STATED_IN"
-ACTIVE = "MATCH (ptr:ActivePointer {name: 'active'}) WITH ptr.release_id AS rid"
+QUERIES = ROOT / "examples" / "walkthrough" / "queries"
+
+# Colors and captions per label come from scripts/browser_style.py, which also writes the GraSS files a reader imports.
+# Other capture scripts replace this table for their own graph (they clear and refill it), so it is a copy.
+NODE_STYLES: dict[str, dict[str, Any]] = dict(browser_style.RELEASE_STYLES)
+REL_TYPES: tuple[str, ...] = browser_style.RELEASE_RELATIONS
 
 
-# Colors and captions per label. Captions name the value a reader cares about.
-NODE_STYLES: dict[str, dict[str, Any]] = {
-    "Appliance": {"color": "#4C8DFF", "size": 48, "captions": ["name"]},
-    "Feature": {"color": "#E879A6", "size": 36, "captions": ["name"]},
-    "Food": {"color": "#F5A524", "size": 36, "captions": ["name"]},
-    "Mode": {"color": "#A78BFA", "size": 36, "captions": ["name"]},
-    "Manual": {"color": "#94A3B8", "size": 36, "captions": ["version_id"]},
-    "UseInstruction": {"color": "#34C38F", "size": 48, "captions": ["accessory", "temperature_text"]},
-    "Alias": {"color": "#CBD5E1", "size": 38, "captions": ["key"]},
-    "GraphArtifact": {"color": "#CBD5E1", "size": 38, "captions": ["release_id"]},
-    "Passage": {"color": "#FFD166", "size": 66, "captions": ["passage_id"]},
-    "PassageArtifact": {"color": "#CBD5E1", "size": 38, "captions": ["release_id"]},
-    "Release": {"color": "#64748B", "size": 50, "captions": ["id"]},
-    "ActivePointer": {"color": "#EF4444", "size": 50, "captions": ["release_id"]},
-    "ReleaseEvent": {"color": "#CBD5E1", "size": 38, "captions": ["action"]},
-}
-REL_TYPES: tuple[str, ...] = ("NAMES", "HAS_FEATURE", "HAS_MANUAL", "FOR_APPLIANCE", "FOR_FOOD", "IN_MODE", "STATED_IN")
+def _query(name: str) -> str:
+    return (QUERIES / f"{name}.cypher").read_text(encoding="utf-8").strip().rstrip(";")
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,85 +66,43 @@ class Shot:
     size: tuple[int, int] = (1400, 1000)  # the browser window of a graph view; a big graph needs a big one
 
 
+# Every shot is taken for the light and the dark theme. The graph views draw a path, so the relationship lines are real.
 SHOTS: tuple[Shot, ...] = (
-    Shot(
-        "browser-full-graph",
-        "seeded",
-        "MATCH p = (n {release_id: 'R0001'})-[r]->(m {release_id: 'R0001'})\n"
-        "WHERE NOT n:Alias AND NOT m:Alias\nRETURN p",
-    ),
-    Shot(
-        "browser-appliance",
-        "seeded",
-        "MATCH p = (a:Appliance {release_id: 'R0001', id: 'TO-100'})-[]-(x {release_id: 'R0001'})\nRETURN p",
-    ),
+    Shot("browser-full-graph", "seeded", _query("view-full-graph"), themed=True),
+    Shot("browser-appliance", "seeded", _query("view-appliance"), themed=True),
     Shot(
         "browser-instruction-evidence",
         "seeded",
-        "MATCH p = (u:UseInstruction {release_id: 'R0001', accessory: 'Wire rack'})-[:" + PATH_RELS + "]->()\n"
-        "MATCH (ev:Passage {release_id: u.release_id, passage_id: u.passage_id})\nRETURN p, ev",
+        _query("view-instruction-evidence"),
         style={"Passage": {"captions": ["kind", "row"]}},
+        themed=True,
     ),
-    Shot(
-        "browser-evidence-table",
-        "seeded",
-        "MATCH (u:UseInstruction {release_id: 'R0001', accessory: 'Wire rack'})\n"
-        "MATCH (ev:Passage {release_id: u.release_id, passage_id: u.passage_id})\n"
-        "RETURN u.assertion_id AS assertion, u.passage_id AS passage_id, "
-        "u.temperature_text + ' ' + u.unit AS temperature, ev.text AS passage_text",
-        "table",
-    ),
+    Shot("browser-evidence-table", "seeded", _query("view-evidence-table"), "table", themed=True),
     Shot(
         "browser-schema",
         "seeded",
-        "CALL db.schema.visualization()",
-        style={label: {"captions": ["name"], "size": 50} for label in NODE_STYLES},
+        _query("view-schema"),
+        style=dict(browser_style.RELEASE_SCHEMA_STYLES),
+        themed=True,
     ),
-    Shot(
-        "browser-search",
-        "seeded",
-        "CYPHER 25 MATCH (p:Passage)\n"
-        "SEARCH p IN (FULLTEXT INDEX passage_text FOR 'bagel OR toast' LIMIT 10) SCORE AS score\n"
-        "WHERE p.release_id = 'R0001'\n"
-        "RETURN p.passage_id AS passage, round(score, 3) AS score, p.kind AS kind, left(p.text, 90) AS text\n"
-        "ORDER BY score DESC, passage LIMIT 5",
-        "table",
-    ),
-    Shot(
-        "browser-active-before",
-        "seeded",
-        f"{ACTIVE}\nMATCH p = (u:UseInstruction {{release_id: rid}})-[:{PATH_RELS}]->()\nRETURN p",
-    ),
-    Shot(
-        "browser-active-after",
-        "switched",
-        f"{ACTIVE}\nMATCH p = (u:UseInstruction {{release_id: rid}})-[:{PATH_RELS}]->()\nRETURN p",
-    ),
+    Shot("browser-search", "seeded", _query("view-search"), "table", themed=True),
+    Shot("browser-active-before", "seeded", _query("view-active"), themed=True),
+    Shot("browser-active-after", "switched", _query("view-active"), themed=True),
     Shot(
         "browser-releases",
         "switched",
-        f"MATCH p = (u:UseInstruction)-[:{PATH_RELS}]->()\nWHERE u.release_id IN ['R0001', 'R0002', 'R0003']\nRETURN p",
+        _query("view-releases"),
         style={
             "Appliance": {"captions": ["release_id"]},
             "UseInstruction": {"captions": ["temperature_text", "release_id"]},
         },
+        themed=True,
     ),
-    Shot(
-        "browser-registry",
-        "switched",
-        "MATCH (r:Release)\nOPTIONAL MATCH (ptr:ActivePointer {name: 'active', release_id: r.id})\n"
-        "RETURN r.id AS release, r.status AS status, r.dataset AS dataset, ptr IS NOT NULL AS pointer_here\n"
-        "ORDER BY release",
-        "table",
-    ),
-    Shot(
-        "browser-active-rollback",
-        "rolled",
-        f"{ACTIVE}\nMATCH p = (u:UseInstruction {{release_id: rid}})-[:{PATH_RELS}]->()\nRETURN p",
-    ),
+    Shot("browser-registry", "switched", _query("view-registry"), "table", themed=True),
+    Shot("browser-demo-graph", "demo", _query("view-demo-graph"), themed=True),
 )
 
-STATES = ("seeded", "switched", "rolled")
+STATES = ("seeded", "switched", "demo")
 
 
 def styling_json(overrides: dict[str, dict[str, Any]] | None = None) -> str:

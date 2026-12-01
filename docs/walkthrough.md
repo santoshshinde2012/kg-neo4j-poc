@@ -59,8 +59,9 @@ usual follow-up questions.
   page and the saved files in `examples/walkthrough/output/` differ.
 - **There are three kinds of pictures.**
   1. *Diagrams* are drawn by code from the same data and come in a light and a dark version. Your viewer picks one.
-  2. *Neo4j Browser screenshots* are taken from the running database with a headless browser. They use the Browser's
-     light theme in both modes, so they do not have a dark twin.
+  2. *Neo4j Browser screenshots* are taken from the running database with a headless browser, once in the Browser's light
+     theme and once in its dark theme, so they come in a light and a dark version too. Each has its Cypher query file
+     and a count of what it draws under it.
   3. *Terminal snapshots* are the saved output of a command drawn as a dark terminal window. They are also a single
      version.
 - **Everything can be rebuilt.** `scripts/capture_walkthrough.sh` starts from an empty database and regenerates every
@@ -460,8 +461,8 @@ creates the constraints and indexes. The database is empty after this step.
 
 <!-- output: 02-up -->
 ```text
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
+ Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
  Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Created 
@@ -627,7 +628,7 @@ ready
 <!-- output: 07-release-active -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-30T15:11:09+00:00  toaster-v1
+R0001    active     2026-12-01T04:37:34+00:00  toaster-v1
 ```
 
 The dataset column shows the folder name. Times are UTC.
@@ -662,10 +663,10 @@ that. The `Alias` lookup nodes and the release bookkeeping nodes are left out.
 ### 6.2 The graph in Neo4j Browser
 
 The pictures below are real screenshots of Neo4j Browser connected to the database you just filled. To get the same view,
-open <http://localhost:17474>, sign in (user `neo4j`, password `kgpoc-local-only`), paste the query shown at the top of
-each screenshot and press Ctrl+Enter (Cmd+Enter on a Mac). The colors are a style sheet that
-`scripts/capture_walkthrough_browser.py` loads, so every shot reads the same way: **blue** is the appliance, **green**
-a use instruction, **orange** a food, **purple** a mode, **pink** a feature, **gray** a manual, **yellow** a passage.
+open <http://localhost:17474>, sign in (user `neo4j`, password `kgpoc-local-only`), paste the query named under each
+picture and press Ctrl+Enter (Cmd+Enter on a Mac). The colors are one style sheet, written by `scripts/browser_style.py` and committed as `examples/neo4j-browser/release.grass` (import it with `:style`, as
+[the views guide](graph-views.md#open-a-view-yourself) shows), so every picture reads the same way, in the light and in
+the dark theme: **blue** is the appliance, **green** a use instruction, **orange** a food, **purple** a mode, **pink** a feature, **gray** a manual, **yellow** a passage.
 
 **The whole sample graph.** Seven nodes joined by the ten relationships from 6.1. The query asks for paths, which is why
 the relationship lines are drawn. Each green node is one table row, with its shelf and temperature as the caption. The
@@ -673,8 +674,31 @@ three vocabulary nodes that no instruction points to (Frozen pizza, Waffle and B
 paths does not return them. That is why this shot has seven nodes while 6.1 and 6.3 count ten.
 
 <p align="center">
-  <img src="images/walkthrough/browser-full-graph.png" alt="Neo4j Browser showing the sample graph for release R0001 with its seven connected nodes. Two green use instruction nodes, Wire rack 200 and Crumb tray 190, connect to the blue Toaster Oven 100 appliance, the orange Bagel food, the purple Toast mode and the gray manual node, and the appliance links to a pink timer feature and the manual, with a relationship line for each link." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-full-graph-dark.png">
+    <img src="images/walkthrough/browser-full-graph-light.png" alt="Neo4j Browser showing the sample graph for release R0001 with its seven connected nodes. Two green use instruction nodes, Wire rack 200 and Crumb tray 190, connect to the blue Toaster Oven 100 appliance, the orange Bagel food, the purple Toast mode and the gray manual node, and the appliance links to a pink timer feature and the manual, with a relationship line for each link." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-full-graph.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-full-graph -->
+```text
+Nodes drawn: 7
+  UseInstruction    2
+  Appliance         1
+  Feature           1
+  Food              1
+  Manual            1
+  Mode              1
+Relationships drawn: 10
+  FOR_APPLIANCE     2
+  FOR_FOOD          2
+  IN_MODE           2
+  STATED_IN         2
+  HAS_FEATURE       1
+  HAS_MANUAL        1
+```
 
 **The neighborhood of the appliance.** Start from the Toaster Oven 100 and follow every relationship in either direction.
 You get its feature, its manual, the two instructions that point at it, and one gray `Alias` node, the lowercase spelling
@@ -682,8 +706,28 @@ You get its feature, its manual, the two instructions that point at it, and one 
 this appliance?" in Neo4j: one starting node and one hop.
 
 <p align="center">
-  <img src="images/walkthrough/browser-appliance.png" alt="Neo4j Browser showing everything one hop from the Toaster Oven 100 appliance node: its timer feature, its manual, an alias node and the two use instructions that point at it." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-appliance-dark.png">
+    <img src="images/walkthrough/browser-appliance-light.png" alt="Neo4j Browser showing everything one hop from the Toaster Oven 100 appliance node: its timer feature, its manual, an alias node and the two use instructions that point at it." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-appliance.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-appliance -->
+```text
+Nodes drawn: 6
+  UseInstruction    2
+  Alias             1
+  Appliance         1
+  Feature           1
+  Manual            1
+Relationships drawn: 5
+  FOR_APPLIANCE     2
+  HAS_FEATURE       1
+  HAS_MANUAL        1
+  NAMES             1
+```
 
 **One instruction and its evidence.** A use instruction names the passage that proves it in its `passage_id` property.
 The query reads the instruction's paths and then looks up that passage by the property. Look closely: the yellow passage
@@ -692,12 +736,43 @@ fact and its evidence is a property, not a relationship, because the passage tex
 graph holds only the key. The table below the picture shows the join from the same data.
 
 <p align="center">
-  <img src="images/walkthrough/browser-instruction-evidence.png" alt="Neo4j Browser showing the Wire rack use instruction with its appliance, food, mode and manual, and one separate yellow passage node for table row 1 that has no relationship line to the instruction." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-instruction-evidence-dark.png">
+    <img src="images/walkthrough/browser-instruction-evidence-light.png" alt="Neo4j Browser showing the Wire rack use instruction with its appliance, food, mode and manual, and one separate yellow passage node for table row 1 that has no relationship line to the instruction." width="900">
+  </picture>
 </p>
 
+Query `examples/walkthrough/queries/view-instruction-evidence.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-instruction-evidence -->
+```text
+Nodes drawn: 6
+  Appliance         1
+  Food              1
+  Manual            1
+  Mode              1
+  Passage           1
+  UseInstruction    1
+Relationships drawn: 4
+  FOR_APPLIANCE     1
+  FOR_FOOD          1
+  IN_MODE           1
+  STATED_IN         1
+```
+
 <p align="center">
-  <img src="images/walkthrough/browser-evidence-table.png" alt="Neo4j Browser table result joining the Wire rack use instruction to its passage by passage_id. The columns are assertion, passage_id, temperature 200 C and the full passage text." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-evidence-table-dark.png">
+    <img src="images/walkthrough/browser-evidence-table-light.png" alt="Neo4j Browser table result joining the Wire rack use instruction to its passage by passage_id. The columns are assertion, passage_id, temperature 200 C and the full passage text." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-evidence-table.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-evidence-table -->
+```text
+Rows returned: 1
+```
 
 **The schema.** `CALL db.schema.visualization()` is Neo4j's own picture of which labels exist and how they connect. Here it
 shows the model from 6.1 plus the lookup and bookkeeping labels the system adds: `Alias` (names and spellings that
@@ -705,8 +780,39 @@ point to a food, mode or appliance), the release registry, and the passages. The
 graph for the reason above.
 
 <p align="center">
-  <img src="images/walkthrough/browser-schema.png" alt="Neo4j Browser schema view from db.schema.visualization. Nodes for Appliance, Feature, Manual, UseInstruction, Food, Mode and Alias are connected by their relationship types. Passage, Release, ActivePointer, ReleaseEvent and the artifact labels stand alone." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-schema-dark.png">
+    <img src="images/walkthrough/browser-schema-light.png" alt="Neo4j Browser schema view from db.schema.visualization. Nodes for Appliance, Feature, Manual, UseInstruction, Food, Mode and Alias are connected by their relationship types. Passage, Release, ActivePointer, ReleaseEvent and the artifact labels stand alone." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-schema.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-schema -->
+```text
+Nodes drawn: 13
+  ActivePointer      1
+  Alias              1
+  Appliance          1
+  Feature            1
+  Food               1
+  GraphArtifact      1
+  Manual             1
+  Mode               1
+  Passage            1
+  PassageArtifact    1
+  Release            1
+  ReleaseEvent       1
+  UseInstruction     1
+Relationships drawn: 10
+  NAMES              4
+  FOR_APPLIANCE      1
+  FOR_FOOD           1
+  HAS_FEATURE        1
+  HAS_MANUAL         1
+  IN_MODE            1
+  STATED_IN          1
+```
 
 ### 6.3 Count it with Cypher
 
@@ -901,8 +1007,18 @@ section does not appear because it contains neither word. The screenshot shows t
 each passage's text.
 
 <p align="center">
-  <img src="images/walkthrough/browser-search.png" alt="Neo4j Browser table result for the full-text search bagel OR toast in release R0001. Four passages are listed with scores from 0.807 down to 0.314, their kinds and the first characters of their text." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-search-dark.png">
+    <img src="images/walkthrough/browser-search-light.png" alt="Neo4j Browser table result for the full-text search bagel OR toast in release R0001. Four passages are listed with scores from 0.807 down to 0.314, their kinds and the first characters of their text." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-search.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-search -->
+```text
+Rows returned: 4
+```
 
 ### 6.6 Where the live release is recorded
 
@@ -1233,7 +1349,7 @@ Neo4j queries run for this question: 8
 MATCH (p:ActivePointer {name: 'active'}) MATCH (r:Release {id: p.release_id}) RETURN properties(r) AS r
 parameters: {}
 rows: 1
-  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-30T15:11:09+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
+  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-12-01T04:37:34+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
 
 [2]
 MATCH (g:GraphArtifact {release_id: $rel}) RETURN count(g) > 0 AS ok
@@ -1536,8 +1652,8 @@ live and readers stay on R0001.
 <!-- output: 24-release-list-after-bad -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-30T15:11:09+00:00  toaster-v1
-R0002    failed     2026-11-30T15:13:01+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0001    active     2026-12-01T04:37:34+00:00  toaster-v1
+R0002    failed     2026-12-01T04:41:30+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
 ```
 
 R0002 is recorded as `failed`, and R0001 is still the active release.
@@ -1659,8 +1775,18 @@ R0003 is active and R0001 is retired but kept. R0002 failed and was never active
 The pointer remembers R0001 as the previous release. The same table as a Browser screenshot:
 
 <p align="center">
-  <img src="images/walkthrough/browser-registry.png" alt="Neo4j Browser table of the three releases after the switch. R0001 is retired, R0002 is failed, R0003 is active and the only row where pointer_here is true." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-registry-dark.png">
+    <img src="images/walkthrough/browser-registry-light.png" alt="Neo4j Browser table of the three releases after the switch. R0001 is retired, R0002 is failed, R0003 is active and the only row where pointer_here is true." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-registry.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-registry -->
+```text
+Rows returned: 3
+```
 
 ### 9.2 Before and after, in the graph
 
@@ -1671,14 +1797,54 @@ node reads MAN-100@2 instead of MAN-100@1.
 **Before: R0001 is active (200 °C on the wire rack).**
 
 <p align="center">
-  <img src="images/walkthrough/browser-active-before.png" alt="Neo4j Browser graph of the active release R0001 before the switch. The Wire rack use instruction node reads 200 and the Crumb tray node reads 190, each linked to the appliance, food, mode and manual." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-active-before-dark.png">
+    <img src="images/walkthrough/browser-active-before-light.png" alt="Neo4j Browser graph of the active release R0001 before the switch. The Wire rack use instruction node reads 200 and the Crumb tray node reads 190, each linked to the appliance, food, mode and manual." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-active.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-active-before -->
+```text
+Nodes drawn: 6
+  UseInstruction    2
+  Appliance         1
+  Food              1
+  Manual            1
+  Mode              1
+Relationships drawn: 8
+  FOR_APPLIANCE     2
+  FOR_FOOD          2
+  IN_MODE           2
+  STATED_IN         2
+```
 
 **After: R0003 is active (180 °C on the wire rack).**
 
 <p align="center">
-  <img src="images/walkthrough/browser-active-after.png" alt="Neo4j Browser graph of the active release R0003 after the switch. The Wire rack use instruction node now reads 180 and the Crumb tray node still reads 190, linked to the same kinds of nodes with a version 2 manual." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-active-after-dark.png">
+    <img src="images/walkthrough/browser-active-after-light.png" alt="Neo4j Browser graph of the active release R0003 after the switch. The Wire rack use instruction node now reads 180 and the Crumb tray node still reads 190, linked to the same kinds of nodes with a version 2 manual." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-active.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-active-after -->
+```text
+Nodes drawn: 6
+  UseInstruction    2
+  Appliance         1
+  Food              1
+  Manual            1
+  Mode              1
+Relationships drawn: 8
+  FOR_APPLIANCE     2
+  FOR_FOOD          2
+  IN_MODE           2
+  STATED_IN         2
+```
 
 Only one number changed in the manual, and only that number changed in the graph. The Crumb tray node is the same 190 in
 both. Because R0001 was kept, going back is cheap.
@@ -1688,8 +1854,28 @@ cluster below is one release, labeled by its id. They share the database but nev
 stay complete while R0003 serves readers. R0002, the failed one, is there too, with the stale 200.
 
 <p align="center">
-  <img src="images/walkthrough/browser-releases.png" alt="Neo4j Browser graph showing the use instructions of releases R0001, R0002 and R0003 as separate clusters. Each cluster has its own appliance node captioned with the release id, and the instruction captions show 200 and 190 in R0001, 200 and 190 in R0002, and 180 and 190 in R0003." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-releases-dark.png">
+    <img src="images/walkthrough/browser-releases-light.png" alt="Neo4j Browser graph showing the use instructions of releases R0001, R0002 and R0003 as separate clusters. Each cluster has its own appliance node captioned with the release id, and the instruction captions show 200 and 190 in R0001, 200 and 190 in R0002, and 180 and 190 in R0003." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-releases.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-releases -->
+```text
+Nodes drawn: 18
+  UseInstruction    6
+  Appliance         3
+  Food              3
+  Manual            3
+  Mode              3
+Relationships drawn: 24
+  FOR_APPLIANCE     6
+  FOR_FOOD          6
+  IN_MODE           6
+  STATED_IN         6
+```
 
 ## 10. Roll back
 
@@ -1750,8 +1936,28 @@ active_release, previous_release
 ```
 
 <p align="center">
-  <img src="images/walkthrough/browser-active-rollback.png" alt="Neo4j Browser graph of the active release after the rollback. The release is R0001 again and the Wire rack use instruction node reads 200." width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/walkthrough/browser-active-before-dark.png">
+    <img src="images/walkthrough/browser-active-before-light.png" alt="Neo4j Browser graph of the active release after the rollback. The release is R0001 again and the Wire rack use instruction node reads 200, the same picture as before the switch in 9.2." width="900">
+  </picture>
 </p>
+
+Query `examples/walkthrough/queries/view-active.cypher`, and what it returns, counted from the same query:
+
+<!-- output: view-counts-active-rollback -->
+```text
+Nodes drawn: 6
+  UseInstruction    2
+  Appliance         1
+  Food              1
+  Manual            1
+  Mode              1
+Relationships drawn: 8
+  FOR_APPLIANCE     2
+  FOR_FOOD          2
+  IN_MODE           2
+  STATED_IN         2
+```
 
 The answer is back to 200 °C, cited to `MAN-100@1`. Notice what the pointer did: R0003 is now `previous_release_id`, so a
 second rollback would go forward again. The pointer remembers one step, not a stack. The list and the history show
@@ -1764,9 +1970,9 @@ everything that happened. The history is append-only, so it is also the audit tr
 <!-- output: 31-release-list -->
 ```text
 release  status     created_at                 dataset
-R0001    active     2026-11-30T15:11:09+00:00  toaster-v1
-R0002    failed     2026-11-30T15:13:01+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-30T15:13:03+00:00  toaster-v2
+R0001    active     2026-12-01T04:37:34+00:00  toaster-v1
+R0002    failed     2026-12-01T04:41:30+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-12-01T04:41:34+00:00  toaster-v2
 ```
 
 ```bash
@@ -1775,15 +1981,15 @@ R0003    retired    2026-11-30T15:13:03+00:00  toaster-v2
 
 <!-- output: 32-release-history -->
 ```text
-2026-11-30T15:11:09+00:00  registered        R0001  toaster-v1
-2026-11-30T15:11:14+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-30T15:11:14+00:00  activated         R0001  previous=None
-2026-11-30T15:13:01+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
-2026-11-30T15:13:02+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
-2026-11-30T15:13:03+00:00  registered        R0003  toaster-v2
-2026-11-30T15:13:04+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
-2026-11-30T15:13:04+00:00  activated         R0003  previous=R0001
-2026-11-30T15:13:43+00:00  activated         R0001  previous=R0003
+2026-12-01T04:37:34+00:00  registered        R0001  toaster-v1
+2026-12-01T04:37:39+00:00  status:validated  R0001  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-12-01T04:37:39+00:00  activated         R0001  previous=None
+2026-12-01T04:41:30+00:00  registered        R0002  toaster-v2 (faults: stale-temperature:TO-100:200)
+2026-12-01T04:41:31+00:00  status:failed     R0002  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=FAIL; retrieval-visibility=ok; golden-questions=FAIL
+2026-12-01T04:41:34+00:00  registered        R0003  toaster-v2
+2026-12-01T04:41:35+00:00  status:validated  R0003  document-coverage=ok; review-queue=ok; graph-integrity=ok; evidence-alignment=ok; retrieval-visibility=ok; golden-questions=ok
+2026-12-01T04:41:35+00:00  activated         R0003  previous=R0001
+2026-12-01T04:42:54+00:00  activated         R0001  previous=R0003
 ```
 
 The failed release R0002 has no use any more. `discard` removes its graph and passage artifacts and keeps its record.
@@ -1804,11 +2010,11 @@ discarded artifacts of R0002
 <!-- output: 34-status -->
 ```text
 NAME                   IMAGE                                                                                                      COMMAND                  SERVICE   CREATED         STATUS                   PORTS
-kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
+kg-neo4j-poc-neo4j-1   neo4j:2026.10.2-community-trixie@sha256:eedb3acecd599df040cc3eef195f7b2bc723876b12dbef87de470989a3104bf0   "tini -g -- /startup…"   neo4j     5 minutes ago   Up 5 minutes (healthy)   127.0.0.1:17474->7474/tcp, 127.0.0.1:17687->7687/tcp
 release  status     created_at                 dataset
-R0001    active     2026-11-30T15:11:09+00:00  toaster-v1
-R0002    discarded  2026-11-30T15:13:01+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
-R0003    retired    2026-11-30T15:13:03+00:00  toaster-v2
+R0001    active     2026-12-01T04:37:34+00:00  toaster-v1
+R0002    discarded  2026-12-01T04:41:30+00:00  toaster-v2 (faults: stale-temperature:TO-100:200)
+R0003    retired    2026-12-01T04:41:34+00:00  toaster-v2
 ```
 
 ## 11. Clean up

@@ -1,4 +1,5 @@
 """Count what a Neo4j Browser view draws: the nodes by label and the relationships by type, from the same Cypher.
+A table view has no nodes, so it gets the number of rows it returns.
 
 Each picture of the graph in the docs has a table made by this script from the query file named under it, so the
 numbers beside a picture are the numbers in the picture.
@@ -53,13 +54,17 @@ def table(nodes: Counter[str], relationships: Counter[str]) -> str:
 
 
 def run(cypher: str, settings: Settings) -> str:
+    """The counts of what a query draws; a query that returns plain rows (a table view) gets its row count instead."""
     from neo4j import GraphDatabase  # noqa: PLC0415
 
     with GraphDatabase.driver(
         settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password), notifications_min_severity="OFF"
     ) as driver:
         records = driver.execute_query(cypher, database_=settings.neo4j_database).records
-    return table(*collect(value for record in records for value in record.values()))
+    nodes, relationships = collect(value for record in records for value in record.values())
+    if not nodes and not relationships:
+        return f"Rows returned: {len(records)}"
+    return table(nodes, relationships)
 
 
 def main(argv: list[str] | None = None) -> int:

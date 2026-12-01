@@ -1,6 +1,6 @@
-"""One node style for every Neo4j Browser screenshot of the document graph, and its GraSS file.
+"""One node style for every Neo4j Browser screenshot, and its GraSS files.
 
-The capture scripts inject this table into the Browser, and ``examples/neo4j-browser/documents.grass`` (the file a
+The capture scripts inject this table into the Browser, and the files in ``examples/neo4j-browser/`` (the ones a
 reader imports with ``:style``) is written from the same table, so a label has the same colour in every picture and
 in the Browser a reader opens. A test fails when the committed files differ from what this module writes.
 
@@ -57,6 +57,24 @@ DOCUMENT_RELATIONS = (
     "SUMMARIZES",
     "NEXT",
 )
+# The release workflow (docs/walkthrough.md) has its own labels: the appliance graph, its passages and the registry.
+RELEASE_STYLES: Style = {
+    "Appliance": {"color": "#4C8DFF", "size": 48, "captions": ["name"]},
+    "Feature": {"color": "#E879A6", "size": 36, "captions": ["name"]},
+    "Food": {"color": "#F5A524", "size": 36, "captions": ["name"]},
+    "Mode": {"color": "#A78BFA", "size": 36, "captions": ["name"]},
+    "Manual": {"color": "#94A3B8", "size": 36, "captions": ["version_id"]},
+    "UseInstruction": {"color": "#34C38F", "size": 48, "captions": ["accessory", "temperature_text"]},
+    "Alias": {"color": "#CBD5E1", "size": 38, "captions": ["key"]},
+    "GraphArtifact": {"color": "#CBD5E1", "size": 38, "captions": ["release_id"]},
+    "Passage": {"color": "#FFD166", "size": 66, "captions": ["passage_id"]},
+    "PassageArtifact": {"color": "#CBD5E1", "size": 38, "captions": ["release_id"]},
+    "Release": {"color": "#64748B", "size": 50, "captions": ["id"]},
+    "ActivePointer": {"color": "#EF4444", "size": 50, "captions": ["release_id"]},
+    "ReleaseEvent": {"color": "#CBD5E1", "size": 38, "captions": ["action"]},
+}
+RELEASE_SCHEMA_STYLES: Style = {label: {**s, "captions": ["name"], "size": 50} for label, s in RELEASE_STYLES.items()}
+RELEASE_RELATIONS = ("NAMES", "HAS_FEATURE", "HAS_MANUAL", "FOR_APPLIANCE", "FOR_FOOD", "IN_MODE", "STATED_IN")
 # Browser stores "size" where GraSS says "diameter" (about 1.87 times larger).
 GRASS_DIAMETER = 1.87
 
@@ -99,6 +117,8 @@ def grass_text(styles: Style, relations: tuple[str, ...] = DOCUMENT_RELATIONS) -
 FILES: dict[str, tuple[Style, tuple[str, ...]]] = {
     "documents.grass": (DOCUMENT_STYLES, DOCUMENT_RELATIONS),
     "documents-schema.grass": (SCHEMA_STYLES, DOCUMENT_RELATIONS),
+    "release.grass": (RELEASE_STYLES, RELEASE_RELATIONS),
+    "release-schema.grass": (RELEASE_SCHEMA_STYLES, RELEASE_RELATIONS),
 }
 
 
