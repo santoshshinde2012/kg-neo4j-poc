@@ -1,0 +1,201 @@
+"""The FastAPI application. Built by ``create_api`` from ports, so tests run it without Keycloak or Neo4j."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import math
+import threading
+from collections.abc import Awaitable, Callable
+from dataclasses import asdict, dataclass
+from typing import Any, Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from kg_poc.api.limits import RateLimiter
+from kg_poc.auth.membership import MembershipSource, current_groups
+from kg_poc.auth.model import AuthError, SignInRequiredError, TokenRejectedError
+from kg_poc.auth.ports import TokenVerifier
+from kg_poc.auth.principals import PrincipalMap
+from kg_poc.auth.resolve import requester_for
+from kg_poc.docint.access import Requester
+from kg_poc.docint.qa.model import DocAnswer
+from kg_poc.docint.search.model import Hit
+
+log = logging.getLogger(__name__)
+
+MAX_QUESTION_CHARS = 2000
+SearchMode = Literal["keyword", "vector", "hybrid", "rerank"]
+
+
+@dataclass(frozen=True, slots=True)
+class ApiLimits:
+    """The service's limits."""
+
+    rate_per_minute: int = 60  # per signed-in user
+    anonymous_per_minute: int = 30  # per client address, for requests whose token fails (stops token spraying)
+    timeout: float = 30.0  # seconds one question may take
+    max_body: int = 16_384  # bytes
+    concurrency: int = 2  # questions answered at the same time
+
+
+@dataclass(frozen=True, slots=True)
+class Corpus:
+    """What the API needs from the application: answer a question and search, for one requester."""
+
+    ask: Callable[[str, str | None, Requester], DocAnswer]
+    search: Callable[[str, SearchMode, int, str | None, Requester], list[Hit]]
+
+
+class AskBody(BaseModel):
+    """A question."""
+
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+    as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class SearchBody(BaseModel):
+    """A search."""
+
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+    mode: SearchMode = "rerank"
+    limit: int = Field(default=5, ge=1, le=20)
+    as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _client(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _unauthorized(reason: str) -> HTTPException:
+    """401 with the RFC 6750 header. The reason is a short phrase, never the token."""
+    return HTTPException(
+        status_code=401,
+        detail=f"sign-in needed: {reason}",
+        headers={"WWW-Authenticate": f'Bearer realm="kgpoc", error="invalid_token", error_description="{reason}"'},
+    )
+
+
+class Gate:
+    """Turns one request's bearer token into a requester: check the token, limit the rate, read the groups."""
+
+    def __init__(
+        self, verifier: TokenVerifier, membership: MembershipSource, principals: PrincipalMap, lim: ApiLimits
+    ) -> None:
+        """Create the gate."""
+        self._verifier = verifier
+        self._membership = membership
+        self._principals = principals
+        self._users = RateLimiter(lim.rate_per_minute)
+        self._failures = RateLimiter(lim.anonymous_per_minute)
+
+    def __call__(self, request: Request) -> Requester:
+        """The requester of this request, or an HTTP error (401, 403, 429 or 503)."""
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        try:
+            if scheme.lower() != "bearer" or not token.strip():
+                raise TokenRejectedError("missing claim", "no bearer token")
+            identity = self._verifier.verify(token.strip())
+        except TokenRejectedError as exc:
+            wait = self._failures.allow(_client(request))
+            if wait:
+                raise HTTPException(429, "too many failed sign-ins", {"Retry-After": str(math.ceil(wait))}) from exc
+            log.info("refused a token from %s: %s", _client(request), exc.reason)
+            raise _unauthorized(exc.reason) from exc
+        except AuthError as exc:  # the key set could not be read: refuse, never fall back
+            log.warning("token check unavailable: %s", exc)
+            raise HTTPException(503, "sign-in cannot be checked right now") from exc
+        wait = self._users.allow(identity.subject)
+        if wait:
+            raise HTTPException(429, "too many requests", {"Retry-After": str(math.ceil(wait))})
+        try:
+            groups = current_groups(identity, self._membership)
+        except SignInRequiredError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except AuthError as exc:
+            log.warning("membership unavailable: %s", exc)
+            raise HTTPException(503, "group membership cannot be checked right now") from exc
+        return requester_for(identity, self._principals, groups=groups)
+
+
+class Bounded:
+    """Runs blocking work in a thread, at most ``concurrency`` at a time, and gives up after ``timeout`` seconds."""
+
+    def __init__(self, lim: ApiLimits) -> None:
+        """Create the runner."""
+        self._slots = threading.BoundedSemaphore(lim.concurrency)
+        self._timeout = lim.timeout
+
+    async def __call__(self, work: Callable[[], Any]) -> Any:
+        """Run the work, or raise 504."""
+
+        def run() -> Any:
+            if not self._slots.acquire(timeout=self._timeout):
+                raise TimeoutError
+            try:
+                return work()
+            finally:
+                self._slots.release()
+
+        try:
+            return await asyncio.wait_for(run_in_threadpool(run), timeout=self._timeout)
+        except TimeoutError as exc:
+            raise HTTPException(504, f"no answer within {self._timeout:g} seconds") from exc
+
+
+def _add_guard(api: FastAPI, max_body: int) -> None:
+    """Refuse oversized or unsized bodies and add safe response headers."""
+
+    @api.middleware("http")
+    async def guard(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        length = request.headers.get("content-length")
+        if length is not None and (not length.isdigit() or int(length) > max_body):
+            return JSONResponse({"detail": f"the body is over {max_body} bytes"}, status_code=413)
+        if request.method == "POST" and length is None:
+            return JSONResponse({"detail": "a Content-Length header is required"}, status_code=411)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+
+def create_api(
+    corpus: Corpus,
+    verifier: TokenVerifier,
+    membership: MembershipSource,
+    principals: PrincipalMap,
+    limits: ApiLimits | None = None,
+) -> FastAPI:
+    """Build the API. Every request proves its identity; nothing is shared between requests but the ports."""
+    lim = limits or ApiLimits()
+    requester = Gate(verifier, membership, principals, lim)
+    bounded = Bounded(lim)
+    api = FastAPI(title="kgpoc", docs_url=None, redoc_url=None, openapi_url=None)
+    _add_guard(api, lim.max_body)
+
+    @api.get("/healthz")
+    def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @api.get("/v1/whoami")
+    def whoami(who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008
+        return {"user": who.user, "groups": sorted(who.groups), "caller": who.caller, "basis": who.basis}
+
+    @api.post("/v1/ask")
+    async def ask(body: AskBody, who: Requester = Depends(requester)) -> Response:  # noqa: B008
+        answer: DocAnswer = await bounded(lambda: corpus.ask(body.question, body.as_of, who))
+        return Response(json.dumps(asdict(answer), default=str), media_type="application/json")
+
+    @api.post("/v1/search")
+    async def search(body: SearchBody, who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008
+        hits: list[Hit] = await bounded(lambda: corpus.search(body.query, body.mode, body.limit, body.as_of, who))
+        return {"query": body.query, "hits": [json.loads(json.dumps(asdict(h), default=str)) for h in hits]}
+
+    return api

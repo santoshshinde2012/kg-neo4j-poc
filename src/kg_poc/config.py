@@ -96,6 +96,12 @@ class Settings:
     membership_ttl: float = 30.0  # seconds a live membership read is reused
     sync_client: str = "kgpoc-sync"  # the service account that reads memberships
     sync_secret: str = field(default="", repr=False)  # its secret; never shown when settings are printed or logged
+    api_host: str = "127.0.0.1"  # where `kgpoc serve` listens
+    api_port: int = 18000
+    api_rate: int = 60  # requests per minute per signed-in user
+    api_timeout: float = 30.0  # seconds one question may take
+    api_max_body: int = 16_384  # bytes
+    api_concurrency: int = 2  # questions answered at the same time
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
@@ -133,6 +139,12 @@ class Settings:
             membership_ttl=_number(e, "KG_MEMBERSHIP_TTL", d.membership_ttl, float, errors),
             sync_client=e.get("KG_SYNC_CLIENT_ID", d.sync_client),
             sync_secret=e.get("KG_SYNC_CLIENT_SECRET", d.sync_secret),
+            api_host=e.get("KG_API_HOST", d.api_host),
+            api_port=_number(e, "KG_API_PORT", d.api_port, int, errors),
+            api_rate=_number(e, "KG_API_RATE", d.api_rate, int, errors),
+            api_timeout=_number(e, "KG_API_TIMEOUT", d.api_timeout, float, errors),
+            api_max_body=_number(e, "KG_API_MAX_BODY", d.api_max_body, int, errors),
+            api_concurrency=_number(e, "KG_API_CONCURRENCY", d.api_concurrency, int, errors),
             malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
             pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
             communities=cast("CommunityMethod", e.get("KG_COMMUNITIES", d.communities).lower()),
@@ -202,10 +214,28 @@ class Settings:
             found.append("KG_OIDC_AUDIENCE must not be empty")
         if not 0 <= self.membership_ttl <= 3600:
             found.append("KG_MEMBERSHIP_TTL must be between 0 and 3600 seconds")
+        found.extend(self._api_problems())
         if self.membership == "live" and len(self.sync_secret) < MIN_SECRET_LENGTH:
             found.append(
                 f"KG_MEMBERSHIP=live needs KG_SYNC_CLIENT_SECRET (at least {MIN_SECRET_LENGTH} characters; "
                 "./run.sh auth init writes one to .env)"
+            )
+        return found
+
+    def _api_problems(self) -> list[str]:
+        """Return the problems with the HTTP API settings."""
+        found: list[str] = []
+        if not 1 <= self.api_port <= 65535:
+            found.append("KG_API_PORT must be a port number (1 to 65535)")
+        if self.api_rate < 1 or self.api_concurrency < 1 or self.api_max_body < 256 or self.api_timeout <= 0:
+            found.append(
+                "KG_API_RATE and KG_API_CONCURRENCY must be at least 1, KG_API_MAX_BODY at least 256 bytes, "
+                "and KG_API_TIMEOUT greater than 0"
+            )
+        if self.api_host not in LOCAL_HOSTS and urlparse(self.oidc_issuer).scheme != "https":
+            found.append(
+                f"KG_API_HOST={self.api_host} listens beyond this machine, which needs an https KG_OIDC_ISSUER "
+                "(and TLS in front of the API)"
             )
         return found
 

@@ -358,7 +358,8 @@ only the documents its access rules allow, see [protection](docs/protection.md))
 `./run.sh docs ask "..."`.
 
 Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random secrets in `.env`) and
-`./run.sh auth up` start Keycloak with the demo realm ([sign-in](docs/sign-in.md)).
+`./run.sh auth up` start Keycloak with the demo realm, `./run.sh auth login` signs you in, and `./run.sh api` serves
+the same questions over HTTP to callers with a Keycloak access token ([sign-in](docs/sign-in.md)).
 
 Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
 a spaCy name model (about 1 GB of libraries and 190 MB of model files, once, pinned in `uv.lock` and to model commits).

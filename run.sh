@@ -190,6 +190,7 @@ Sign-in with Keycloak (optional; see docs/sign-in.md). KG_AUTH_PROFILE=dev (defa
   auth login [--browser]  sign in (device code; --browser: PKCE in this machine's browser); tokens go to the Keychain
   auth whoami [--json]    the signed-in user and groups, from a checked access token
   auth logout             end the Keycloak session and remove the tokens
+  api [--host H] [--port P]  the HTTP API on 127.0.0.1:18000: POST /v1/ask, /v1/search, GET /v1/whoami with a bearer token
 
 Local models (optional; without them the offline fallbacks are used, see KG_MODELS)
   models [install]        install the model libraries (about 1 GB) and download the pinned models (about 190 MB)
@@ -332,6 +333,10 @@ case "$cmd" in
     kg demo
     printf '\ndemo finished in %d s. Neo4j is still running: ./run.sh down stops it, ./run.sh reset removes its data.\n' \
       $((SECONDS - t0))
+    ;;
+  api)
+    preflight; need_neo4j; need_keycloak
+    kg serve "$@"
     ;;
   ask)
     [ "$#" -ge 1 ] || usage_error "ask needs a question, for example: ./run.sh ask \"Which appliances can cook Chicken wings in Convection mode?\""

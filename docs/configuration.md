@@ -64,6 +64,11 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_MEMBERSHIP` | `token` | how current a signed-in user's groups are. `token`: as the access token says, so a removal takes effect when the token expires (300 seconds in the demo realm) or the session ends. `live`: read the user's groups and enabled flag from Keycloak's admin API through the `kgpoc-sync` service account on each question (cached for `KG_MEMBERSHIP_TTL`); if Keycloak cannot be read, the question is refused |
 | `KG_MEMBERSHIP_TTL` | `30` | seconds a live membership read is reused, 0 to 3600 |
 | `KG_SYNC_CLIENT_ID` | `kgpoc-sync` | the service account that reads memberships for `KG_MEMBERSHIP=live` (its secret is `KG_SYNC_CLIENT_SECRET`) |
+| `KG_API_HOST` / `KG_API_PORT` | `127.0.0.1` / `18000` | where `./run.sh api` listens. A host other than 127.0.0.1 needs an https `KG_OIDC_ISSUER` (and TLS in front of the API) |
+| `KG_API_RATE` | `60` | requests per minute per signed-in user; failed tokens are limited to 30 per minute per client address |
+| `KG_API_TIMEOUT` | `30` | seconds one question may take before the API answers 504 |
+| `KG_API_MAX_BODY` | `16384` | the largest request body in bytes (at least 256); larger bodies get 413 |
+| `KG_API_CONCURRENCY` | `2` | questions answered at the same time |
 | `KG_PRINCIPAL_MAP` | empty | a JSON file `{"groups": {"<source group>": "/keycloak/path" or ["/path", ...]}}`. Empty: a group path maps to the same name without the leading slash (`/finance/ap` is `group:finance/ap`). With a file, only the paths it names count; others are ignored and logged. A parent group never includes its children |
 | `KG_USER` | empty | the user a question is asked as, stated and unverified, for `docs ask`, `docs search`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary` and `docs compare`. `--user` wins over it. Without a user these commands stop with exit status 2 |
 | `KG_GROUPS` | empty | the user's groups, a comma-separated list. One `--group` per group wins over it. A document is readable when its access rules name one of the groups, the user, or `public` ([protection](protection.md)) |
