@@ -413,6 +413,6 @@ def test_the_golden_questions_run_as_the_requester_and_fail_for_one_who_sees_not
     assert _run_cli(app, "ask-eval", "--user", "ivan", "--group", "interns") == 1
     out = capsys.readouterr().out
     assert "FAIL" in out
-    assert "13 of 15" not in out
+    assert "41 of 43" not in out
     assert _run_cli(app, "ask-eval") == 1  # in memory the two counting questions have no database
-    assert "13 of 15 as expected" in capsys.readouterr().out
+    assert "41 of 43 as expected" in capsys.readouterr().out

@@ -440,3 +440,14 @@ def test_the_answer_commands_and_the_golden_questions(
         _answerer(app).ask("What is the notice period for the Globex contract?", requester=ANALYST)
     ).startswith("{")
     assert qa_eval.load(Path("data/docint/gold/answers.json"))
+
+
+def test_a_row_is_read_only_when_the_question_names_it_in_full() -> None:
+    from kg_poc.docint.qa.handlers import _names_row
+    from kg_poc.docint.search.model import tokens
+
+    wanted = set(tokens("What is the unit price of Widget-Z?"))
+    assert not _names_row("Widget-X", wanted), "sharing the word Widget is not naming Widget-X"
+    assert _names_row("Widget-X", set(tokens("What is the unit price of Widget-X?")))
+    assert _names_row("ABC Ltd", set(tokens("tax id of ABC Limited"))), "words without a code letter match loosely"
+    assert not _names_row("Globex", wanted)

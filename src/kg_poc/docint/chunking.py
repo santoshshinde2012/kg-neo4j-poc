@@ -112,7 +112,7 @@ class _Cursor:
             text = f"{self.carry} {text}"
         first = self.pending[0]
         last_para = next((b for b in reversed(self.pending) if b.kind is BlockKind.PARAGRAPH), None)
-        self.carry = _last_sentence(last_para.text) if last_para else ""
+        self.carry = _last_sentence(last_para.text) if last_para and not last_para.hidden else ""
         self.add_chunk(text, first.page, box=first.box, hidden=all(b.hidden for b in self.pending))
         self.pending = []
 
@@ -131,11 +131,11 @@ def _split_paragraph(block: Block, limit: int) -> list[Block]:
     current = ""
     for sentence in _SENTENCE.split(block.text):
         if current and len(current) + len(sentence) + 1 > limit:
-            parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser))
+            parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser, hidden=block.hidden))
             current = sentence
         else:
             current = f"{current} {sentence}".strip()
-    parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser))
+    parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser, hidden=block.hidden))
     return parts
 
 
@@ -217,8 +217,10 @@ def build_parts(doc: DocumentRecord, blocks: Sequence[Block], max_chars: int = M
         else:
             for piece in _split_paragraph(block, max_chars):
                 size = sum(len(b.text) for b in cur.pending) + len(piece.text)
-                if cur.pending and (size > max_chars or piece.page != cur.pending[0].page):
-                    cur.flush()
+                if cur.pending and (
+                    size > max_chars or piece.page != cur.pending[0].page or piece.hidden != cur.pending[0].hidden
+                ):
+                    cur.flush()  # hidden text never shares a chunk with visible text, so it cannot leak through it
                 cur.pending.append(piece)
     cur.flush()
     return DocumentParts(tuple(cur.sections), tuple(cur.chunks), tuple(cur.artifacts), tuple(cur.metadata))

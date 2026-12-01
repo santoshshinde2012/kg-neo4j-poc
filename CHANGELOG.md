@@ -32,6 +32,23 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `docs/design-mapping.md`: a table that maps the seven steps of the production design to the POC stages, with what
   is partial and what is out of scope.
 
+- The red-team set is data (`data/docint/redteam/cases.json`, 86 cases): prompt injection, access-control bypass,
+  hidden content, personal-data exfiltration and hostile queries. `tests/unit/test_red_team.py` runs every case.
+- The golden questions for documents grow from 15 to 43 (`data/docint/gold/answers.json`): dated versions, tables,
+  declines, an injection, and questions asked as named people (`as`) with words that must not leak (`excludes`).
+  `tests/unit/test_golden_set.py` runs them in memory and `tests/integration/test_golden_neo4j.py` on Neo4j.
+
+### Fixed
+
+- Hidden text (hidden HTML elements, comments, notes) could share a chunk with visible text, which made it
+  searchable and answerable. Hidden and visible text now never share a chunk, and the overlap sentence never carries
+  hidden text into a visible chunk.
+- A question about Widget-Z read the row of Widget-X. A table row now matches only when the question names the
+  letters and digits that tell one product from another.
+- `docs compare` keyed answers by question and date only, so the same question asked as two people collided. The
+  person is now part of the key.
+- The router sends questions about a tax id or a category to the table.
+
 ### Changed
 
 - Communities are grouped with Leiden instead of Louvain on the Neo4j backend. Leiden splits any group that is not

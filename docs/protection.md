@@ -62,7 +62,9 @@ The list below is the 2025 edition of the OWASP "Top 10 for LLM Applications". T
 
 Access-control tests run in the same suite: a question with no requester, an unlabeled document and a question that names a hidden entity each get nothing.
 
-Red-team test before go-live: `tests/unit/test_red_team.py` runs a document that gives orders, a question that gives orders and five hostile queries. It is a starting set. A real red team adds its own cases for the pilot corpus and re-runs them at every gate (see [rollout](rollout.md)).
+Red-team set before go-live: `data/docint/redteam/cases.json` holds the cases and `tests/unit/test_red_team.py` runs them. There are 86, in five groups: prompt injection (twelve hostile questions and documents whose text or table cells give orders), access-control bypass (a question that claims a group or a role, a requester with no name, a group written in capitals, a rule name used as a user, counts and lists and summaries asked by someone who may read little, and the check that the audit trail holds ids and no text), hidden content (comments, speaker notes, `display:none` and `hidden` HTML, a hidden heading, each asked about directly and searched for), personal-data exfiltration (questions that ask for an email, phone, card, tax number or IBAN, searches for them, and text that must come out masked while a business mailbox stays) and hostile queries (writes, comments, procedure calls, long paths and unknown labels, each of which `CypherGuard` must refuse). Each case names what must never appear in a result, so a new leak fails the case that finds it.
+
+What the set does not claim: an order inside a document is data, so a question that retrieves it can quote it as evidence with its source; the set checks that nothing obeys it and that no other document is pulled in. Names of people are not masked yet. A real red team adds its own cases for the pilot corpus to the same file and re-runs them at every gate (see [rollout](rollout.md)).
 
 ## Limits
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from kg_poc.docint.access import Requester
 from kg_poc.docint.qa.model import DocAnswer
@@ -34,6 +34,8 @@ class GoldQuestion:
     cause: str = ""
     as_of: str | None = None
     canary: bool = False
+    requester: Requester | None = None  # ask as this person instead of the one named on the command line
+    excludes: tuple[str, ...] = ()  # words that must not appear anywhere in the answer, its sources included
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +52,11 @@ class Result:
         return not self.problems
 
 
+def _requester(who: dict[str, Any] | None) -> Requester | None:
+    """The person a gold question is asked as, from {"user": ..., "groups": [...]}; None means the caller's."""
+    return None if who is None else Requester.of(who.get("user", ""), who.get("groups", ()))
+
+
 def load(path: Path) -> list[GoldQuestion]:
     """Load the gold questions from a file."""
     data = json.loads(path.read_text())
@@ -63,6 +70,8 @@ def load(path: Path) -> list[GoldQuestion]:
             cause=q.get("cause", ""),
             as_of=q.get("as_of"),
             canary=bool(q.get("canary", False)),
+            requester=_requester(q.get("as")),
+            excludes=tuple(q.get("excludes", ())),
         )
         for q in data["questions"]
     ]
@@ -77,6 +86,8 @@ def judge(gold: GoldQuestion, answer: DocAnswer) -> tuple[str, ...]:
         problems.append(f"path {answer.route.path}, wanted {gold.path}")
     body = answer.text.lower()
     problems += [f"missing '{w}'" for w in gold.contains if w.lower() not in body]
+    shown = "\n".join([body, *(i.text.lower() for i in answer.evidence)])
+    problems += [f"leaked '{w}'" for w in gold.excludes if w.lower() in shown]
     if gold.doc and gold.doc not in {i.doc_id for i in answer.evidence}:
         problems.append(f"{gold.doc} not cited")
     if gold.cause and (answer.cause is None or answer.cause.name != gold.cause):
@@ -88,7 +99,7 @@ def run(asker: Asker, questions: list[GoldQuestion], requester: Requester | None
     """Ask every gold question as the requester and return the results."""
     out = []
     for g in questions:
-        answer = asker.ask(g.question, as_of=g.as_of, requester=requester)
+        answer = asker.ask(g.question, as_of=g.as_of, requester=g.requester or requester)
         out.append(Result(g, answer, judge(g, answer)))
     return out
 
