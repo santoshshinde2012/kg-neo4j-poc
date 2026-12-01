@@ -1,0 +1,1 @@
+error: not signed in; sign in with ./run.sh auth login (or uv run kgpoc auth login)

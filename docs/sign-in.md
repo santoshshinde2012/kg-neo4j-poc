@@ -147,6 +147,7 @@ and RFC 9068). A token is refused, with a short reason and never with the token 
 | `exp` has passed, or `nbf` or `iat` is in the future, beyond 30 seconds of clock skew | `expired`, `not yet valid`, `issued in the future` |
 | `typ` is not `Bearer` (an ID token or a refresh token) or `azp` is not an allowed client | `wrong token type`, `wrong client` |
 | `sub`, `preferred_username`, `exp`, `iat`, `iss` or `aud` is missing | `missing claim` |
+| The request has no `Authorization: Bearer` header (the API's challenge then carries no error code) | `no token` |
 
 The key set comes from the realm's JWKS endpoint over https, or http on 127.0.0.1 only. It is cached for five minutes.
 A token with an unknown key id (the realm rotated its keys) triggers one refresh, at most once every 30 seconds, so

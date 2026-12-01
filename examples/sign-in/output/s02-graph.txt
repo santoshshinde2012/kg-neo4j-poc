@@ -1,0 +1,12 @@
+graph run graph-6a5657628e (extractor rules, cache hits 0)
+entities: Amount 4, Clause 15, Contract 3, Department 2, Location 2, Obligation 5, Organization 5, Person 1, Policy 1, Product 2, Project 1, Regulation 1, Risk 4
+mentions 112, facts 43, SAME_AS 3, REFERS_TO 9, waiting for review 1
+  same: ABC Limited = ABC Ltd (layer 2, same tax_id GB123456789, 0.99, by system)  [sameas:organization:abc-limited>organization:abc-ltd]
+  same: Globex = Globex Inc (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:globex>organization:globex-inc]
+  same: Globex = Globex Incorporated (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:globex>organization:globex-incorporated]
+  review: organization:delta-gmbh ~ organization:delta-logistics-gmbh: one name contains the other (shared neighbors: 1)
+left out by the checker: 0
+  unresolved reference: ACME-SUPPLY@1: 'Annex A' points at nothing in the corpus
+  unresolved reference: ACME-SUPPLY@2: 'Annex A' points at nothing in the corpus
+integrity: ok (4 rules)
+communities: 4 built, 26 entities grouped

@@ -1,0 +1,2 @@
+Keycloak: ravi removed from /risk by the administrator
+Keycloak: ravi is now in (no groups)

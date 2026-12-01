@@ -3,9 +3,10 @@
 This index is a map of the workflow. A file goes in at the left of the stage map and a cited answer comes out at the
 right; each stage below has a guide with real input and output, a diagram, and the pages that explain how it works.
 Start at [the README](../README.md) for the short tour, or at the stage you care about.
-Altogether there are 83 workflow sections: the seven README stages, this index, the seven stage guides and 33 step
+Altogether there are 93 workflow sections: the seven README stages, this index, the seven stage guides and 33 step
 guides in the document flow, the 13 one-PDF stages, the 11 steps of the [release walkthrough](walkthrough.md), the nine
-steps of the [document walkthrough](document-walkthrough.md), the release section of the README and the
+steps of the [document walkthrough](document-walkthrough.md), the ten steps of the
+[sign-in walkthrough](sign-in-walkthrough.md), the release section of the README and the
 [stage checklist](stage-checklist.md).
 
 <p align="center">
@@ -111,6 +112,7 @@ There are four walkthroughs. They overlap on purpose in the sample they use, and
 | [Communities](communities.md) | communities and reports for whole-collection questions |
 | [Production readiness](production-readiness.md) | what is production-grade today, what a deployment would swap, and a checklist with honest statuses |
 | [Sign-in](sign-in.md) | Keycloak through Docker Compose profiles (dev, production-like on PostgreSQL, a throwaway test server), the realm, its clients and its secrets |
+| [Sign-in walkthrough](sign-in-walkthrough.md) | Ten steps with real output: sign in, four users asking the same question, a removal mid-session, a rights change at the source, and the audit trail |
 | [Operations](operations.md) | settings and secrets, logs, health, exit status, backup and restore, upgrades, container hardening and the weekly routine |
 | [Design notes](design-notes.md) | the choices behind the design, and what is left out |
 | [Use case](use-case.md) | the problem the project solves |

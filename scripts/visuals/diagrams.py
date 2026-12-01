@@ -34,6 +34,7 @@ from .release_figures import (
     release_story_walkthrough,
     upgrade_path,
 )
+from .sign_in_steps import SIGN_IN_FIGURES
 from .stage_map import stage_map
 from .theme import Theme
 from .walk_steps import WALK_FIGURES
@@ -53,6 +54,7 @@ FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     **FLOW_FIGURES,
     **STEP_FIGURES,
     **WALK_FIGURES,
+    **SIGN_IN_FIGURES,
     **ONE_PDF_FIGURES,
     "graph-model": graph_model,
     "answer-statuses": answer_statuses,

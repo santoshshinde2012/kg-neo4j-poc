@@ -29,7 +29,7 @@ def _all_docs() -> str:
 
 def test_every_section_of_every_workflow_document_is_complete() -> None:
     sections = section_checklist.all_sections()
-    assert len(sections) == 7 + 1 + 7 + 33 + 13 + 11 + 9 + 1 + 1, (
+    assert len(sections) == 7 + 1 + 7 + 33 + 13 + 11 + 9 + 10 + 1 + 1, (
         "stages, index, guides, one-PDF, walkthroughs, README, checklist"
     )
     incomplete = {s.name: s.missing for s in sections if s.missing}
@@ -40,7 +40,7 @@ def test_the_checklist_covers_all_seven_items_for_every_section() -> None:
     for section in section_checklist.all_sections():
         assert set(section.status) == set(section_checklist.ITEMS), section.name
     table = section_checklist.table(section_checklist.all_sections())
-    assert table.count("\n") == 83 + 1
+    assert table.count("\n") == 93 + 1
 
 
 def test_a_section_without_a_view_says_so_and_a_section_with_a_view_shows_it() -> None:
@@ -198,6 +198,11 @@ def test_the_walkthrough_steps_show_a_view_or_link_to_one_or_say_why_not() -> No
     assert {k for k, v in document.items() if v == section_checklist.NA} == {
         f"document walkthrough step {n}" for n in (1, 4, 5, 6, 7, 8)
     }
+
+
+def test_the_sign_in_walkthrough_steps_say_why_they_show_no_view() -> None:
+    graph = {s.name.split(":")[0]: s.status["graph"] for s in section_checklist.sign_in_walkthrough()}
+    assert graph == {f"sign-in walkthrough step {n}": section_checklist.NA for n in range(1, 11)}
 
 
 def _walkthrough_titles(numbers: tuple[int, ...]) -> list[tuple[int, str]]:

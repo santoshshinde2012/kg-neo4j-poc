@@ -48,6 +48,7 @@ REASONS = (
     "wrong token type",
     "wrong client",
     "missing claim",
+    "no token",
 )
 
 

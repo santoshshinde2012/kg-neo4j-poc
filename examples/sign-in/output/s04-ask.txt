@@ -1,0 +1,7 @@
+[ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
+
+Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget-X comes only from ABC Ltd. - Price changes: the supply agreement moved Widget-X from USD 12.00 to USD 13.50 on 1 July 2026. [E2]
+
+Sources:
+  [E1] Vendor Risk Register 1, page 1, Open actions (valid from 2026-11-01)
+  [E2] Vendor Risk Register 1, page 1, Main risks across vendor contracts (valid from 2026-11-01)

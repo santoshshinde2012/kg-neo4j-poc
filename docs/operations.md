@@ -187,7 +187,12 @@ machine.
 - **Supply chain.** The image is pinned by digest and the Python packages by `uv.lock` with hashes.
 - **Data.** The manuals are sample files without access lists. The document corpus has them: every question reads only
   the documents its requester may read, deny by default, and denials are audited by id ([protection](protection.md)).
-  The requester is the user and groups the caller states, so a deployment adds sign-in in front of it.
+  The requester comes from a Keycloak sign-in: `auth login` on the command line, a bearer token on the HTTP API, both
+  checked for signature, issuer, audience and expiry ([sign-in](sign-in.md)). A typed `--user` still works for offline
+  and development use, is labeled `stated` in the audit trail, and `KG_AUTH=oidc` turns it off.
+- **Sign-in secrets.** `./run.sh auth init` writes the Keycloak administrator, database and sync client secrets at
+  random into the gitignored `.env`; nothing prints them. Tokens of `auth login` live in the macOS Keychain. The sync
+  client may only read users and groups (the integration tests prove it cannot change them).
 
 ## Running the document corpus week by week
 

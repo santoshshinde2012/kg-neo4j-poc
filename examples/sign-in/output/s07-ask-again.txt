@@ -1,0 +1,4 @@
+question: What is the single-source risk for Widget-X?
+ravi   HTTP 200  ANSWER
+       sources: VENDOR-RISKS@1
+       answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...

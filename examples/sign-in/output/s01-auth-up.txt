@@ -1,0 +1,4 @@
+ Container kg-neo4j-poc-keycloak-dev-1 Running 
+ Container kg-neo4j-poc-keycloak-dev-1 Waiting 
+ Container kg-neo4j-poc-keycloak-dev-1 Healthy 
+Keycloak (dev) is up: issuer http://127.0.0.1:18080/realms/kgpoc  (admin console: http://127.0.0.1:18080/admin/)

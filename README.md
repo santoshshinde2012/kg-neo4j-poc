@@ -86,10 +86,10 @@ the part of it that the stage inserts, with the Cypher query that draws it and a
 The same sample goes through every stage in the [document flow](docs/flow/README.md), with the real input, command and
 output of each step. [One PDF into a knowledge graph](docs/one-pdf-journey.md) follows a single file through all thirteen
 steps. The [stage checklist](docs/stage-checklist.md) maps every box to its code, command and test, and [design steps and the POC stages](docs/design-mapping.md) maps the seven steps of the production design to them.
-Altogether there are 83 workflow sections: the seven README stages, the [docs index](docs/README.md), the seven stage
+Altogether there are 93 workflow sections: the seven README stages, the [docs index](docs/README.md), the seven stage
 guides and 33 step guides in the document flow, the 13 one-PDF stages, the 11 steps of the
 [release walkthrough](docs/walkthrough.md), the nine steps of the [document walkthrough](docs/document-walkthrough.md),
-the release section of this README and the [stage checklist](docs/stage-checklist.md).
+the ten steps of the [sign-in walkthrough](docs/sign-in-walkthrough.md), the release section of this README and the [stage checklist](docs/stage-checklist.md).
 
 ### How the seven stages and the thirteen steps line up
 

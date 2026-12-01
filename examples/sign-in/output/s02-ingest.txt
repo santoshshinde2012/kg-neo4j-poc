@@ -1,0 +1,11 @@
+documents read: 8, sent to review: 0
+  ACME-SUPPLY@1          markdown valid 2026-01-01 to 2026-06-30     4 sections, 6 chunks, 1 artifacts
+  ACME-SUPPLY@2          markdown valid 2026-07-01 to now            5 sections, 6 chunks, 1 artifacts
+  GLOBEX-ORION@1         markdown valid 2026-03-01 to now            3 sections, 3 chunks, 0 artifacts
+  ORION-SUPPLIER@1       markdown valid 2026-03-01 to now            3 sections, 3 chunks, 0 artifacts
+  PROCUREMENT-POLICY@1   markdown valid 2026-01-01 to 2026-03-31     5 sections, 4 chunks, 1 artifacts
+  PROCUREMENT-POLICY@2   markdown valid 2026-04-01 to now            5 sections, 4 chunks, 1 artifacts
+  VENDOR-MASTER@1        markdown valid 2026-10-01 to now            2 sections, 2 chunks, 1 artifacts
+  VENDOR-RISKS@1         markdown valid 2026-11-01 to now            2 sections, 2 chunks, 1 artifacts
+store: Document 8, Section 29, Chunk 30, Table 6, Figure 0, Form 0, NEXT 22
+integrity: ok (4 rules)
