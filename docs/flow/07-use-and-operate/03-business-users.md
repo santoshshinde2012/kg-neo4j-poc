@@ -32,7 +32,7 @@ The answer's fields as JSON, a thumbs-up, and a report on the decline:
 <!-- output: s7-users-out -->
 ```text
 {
-  "answer_id": "A0001-751000",
+  "answer_id": "A0001-190000",
   "question": "Which vendor carries the highest risk?",
   "rung": "answer",
   "text": "Orion carries the highest risk because it is a single source for sensors. [E1]",
@@ -41,7 +41,7 @@ The answer's fields as JSON, a thumbs-up, and a report on the decline:
     "reason": "a single fact is found by search and re-rank"
   },
   "warnings": [],
-  "elapsed_ms": 178.92,
+  "elapsed_ms": 223.58,
   "evidence": [
     {
       "id": "E1",
@@ -53,9 +53,9 @@ The answer's fields as JSON, a thumbs-up, and a report on the decline:
   ]
 }
 
-$ ./run.sh docs feedback A0001-751000 up
-recorded a thumbs up for A0001-751000
-$ ./run.sh docs report A0001-954000 "the contract should say"
+$ ./run.sh docs feedback A0001-190000 up
+recorded a thumbs up for A0001-190000
+$ ./run.sh docs report A0001-512000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```
 

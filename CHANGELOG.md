@@ -72,6 +72,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The sample manifests carry access rules: the contracts and the vendor data name `procurement`, `legal`, `risk` and
   `finance`, and the procurement policy is `public`. The capture scripts run as a user in all four groups.
 - The documents that print the source's access rules no longer say they are "not enforced".
+- `docs/design-mapping.md` marks Step 3 as built with the local models and lists personal-data masking with name
+  detection; `docs/protection.md` says that the appliance sample behind the top-level `ask` has no access lists and
+  runs outside the access layer. The saved walkthrough outputs and Neo4j Browser pictures were captured again end to
+  end on the final code.
 
 ## [1.2.3] - 2026-12-01
 

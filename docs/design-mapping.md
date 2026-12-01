@@ -15,7 +15,7 @@ is the map between the two. All paths are under `src/kg_poc/`. For every box of 
 |---|---|---|---|---|
 | 1 Sources and front door | File checks, malware scan, OCR | 1 Business sources, 2 Intake, and OCR in 3 Content extraction | `docint/corpus.py`, `docint/archive.py`, `docint/frontdoor/`, `docint/acl.py`, `docint/ocr/`, `adapters/docint/` | Partial |
 | 2 Readers and common model | Typed blocks with page and box proof, chunks, versions | 3 Content extraction, 4 Understanding | `docint/readers/`, `docint/pdf/`, `docint/charts/`, `docint/model.py`, `docint/chunking.py`, `docint/pipeline.py` | Mostly built |
-| 3 Knowledge base | Embeddings, keyword index, ranked merge, re-rank | 6 Knowledge stores and the search half of 7 Use and operate | `docint/search/`, `adapters/neo4j_docint.py` | Partial |
+| 3 Knowledge base | Embeddings, keyword index, ranked merge, re-rank | 6 Knowledge stores and the search half of 7 Use and operate | `docint/search/`, `adapters/neo4j_docint.py`, `adapters/docint/` (local models) | Built with the local models; partial on the offline fallbacks |
 | 4 to 6 Knowledge graph | Mentions, entities, links, de-duplication, communities, Neo4j | 5 Graph building, 6 Knowledge stores | `docint/graph/`, `adapters/neo4j_entities.py`, `adapters/neo4j_communities.py`, `adapters/neo4j_leiden.py` | Built |
 | 7 Retrieval and safe answer | Router, graph walk, read-only queries, support check, decline | 7 Use and operate | `docint/qa/`, `docint/access.py`, `docint/safety/`, `docint/ops/` | Built, with limits |
 
@@ -40,6 +40,7 @@ is the map between the two. All paths are under `src/kg_poc/`. For every box of 
 | Typed blocks with page and box proof | Every block has a kind (paragraph, heading, list, table, figure, form field, and hidden kinds such as comments and speaker notes), a page, a box on the page and the parser that read it (`docint/model.py`) | Built for the formats that have pages. Formats without pages (text, CSV) carry page 1 and no box |
 | Chunks | Cut at section edges with a where-am-I line (`docint/chunking.py`) | Built |
 | Versions | A document id includes its version, with valid-from and valid-to dates, and a question can ask what was true on a date (`docint/model.py`, `docint/pipeline.py`) | Built |
+| Personal-data masking | Patterns with checksums for email, phone, card, IBAN and national id, plus person names from a spaCy model in prose and person columns (`docint/privacy/redaction.py`, `adapters/docint/spacy_names.py`) | Built; names need the local models, are English only and not exhaustive |
 | Pictures and charts | Chart data from files that hold it; a vision model through Ollama for the rest | Partial: vector charts and PDF equations are not read |
 
 ### Step 3: Knowledge base
@@ -84,7 +85,7 @@ Partial means the part works and has a stated limit; out of scope means it is no
 | Quarantine store and reviewer screen | Step 1 | Out of scope |
 | Handwriting and low-quality scans | Step 1 | Partial: not verified |
 | PDF equations, vector charts, ruled-only tables | Step 2 | Partial |
-| Embeddings that capture meaning, a learned re-ranker | Step 3 | Partial: the default embedder and re-ranker are word-based |
+| Embeddings that capture meaning, a learned re-ranker | Step 3 | Built with the local models (`./run.sh models`); partial on the offline fallbacks, which are word-based |
 | A vector index outside Neo4j | Step 3 | Out of scope; `ChunkBackend` is the port to implement |
 | A model-written community report | Steps 4 to 6 | Out of scope: reports are extractive |
 | A read-only database user and existence constraints | Step 7 | Out of scope on the Community edition; code guards and release checks stand in |
