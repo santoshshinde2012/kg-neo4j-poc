@@ -77,6 +77,12 @@ so in its warning.
 | A real-tool test is skipped | Tesseract, ClamAV or LibreOffice is not installed. That is expected, and the other tests do not need them |
 | The docs tests fail after a command's output changed | Run the capture script named in [the contributing guide](../CONTRIBUTING.md) and commit the refreshed pages |
 
+## Two clones, one demo volume
+
+`./run.sh reset` in one clone removed the data of another. Both clones used the default project name `kg-neo4j-poc`, so
+they share the volume `kg-neo4j-poc_neo4j-data`. Set a unique `COMPOSE_PROJECT_NAME` (and different ports) in each
+clone's `.env` before its first `./run.sh up`; see the [project reference](reference.md#configuration).
+
 ## Still stuck
 
 Run `./run.sh health` and `./run.sh logs`, then open an issue with the output. [SECURITY.md](../SECURITY.md) explains

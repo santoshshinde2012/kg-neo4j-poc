@@ -17,7 +17,8 @@ a dark version that follow the reader's theme.
 
 ## Open a view yourself
 
-1. Start the database with `./run.sh up` and load the sample: `./run.sh docs ingest examples/one-pdf/input`, then
+1. Start the database with `./run.sh reset` and `./run.sh up`, so that nothing else is in it (the schema view draws every
+   label the database holds, not only these), and load the sample: `./run.sh docs ingest examples/one-pdf/input`, then
    `./run.sh docs index` and `./run.sh docs graph build`.
 2. Open <http://localhost:17474> and connect to `bolt://localhost:17687` with user `neo4j` and password `kgpoc-local-only`
    (the password is for this local container only).
