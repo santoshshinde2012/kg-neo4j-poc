@@ -103,6 +103,8 @@ _ARTIFACTS: Final[LiteralString] = (
     "OPTIONAL MATCH (s:Section)-[:HAS_TABLE|HAS_FIGURE|HAS_FORM]->(a) OPTIONAL MATCH (c:Chunk)-[:SUMMARIZES]->(a) "
     "RETURN labels(a)[0] AS kind, properties(a) AS p, s.id AS section_id, c.id AS chunk_id ORDER BY a.id"
 )
+_DOC_METADATA: Final[LiteralString] = "MATCH (d:Document {id: $id}) RETURN d.metadata_json AS m"
+_SET_DOC_METADATA: Final[LiteralString] = "MATCH (d:Document {id: $id}) SET d.metadata_json = $m RETURN d.id AS id"
 _MARK_EMBEDDED: Final[LiteralString] = "MATCH (c:Chunk) WHERE c.id IN $ids SET c.embedding_model = $model"
 _NEXT_COUNT: Final[LiteralString] = "MATCH (:Chunk)-[r:NEXT]->(:Chunk) RETURN count(r) AS n"
 _PROBLEMS: Final[tuple[tuple[str, LiteralString], ...]] = (
@@ -320,6 +322,15 @@ class Neo4jDocStore:
         """Remove one document with its sections, chunks, tables, figures and forms."""
         self._implicit(_DELETE_DOCS, ids=[doc_id])
         self._run(_DELETE_DOC_NODES, ids=[doc_id])
+
+    def set_acl(self, doc_id: str, acl: Sequence[str]) -> None:
+        """Replace one document's access rules, keeping the rest of its metadata."""
+        rows = self._run(_DOC_METADATA, id=doc_id)
+        if not rows:
+            raise KeyError(doc_id)
+        meta = json.loads(rows[0]["m"]) if rows[0]["m"] else []
+        kept = [m for m in meta if m and m[0] != "acl"]
+        self._run(_SET_DOC_METADATA, id=doc_id, m=json.dumps([*(["acl", a] for a in acl), *kept]))
 
     def mark_embedded(self, model: str, chunk_ids: Sequence[str]) -> None:
         """Record which embedding model produced the vectors of these chunks."""

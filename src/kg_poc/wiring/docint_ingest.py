@@ -181,8 +181,13 @@ def build_docint_pipeline(
         expander=ZipExpander(),
         screen=InstructionScreen(),
         redactor=redactor or NoRedaction(),
-        acl=ChainedAcl(ManifestAcl(), FileSystemAcl()),
+        acl=source_acl(),
     )
+
+
+def source_acl() -> ChainedAcl:
+    """How the source's access rules are read: the manifest's rules, plus the file's owner and mode as facts."""
+    return ChainedAcl(ManifestAcl(), FileSystemAcl())
 
 
 def read_guard_for(settings: Settings) -> ReadGuard:

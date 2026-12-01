@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from kg_poc.config import Settings
+from kg_poc.docint.ops.acl_refresh import AclRefresher
 from kg_poc.docint.ops.audit import Auditor, InMemoryAuditSink, JsonlAuditSink
 from kg_poc.docint.ops.canary import CanaryRunner
 from kg_poc.docint.ops.deletion import DeletionService
@@ -23,6 +25,7 @@ from kg_poc.ports import (
     Clock,
 )
 from kg_poc.wiring.docint_graph import GraphServices
+from kg_poc.wiring.docint_ingest import source_acl
 from kg_poc.wiring.docint_search import SearchServices
 
 
@@ -41,6 +44,7 @@ class OpsServices:
     reingest: ReingestService
     ingest: IngestService
     evaluator: Asker  # answers golden questions without writing to the audit trail or the gap log
+    acl: AclRefresher  # re-reads the source's access rules and updates the stored ones
 
 
 def build_ops_sinks(settings: Settings, clock: Clock) -> tuple[Auditor, GapLog, LastGoodStore]:
@@ -82,6 +86,7 @@ def build_ops_services(
     pipeline: DocIntPipeline,
     search: SearchServices,
     spend_cap: float | None = None,
+    resolves: Callable[[str], bool] | None = None,
 ) -> OpsServices:
     """Connect the operations services."""
     auditor, gaps, last_good = parts
@@ -99,4 +104,5 @@ def build_ops_services(
         ReingestService(docs, pipeline, auditor, refresh_steps(graph, search), remove=deletion.delete, spend=spend),
         IngestService(pipeline, docs, auditor, spend),
         evaluator,
+        AclRefresher(docs, docs, source_acl(), auditor, resolves),
     )

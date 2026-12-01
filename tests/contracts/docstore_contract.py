@@ -63,5 +63,18 @@ def check_docstore_contract(store: DocStore) -> None:
     assert store.chunks("ACME-SUPPLY@2")
     assert store.problems() == []
     store.delete_document("NOPE@1")
+    # the access rules of one document change in place; its other metadata and its chunks stay
+    before = next(d for d in store.documents() if d.id == "VENDOR-RISKS@1")
+    store.set_acl("VENDOR-RISKS@1", ["group:risk"])
+    after = next(d for d in store.documents() if d.id == "VENDOR-RISKS@1")
+    assert after.acl == ("group:risk",)
+    assert [m for m in after.metadata if m[0] != "acl"] == [m for m in before.metadata if m[0] != "acl"]
+    assert store.chunks("VENDOR-RISKS@1")
+    try:
+        store.set_acl("NOPE@1", ["public"])
+    except KeyError:
+        pass
+    else:
+        raise AssertionError("set_acl on an unknown document must raise KeyError")
     store.reset_all()
     assert store.counts()["Document"] == 0

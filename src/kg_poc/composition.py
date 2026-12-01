@@ -76,6 +76,7 @@ from kg_poc.release.manager import ReleaseManager
 from kg_poc.release.switching import ReleaseSwitcher
 from kg_poc.retrieval.memory_store import FilePassageStore, InMemoryPassageStore
 from kg_poc.retrieval.scoring import EmbeddingScorer, HashingEmbedder, KeywordScorer
+from kg_poc.wiring.auth import group_resolver
 from kg_poc.wiring.docint import DocIntServices
 from kg_poc.wiring.docint_graph import EntityStore, build_graph_services
 from kg_poc.wiring.docint_ingest import (
@@ -395,6 +396,7 @@ def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices
             pipeline=docint_pipeline,
             search=search_services,
             spend_cap=settings.spend_cap,
+            resolves=group_resolver(settings),
         ),
         access,
     )
