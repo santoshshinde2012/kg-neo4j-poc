@@ -6,7 +6,7 @@ import argparse
 from collections.abc import Callable
 from pathlib import Path
 
-from kg_poc.cli_ops import OPS_ACTIONS, OPS_HANDLERS, add_ops_parser
+from kg_poc.cli.ops import OPS_ACTIONS, OPS_HANDLERS, add_ops_parser
 from kg_poc.composition import App
 from kg_poc.docint import report as docint_report
 from kg_poc.docint.graph import report as graph_report

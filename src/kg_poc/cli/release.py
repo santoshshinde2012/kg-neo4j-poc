@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 
 from kg_poc import presenters
-from kg_poc.cli_args import dataset_name_arg, dataset_path, release_id_arg
+from kg_poc.cli.args import dataset_name_arg, dataset_path, release_id_arg
 from kg_poc.composition import App
 from kg_poc.domain.health import is_ready
 from kg_poc.release.faults import parse_fault

@@ -76,7 +76,7 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR0915", "PLC0415", "S105", "S106", "D"]
 "scripts/visuals/*.py" = ["PLR0917"]
-"src/kg_poc/cli*.py" = ["T201"]
+"src/kg_poc/cli/*.py" = ["T201"]
 "src/kg_poc/demo.py" = ["T201"]
 "scripts/**" = ["T201", "D"]
 "scripts/docint_builders.py" = ["E501"]

@@ -74,7 +74,7 @@ Not applicable: Users and their roles are kept in a store outside the graph, and
 
 ## Proof
 
-- Code: `src/kg_poc/docint/ops/feedback.py`, `src/kg_poc/cli_ops.py`
+- Code: `src/kg_poc/docint/ops/feedback.py`, `src/kg_poc/cli/ops.py`
 - Test: `tests/unit/test_docint_operate.py`
 
 Back to the stage guide: [Use and operate](../07-use-and-operate.md). All steps: [the document flow](../README.md).

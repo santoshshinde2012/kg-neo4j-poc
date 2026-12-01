@@ -61,3 +61,32 @@ def test_docint_core_opens_no_network_connection_and_starts_no_process() -> None
         if bad:
             offenders[str(path.relative_to(SRC))] = bad
     assert not offenders, offenders
+
+
+def test_the_command_line_is_one_package_that_nothing_else_imports() -> None:
+    assert not (SRC / "cli.py").exists(), "command modules live in kg_poc/cli/"
+    assert not list(SRC.glob("cli_*.py")), "command modules live in kg_poc/cli/"
+    assert {p.name for p in (SRC / "cli").glob("*.py")} == {
+        "__init__.py",
+        "__main__.py",
+        "args.py",
+        "docs.py",
+        "failure.py",
+        "ops.py",
+        "release.py",
+    }
+    importers = {
+        str(p.relative_to(SRC))
+        for p in SRC.rglob("*.py")
+        if "cli" not in p.parts and any(m == "kg_poc.cli" or m.startswith("kg_poc.cli.") for m in _imports(p))
+    }
+    assert importers == set(), f"only the command line may import kg_poc.cli: {sorted(importers)}"
+
+
+def test_python_dash_m_kg_poc_cli_still_runs_the_command_line() -> None:
+    import subprocess
+    import sys
+
+    done = subprocess.run([sys.executable, "-m", "kg_poc.cli", "--help"], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    assert "docs" in done.stdout

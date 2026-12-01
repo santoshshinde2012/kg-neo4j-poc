@@ -1,6 +1,6 @@
 """Command line interface. Parses arguments, asks the composition root for an App, prints results.
 
-Each command group lives in its own module (``cli_release``, ``cli_docs``, ``cli_ops``) and registers its parser and
+Each command group lives in its own module (``cli.release``, ``cli.docs``, ``cli.ops``) and registers its parser and
 its runner here; ``_run`` looks the runner up by command name instead of branching on it.
 """
 
@@ -13,7 +13,7 @@ from dataclasses import replace
 
 from kg_poc import presenters
 from kg_poc.answering.composer import answer_to_json
-from kg_poc.cli_args import (
+from kg_poc.cli.args import (
     MAX_CONTEXT_CHARS,
     MAX_QUESTION_CHARS,
     dataset_name_arg,
@@ -21,9 +21,9 @@ from kg_poc.cli_args import (
     release_id_arg,
     text_arg,
 )
-from kg_poc.cli_docs import add_docs_parser, run_docs
-from kg_poc.cli_failure import report_failure
-from kg_poc.cli_release import add_health_parser, add_release_parser, run_health, run_release
+from kg_poc.cli.docs import add_docs_parser, run_docs
+from kg_poc.cli.failure import report_failure
+from kg_poc.cli.release import add_health_parser, add_release_parser, run_health, run_release
 from kg_poc.composition import App, build_app
 from kg_poc.config import LOG_LEVELS, Settings
 from kg_poc.demo import run_demo
@@ -150,7 +150,3 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _run(args, app, trace)
     except (KeyboardInterrupt, Exception) as exc:
         return report_failure(exc, uri)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

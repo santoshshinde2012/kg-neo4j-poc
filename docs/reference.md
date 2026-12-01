@@ -553,7 +553,8 @@ kg-neo4j-poc/
     config.py                validated settings (one error lists every problem)
     logging_config.py        stderr logging, text or JSON
     wiring/                  builders per area (document intake, graph, search, answers, operations, first slice)
-    cli.py, cli_release.py, cli_docs.py, cli_ops.py, cli_args.py, presenters.py, demo.py
+    cli/                     the command line: __init__.py (parser and dispatch), release.py, docs.py, ops.py, args.py, failure.py
+    presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry)
     unit/, docs/             1119 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)

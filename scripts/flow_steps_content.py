@@ -890,7 +890,7 @@ USE = [
             "There is no web screen: business users reach the system through the CLI. A screen would call the same "
             "service.",
         ),
-        ("src/kg_poc/docint/ops/feedback.py", "src/kg_poc/cli_ops.py"),
+        ("src/kg_poc/docint/ops/feedback.py", "src/kg_poc/cli/ops.py"),
         ("tests/unit/test_docint_operate.py",),
     ),
     Step(

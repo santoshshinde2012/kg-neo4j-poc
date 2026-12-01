@@ -48,7 +48,7 @@ The appliance-manual slice has its own packages, which share the database and th
 | Core | `domain/` (standard library only), `ports.py`, `ingest/`, `release/`, `answering/`, `docint/` | other core packages and the standard library |
 | Adapters | `adapters/`, `retrieval/` | the core, and the Neo4j driver |
 | Wiring | `wiring/`, `composition.py` | everything. `composition.py` is the only place that names a concrete adapter |
-| Entry points | `cli.py`, `cli_docs.py`, `cli_ops.py`, `cli_release.py`, `demo.py` | the wiring and the core |
+| Entry points | `cli/` (`__init__.py`, `docs.py`, `ops.py`, `release.py`), `demo.py` | the wiring and the core |
 
 Every external system sits behind a port: the database, the passage store, OCR, the malware scanner, the chart reader,
 the extraction model, the answer writer and the clock. A different implementation is one new class plus one line in
