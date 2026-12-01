@@ -68,6 +68,7 @@ could not be reached or rejected the password. The container also has its own Do
 | 0 | success |
 | 1 | the work failed: a release did not validate, a dataset is missing, a health check failed, a Neo4j request was rejected, or an unexpected error (one line on stderr; add `--log-level DEBUG` for the traceback) |
 | 2 | fix the setup: bad arguments, invalid settings, or Neo4j unreachable or unauthorized |
+| 3 | over budget: the estimated cost of `docs ingest` or `docs reingest` is above `KG_SPEND_CAP`, so it stopped before it started and nothing was read or written |
 | 130 | interrupted with Ctrl-C |
 
 ## Connections, retries and transactions

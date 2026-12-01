@@ -69,6 +69,7 @@ removed (with what only they supported) when you add `--prune`. The code is `Rei
 
 ## Limits
 
+- `KG_SPEND_CAP` stops `docs ingest` and `docs reingest` before they start when the estimated cost is over the limit (exit status 3). The estimate comes from earlier ingests, so the first run on a new machine is never stopped. Questions are not capped: they are short and cost compute time only.
 - Cost uses compute time only; no model tokens are priced because the answer path here is local and rule based.
 - The injection screen is a pattern list. It catches the common phrasings, not every attack; the checker and the read-only path are what make an obeyed order harmless.
 - Quality measures are checks on structure and text overlap. They are not a judge model.

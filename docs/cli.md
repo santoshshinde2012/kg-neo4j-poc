@@ -16,6 +16,7 @@ command needs it and then calls the Python command line (`kgpoc`). This page is 
 | 0 | success |
 | 1 | a check, release or evaluation failed, or the work itself failed |
 | 2 | bad arguments, invalid settings, or Neo4j unreachable |
+| 3 | the estimated cost is over `KG_SPEND_CAP`; the run stopped before it started and nothing was read or written |
 | 130 | interrupted |
 
 Settings come from `.env` and the environment; the [configuration reference](configuration.md) lists each one.

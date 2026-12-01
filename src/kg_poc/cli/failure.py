@@ -10,12 +10,14 @@ from dataclasses import dataclass
 from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable
 
 from kg_poc.config import ConfigError
+from kg_poc.docint.ops.spend import SpendCapError
 from kg_poc.release.manager import ReleaseError
 
 log = logging.getLogger(__name__)
 
 SETUP = 2  # fix the setup and run again
 FAILED = 1  # the work itself failed
+OVER_BUDGET = 3  # the estimated cost is over KG_SPEND_CAP, so nothing was started
 INTERRUPTED = 130
 
 
@@ -61,6 +63,7 @@ def _interrupted(_exc: BaseException, _uri: str) -> str:
 # add a rule; nothing else changes.
 RULES: tuple[FailureRule, ...] = (
     FailureRule((ConfigError,), SETUP, _same),
+    FailureRule((SpendCapError,), OVER_BUDGET, _same),
     FailureRule((AuthError,), SETUP, _auth),
     FailureRule((ServiceUnavailable, ConnectionError), SETUP, _unreachable),
     FailureRule((ReleaseError, ValueError), FAILED, _same),

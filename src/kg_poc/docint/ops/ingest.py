@@ -10,6 +10,7 @@ from pathlib import Path
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.model import CorpusBuild
 from kg_poc.docint.ops.audit import Auditor
+from kg_poc.docint.ops.spend import NoSpendCap, SpendGuard
 from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import DocStore
 
@@ -32,8 +33,11 @@ class IngestOutcome:
 class IngestService:
     """Runs one ingest of a folder. The command line only parses arguments and prints the outcome."""
 
-    def __init__(self, pipeline: DocIntPipeline, store: DocStore, auditor: Auditor) -> None:
+    def __init__(
+        self, pipeline: DocIntPipeline, store: DocStore, auditor: Auditor, spend: SpendGuard | None = None
+    ) -> None:
         """Create the ingest service."""
+        self._spend = spend or NoSpendCap()
         self._pipeline = pipeline
         self._store = store
         self._auditor = auditor
@@ -42,9 +46,10 @@ class IngestService:
         """Read the folder, store what was built, check the store and audit the run."""
         if not folder.is_dir():
             raise ValueError(f"'{folder}' is not a folder")
+        entries = entries_from_folder(folder)
+        self._spend.check(entries, "ingest")  # before anything is touched
         self._store.ensure_schema()
         started = time.perf_counter()
-        entries = entries_from_folder(folder)
         build = self._pipeline.build(entries)
         self._store.write(build)
         self._record(build, time.perf_counter() - started, len(entries))

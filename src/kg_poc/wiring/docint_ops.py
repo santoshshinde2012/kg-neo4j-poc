@@ -11,9 +11,10 @@ from kg_poc.docint.ops.deletion import DeletionService
 from kg_poc.docint.ops.feedback import FeedbackService
 from kg_poc.docint.ops.gaps import GapLog, InMemoryGapLog, JsonlGapLog
 from kg_poc.docint.ops.ingest import IngestService
-from kg_poc.docint.ops.metrics import OpsMetrics
+from kg_poc.docint.ops.metrics import COST_PER_CPU_HOUR, OpsMetrics
 from kg_poc.docint.ops.regression import InMemoryLastGood, JsonLastGood, LastGoodStore
 from kg_poc.docint.ops.reingest import Refresh, ReingestService
+from kg_poc.docint.ops.spend import AuditedCostRate, FilePageCounter, SpendGuard
 from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.qa.evaluation import Asker
@@ -80,9 +81,11 @@ def build_ops_services(
     *,
     pipeline: DocIntPipeline,
     search: SearchServices,
+    spend_cap: float | None = None,
 ) -> OpsServices:
     """Connect the operations services."""
     auditor, gaps, last_good = parts
+    spend = SpendGuard(spend_cap, FilePageCounter(), AuditedCostRate(auditor.events, COST_PER_CPU_HOUR))
     deletion = DeletionService(docs, graph.reader, graph.integrity, auditor, graph.communities)
     return OpsServices(
         auditor,
@@ -93,7 +96,7 @@ def build_ops_services(
         deletion,
         last_good,
         clock,
-        ReingestService(docs, pipeline, auditor, refresh_steps(graph, search), remove=deletion.delete),
-        IngestService(pipeline, docs, auditor),
+        ReingestService(docs, pipeline, auditor, refresh_steps(graph, search), remove=deletion.delete, spend=spend),
+        IngestService(pipeline, docs, auditor, spend),
         evaluator,
     )

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from kg_poc.docint.corpus import CorpusEntry
 from kg_poc.docint.model import CorpusBuild
 from kg_poc.docint.ops.audit import Auditor
+from kg_poc.docint.ops.spend import NoSpendCap, SpendGuard
 from kg_poc.docint.pipeline import DocIntPipeline
 from kg_poc.docint.ports import DocStore
 
@@ -65,9 +66,12 @@ class ReingestService:
         pipeline: DocIntPipeline,
         auditor: Auditor,
         refresh: Sequence[Refresh] = (),
+        *,
         remove: Callable[[str], object] | None = None,
+        spend: SpendGuard | None = None,
     ) -> None:
         """Create the re-ingest service."""
+        self._spend = spend or NoSpendCap()
         self._docs = docs
         self._pipeline = pipeline
         self._auditor = auditor
@@ -98,6 +102,7 @@ class ReingestService:
     def run(self, entries: Sequence[CorpusEntry], *, prune: bool = False, actor: str = "user") -> ReingestResult:
         """Re-read what changed and rebuild on top of it."""
         plan = self.plan(entries)
+        self._spend.check(plan.to_read, "re-ingest")  # before anything is read or removed
         started = time.perf_counter()
         build: CorpusBuild | None = None
         refreshed: list[str] = []

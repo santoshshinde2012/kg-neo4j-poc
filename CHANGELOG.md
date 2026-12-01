@@ -24,6 +24,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   too old library stops the build with a message that says how to enable it; there is no silent fallback.
 - `KG_COMMUNITIES` (`auto`, `leiden`, `louvain`). The memory backend, and `louvain` on Neo4j, use the plain-Python
   Louvain detector, kept as the offline fallback behind the same `CommunityDetector` port.
+- `KG_SPEND_CAP`: a limit in US dollars. `docs ingest` and `docs reingest` estimate their cost before any work starts (pages
+  to read times the measured cost per 1,000 pages) and stop with exit status 3 and a clear message when it is over
+  the cap; nothing is read, written or audited as a run. With no earlier ingest there is nothing to estimate from, so the
+  first run goes ahead. Code: `kg_poc.docint.ops.spend` (`SpendGuard`, `FilePageCounter`, `AuditedCostRate`).
 
 ### Changed
 

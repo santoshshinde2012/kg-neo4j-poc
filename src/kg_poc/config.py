@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, cast, get_args
 from urllib.parse import urlparse
@@ -76,6 +76,7 @@ class Settings:
     malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
     pii: PiiMode = "on"  # mask personal data before any index sees the text
     communities: CommunityMethod = "auto"  # leiden (Neo4j Graph Data Science) or louvain (plain Python)
+    spend_cap: float | None = None  # US dollars; a run whose estimated cost is higher stops before it starts
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
 
     @staticmethod
@@ -113,6 +114,7 @@ class Settings:
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
         )
+        settings = replace(settings, spend_cap=_cap(e, errors))
         errors.extend(settings.problems())
         if errors:
             raise ConfigError("invalid settings:\n  - " + "\n  - ".join(errors))
@@ -133,6 +135,8 @@ class Settings:
             )
         if self.backend == "memory" and self.communities == "leiden":
             found.append("KG_COMMUNITIES=leiden needs KG_BACKEND=neo4j (Leiden runs in Neo4j Graph Data Science)")
+        if self.spend_cap is not None and not 0 <= self.spend_cap < float("inf"):
+            found.append(f"KG_SPEND_CAP is {self.spend_cap}; use 0 or more US dollars, or leave it empty for no cap")
         if urlparse(self.ollama_url).scheme not in ("http", "https") or not urlparse(self.ollama_url).hostname:
             found.append(f"KG_OLLAMA_URL is '{self.ollama_url}'; use http://host:port")
         found.extend(self._limit_problems())
@@ -193,6 +197,18 @@ class Settings:
                 "set a real secret in the environment (not in a committed file)"
             )
         return found
+
+
+def _cap(env: Mapping[str, str], errors: list[str]) -> float | None:
+    """Read the spend cap in US dollars; empty means no cap."""
+    raw = env.get("KG_SPEND_CAP", "").strip()
+    if not raw:
+        return None
+    try:
+        return float(raw)
+    except ValueError:
+        errors.append(f"KG_SPEND_CAP is '{raw}'; use a number of US dollars, or leave it empty for no cap")
+        return None
 
 
 def _number[T: (int, float)](env: Mapping[str, str], key: str, default: T, kind: type[T], errors: list[str]) -> T:
