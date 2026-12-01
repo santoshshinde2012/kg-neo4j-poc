@@ -48,7 +48,7 @@ this page explains the words.
 | Entities and relations | Entities with mentions, and facts that carry their evidence chunk and a confidence | [Flow guide 5](flow/05-graph-building.md) |
 | Entity resolution | Five layers (exact name, strong id, candidate pairs, a judge, a review queue) after any earlier decision of a person. Merges are `SAME_AS` links that can be undone | `src/kg_poc/docint/graph/resolution/` |
 | Cross-reference | A `REFERS_TO` link from a chunk to the section or document it names | `src/kg_poc/docint/graph/refs.py` |
-| Communities and reports | Louvain communities, each with a short report. Whole-collection questions read the reports | [Communities](communities.md) |
+| Communities and reports | Leiden communities (Neo4j Graph Data Science), each with a short report. Whole-collection questions read the reports | [Communities](communities.md) |
 | Provenance | Every fact and mention points to a chunk, a document and a version | [Flow guide 6](flow/06-knowledge-stores.md) |
 
 ## Stores and search

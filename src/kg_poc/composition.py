@@ -25,6 +25,7 @@ from kg_poc.adapters.neo4j_docint import Neo4jDocStore
 from kg_poc.adapters.neo4j_entities import Neo4jEntityStore
 from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
+from kg_poc.adapters.neo4j_leiden import Neo4jLeidenDetector
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
 from kg_poc.adapters.neo4j_readonly import Neo4jReadOnlyRunner
 from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
@@ -40,8 +41,9 @@ from kg_poc.answering.service import QuestionAnswerer
 from kg_poc.answering.support import PassageSupportChecker
 from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.access import AccessGuard, AclPolicy
+from kg_poc.docint.graph.communities.detect import LouvainDetector
 from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
-from kg_poc.docint.graph.communities.ports import CommunityStore
+from kg_poc.docint.graph.communities.ports import CommunityDetector, CommunityStore
 from kg_poc.docint.graph.communities.service import StoredCommunities
 from kg_poc.docint.graph.memory_store import InMemoryEntityStore
 from kg_poc.docint.memory_store import InMemoryDocStore
@@ -214,6 +216,7 @@ class Stores:
     entities: EntityGraphStore
     chunk_search: ChunkIndex
     communities: CommunityStore
+    detector: CommunityDetector
     health: HealthProbe
     runner: CypherRunner | None
     closers: tuple[Callable[[], None], ...] = ()
@@ -245,6 +248,7 @@ class Neo4jBackend:
             entities=Neo4jEntityStore(self._driver, db),
             chunk_search=Neo4jChunkSearcher(self._driver, db),
             communities=Neo4jCommunityStore(self._driver, db),
+            detector=_detector(settings, self._driver),
             health=Neo4jHealthProbe(self._driver, registry, db),
             runner=Neo4jReadOnlyRunner(self._driver, db),
             closers=(self._driver.close,),
@@ -266,9 +270,17 @@ class MemoryBackend:
             entities=InMemoryEntityStore(),
             chunk_search=InMemoryChunkIndex(docs),
             communities=InMemoryCommunityStore(),
+            detector=LouvainDetector(),
             health=InMemoryHealthProbe(registry),
             runner=None,
         )
+
+
+def _detector(settings: Settings, driver: Driver) -> CommunityDetector:
+    """Leiden in Neo4j Graph Data Science, or the plain-Python Louvain fallback when KG_COMMUNITIES=louvain."""
+    if settings.communities == "louvain":
+        return LouvainDetector()
+    return Neo4jLeidenDetector(driver, settings.neo4j_database)
 
 
 def _passage_store(settings: Settings, driver: Driver | None) -> PassageStore:
@@ -338,7 +350,7 @@ def _wire(
 
 def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices:
     """Connect the document-intelligence services to the stores."""
-    graph_services = build_graph_services(settings, st.docs, st.entities, st.communities, clock)
+    graph_services = build_graph_services(settings, st.docs, st.entities, st.communities, st.detector, clock=clock)
     search_services = build_search_services(settings, st.docs, st.chunk_search)
     redactor = redactor_for(settings)
     docint_pipeline = build_docint_pipeline(

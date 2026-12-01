@@ -69,4 +69,4 @@ General knowledge is off unless a model is configured (`OllamaGeneral`); when it
 - Word matching has no notion of meaning: "cancel" finds "end" only through a small synonym list.
 - Word weights are counted over all stored chunks on every question. A large corpus would take them from the index.
 - The Ollama writer and the general-knowledge model are tested with a fake server only.
-- Community reports are extractive and built by Louvain; see [communities.md](communities.md).
+- Community reports are extractive and built by Leiden; see [communities.md](communities.md).

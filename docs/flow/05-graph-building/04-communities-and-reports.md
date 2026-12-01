@@ -9,7 +9,7 @@ Step 4 of 4 in [Graph building](../05-graph-building.md), part 5 of 7 in the [do
   </picture>
 </p>
 
-Entities that link to each other are grouped (Louvain, in pure Python) and each group gets a short report. Whole-collection questions are answered from these reports.
+Entities that link to each other are grouped (Leiden, in Neo4j Graph Data Science) and each group gets a short report. Whole-collection questions are answered from these reports.
 
 Every output below was captured from a real run (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
@@ -100,11 +100,11 @@ To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views
 ## Limits
 
 - Only one community forms on two documents; a larger corpus gives more.
-- Louvain stands in for Graph Data Science's Leiden, which is not in Neo4j Community.
+- Leiden runs in Neo4j Graph Data Science (the Community edition bundled in the image). Without a database, the memory backend uses the plain-Python Louvain method.
 
 ## Proof
 
-- Code: `src/kg_poc/docint/graph/communities/service.py`, `src/kg_poc/docint/graph/communities/detect.py`
+- Code: `src/kg_poc/docint/graph/communities/service.py`, `src/kg_poc/adapters/neo4j_leiden.py`, `src/kg_poc/docint/graph/communities/detect.py`
 - Test: `tests/unit/test_docint_communities.py`
 
 Back to the stage guide: [Graph building](../05-graph-building.md). All steps: [the document flow](../README.md).

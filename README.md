@@ -209,7 +209,7 @@ Blocks become one document model, are cut into chunks that keep their place, and
   </picture>
 </p>
 
-An ontology, entity extraction, five-layer entity resolution and community reports turn the chunks into an entity graph. Guide: [Graph building](docs/flow/05-graph-building.md).
+An ontology, entity extraction, five-layer entity resolution and Leiden community reports (Neo4j Graph Data Science) turn the chunks into an entity graph. Guide: [Graph building](docs/flow/05-graph-building.md).
 
 <!-- stage:begin -->
 - **In:** The chunks in Neo4j.

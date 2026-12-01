@@ -23,6 +23,7 @@ ReadGuardName = Literal["process", "direct"]
 OcrEngine = Literal["auto", "tesseract", "apple-vision", "none"]
 MalwareScannerName = Literal["auto", "clamav", "signature", "stub"]
 PiiMode = Literal["on", "off"]
+CommunityMethod = Literal["auto", "leiden", "louvain"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -33,6 +34,7 @@ READ_GUARDS: tuple[str, ...] = get_args(ReadGuardName)
 OCR_ENGINES: tuple[str, ...] = get_args(OcrEngine)
 MALWARE_SCANNERS: tuple[str, ...] = get_args(MalwareScannerName)
 PII_MODES: tuple[str, ...] = get_args(PiiMode)
+COMMUNITY_METHODS: tuple[str, ...] = get_args(CommunityMethod)
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -73,6 +75,7 @@ class Settings:
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
     malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
     pii: PiiMode = "on"  # mask personal data before any index sees the text
+    communities: CommunityMethod = "auto"  # leiden (Neo4j Graph Data Science) or louvain (plain Python)
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
 
     @staticmethod
@@ -103,6 +106,7 @@ class Settings:
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
             malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
             pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
+            communities=cast("CommunityMethod", e.get("KG_COMMUNITIES", d.communities).lower()),
             ollama_timeout=_number(e, "KG_OLLAMA_TIMEOUT", d.ollama_timeout, float, errors),
             ollama_retries=_number(e, "KG_OLLAMA_RETRIES", d.ollama_retries, int, errors),
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
@@ -127,6 +131,8 @@ class Settings:
                 f"KG_PASSAGE_STORE={self.passage_store} lives for one process, so a release built in Neo4j would be "
                 "unreadable by the next command; use neo4j-fulltext, file-keyword or file-vector, or KG_BACKEND=memory"
             )
+        if self.backend == "memory" and self.communities == "leiden":
+            found.append("KG_COMMUNITIES=leiden needs KG_BACKEND=neo4j (Leiden runs in Neo4j Graph Data Science)")
         if urlparse(self.ollama_url).scheme not in ("http", "https") or not urlparse(self.ollama_url).hostname:
             found.append(f"KG_OLLAMA_URL is '{self.ollama_url}'; use http://host:port")
         found.extend(self._limit_problems())
@@ -159,6 +165,7 @@ class Settings:
             ("KG_OCR", self.ocr_engine, OCR_ENGINES),
             ("KG_MALWARE_SCANNER", self.malware_scanner, MALWARE_SCANNERS),
             ("KG_PII", self.pii, PII_MODES),
+            ("KG_COMMUNITIES", self.communities, COMMUNITY_METHODS),
         )
         return [
             f"{name} is '{value}'; use one of {', '.join(known)}"

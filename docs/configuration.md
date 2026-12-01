@@ -50,6 +50,7 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations. Empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers. Every claim is still checked against the evidence. Empty means the extractive writer |
 | `KG_MALWARE_SCANNER` | `auto` | `auto` uses ClamAV only when a test scan succeeds, else the local signature check. `clamav` requires ClamAV and holds a file it cannot scan. `signature` keeps the local check only. `stub` scans nothing |
+| `KG_COMMUNITIES` | `auto` | `auto` and `leiden` group communities with the Leiden algorithm of Neo4j Graph Data Science (memory backend: plain-Python Louvain). `louvain` forces the plain-Python method on Neo4j too |
 | `KG_PII` | `on` | `on` masks personal data before any index sees the text. `off` keeps the text as read |
 
 ## Compose and ports

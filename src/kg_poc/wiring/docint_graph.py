@@ -9,8 +9,7 @@ from kg_poc.adapters.docint.ollama_extractor import OllamaExtractor
 from kg_poc.config import Settings
 from kg_poc.docint.graph.cache import CachedExtractor, FileExtractionCache
 from kg_poc.docint.graph.checker import OntologyChecker
-from kg_poc.docint.graph.communities.detect import LouvainDetector
-from kg_poc.docint.graph.communities.ports import CommunityStore
+from kg_poc.docint.graph.communities.ports import CommunityDetector, CommunityStore
 from kg_poc.docint.graph.communities.service import CommunityService
 from kg_poc.docint.graph.communities.summarize import RuleSummarizer
 from kg_poc.docint.graph.curation import MergeCuration
@@ -109,6 +108,8 @@ def build_graph_services(
     docs: DocStore,
     store: EntityStore,
     community_store: CommunityStore,
+    detector: CommunityDetector,
+    *,
     clock: Clock,
 ) -> GraphServices:
     """Connect the entity graph and community services."""
@@ -121,5 +122,5 @@ def build_graph_services(
         resolver=LayeredResolver(default_resolution_layers()),
         linker=RegexReferenceLinker(),
     )
-    communities = CommunityService(store, docs, LouvainDetector(), RuleSummarizer(), store=community_store, clock=clock)
+    communities = CommunityService(store, docs, detector, RuleSummarizer(), store=community_store, clock=clock)
     return GraphServices(service, store, store, StoreIntegrity(docs, store, store), communities)

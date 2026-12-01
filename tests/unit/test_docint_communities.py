@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from neo4j.exceptions import ClientError
 
+from kg_poc.adapters.clock import FixedClock
+from kg_poc.adapters.neo4j_leiden import Neo4jLeidenDetector
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
-from kg_poc.config import Settings
+from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.access import Scope
 from kg_poc.docint.graph.communities.detect import LouvainDetector
 from kg_poc.docint.graph.communities.memory_store import InMemoryCommunityStore
@@ -122,3 +125,82 @@ def test_the_community_commands(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_the_in_memory_community_store_meets_the_contract() -> None:
     check_community_store_contract(InMemoryCommunityStore(), ("e1", "e2", "e3", "e4"))
+
+
+# ------------------------------------------------------------------ Leiden through Neo4j Graph Data Science
+
+
+class _Records:
+    def __init__(self, rows: list[dict[str, object]]) -> None:
+        self.records = rows
+
+
+class _FakeDriver:
+    """Answers the queries of the Leiden detector, so the mapping from rows to groups needs no server."""
+
+    def __init__(self, leiden: list[dict[str, object]], *, version: str = "2026.10.2", has_leiden: int = 1) -> None:
+        self.leiden = leiden
+        self.version = version
+        self.has_leiden = has_leiden
+        self.queries: list[str] = []
+
+    def execute_query(self, query: str, params: dict[str, object], database_: str) -> _Records:  # noqa: ARG002
+        self.queries.append(query)
+        if "gds.version" in query:
+            return _Records([{"version": self.version}])
+        if "SHOW PROCEDURES" in query:
+            return _Records([{"n": self.has_leiden}])
+        if "gds.leiden.stream" in query:
+            return _Records(self.leiden)
+        return _Records([])
+
+
+def test_leiden_rows_become_sorted_groups_and_the_projection_is_always_dropped() -> None:
+    rows: list[dict[str, object]] = [
+        {"id": "x", "communityId": 7},
+        {"id": "a", "communityId": 3},
+        {"id": "y", "communityId": 7},
+        {"id": "b", "communityId": 3},
+    ]
+    driver = _FakeDriver(rows)
+    groups = Neo4jLeidenDetector(driver, "neo4j").detect({("a", "b"): 1.0, ("x", "y"): 2.0, ("q", "q"): 5.0})  # type: ignore[arg-type]
+    assert groups == [{"a", "b"}, {"x", "y"}]
+    drops = [q for q in driver.queries if "gds.graph.drop" in q]
+    assert len(drops) == 2, "one drop clears a leftover projection, one cleans up"
+    assert driver.queries[-1] == drops[-1]
+    assert Neo4jLeidenDetector(driver).detect({}) == []  # type: ignore[arg-type]
+    assert Neo4jLeidenDetector(driver).detect({("a", "a"): 1.0}) == []  # type: ignore[arg-type]
+
+
+def test_a_missing_library_or_a_missing_algorithm_is_reported_and_never_replaced() -> None:
+    no_leiden = _FakeDriver([], version="2.0.0", has_leiden=0)
+    with pytest.raises(ConfigError, match=r"has no gds.leiden.*KG_COMMUNITIES=louvain"):
+        Neo4jLeidenDetector(no_leiden).detect({("a", "b"): 1.0})  # type: ignore[arg-type]
+
+    class NotInstalled(_FakeDriver):
+        def execute_query(self, query: str, params: dict[str, object], database_: str) -> _Records:
+            if "gds.version" in query:
+                raise ClientError("no gds")
+            return super().execute_query(query, params, database_)
+
+    with pytest.raises(ConfigError, match=r"Graph Data Science is not installed.*NEO4J_PLUGINS"):
+        Neo4jLeidenDetector(NotInstalled([])).version()  # type: ignore[arg-type]
+    assert Neo4jLeidenDetector(_FakeDriver([])).version() == "2026.10.2"  # type: ignore[arg-type]
+
+
+def test_the_community_method_is_a_setting_with_a_checked_value() -> None:
+    assert Settings.from_env({"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "memory-keyword"}).communities == "auto"
+    with pytest.raises(ConfigError, match="KG_COMMUNITIES"):
+        Settings.from_env({"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "memory-keyword", "KG_COMMUNITIES": "x"})
+    with pytest.raises(ConfigError, match="KG_COMMUNITIES=leiden needs KG_BACKEND=neo4j"):
+        Settings.from_env({"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "memory-keyword", "KG_COMMUNITIES": "leiden"})
+    assert Settings.from_env(
+        {"KG_BACKEND": "memory", "KG_PASSAGE_STORE": "memory-keyword", "KG_COMMUNITIES": "louvain"}
+    )
+
+
+def test_the_memory_backend_uses_the_plain_python_fallback() -> None:
+    from kg_poc.composition import MemoryBackend
+
+    stores = MemoryBackend().stores(Settings(backend="memory", passage_store="memory-keyword"), FixedClock())
+    assert isinstance(stores.detector, LouvainDetector)
