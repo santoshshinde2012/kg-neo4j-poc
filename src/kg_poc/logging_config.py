@@ -33,14 +33,20 @@ class JsonFormatter(logging.Formatter):
 def configure_logging(level: str = "WARNING", fmt: str = "text") -> None:
     """Configure JSON logging; safe to call more than once.
 
-    Idempotent: replaces the handler on the ``kg_poc`` and ``neo4j`` (driver) loggers, so repeated calls never
-    duplicate output. The driver is kept at WARNING unless DEBUG is asked for.
+    Idempotent: replaces the handler on the ``kg_poc``, ``neo4j`` (driver) and ``pypdf`` loggers, so repeated calls
+    never duplicate output. The driver is kept at WARNING and pypdf at ERROR unless DEBUG is asked for.
     """
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(
         JsonFormatter() if fmt == "json" else logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s")
     )
-    for name, name_level in ((LOGGER, level.upper()), ("neo4j", "DEBUG" if level.upper() == "DEBUG" else "WARNING")):
+    quiet = "DEBUG" if level.upper() == "DEBUG" else "WARNING"
+    # pypdf warns about damaged files ("EOF marker not found"); the reader already reports the file in the review queue.
+    for name, name_level in (
+        (LOGGER, level.upper()),
+        ("neo4j", quiet),
+        ("pypdf", "DEBUG" if level.upper() == "DEBUG" else "ERROR"),
+    ):
         logger = logging.getLogger(name)
         for old in list(logger.handlers):
             logger.removeHandler(old)

@@ -14,10 +14,11 @@ class InMemoryDocStore:
 
     def __init__(self) -> None:
         """Create the in-memory document store."""
-        self._docs: dict[str, DocumentRecord] = {}
-        self._sections: dict[str, Section] = {}
-        self._chunks: dict[str, Chunk] = {}
-        self._artifacts: dict[str, Artifact] = {}
+        self._docs: dict[str, DocumentRecord]
+        self._sections: dict[str, Section]
+        self._chunks: dict[str, Chunk]
+        self._artifacts: dict[str, Artifact]
+        self.reset_all()
 
     def ensure_schema(self) -> None:
         """Nothing to create in memory."""
@@ -92,4 +93,7 @@ class InMemoryDocStore:
 
     def reset_all(self) -> None:
         """Delete everything this store holds, so the next run starts clean."""
-        self.__init__()  # type: ignore[misc]
+        self._docs = {}
+        self._sections = {}
+        self._chunks = {}
+        self._artifacts = {}
