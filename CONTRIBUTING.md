@@ -12,7 +12,7 @@ keep every gate green. Everyone taking part agrees to the [Code of Conduct](CODE
 ## Setup
 
 ```bash
-./run.sh verify    # the whole POC from a clean slate: check, unit, up, seed, demo, offline demo, integration
+./run.sh verify    # the whole POC from a clean slate: check, unit, up, seed, demo, health, offline demo, integration
 uvx pre-commit install                      # optional: lint, format and type checks on commit
 uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 ```
@@ -26,6 +26,8 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 - **Contracts.** A new adapter must pass the matching suite in `tests/contracts/`.
 - **Tests.** `tests/unit/` tests the code, `tests/docs/` keeps the docs, figures and saved outputs true to it (links, paths,
   counts, generated pages), and `tests/integration/` needs the throwaway Neo4j container. `./run.sh unit` runs the first two.
+  Tests marked `models` load the real local models and skip when they are missing; run `./run.sh models test` after a
+  change to the embedder, the re-ranker or name masking.
 - **Cypher.** Statements are constants. Values travel only as parameters; node labels and relationship types never come
   from input.
 - **Data.** Sample data stays made up. No real brands, products or manuals.
@@ -41,7 +43,7 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 - **Mermaid.** The docs use code-made figures for every flow, state and sequence diagram, because Mermaid draws text on
   its arrows and this project keeps arrows free of text. If you still add a Mermaid block, do not draw the same diagram
   twice, and check it with `scripts/check_mermaid.sh`.
-- **Docs.** A new command goes in `./run.sh help`, the Commands table in docs/reference.md and, if it changes operations,
+- **Docs.** A new command goes in `./run.sh help`, `docs/cli.md`, the Commands table in docs/reference.md and, if it changes operations,
   `docs/operations.md`. `tests/docs/test_docs.py` and `tests/docs/test_docs_accuracy.py` fail on a broken link, an unknown command or flag,
   a missing file, a gate, status or setting the code does not have, or output that no longer matches a saved run.
   `docs/walkthrough.md` embeds the real output saved by `scripts/capture_walkthrough.sh` (it resets the demo data);

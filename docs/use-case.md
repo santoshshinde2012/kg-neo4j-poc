@@ -179,7 +179,7 @@ that carry their proof, and releases that can be undone.
 ## 7. What this does not claim
 
 The extraction is rule-based and handles only tables whose header matches the contract. There is no OCR, no model call,
-no permissions layer and no scale testing. Section "Limits" and "Production readiness" in the
+no permissions layer in this slice (the document corpus has one, see [protection](protection.md)) and no scale testing. Section "Limits" and "Production readiness" in the
 [README](../README.md) list what a real deployment still needs, and [design-notes.md](design-notes.md) records the
 scope decisions.
 

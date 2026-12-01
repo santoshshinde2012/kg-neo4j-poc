@@ -1,4 +1,4 @@
-hops, neighbour, type, evidence_chunks
+hops, neighbor, type, evidence_chunks
 1, "Orion Ltd", "Organization", ["VENDOR-REVIEW@1:c003", "VENDOR-REVIEW@1:c009", "VENDOR-REVIEW@1:c002", "VENDOR-REVIEW@1:c004"]
 2, "Orion Limited", "Organization", ["VENDOR-REVIEW@1:c004"]
 2, "sensors", "Product", ["VENDOR-REVIEW@1:c002"]

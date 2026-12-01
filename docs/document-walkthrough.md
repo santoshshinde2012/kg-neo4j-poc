@@ -450,7 +450,7 @@ Items:
 
 **In the graph.** Not applicable: asking only reads the graph and writes nothing.
 
-**Limits.** The related items shown with a refusal are labeled as not an answer. Who may see which answer is not decided here: source access rules are copied as metadata and never enforced.
+**Limits.** The related items shown with a refusal are labeled as not an answer. Who may see which answer is decided by the source's access rules: a question reads only the documents its requester may read, and a hidden document reads like a missing one.
 
 ## Step 9: Look at it in Neo4j
 
@@ -497,7 +497,7 @@ The unified document model as stored: Document, Section, Chunk, Table and Figure
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-lexical-graph-dark.png">
-    <img src="images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
+    <img src="images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
   </picture>
 </p>
 
@@ -546,7 +546,7 @@ The mentions in both documents that resolve to the merged organization (query `e
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-resolution-dark.png">
-    <img src="images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Grey mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="760">
+    <img src="images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Gray mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="760">
   </picture>
 </p>
 
@@ -593,7 +593,7 @@ The whole knowledge graph (query `examples/flow/queries/view-knowledge-graph.cyp
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/flow/flow-knowledge-graph-dark.png">
-    <img src="images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
+    <img src="images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, gray sections, yellow chunks, small gray mentions, purple entities and a red community node, joined by their relationships." width="760">
   </picture>
 </p>
 
@@ -637,14 +637,14 @@ Relationships drawn: 99
 
 - The router, the writer and the extractor are rule-based by default. A question phrased with words the page does not use can decline even when the page has the answer; that is the checker being strict, not a bug.
 - Organizations are found by a legal suffix, by a name in `data/docint/vocabulary.json`, or by a "supplies" line. A vendor outside all three is missed.
-- The default embedder matches words, not meaning. A model embedder (`KG_EMBED_MODEL`) is optional and tested with a fake server only.
+- These captures use the offline fallbacks, so the embedder matches words, not meaning. `./run.sh models` adds a small local embedding model and a cross-encoder re-ranker; an Ollama embedder (`KG_EMBED_MODEL`) is tested with a fake server only.
 - Communities on a corpus this small mostly follow the documents. Leiden (Neo4j Graph Data Science) is used.
 - OCR reads the scanned page only where an OCR engine is installed. Handwriting and equations in PDF files are not read.
-- Who may see which answer is not decided here. The source's access rules are copied as metadata; enforcement is out of scope and not built here.
+- The requester is a user and groups the caller states (`KG_USER`, `KG_GROUPS`); there is no sign-in.
 
 ## Next steps
 
 1. Replace the sample files with 50 to 200 real ones and run steps 2 to 4 again ([rollout](rollout.md), phase 0).
-2. Write the first 30 golden questions, with some that must decline, and run `./run.sh docs ask-eval`.
+2. Write golden questions for your own files, with some that must decline (the sample set in `data/docint/gold/answers.json` has 43), and run `./run.sh docs ask-eval`.
 3. Turn on a local model for extraction or answers (`KG_EXTRACT_MODEL`, `KG_ANSWER_MODEL`) and compare the answers with `./run.sh docs compare`.
 4. Put the weekly review in a calendar: [operations](operations.md#running-the-document-corpus-week-by-week).

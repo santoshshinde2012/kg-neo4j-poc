@@ -611,11 +611,12 @@ UNDERSTANDING = [
             "`[email]` and `[phone]` replace the values; the domain part `@acme.example` stays because only the "
             "address pattern is masked.",
             "The stored chunk is the masked text. A question about the owner's phone gets no number, by design.",
-            "The name `Priya Nair` is not masked.",
+            "The name `Priya Nair` is not masked: the captures run with the offline fallbacks, which use the "
+            "patterns only.",
         ),
         (
-            "Masking is pattern-based: it finds emails, phones and ids, not names. A named-entity model would be the "
-            "next step.",
+            "Offline, masking is pattern-based: it finds emails, phones and ids, not names. With `./run.sh models` a "
+            "spaCy name model also masks names (English only, not exhaustive).",
             "The patterns are tuned for common formats; an unusual number format can slip through.",
         ),
         ("src/kg_poc/docint/privacy/redaction.py",),
@@ -740,8 +741,8 @@ STORES = [
     Step(
         "Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector "
         "index. The "
-        "default embedder is a local hashing one that matches words, not meaning; an Ollama embedding model can be "
-        "set.",
+        "embedder is `all-MiniLM-L6-v2` with the local models (`./run.sh models`); these captures use the offline "
+        "fallback, a hashing embedder that matches words, not meaning. An Ollama embedding model can be set.",
         ((f"{FLOWIN}/acme-supply-agreement-v2.md", "the notice-period clause is chunk c004"),),
         (C("s6-index", "`docs index` embeds every chunk:"),),
         (
@@ -762,8 +763,8 @@ STORES = [
             "hybrid.",
         ),
         (
-            "The hashing embedder shares words, not meaning. This is for the POC: production wants a real embedding "
-            "model.",
+            "The hashing embedder of these captures shares words, not meaning. It is the offline fallback; "
+            "`./run.sh models` adds a local embedding model.",
             "Changing the embedder means re-running `docs index`; the stored model name makes a mismatch visible.",
         ),
         ("src/kg_poc/docint/search/embedding.py", "src/kg_poc/docint/search/indexing.py"),
@@ -837,7 +838,10 @@ USE = [
             "Fusion uses ranks, not raw scores, so a hashing score of 0.6 and a keyword score of 1.6 can be combined "
             "fairly.",
         ),
-        ("The re-ranker is rule-based by default; a model re-ranker is possible but not run here.",),
+        (
+            "These captures use the word-overlap re-ranker, the offline fallback; after `./run.sh models` a "
+            "cross-encoder re-ranks instead.",
+        ),
         ("src/kg_poc/docint/search/service.py", "src/kg_poc/docint/search/retrievers.py"),
         ("tests/unit/test_docint_search.py",),
     ),

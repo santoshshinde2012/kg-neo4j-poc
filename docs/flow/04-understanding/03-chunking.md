@@ -87,7 +87,7 @@ ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown,
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-chunks-dark.png">
-    <img src="../../images/flow/flow-chunks-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to numbered yellow chunk nodes." width="760">
+    <img src="../../images/flow/flow-chunks-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to numbered yellow chunk nodes." width="760">
   </picture>
 </p>
 

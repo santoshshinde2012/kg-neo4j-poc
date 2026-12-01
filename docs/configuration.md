@@ -46,15 +46,22 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_OLLAMA_URL` | `http://localhost:11434` | where Ollama listens. Must be an http or https address with a host name |
 | `KG_OLLAMA_TIMEOUT` | `180` | seconds one model call may take before it counts as failed; must be above 0 |
 | `KG_OLLAMA_RETRIES` | `2` | tries after the first for a failure that may pass: no connection, a timeout, HTTP 429 or 5xx, with the wait doubling from 1 second. A rejected request (4xx) is never repeated. 0 turns retries off |
-| `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search. Empty means the hashing embedder |
+| `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search. Empty means the local embedding model when `KG_MODELS` allows it, else the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations. Empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers. Every claim is still checked against the evidence. Empty means the extractive writer |
 | `KG_MALWARE_SCANNER` | `auto` | `auto` uses ClamAV only when a test scan succeeds, else the local signature check. `clamav` requires ClamAV and holds a file it cannot scan. `signature` keeps the local check only. `stub` scans nothing |
 | `KG_SPEND_CAP` | empty | A limit in US dollars. `docs ingest` and `docs reingest` estimate their cost before they start (the pages they will read times the cost per 1,000 pages that earlier ingests measured, see `docs metrics`) and stop with exit status 3 when the estimate is over the limit. Empty means no cap. `0` stops every run with a measured cost. With no earlier ingest there is nothing to estimate from, so the first run goes ahead |
 | `KG_COMMUNITIES` | `auto` | `auto` and `leiden` group communities with the Leiden algorithm of Neo4j Graph Data Science (memory backend: plain-Python Louvain). `louvain` forces the plain-Python method on Neo4j too |
 | `KG_MODELS` | `auto` | `auto` uses the local models (embeddings, re-ranker, name detection) when they are installed and downloaded, and the offline fallbacks (hashing, word overlap, patterns only) otherwise, with one warning. `local` requires them and stops with the fix when they are missing. `offline` never loads them. `KG_EMBED_MODEL` (Ollama) still wins for embeddings when set |
-| `KG_MODELS_DIR` | `.models/` | where `./run.sh models` puts the downloaded model files (about 180 MB). Kept when `./run.sh reset` deletes `.state/` |
+| `KG_MODELS_DIR` | `.models/` | where `./run.sh models` puts the downloaded model files (about 190 MB). Kept when `./run.sh reset` deletes `.state/` |
 | `KG_PII` | `on` | `on` masks personal data before any index sees the text. `off` keeps the text as read |
+
+## Who is asking
+
+| Variable | Default | Accepted values and effect |
+|---|---|---|
+| `KG_USER` | empty | the user a question is asked as, for `docs ask`, `docs search`, `docs search-eval`, `docs ask-eval`, `docs quality`, `docs canary` and `docs compare`. `--user` wins over it. Without a user these commands stop with exit status 2 |
+| `KG_GROUPS` | empty | the user's groups, a comma-separated list. One `--group` per group wins over it. A document is readable when its access rules name one of the groups, the user, or `public` ([protection](protection.md)) |
 
 ## Compose and ports
 
@@ -72,10 +79,11 @@ Docker, and the command line prints every problem in one message and exits with 
 |---|---|---|
 | `NEO4J_TEST_URI` | `bolt://localhost:17688` | where the integration tests connect |
 | `NEO4J_TEST_PASSWORD` | `NEO4J_PASSWORD` | only needed when the tests must use a different password than the container |
+| `KG_TEST_MODELS` | empty | `local` makes every test load the real local models; `./run.sh models test` sets it. Tests marked `models` load them anyway and skip when they are missing |
 
 ## Which settings the tests change
 
-`tests/conftest.py` sets `KG_READ_GUARD=direct`, `KG_MALWARE_SCANNER=signature` and `KG_OCR=none` for every unit test,
+`tests/conftest.py` sets `KG_READ_GUARD=direct`, `KG_MALWARE_SCANNER=signature` and `KG_OCR=none` for every unit test, and a requester (`KG_USER`, `KG_GROUPS`) in all four sample groups,
 so the result does not depend on which tools are installed on the machine. The tests that use the real Tesseract,
 ClamAV or LibreOffice skip when the tool is missing.
 

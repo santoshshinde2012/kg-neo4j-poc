@@ -38,7 +38,7 @@ drawn. [The views guide](graph-views.md) lists all of them and has the steps to 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
-    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to gray section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
   </picture>
 </p>
 
@@ -85,7 +85,7 @@ There are four walkthroughs. They overlap on purpose in the sample they use, and
 
 | Page | Read it to |
 |---|---|
-| [Running it](running.md) | install, start, stop and reset the local setup |
+| [Running it](running.md) | audit, gaps, feedback, metrics, canaries, regressions, deletes and re-ingest on the document corpus |
 | [Project reference](reference.md) | quick start, commands, configuration, tests, layout, limits and clean-up in one place |
 | [The project in depth](overview.md) | the use case, why a graph and documents together, the architecture and the saved results |
 
@@ -104,13 +104,13 @@ There are four walkthroughs. They overlap on purpose in the sample they use, and
 
 | Page | Covers |
 |---|---|
-| [Protection](protection.md) | malware scan, access rules as metadata, personal-data masking, prompt-injection screen |
+| [Protection](protection.md) | malware scan, access rules enforced on every question, personal-data masking, prompt-injection screen, the red-team set |
 | [Entity graph](entity-graph.md) | ontology, extraction, five-layer entity resolution, review |
 | [Search](search.md) | chunks, the vector and keyword indexes, rank fusion, re-ranking, valid dates |
 | [Answers](answers.md) | the router, text-to-Cypher, the answer ladder, conflicts |
 | [Communities](communities.md) | communities and reports for whole-collection questions |
 | [Production readiness](production-readiness.md) | what is production-grade today, what a deployment would swap, and a checklist with honest statuses |
-| [Operations](operations.md) | audit, gaps, feedback, metrics, canary, deletion, re-ingest |
+| [Operations](operations.md) | settings and secrets, logs, health, exit status, backup and restore, upgrades, container hardening and the weekly routine |
 | [Design notes](design-notes.md) | the choices behind the design, and what is left out |
 | [Use case](use-case.md) | the problem the project solves |
 

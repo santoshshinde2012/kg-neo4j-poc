@@ -347,7 +347,7 @@ All the facts between entities in Neo4j Browser:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-resolution-dark.png">
-    <img src="../images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Grey mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="700">
+    <img src="../images/flow/flow-resolution-light.png" alt="Neo4j Browser graph. Gray mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for ABC Ltd and ABC Limited, which are joined by SAME_AS." width="700">
   </picture>
 </p>
 

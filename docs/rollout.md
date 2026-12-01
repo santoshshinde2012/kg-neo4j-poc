@@ -11,7 +11,7 @@ These four rollout gates are different from the six release gates in `src/kg_poc
 | 0. Prepare | Name the pilot documents and the questions people really ask. Fill the decision register below. Build the golden question set with its owner. | Gate 0: the register has an owner and a date for every open decision, and the golden set holds at least 30 questions, including some that must be declined. |
 | 1. Pilot | One document family, a few users, English only. Run `./run.sh docs ingest`, `docs graph build`, `docs index` on the real files. | Gate 1: answer quality. The golden set passes (`./run.sh docs ask-eval` exits 0), every parse failure is explained in the review list, and a subject expert has read 20 answers and agrees with at least 18. |
 | 2. Harden | More document types, the graph and the community reports, deletion and re-ingest rules, the weekly gap review. | Gate 2: honesty and safety. Every question that should decline does decline, the injection and personal-data tests pass (`./run.sh docs quality`), a deleted document leaves no fact that only it supported, and `./run.sh docs canary` runs daily without a failure. |
-| 3. Production, one business unit | Real users, access control from the separate access-control work in place, monitoring and backups running. | Gate 3: operations. A backup was restored in a drill, a rollback was rehearsed, the on-call person knows the runbook in `docs/operations.md`, the cost per 1,000 pages and per question (`./run.sh docs metrics`) is inside the budget, and the share declined and the thumbs-up rate are above the targets in decision 11. |
+| 3. Production, one business unit | Real users, signed in through the company's identity provider so that the requester the access layer checks is the real person, monitoring and backups running. | Gate 3: operations. A backup was restored in a drill, a rollback was rehearsed, the on-call person knows the runbook in `docs/operations.md`, the cost per 1,000 pages and per question (`./run.sh docs metrics`) is inside the budget, and the share declined and the thumbs-up rate are above the targets in decision 11. |
 | 4. Scale | More units, more documents, more replicas. | Gate 4: sign-off. The decision owners accept the measured quality, cost and incident record from phase 3, and the list of what stays out of version 1 (decision 14) is reviewed. |
 
 How each gate maps to a command, so nobody argues about what "passes" means:
@@ -43,7 +43,7 @@ Seventeen questions that stay open until the team decides. For each one the regi
 | 11 | Success targets and sign-off | Gates 1 to 3 need numbers | None set; see the proposals in the gates above | |
 | 12 | Budget and dates | Decides hosting, model use and team time | None set | |
 | 13 | First users and numbers | Sizes the infrastructure and the pilot | Not set; one developer machine | |
-| 14 | What stays out of version 1 | Protects the schedule | Other languages, write-back, live web data, access control | |
+| 14 | What stays out of version 1 | Protects the schedule | Other languages, write-back, live web data, sign-in | |
 | 15 | Keeping and deleting rules | Retention per document type and the deletion process | `./run.sh docs delete DOC_ID` removes the document and the facts only it supported | |
 | 16 | Who answers "ask an owner" | The answer screen needs a person to route to | Not built; the answer says what is missing | |
 | 17 | What we can reuse | Existing search, file stores, identity, model gateway | Nothing assumed | |
@@ -60,4 +60,4 @@ Seventeen questions that stay open until the team decides. For each one the regi
 
 - The phase names and gate thresholds are a proposal. The proposal is four gates and a phase 0 to 4 rollout; the numbers (30 questions, 18 of 20 answers, and so on) are starting points that decision 11 replaces.
 - No rollout was run. The commands named here are the ones this repository has and tests.
-- Access control is not part of this repository. Gate 3 assumes an access-control layer is in place before real documents are loaded.
+- The access layer here trusts the user and groups the caller states; there is no sign-in. Gate 3 assumes sign-in is in place before real documents are loaded.

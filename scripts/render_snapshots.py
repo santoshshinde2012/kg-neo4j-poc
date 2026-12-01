@@ -21,6 +21,8 @@ from visuals.canvas import Canvas
 from visuals.theme import DARK
 
 ROOT = Path(__file__).resolve().parent.parent
+# The last line of a pytest run, with or without deselected tests: "1286 passed, 4 deselected in 71.32s".
+PYTEST_RESULT = re.compile(r"\d+ passed(?:, \d+ deselected)? in ")
 RESULTS = ROOT / "results"
 WALK = RESULTS / "walkthrough"
 OUT = ROOT / "docs" / "images"
@@ -133,7 +135,7 @@ def _summarize_coverage(raw: list[str]) -> list[str]:
             out.append(f"{label:<30}{line.split()[-1]}")
             totals += 1
             continue
-        if in_table and "passed in" not in line:
+        if in_table and not PYTEST_RESULT.search(line):
             continue
         in_table = False
         out.append(line)
@@ -254,9 +256,9 @@ def build_summary() -> dict[str, object]:
         elapsed = int(full.read_text().split("ELAPSED=")[-1].strip())
     unit = integration = ""
     for line in full.read_text().splitlines() if full.is_file() else []:
-        if re.match(r"\d+ passed in ", line) and "====" not in line:
+        if PYTEST_RESULT.match(line) and "====" not in line:
             unit = line.strip()
-        if "passed in" in line and line.startswith("===="):
+        if PYTEST_RESULT.search(line) and line.startswith("===="):
             integration = re.sub(r"=+", "", line).strip()
     ruff_files = mypy_files = ""
     for line in full.read_text().splitlines() if full.is_file() else []:

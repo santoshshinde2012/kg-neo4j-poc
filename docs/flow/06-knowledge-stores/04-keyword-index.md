@@ -65,7 +65,7 @@ A product code, `Widget-X`, found by its exact characters:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-keyword-dark.png">
-    <img src="../../images/flow/flow-keyword-light.png" alt="Neo4j Browser graph. Yellow chunk nodes hang from grey section nodes and blue document nodes." width="760">
+    <img src="../../images/flow/flow-keyword-light.png" alt="Neo4j Browser graph. Yellow chunk nodes hang from gray section nodes and blue document nodes." width="760">
   </picture>
 </p>
 

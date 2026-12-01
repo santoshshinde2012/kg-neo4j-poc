@@ -175,8 +175,9 @@ machine.
 - **Network.** Bolt is plain text on the loopback interface here. Use `bolt+s://` or `neo4j+s://` with a certificate for
   any other host.
 - **Supply chain.** The image is pinned by digest and the Python packages by `uv.lock` with hashes.
-- **Data.** The manuals are sample files. A real deployment decides who may read which manual and adds that to the
-  graph and the query path.
+- **Data.** The manuals are sample files without access lists. The document corpus has them: every question reads only
+  the documents its requester may read, deny by default, and denials are audited by id ([protection](protection.md)).
+  The requester is the user and groups the caller states, so a deployment adds sign-in in front of it.
 
 ## Running the document corpus week by week
 

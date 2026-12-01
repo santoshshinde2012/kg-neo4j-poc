@@ -1,7 +1,7 @@
 """One node style for every Neo4j Browser screenshot, and its GraSS files.
 
 The capture scripts inject this table into the Browser, and the files in ``examples/neo4j-browser/`` (the ones a
-reader imports with ``:style``) is written from the same table, so a label has the same colour in every picture and
+reader imports with ``:style``) is written from the same table, so a label has the same color in every picture and
 in the Browser a reader opens. A test fails when the committed files differ from what this module writes.
 
     uv run python scripts/browser_style.py          # rewrite the GraSS files
@@ -18,7 +18,7 @@ STYLE_DIR = ROOT / "examples" / "neo4j-browser"
 
 Style = dict[str, dict[str, Any]]
 
-# One colour per label, used everywhere. A caption is a property name, or "<type>" for the label name itself.
+# One color per label, used everywhere. A caption is a property name, or "<type>" for the label name itself.
 DOCUMENT_STYLES: Style = {
     "Document": {"color": "#4C8DFF", "size": 78, "captions": ["title", "version"]},
     "Section": {"color": "#94A3B8", "size": 58, "captions": ["title"]},

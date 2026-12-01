@@ -105,15 +105,15 @@ Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-12-01
 
 ```text
 stage            result    time  detail
-check            PASS        0s  mypy strict: 333 source files
-unit             PASS       47s  1128 passed, coverage 94%
-reset+up         PASS       23s  
-seed             PASS        9s  
-demo             PASS        7s  
+check            PASS        2s  mypy strict: 351 source files
+unit             PASS       79s  1286 passed, 4 deselected, coverage 94%
+reset+up         PASS       31s  
+seed             PASS        8s  
+demo             PASS        5s  
 health           PASS        1s  ready
-offline-demo     PASS        0s  
-integration      PASS       82s  28 passed, coverage 97%
-total            PASS      169s  Neo4j is still up with the demo data loaded
+offline-demo     PASS        1s  
+integration      PASS      109s  39 passed, coverage 97%
+total            PASS      236s  Neo4j is still up with the demo data loaded
 ```
 
 ### Where to read next
@@ -159,12 +159,13 @@ version.
 | `./run.sh docs ingest [<folder>]`, `docs show [--as-of DATE] [--doc ID]`, `docs check` | the document corpus (contracts, vendors, policies): sections, chunks with a where-am-I line, tables, versions with valid dates, and its integrity rules. `docs ingest data/docint/types` reads one file of every type (PDF with text, a table, a chart picture and a scanned page, Word, PowerPoint, Excel, HTML, CSV and more); see [docs/document-types.md](document-types.md) for what each type gives and where it stops, and [docs/stage-checklist.md](stage-checklist.md) for the box-by-box checklist |
 | `./run.sh docs graph build`, `graph show [--name NAME]`, `graph review`, `graph decide PAIR same\|different`, `graph undo SAMEAS`, `graph eval`, `graph check`, `graph prune`, `graph communities [--refresh] [--full]` | the entity graph over the stored corpus: a checked extraction, mentions, layered entity resolution with a review queue and undo, `REFERS_TO` links between sections, evidence on every fact, and community reports for whole-collection questions; see [docs/entity-graph.md](entity-graph.md) and [docs/communities.md](communities.md) |
 | `./run.sh docs index`, `docs search QUERY [--mode keyword\|vector\|hybrid\|rerank] [--as-of DATE]`, `docs search-eval` | embed the chunks into the vector index, search them by keyword, vector, rank fusion or re-rank, and measure what the where-am-I line adds; see [docs/search.md](search.md) |
-| `./run.sh docs ask QUESTION [--as-of DATE] [--json]`, `docs ask-eval` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); see [docs/answers.md](answers.md) |
-| `./run.sh docs redact TEXT` | show what personal-data masking does to a text; ingest masks personal data before any index, captures the source's access rules as metadata and scans files for malware; see [docs/protection.md](protection.md) |
+| `./run.sh docs ask QUESTION [--as-of DATE] [--json] [--user NAME] [--group NAME]`, `docs ask-eval` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); see [docs/answers.md](answers.md) |
+| `./run.sh docs redact TEXT` | show what personal-data masking does to a text; ingest masks personal data before any index, captures the source's access rules, which every question then enforces, and scans files for malware; see [docs/protection.md](protection.md) |
 | `./run.sh docs reingest [<folder>] [--dry-run] [--prune]` | compare the folder with what is stored (by file hash, archives by their members), re-read only what changed, then rebuild the entity graph, communities and search index and write an audit event; `--prune` also removes documents whose file is gone; see [docs/running.md](running.md) |
 | `./run.sh docs audit`, `gaps`, `gap-close`, `report`, `feedback`, `metrics`, `quality`, `canary`, `compare`, `delete` | the audit trail, the gap log with a weekly review, one-tap reports, metrics, answer quality, canary questions, compare with the last good run, and a delete that removes what only that file supported; see [docs/running.md](running.md) |
+| `./run.sh models [install\|status\|test]` | optional local models: install the libraries and download the pinned embedding, re-ranking and name models, show what is in place, or run the tests that load them |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
-| `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](running.md)) |
+| `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](operations.md#backup-and-restore)) |
 | `./run.sh restore <file> --yes` | replace the demo volume with a backup; refuses to run without `--yes` |
 | `./run.sh help` | every command with a one-line description, the exit status convention and where settings come from |
 
@@ -393,7 +394,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_OCR` | `auto` | text from scans and pictures: `auto` picks Apple Vision on a Mac, else Tesseract, else none; or name `tesseract`, `apple-vision` (macOS) or `none` |
 | `KG_OLLAMA_TIMEOUT` / `KG_OLLAMA_RETRIES` | `180` / `2` | seconds one model call may take, and the tries after the first for a failure that may pass (no connection, timeout, 429, 5xx) |
 | `KG_VISION_MODEL` / `KG_OLLAMA_URL` | empty / `http://localhost:11434` | an Ollama vision model that reads charts in pictures; empty means off |
-| `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search; empty means the hashing embedder |
+| `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search; empty means the local embedding model when `KG_MODELS` allows it, else the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations; empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers from the evidence (every claim is still checked); empty means the extractive writer |
 | `KG_MALWARE_SCANNER` | `auto` | the scan at the front door: `auto` uses ClamAV when `clamscan` is installed, `clamav` requires it (an unscannable file is held), `signature` keeps only the local signature check, `stub` scans nothing (tests) |
@@ -401,7 +402,8 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_COMMUNITIES` | `auto` | `auto` and `leiden` group communities with the Leiden algorithm of Neo4j Graph Data Science (memory backend: plain-Python Louvain); `louvain` forces the plain-Python method on Neo4j too |
 | `KG_MODELS` | `auto` | `auto` uses the local models when they are installed and downloaded, else the offline fallbacks; `local` requires them; `offline` never loads them |
 | `KG_MODELS_DIR` | `.models/` | where `./run.sh models` puts the downloaded model files |
-| `KG_PII` | `on` | `on` masks personal data (names of mailboxes, phones, card numbers, IBANs, national ids) before any index sees the text; `off` keeps the text as read |
+| `KG_USER` / `KG_GROUPS` | empty | who is asking: a user name and a comma-separated list of groups, for `docs ask`, `search` and the evaluations; `--user` and `--group` win over them. Without a user those commands stop with exit status 2 |
+| `KG_PII` | `on` | `on` masks personal data (mailboxes, phones, card numbers, IBANs, national ids, and person names with the local models) before any index sees the text; `off` keeps the text as read |
 | `NEO4J_BOLT_PORT` / `NEO4J_HTTP_PORT` | `17687` / `17474` | host ports, bound to 127.0.0.1 |
 | `NEO4J_TEST_URI` / `NEO4J_TEST_BOLT_PORT` / `NEO4J_TEST_HTTP_PORT` | `bolt://localhost:17688` / `17688` / `17475` | throwaway test database |
 | `NEO4J_TEST_PASSWORD` | `NEO4J_PASSWORD` | only if the integration tests must use a different password than the container |
@@ -435,7 +437,7 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="images/test-summary.svg" alt="Terminal: ruff, mypy strict, 1128 unit tests and 28 integration tests passing" width="760">
+  <img src="images/test-summary.svg" alt="Terminal: ruff, mypy strict, 1286 unit tests and 39 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
@@ -458,16 +460,16 @@ Static checks: `uv lock --check` (the lock file matches `pyproject.toml`), `ruff
 </p>
 
 Integration tests run against a separate `neo4j-test` container on tmpfs, so `./run.sh test` never touches the demo
-database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-11-30 (IST):
+database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-12-01 (IST):
 
 ```text
-$ uv lock --check       Resolved 22 packages
+$ uv lock --check       Resolved 107 packages
 $ ruff check            All checks passed!
-$ ruff format --check   334 files already formatted
-$ mypy (strict)         Success: no issues found in 333 source files
-unit                    1128 passed in 36.70s, coverage 94%
-integration             28 passed in 41.82s, coverage 97% with the unit data
-total elapsed           169 s
+$ ruff format --check   352 files already formatted
+$ mypy (strict)         Success: no issues found in 351 source files
+unit                    1286 passed, 4 deselected in 71.32s, coverage 94%
+integration             39 passed in 89.31s, coverage 97% with the unit data
+total elapsed           219 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -545,11 +547,13 @@ kg-neo4j-poc/
   data/datasets/
     v1/  catalog.csv, vocabulary.json, golden.json, manuals/ (2 Markdown, 1 PDF, 1 PNG)
     v2/  same, with manual MAN-600 version 3 (one temperature changes)
+  data/docint/               the document corpus: corpus/ (with manifest.json and its access rules), types/ (one file per type), gold/ (golden questions), redteam/cases.json, vocabulary.json
   src/kg_poc/
     domain/                  pure model: entities, evidence, UseInstruction, ontology contract, answers, releases
     ports.py                 every interface the core depends on
     ingest/                  catalog, dataset source, acquire, readers/, extract/, interpret, validate, passages, pipeline
-    adapters/                Neo4j graph, passages, registry, health probe and connection; in-memory ones; clocks
+    adapters/                Neo4j graph, passages, registry, health probe and connection; the document stores, search, entities, communities and Leiden (neo4j_*.py); docint/ (OCR, ClamAV, Ollama, the local embedding, re-ranking and name models); in-memory ones; clocks
+    docint/                  the document layer: corpus, front door, readers, chunking, masking, access rules and scopes (access.py), graph, search, answers (qa/), operations (ops/, including the spend cap)
     retrieval/               keyword and embedding scorers, in-memory and file passage stores
     answering/               router, release pinning, name resolution, one handler per intent, support check, evidence joiner, composer
     release/                 gates, fault injectors, candidate builder, switcher, release manager
@@ -560,9 +564,9 @@ kg-neo4j-poc/
     cli/                     the command line: __init__.py (parser and dispatch), release.py, docs.py, ops.py, args.py, failure.py
     presenters.py, demo.py
   tests/
-    contracts/               shared adapter contracts (graph, passages, registry)
-    unit/, docs/             1128 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
-    integration/             28 tests against neo4j-test (includes test_production.py)
+    contracts/               shared adapter contracts (graph, passages, registry, document store, entity store, chunk search, community store)
+    unit/, docs/             1286 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    integration/             39 tests against neo4j-test (includes test_production.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      terminal snapshots and findings tables from saved results
@@ -592,7 +596,7 @@ kg-neo4j-poc/
     architecture.md          which package implements which stage, and the layering rule
     rollout.md               rollout phases 0 to 4, the four gates, the 17-decision register
     infrastructure.md        hosting pieces, scaling, cost, short answers, what could not be confirmed
-    protection.md            malware scan, access-rule capture, personal data, the OWASP mapping and the red-team test
+    protection.md            malware scan, access rules enforced on every question, personal data, the OWASP mapping and the red-team set
     answers.md               the answer ladder, the router paths and the checks on every claim
     stage-checklist.md       every box of the seven stages with its code, command and test
     document-types.md        every file type, its reader and its test
@@ -600,7 +604,11 @@ kg-neo4j-poc/
     entity-graph.md          ontology, extraction, merging and the review queue
     communities.md           communities and their reports
     search.md                keyword, vector, hybrid and rerank search
-    running.md               running the POC and its operational limits
+    running.md               audit, gaps, feedback, metrics, canaries, regressions, deletes and re-ingest
+    design-mapping.md        the seven steps of the production design mapped to the POC stages
+    production-readiness.md  what is production-grade today, what a deployment would swap, and a checklist
+    graph-views.md           the Neo4j Browser views of the inserted graph and how to open them
+    overview.md              the project in depth: use case, architecture and saved results
     images/                  README figures (light and dark SVG with 2x PNG), terminal snapshots, Neo4j Browser pictures (light and dark),
                              and social-preview.png (upload it under Settings, Social preview)
   results/
@@ -634,7 +642,7 @@ kg-neo4j-poc/
 
 This is a local proof of concept. It is built so that the parts that cost the most to retrofit (configuration, failure
 handling, idempotent writes, reproducible builds) are already right, and so that the gaps are listed instead of
-hidden. The details of each "does" cell are in the [operations guide](running.md); the checklist with honest statuses and the swaps a deployment needs are in [production readiness](production-readiness.md).
+hidden. The details of each "does" cell are in the [operations guide](operations.md); the checklist with honest statuses and the swaps a deployment needs are in [production readiness](production-readiness.md).
 
 <p align="center">
   <picture>
@@ -674,7 +682,8 @@ hidden. The details of each "does" cell are in the [operations guide](running.md
 - **Release isolation by property.** Neo4j Community has one user database, so releases are separated by a
   `release_id` property that every query filters on, and old releases take space until discarded.
 - **Units are not converted.** The contract accepts °C only; a °F row is held for review rather than converted.
-- **Not modeled yet:** permissions before retrieval, time validity of a manual version, withdrawal and correction
+- **Not modeled yet in the appliance slice:** permissions before retrieval (the document corpus has them, see
+  [protection](protection.md)), time validity of a manual version, withdrawal and correction
   propagation, answer caches, the separate documents a manual can refer to, and a reviewed merge workflow for entity
   resolution.
 - **A CLI, not a service.** Each request resolves the active pointer once and passes that release id to every read,

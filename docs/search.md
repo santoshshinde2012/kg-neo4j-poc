@@ -54,6 +54,6 @@ On this small corpus the line lifts every mode, and fusion with re-rank gives th
 
 ## Limits
 
-- The re-rank step is rule based. A cross-encoder model would plug in through the same interface; none is included.
+- Without the local models the re-rank step is rule based (word overlap). The cross-encoder of `./run.sh models` runs behind the same interface, and the saved guides were captured with the fallback.
 - Full-text search in Neo4j has no filter inside the index, so a large top-k is filtered afterwards; the vector search filters inside.
 - Vectors live in Neo4j. Keeping them in an outside store linked by chunk id means writing another implementation of the same small interface.

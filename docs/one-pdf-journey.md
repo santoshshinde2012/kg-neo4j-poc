@@ -47,7 +47,7 @@ that the stage inserts, with the query that draws it and a count of what is draw
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
-    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to gray section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
   </picture>
 </p>
 
@@ -85,8 +85,8 @@ Relationships drawn: 72
 
 | Label | Color | Caption | Inserted in |
 |---|---|---|---|
-| `Document`, `Section`, `Chunk`, `Table`, `Figure` | blue, grey, yellow, green, pink | title, title, order, label, label | [Stage 4](#stage-4-chunk-and-write-the-document-graph) |
-| `Mention`, `Entity` | light grey, purple | the words, name | [Stage 6](#stage-6-extract-entities-and-relations) |
+| `Document`, `Section`, `Chunk`, `Table`, `Figure` | blue, gray, yellow, green, pink | title, title, order, label, label | [Stage 4](#stage-4-chunk-and-write-the-document-graph) |
+| `Mention`, `Entity` | light gray, purple | the words, name | [Stage 6](#stage-6-extract-entities-and-relations) |
 | `SAME_AS` links, `Community` | (arrow), red | (type), title | [Stage 7](#stage-7-resolve-entities) |
 
 The views guide has the [steps to open each view yourself](graph-views.md#open-a-view-yourself).
@@ -558,7 +558,7 @@ nodes. The nesting only shows in the "where am I" line.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-lexical-dark.png">
-    <img src="images/one-pdf/one-pdf-lexical-light.png" alt="Neo4j Browser graph. The blue document node leads to six grey section nodes, which lead to numbered yellow chunk nodes, a green table node and a pink figure node." width="900">
+    <img src="images/one-pdf/one-pdf-lexical-light.png" alt="Neo4j Browser graph. The blue document node leads to six gray section nodes, which lead to numbered yellow chunk nodes, a green table node and a pink figure node." width="900">
   </picture>
 </p>
 
@@ -600,7 +600,8 @@ Stage 5 of 13. **In:** The chunks. **Out:** A vector and a full-text entry for e
 
 Every chunk is put in two indexes: a full-text index for words, and a vector index for similarity. The vectors come from a
 hashing embedder, which counts words into 256 buckets. It is a stand-in that needs no model and no key, and it matches
-words, not meaning. A real embedding model can replace it through the same interface; none is bundled. Run it after
+words, not meaning. This page was captured with that offline fallback (`KG_MODELS=offline`); after `./run.sh models` a
+small local embedding model (`all-MiniLM-L6-v2`, 384 dimensions) is used through the same interface. Run it after
 `docs ingest`:
 
 ```bash
@@ -635,7 +636,7 @@ chunk, model, dimensions, first_values
 "VENDOR-REVIEW@1:c009", "hashing-256", 256, [0.079, 0.079, -0.159, 0.0, 0.0, 0.0]
 ```
 
-**Limits.** The embedder is a hashing stand-in that matches words and not meaning, so a question worded differently from the text can miss; a real embedding model plugs in through the same port. The keyword index needs the exact word.
+**Limits.** The embedder is a hashing stand-in that matches words and not meaning, so a question worded differently from the text can miss; the local embedding model of `./run.sh models` plugs in through the same port. The keyword index needs the exact word.
 
 ### In the graph
 
@@ -753,7 +754,7 @@ rest. Stage 12 shows one such miss.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-entities-in-chunks-dark.png">
-    <img src="images/one-pdf/one-pdf-entities-in-chunks-light.png" alt="Neo4j Browser graph. The blue document node leads to grey sections, then to numbered yellow chunks, then to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd, Widget-X, Priya Nair, GDPR and USD 10,000." width="900">
+    <img src="images/one-pdf/one-pdf-entities-in-chunks-light.png" alt="Neo4j Browser graph. The blue document node leads to gray sections, then to numbered yellow chunks, then to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd, Widget-X, Priya Nair, GDPR and USD 10,000." width="900">
   </picture>
 </p>
 
@@ -880,7 +881,7 @@ pair of two, which is too small to form a community, so the two groups hold six 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-same-as-dark.png">
-    <img src="images/one-pdf/one-pdf-same-as-light.png" alt="Neo4j Browser graph. Five grey mention nodes point with RESOLVES_TO to two purple entity nodes, Orion Ltd and Orion Limited, which are joined by SAME_AS." width="900">
+    <img src="images/one-pdf/one-pdf-same-as-light.png" alt="Neo4j Browser graph. Five gray mention nodes point with RESOLVES_TO to two purple entity nodes, Orion Ltd and Orion Limited, which are joined by SAME_AS." width="900">
   </picture>
 </p>
 
@@ -1397,10 +1398,10 @@ The colors are the same in every picture of this page, the flow guides and the [
 | Label | Color | Caption |
 |---|---|---|
 | `Document` | blue | title and version |
-| `Section` | grey | title |
+| `Section` | gray | title |
 | `Chunk` | yellow | order |
 | `Table` and `Figure` | green and pink | their label |
-| `Mention` | light grey | the words in the text |
+| `Mention` | light gray | the words in the text |
 | `Entity` | purple | name |
 | `Community` | red | title |
 | `GraphRun` | pale blue | id |
@@ -1436,7 +1437,7 @@ terminal, which is how the outputs on this page were captured.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
-    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to gray section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
   </picture>
 </p>
 
@@ -1475,7 +1476,7 @@ Relationships drawn: 72
 
 ## Stage 10: retrieve
 
-Stage 10 of 13. **In:** A query. **Out:** Ranked chunks (keyword, vector, hybrid, re-ranked) and the neighbours found by a walk over the graph. Previous: [Stage 9](#stage-9-present-and-visualize-the-graph). Next: [Stage 11](#stage-11-answer-with-citations). Flow guide: [Use and operate](flow/07-use-and-operate.md). [Contents](#contents).
+Stage 10 of 13. **In:** A query. **Out:** Ranked chunks (keyword, vector, hybrid, re-ranked) and the neighbors found by a walk over the graph. Previous: [Stage 9](#stage-9-present-and-visualize-the-graph). Next: [Stage 11](#stage-11-answer-with-citations). Flow guide: [Use and operate](flow/07-use-and-operate.md). [Contents](#contents).
 
 <p align="center">
   <picture>
@@ -1628,7 +1629,7 @@ comparable with the fused ones:
 ### Graph expansion
 
 Search finds chunks. The graph adds what is linked to them: from an entity, the walk follows `SUPPLIES` and `SAME_AS` for
-at most two steps (and at most 25 links per node), and each neighbour comes with the chunks that mention it:
+at most two steps (and at most 25 links per node), and each neighbor comes with the chunks that mention it:
 
 ```bash
 docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/one-pdf/queries/retrieval-expansion.cypher
@@ -1636,7 +1637,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format 
 
 <!-- output: s10-expansion -->
 ```text
-hops, neighbour, type, evidence_chunks
+hops, neighbor, type, evidence_chunks
 1, "Orion Ltd", "Organization", ["VENDOR-REVIEW@1:c003", "VENDOR-REVIEW@1:c009", "VENDOR-REVIEW@1:c002", "VENDOR-REVIEW@1:c004"]
 2, "Orion Limited", "Organization", ["VENDOR-REVIEW@1:c004"]
 2, "sensors", "Product", ["VENDOR-REVIEW@1:c002"]
@@ -1645,7 +1646,7 @@ hops, neighbour, type, evidence_chunks
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-expansion-table-dark.png">
-    <img src="images/one-pdf/one-pdf-expansion-table-light.png" alt="Neo4j Browser table of the neighbours of Sensor-Y. At one step Orion Ltd with four evidence chunks, at two steps Orion Limited with one chunk and sensors with one chunk." width="900">
+    <img src="images/one-pdf/one-pdf-expansion-table-light.png" alt="Neo4j Browser table of the neighbors of Sensor-Y. At one step Orion Ltd with four evidence chunks, at two steps Orion Limited with one chunk and sensors with one chunk." width="900">
   </picture>
 </p>
 
@@ -1655,14 +1656,14 @@ only mention is the footnote chunk on page 1.
 
 How well each mode does is measured in stage 12.
 
-**Limits.** The embedder is a hashing stand-in: it matches words, not meaning, so "What is the notice period?" is declined although the PDF holds the answer.
+**Limits.** The embedder of this capture is the hashing fallback: it matches words, not meaning, so "What is the notice period?" is declined although the PDF holds the answer.
 
 ### In the graph
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-keyword-dark.png">
-    <img src="images/one-pdf/one-pdf-keyword-light.png" alt="Neo4j Browser graph of the keyword search hits. Three numbered yellow chunk nodes hang from grey section nodes and the blue document node." width="900">
+    <img src="images/one-pdf/one-pdf-keyword-light.png" alt="Neo4j Browser graph of the keyword search hits. Three numbered yellow chunk nodes hang from gray section nodes and the blue document node." width="900">
   </picture>
 </p>
 
@@ -1689,7 +1690,7 @@ Relationships drawn: 5
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-vector-dark.png">
-    <img src="images/one-pdf/one-pdf-vector-light.png" alt="Neo4j Browser graph of the four chunks nearest to chunk 10 by vector. Numbered yellow chunk nodes hang from grey section nodes and the blue document node." width="900">
+    <img src="images/one-pdf/one-pdf-vector-light.png" alt="Neo4j Browser graph of the four chunks nearest to chunk 10 by vector. Numbered yellow chunk nodes hang from gray section nodes and the blue document node." width="900">
   </picture>
 </p>
 
@@ -2415,7 +2416,7 @@ label, nodes
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-versions-two-dark.png">
-    <img src="images/one-pdf/one-pdf-versions-two-light.png" alt="Neo4j Browser graph after the update. Two blue document nodes, version 1 and version 2, each with its own grey section nodes and numbered yellow chunk nodes." width="900">
+    <img src="images/one-pdf/one-pdf-versions-two-light.png" alt="Neo4j Browser graph after the update. Two blue document nodes, version 1 and version 2, each with its own gray section nodes and numbered yellow chunk nodes." width="900">
   </picture>
 </p>
 
@@ -2442,7 +2443,7 @@ Relationships drawn: 32
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-versions-one-dark.png">
-    <img src="images/one-pdf/one-pdf-versions-one-light.png" alt="Neo4j Browser graph after version 2 is deleted. One blue document node, version 1, with its grey section nodes and numbered yellow chunk nodes." width="900">
+    <img src="images/one-pdf/one-pdf-versions-one-light.png" alt="Neo4j Browser graph after version 2 is deleted. One blue document node, version 1, with its gray section nodes and numbered yellow chunk nodes." width="900">
   </picture>
 </p>
 
@@ -2511,7 +2512,7 @@ Other limits that showed up on this page:
 
 - The extractor is rule based and offline. It finds what its rules describe and misses the rest, as the scanned page and
   the failed entity check show. A model-based extractor can replace it through the same interface; none is bundled.
-- The embedder is a hashing stand-in: it matches words, not meaning. "What is the notice period?" is declined although the
+- The page was captured with the offline fallbacks, so the embedder is a hashing stand-in: it matches words, not meaning. "What is the notice period?" is declined although the
   PDF holds the answer.
 - No ClamAV is installed here, so the malware scan is the local signature check.
 - The requester is a name and groups the caller states; there is no sign-in. Personal data masking is outside this page.

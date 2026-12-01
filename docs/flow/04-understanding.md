@@ -129,7 +129,7 @@ note: acme-supply-agreement-v2.md: masked 1 email, 1 phone before indexing (the 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-lexical-graph-dark.png">
-    <img src="../images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="700">
+    <img src="../images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="700">
   </picture>
 </p>
 
@@ -229,7 +229,7 @@ VENDOR-RISK-REVIEW@1  Vendor Risk Review  (valid 2026-11-01 to now, parser pdf, 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-chunks-dark.png">
-    <img src="../images/flow/flow-chunks-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to numbered yellow chunk nodes." width="700">
+    <img src="../images/flow/flow-chunks-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to numbered yellow chunk nodes." width="700">
   </picture>
 </p>
 
@@ -274,7 +274,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format 
 
 **Output**
 
-The masking on its own, then the chunk as it is stored. The name is not masked: only the patterns listed above are.
+The masking on its own, then the chunk as it is stored. The name is not masked because the captures run with the offline fallbacks (`KG_MODELS=offline`), which use only the patterns listed above.
 
 <!-- output: s4-pii-out -->
 ```text
@@ -285,7 +285,7 @@ chunk, text_as_stored
 "ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Priya Nair ([email]@acme.example, [phone])."
 ```
 
-> Names are not detected as personal data by the pattern masker; a named-entity model would be the next step.
+> With the local models (`./run.sh models`) a spaCy name model also masks the name as `[name]`. The offline fallback used for these captures finds the patterns only.
 
 <!-- graph:begin -->
 **In the graph**
@@ -317,7 +317,7 @@ Not applicable: The masking changes the text of a chunk before it is written, so
 
 ## Limits
 
-- Masking is pattern-based: it finds emails, phones and ids, not names.
+- Offline, masking is pattern-based: it finds emails, phones and ids, not names; the spaCy model of `./run.sh models` adds names.
 - The chunk's where-am-I line helps retrieval but cannot add facts the page does not state.
 - No vision model ran for this guide; pictures with no printed text stay figures.
 

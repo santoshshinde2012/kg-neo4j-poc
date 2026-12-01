@@ -12,7 +12,7 @@ a dark version that follow the reader's theme.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-whole-graph-dark.png">
-    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+    <img src="images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to gray section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
   </picture>
 </p>
 
@@ -44,11 +44,11 @@ table, `scripts/browser_style.py`, which also writes the four style files; a tes
 | Label | Color | Caption | What it is |
 |---|---|---|---|
 | `Document` | blue | title and version | One version of one file |
-| `Section` | grey | title | A heading and what is under it |
+| `Section` | gray | title | A heading and what is under it |
 | `Chunk` | yellow | order (1, 2, 3 ...) | A piece of text that is searched and cited |
 | `Table` | green | its label | The rows of a table, kept as data |
 | `Figure` | pink | its label | A picture or a chart |
-| `Mention` | light grey | the words in the text | One place an entity is named |
+| `Mention` | light gray | the words in the text | One place an entity is named |
 | `Entity` | purple | name | One thing, after merging its names |
 | `Community` | red | title | A group of entities that belong together |
 | `GraphRun` | pale blue | id | The record of a graph build |
@@ -62,13 +62,13 @@ The release workflow (the [walkthrough](walkthrough.md)) has its own graph and i
 | `Feature` | pink | name | Something an appliance has, such as a timer |
 | `Food` | orange | name | A food, such as Bagel |
 | `Mode` | purple | name | A cooking mode, such as Toast |
-| `Manual` | grey | version id | One version of a manual |
+| `Manual` | gray | version id | One version of a manual |
 | `UseInstruction` | green | shelf and temperature | One table row: this food, in this mode, on this appliance |
-| `Alias` | light grey | key | A lowercase spelling that finds a food, mode or appliance |
+| `Alias` | light gray | key | A lowercase spelling that finds a food, mode or appliance |
 | `Passage` | yellow | passage id | A piece of manual text that proves an instruction |
 | `Release` | slate | id | One release in the registry |
 | `ActivePointer` | red | release id | The pointer to the release that readers use |
-| `GraphArtifact`, `PassageArtifact`, `ReleaseEvent` | light grey | release id or action | Bookkeeping of a release |
+| `GraphArtifact`, `PassageArtifact`, `ReleaseEvent` | light gray | release id or action | Bookkeeping of a release |
 
 ## Views of the one-PDF journey
 
@@ -87,7 +87,7 @@ The release workflow (the [walkthrough](walkthrough.md)) has its own graph and i
 | The walk from an entity over SUPPLIES and SAME_AS | `docs/images/one-pdf/one-pdf-expansion-light.png` | `examples/one-pdf/queries/view-expansion.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
 | The keyword search as a table of chunks and scores | `docs/images/one-pdf/one-pdf-keyword-table-light.png` | `examples/one-pdf/queries/keyword.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
 | The vector search as a table of chunks and distances | `docs/images/one-pdf/one-pdf-vector-table-light.png` | `examples/one-pdf/queries/retrieval-vector.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
-| The neighbours of one entity as a table | `docs/images/one-pdf/one-pdf-expansion-table-light.png` | `examples/one-pdf/queries/retrieval-expansion.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
+| The neighbors of one entity as a table | `docs/images/one-pdf/one-pdf-expansion-table-light.png` | `examples/one-pdf/queries/retrieval-expansion.cypher` | [Stage 10](one-pdf-journey.md#stage-10-retrieve) |
 | The citation followed back to the PDF | `docs/images/one-pdf/one-pdf-citation-path-light.png` | `examples/one-pdf/queries/view-citation-path.cypher` | [Stage 11](one-pdf-journey.md#stage-11-answer-with-citations) |
 | Both versions after the update | `docs/images/one-pdf/one-pdf-versions-two-light.png` | `examples/one-pdf/queries/view-versions.cypher` | [Stage 13](one-pdf-journey.md#stage-13-re-run-update-and-remove) |
 | Version 1 alone after version 2 is deleted | `docs/images/one-pdf/one-pdf-versions-one-light.png` | `examples/one-pdf/queries/view-versions.cypher` | [Stage 13](one-pdf-journey.md#stage-13-re-run-update-and-remove) |
@@ -127,7 +127,7 @@ counts are saved ([step 10](walkthrough.md#10-roll-back)).
 | Nearest chunks by vector | `docs/images/flow/flow-vector-light.png` | `examples/flow/queries/view-vector.cypher` | [Vector index](flow/06-knowledge-stores/02-vector-index.md) |
 | A chunk back to its document version | `docs/images/flow/flow-provenance-light.png` | `examples/flow/queries/view-provenance.cypher` | [Provenance and versions](flow/06-knowledge-stores/03-provenance-and-versions.md) |
 | Top chunks by keyword | `docs/images/flow/flow-keyword-light.png` | `examples/flow/queries/view-keyword.cypher` | [Keyword index](flow/06-knowledge-stores/04-keyword-index.md) |
-| Keyword hits and their vector neighbours | `docs/images/flow/flow-hybrid-light.png` | `examples/flow/queries/view-hybrid.cypher` | [Hybrid retrieval](flow/07-use-and-operate/01-hybrid-retrieval.md) |
+| Keyword hits and their vector neighbors | `docs/images/flow/flow-hybrid-light.png` | `examples/flow/queries/view-hybrid.cypher` | [Hybrid retrieval](flow/07-use-and-operate/01-hybrid-retrieval.md) |
 | The path a citation follows | `docs/images/flow/flow-citation-light.png` | `examples/flow/queries/view-citation.cypher` | [Llm answers with citations](flow/07-use-and-operate/02-llm-answers-with-citations.md) |
 | Document versions and build runs that monitoring reads | `docs/images/flow/flow-monitoring-light.png` | `examples/flow/queries/view-monitoring.cypher` | [Monitoring and reingest](flow/07-use-and-operate/04-monitoring-and-reingest.md) |
 

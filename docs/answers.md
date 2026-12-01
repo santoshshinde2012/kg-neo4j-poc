@@ -53,7 +53,7 @@ If a path finds nothing, the cheaper path (plain search) is tried and the notes 
 | search missed it | the question is rewritten once (`RuleRewriter`) and searched again |
 | documents disagree | both are shown with source, date and version, newest first (`VersionConflicts`); with `--as-of` only the valid version is used |
 | the question is unclear | one short question back with two or three choices (`DocumentAmbiguity`) |
-| not allowed | the same reply as "could not find"; who may see what is outside this proof of concept |
+| not allowed | the same reply as "could not find", so a reply never shows that a hidden document exists; the denial is audited by id ([protection](protection.md)) |
 
 When the question names a document ("the Globex contract"), `TitleFocus` keeps only that document's evidence. A question word that only names the document does not count as evidence that a passage answers the question, and the rarest word of the question must appear in the passage; this is why "payment term in the Acme agreement" is declined while the Globex contract answers it.
 

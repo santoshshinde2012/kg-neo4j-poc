@@ -22,7 +22,9 @@ from kg_poc.wiring.docint import DocIntServices
 def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
     """Add the operations commands to the `docs` parser."""
     audit = ds.add_parser("audit", help="the audit trail: who asked, ingested, deleted or decided, and when")
-    audit.add_argument("--action", help="show one kind of event (ask, ingest, delete, feedback, report, canary)")
+    audit.add_argument(
+        "--action", help="show one kind of event (ask, ingest, delete, feedback, report, canary, access_denied)"
+    )
     gaps = ds.add_parser("gaps", help="questions the system could not answer, with the reason; the weekly review")
     gaps.add_argument("--days", type=int, default=7)
     gaps.add_argument("--all", action="store_true", help="include closed entries")

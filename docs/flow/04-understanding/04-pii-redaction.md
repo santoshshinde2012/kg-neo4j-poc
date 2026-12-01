@@ -53,11 +53,11 @@ Not applicable: The masking changes the text of a chunk before it is written, so
 
 - `[email]` and `[phone]` replace the values; the domain part `@acme.example` stays because only the address pattern is masked.
 - The stored chunk is the masked text. A question about the owner's phone gets no number, by design.
-- The name `Priya Nair` is not masked.
+- The name `Priya Nair` is not masked: the captures run with the offline fallbacks, which use the patterns only.
 
 ## Limits
 
-- Masking is pattern-based: it finds emails, phones and ids, not names. A named-entity model would be the next step.
+- Offline, masking is pattern-based: it finds emails, phones and ids, not names. With `./run.sh models` a spaCy name model also masks names (English only, not exhaustive).
 - The patterns are tuned for common formats; an unusual number format can slip through.
 
 ## Proof
