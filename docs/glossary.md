@@ -24,6 +24,7 @@ this page explains the words.
 | Detect type | Type detection from the first bytes, not the file name | `src/kg_poc/docint/frontdoor/types.py` |
 | Malware scan | A scanner port with ClamAV, a local signature check and a stub | [Protection](protection.md), `src/kg_poc/docint/frontdoor/scanners.py` |
 | Capture ACL | Source access rules stored as metadata on the document. Every question enforces them, deny by default | `src/kg_poc/docint/acl.py`, `src/kg_poc/docint/access.py` |
+| Requester | Who is asking: a user and groups (`--user`, `--group`, or `KG_USER`, `KG_GROUPS`). A question reads only the documents whose rules name one of them or `public` | [Protection](protection.md), `src/kg_poc/docint/access.py` |
 | Hold, review queue | A file that fails intake is held with a reason and shown to a person; the rest continues | [Troubleshooting](troubleshooting.md) |
 | Archive | A ZIP file, expanded and read file by file | `src/kg_poc/docint/archive.py` |
 
@@ -37,7 +38,7 @@ this page explains the words.
 | Vision model | An optional local Ollama vision model that reads charts (`KG_VISION_MODEL`) | [Configuration](configuration.md) |
 | Unified document model | `Document`, `Section`, `Chunk` and artifact records, with neighbors and valid dates | `src/kg_poc/docint/model.py` |
 | Chunking, "where am I" line | Chunks that start with a context line: document, version and section path | [Flow guide 4](flow/04-understanding.md), `src/kg_poc/docint/chunking.py` |
-| PII redaction | Masking of mailboxes, phones, card numbers, IBANs and national ids before any index (`KG_PII`) | [Protection](protection.md) |
+| PII redaction | Masking of mailboxes, phones, card numbers, IBANs and national ids before any index (`KG_PII`), and person names with the local models | [Protection](protection.md) |
 | Prompt injection | A screen that flags text that gives orders to the model | `src/kg_poc/docint/safety/injection.py` |
 
 ## Graph
@@ -48,7 +49,7 @@ this page explains the words.
 | Entities and relations | Entities with mentions, and facts that carry their evidence chunk and a confidence | [Flow guide 5](flow/05-graph-building.md) |
 | Entity resolution | Five layers (exact name, strong id, candidate pairs, a judge, a review queue) after any earlier decision of a person. Merges are `SAME_AS` links that can be undone | `src/kg_poc/docint/graph/resolution/` |
 | Cross-reference | A `REFERS_TO` link from a chunk to the section or document it names | `src/kg_poc/docint/graph/refs.py` |
-| Communities and reports | Leiden communities (Neo4j Graph Data Science), each with a short report. Whole-collection questions read the reports | [Communities](communities.md) |
+| Communities and reports | Leiden communities (Neo4j Graph Data Science), each with a short report; plain-Python Louvain is the offline fallback. Whole-collection questions read the reports | [Communities](communities.md) |
 | Provenance | Every fact and mention points to a chunk, a document and a version | [Flow guide 6](flow/06-knowledge-stores.md) |
 
 ## Stores and search
@@ -56,7 +57,8 @@ this page explains the words.
 | Term | In this proof of concept | Where to look |
 |---|---|---|
 | Knowledge graph, vector index, keyword index | One Neo4j database holds all three: nodes and relationships, the `chunk_vec` vector index and a full-text index | [Search](search.md) |
-| Hybrid retrieval | Keyword and vector hits joined by reciprocal rank fusion, then re-ranked | `src/kg_poc/docint/search/retrievers.py` |
+| Hybrid retrieval | Keyword and vector hits joined by reciprocal rank fusion, then re-ranked (a cross-encoder with the local models, word overlap without them) | `src/kg_poc/docint/search/retrievers.py` |
+| Local models, offline fallbacks | A small embedding model, a cross-encoder re-ranker and a spaCy name model (`./run.sh models`, `KG_MODELS`); without them hashing, word overlap and patterns only | [Search](search.md), [Infrastructure](infrastructure.md#local-models) |
 | Versions, valid dates | Each document version is a record with `valid_from` and `valid_to`; `--as-of` asks as of a day | [Search](search.md) |
 
 ## Answers and operations
@@ -68,9 +70,11 @@ this page explains the words.
 | Answer with citations | A claim is shown only with the evidence that supports it | [Flow guide 7](flow/07-use-and-operate.md) |
 | Answer ladder | Four rungs: ANSWER, ANSWER WITH A WARNING, PARTIAL ANSWER, COULD NOT ANSWER | `src/kg_poc/docint/qa/policy.py` |
 | Conflict, ambiguity | Two versions that disagree are both shown; equal hits from different documents lead to a short question back | `src/kg_poc/docint/qa/conflicts.py`, `src/kg_poc/docint/qa/ambiguity.py` |
-| Business user feedback | A thumb on an answer, or one tap to report it; a thumbs down opens a gap entry | [Operations](operations.md) |
+| Business user feedback | A thumb on an answer, or one tap to report it; a thumbs down opens a gap entry | [Running it](running.md#one-tap-and-thumbs) |
 | Gap log | The questions the system could not answer, with a reason, for a weekly review | `src/kg_poc/docint/ops/gaps.py` |
-| Audit trail | One record for each ask, ingest, delete and decision | `src/kg_poc/docint/ops/audit.py` |
+| Audit trail | One record for each ask, ingest, delete and decision, and an `access_denied` record with ids only for what a requester could not read | `src/kg_poc/docint/ops/audit.py` |
+| Golden questions, red-team set | Questions with known answers (`data/docint/gold/answers.json`), and hostile cases that must never leak or obey (`data/docint/redteam/cases.json`) | [Answers](answers.md#golden-questions), [Protection](protection.md) |
+| Spend cap | A limit in US dollars that stops `docs ingest` and `docs reingest` before they start (`KG_SPEND_CAP`, exit status 3) | [Infrastructure](infrastructure.md#where-the-money-goes) |
 | Monitoring | Metrics, canary questions, quality scores and a comparison with the last good run | `src/kg_poc/docint/ops/metrics.py` |
 | Re-ingest | Read only what is new or changed, remove what vanished, then rebuild the graph, indexes and reports | `src/kg_poc/docint/ops/reingest.py` |
 | Rollout, phase gate | Phases with entry and exit gates, and a register of open decisions | [Rollout](rollout.md) |

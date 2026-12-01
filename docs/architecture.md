@@ -25,7 +25,7 @@ All paths are under `src/kg_poc/`.
 | 4 Understanding | `docint/chunking.py`, `docint/privacy/`, `docint/safety/`, `docint/model.py` | the unified model, chunks with a where-am-I line, personal-data masking, the prompt-injection screen |
 | 5 Graph building | `docint/graph/` | ontology, extractors, checker, entity resolution layers, references, communities, curation, evaluation |
 | 6 Knowledge stores | `docint/memory_store.py`, `docint/integrity.py`, `docint/search/indexing.py`, `docint/graph/memory_store.py` and `adapters/` | the stores behind their ports, and the integrity rules |
-| 7 Use and operate | `docint/search/`, `docint/qa/`, `docint/ops/` | retrievers and re-ranking, router, handlers, the answer ladder, audit, gaps, metrics, canary, re-ingest |
+| 7 Use and operate | `docint/search/`, `docint/qa/`, `docint/access.py`, `docint/ops/` | retrievers and re-ranking, router, handlers, the answer ladder, the requester and the access scope of a question, audit, gaps, metrics, canary, re-ingest, the spend cap |
 | The pipeline | `docint/pipeline.py` | runs stages 1 to 4 for each entry and collects the result |
 
 ## The first slice
@@ -51,7 +51,8 @@ The appliance-manual slice has its own packages, which share the database and th
 | Entry points | `cli/` (`__init__.py`, `docs.py`, `ops.py`, `release.py`), `demo.py` | the wiring and the core |
 
 Every external system sits behind a port: the database, the passage store, OCR, the malware scanner, the chart reader,
-the extraction model, the answer writer and the clock. A different implementation is one new class plus one line in
+the extraction model, the answer writer, the embedder, the re-ranker, the name detector, the community detector and the
+clock. A different implementation is one new class plus one line in
 `composition.py`; the extension recipes in the [project reference](reference.md#extending-it) show five examples.
 
 ## Why it is split this way

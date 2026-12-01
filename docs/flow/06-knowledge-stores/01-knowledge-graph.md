@@ -62,7 +62,7 @@ label, nodes
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-knowledge-graph-dark.png">
-    <img src="../../images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
+    <img src="../../images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, gray sections, yellow chunks, small gray mentions, purple entities and a red community node, joined by their relationships." width="760">
   </picture>
 </p>
 

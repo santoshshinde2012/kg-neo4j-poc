@@ -87,7 +87,7 @@ The whole graph in Neo4j Browser: documents (blue), sections, chunks (yellow), m
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-knowledge-graph-dark.png">
-    <img src="../images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="700">
+    <img src="../images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, gray sections, yellow chunks, small gray mentions, purple entities and a red community node, joined by their relationships." width="700">
   </picture>
 </p>
 
@@ -121,7 +121,7 @@ Relationships drawn: 99
 
 ## Step 2: Vector index
 
-Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector index. The default embedder is a local hashing one that matches words, not meaning; an Ollama embedding model can be set with `KG_EMBED_MODEL`.
+Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector index. The embedder is `all-MiniLM-L6-v2` with the local models (`./run.sh models`); these captures use the offline fallback, a hashing embedder that matches words, not meaning. An Ollama embedding model can be set with `KG_EMBED_MODEL`.
 
 **Input**
 
@@ -176,7 +176,7 @@ A vector search:
    This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supply of Widg
 ```
 
-> The hashing embedder shares words, not meaning: a question phrased with other words can miss. Use a real embedding model for that.
+> The hashing embedder shares words, not meaning: a question phrased with other words can miss. The local embedding model of `./run.sh models` matches meaning.
 
 <!-- graph:begin -->
 **In the graph**
@@ -184,7 +184,7 @@ A vector search:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-vector-dark.png">
-    <img src="../images/flow/flow-vector-light.png" alt="Neo4j Browser graph. Four yellow chunk nodes hang from grey section nodes and blue document nodes." width="700">
+    <img src="../images/flow/flow-vector-light.png" alt="Neo4j Browser graph. Four yellow chunk nodes hang from gray section nodes and blue document nodes." width="700">
   </picture>
 </p>
 
@@ -288,7 +288,7 @@ chunk, kind, page, where_am_i
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-provenance-dark.png">
-    <img src="../images/flow/flow-provenance-light.png" alt="Neo4j Browser graph. One yellow chunk node joined to its grey section node and its blue document node." width="700">
+    <img src="../images/flow/flow-provenance-light.png" alt="Neo4j Browser graph. One yellow chunk node joined to its gray section node and its blue document node." width="700">
   </picture>
 </p>
 
@@ -356,7 +356,7 @@ The same through the CLI:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-keyword-dark.png">
-    <img src="../images/flow/flow-keyword-light.png" alt="Neo4j Browser graph. Yellow chunk nodes hang from grey section nodes and blue document nodes." width="700">
+    <img src="../images/flow/flow-keyword-light.png" alt="Neo4j Browser graph. Yellow chunk nodes hang from gray section nodes and blue document nodes." width="700">
   </picture>
 </p>
 
@@ -399,8 +399,8 @@ Relationships drawn: 4
 ## Limits
 
 - Neo4j Community has no read-only database user, so read-only is enforced per query by the code.
-- The hashing embedder is for the POC; production wants a real embedding model.
-- One database is one failure domain: see the [operations guide](../running.md) for backups.
+- The hashing embedder of these captures is the offline fallback; `./run.sh models` adds a small local embedding model, and production may want a larger one.
+- One database is one failure domain: see the [operations guide](../operations.md#backup-and-restore) for backups.
 
 ## Next steps
 

@@ -22,3 +22,4 @@ Paste the output, and the output of `./run.sh health`.
 - Docker version (`docker --version`):
 - uv version (`uv --version`):
 - Output of `./run.sh status`:
+- Local models (`./run.sh models status`, and `KG_MODELS` if set):

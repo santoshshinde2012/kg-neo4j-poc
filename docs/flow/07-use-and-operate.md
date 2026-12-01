@@ -73,7 +73,7 @@ The top three chunks:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-hybrid-dark.png">
-    <img src="../images/flow/flow-hybrid-light.png" alt="Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its grey section node and blue document node." width="700">
+    <img src="../images/flow/flow-hybrid-light.png" alt="Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its gray section node and blue document node." width="700">
   </picture>
 </p>
 
@@ -231,7 +231,7 @@ Sources:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/flow/flow-citation-dark.png">
-    <img src="../images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the grey section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="700">
+    <img src="../images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the gray section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="700">
   </picture>
 </p>
 
@@ -450,7 +450,8 @@ Relationships drawn: 0
 
 ## Limits
 
-- Router, writer and re-ranker are rule-based by default; a language model would handle more phrasings, and is tested with fake posts only.
+- Router and writer are rule-based by default; a language model would handle more phrasings, and is tested with fake posts only.
+- These captures use the word-overlap re-ranker, the offline fallback; after `./run.sh models` a cross-encoder re-ranks instead.
 - No web screen: business users reach it through the CLI here.
 - Re-ingest is manual or scheduled by you; there is no file watcher.
 

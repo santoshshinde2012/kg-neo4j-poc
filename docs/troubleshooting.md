@@ -27,6 +27,9 @@ marked FAIL name the fix.
 | `lives for one process` | A `memory-*` passage store with the Neo4j backend would lose its passages after the command. Use `neo4j-fulltext`, `file-keyword` or `file-vector` |
 | `KG_OLLAMA_URL is` followed by your value | Use an http or https address with a host name, such as `http://localhost:11434` |
 | Ports or password changed in `.env` but commands use the old ones | `run.sh` reads `.env`. Check that it has plain `KEY=value` lines and that no variable is exported in your shell |
+| `who is asking?` | `docs ask`, `docs search` and the evaluations need a requester. Give `--user NAME` and one `--group NAME` per group, or set `KG_USER` and `KG_GROUPS`; see [protection](protection.md) |
+| `KG_MODELS=local but the local models are not ready` | Run `./run.sh models` to install and download them, or set `KG_MODELS=offline` (or `auto`) to use the fallbacks |
+| `stopped before it started` with `over the spend cap` | The estimated cost of `docs ingest` or `docs reingest` is over `KG_SPEND_CAP` (exit status 3). Raise the cap or read fewer files |
 
 ## Connection
 
@@ -35,6 +38,8 @@ marked FAIL name the fix.
 | `cannot reach Neo4j at` | The CLI could not connect. Check `./run.sh status` and `NEO4J_URI` |
 | `(AuthError)` after that message | The password in your shell or `.env` does not match the one the container was created with. `./run.sh reset` recreates it |
 | `evidence_unavailable` on every question | No release is active yet. Run `./run.sh seed` |
+| `Neo4j Graph Data Science is not installed` | Leiden needs Graph Data Science. `docker-compose.yml` turns it on; recreate the container with `./run.sh up`, or set `KG_COMMUNITIES=louvain` |
+| `the chunks were embedded with another model` | The embedding model changed since `docs index` ran. Run `./run.sh docs index` to embed the chunks again |
 
 ## Documents that are held back
 
@@ -61,6 +66,7 @@ so in its warning.
 | Symptom | Cause and fix |
 |---|---|
 | The answer is COULD NOT ANSWER | The evidence does not support an answer. Run `./run.sh docs gaps` to see the gap log, and check the question names a document or entity that exists |
+| One person gets an answer and another gets COULD NOT ANSWER | The documents that hold it are not readable for the second requester. `./run.sh docs show --doc ID` prints a document's access rules, and `./run.sh docs audit --action access_denied` lists what was withheld, by id |
 | The answer is PARTIAL ANSWER | Some parts of the question have no evidence. The answer lists which parts are missing |
 | ANSWER WITH A WARNING | The evidence is weak, old, from an unread picture or in conflict. The warning says which |
 | Two documents give different numbers | The system shows both with their versions. Set `valid_to` on the older document in `manifest.json` and re-ingest |
@@ -75,6 +81,7 @@ so in its warning.
 | `./run.sh verify` ends with FAIL | Open the log named in the detail column, `results/verify/<n>-<stage>.log`. A stage after a failed `reset+up` shows SKIP |
 | Integration tests fail to connect | `./run.sh integration` starts `neo4j-test` itself. Check that port 17688 is free |
 | A real-tool test is skipped | Tesseract, ClamAV or LibreOffice is not installed. That is expected, and the other tests do not need them |
+| A test marked `models` is skipped | The local models are not downloaded. Run `./run.sh models`, then `./run.sh models test` |
 | The docs tests fail after a command's output changed | Run the capture script named in [the contributing guide](../CONTRIBUTING.md) and commit the refreshed pages |
 
 ## Two clones, one demo volume

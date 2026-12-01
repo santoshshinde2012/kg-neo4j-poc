@@ -63,7 +63,7 @@ The top three for `Widget-X price`; each shows which indexes found it and at whi
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-hybrid-dark.png">
-    <img src="../../images/flow/flow-hybrid-light.png" alt="Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its grey section node and blue document node." width="760">
+    <img src="../../images/flow/flow-hybrid-light.png" alt="Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its gray section node and blue document node." width="760">
   </picture>
 </p>
 
@@ -96,7 +96,7 @@ To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views
 
 ## Limits
 
-- The re-ranker is rule-based by default; a model re-ranker is possible but not run here.
+- These captures use the word-overlap re-ranker, the offline fallback; after `./run.sh models` a cross-encoder re-ranks instead.
 
 ## Proof
 

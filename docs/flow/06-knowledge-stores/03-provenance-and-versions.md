@@ -93,7 +93,7 @@ chunk, kind, page, where_am_i
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-provenance-dark.png">
-    <img src="../../images/flow/flow-provenance-light.png" alt="Neo4j Browser graph. One yellow chunk node joined to its grey section node and its blue document node." width="760">
+    <img src="../../images/flow/flow-provenance-light.png" alt="Neo4j Browser graph. One yellow chunk node joined to its gray section node and its blue document node." width="760">
   </picture>
 </p>
 

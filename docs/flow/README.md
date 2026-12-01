@@ -29,7 +29,8 @@ One sample goes through every stage of the architecture: a mixed PDF (text, a ta
 | [uv](https://docs.astral.sh/uv/) | Python 3.12 and the dependencies | `./run.sh` calls it for you |
 | Google Chrome | only to retake the Neo4j Browser screenshots | a failed screenshot is a warning, not a stop |
 | A requester | `docs ask`, `docs search` and the evaluations | `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance`; every question reads only the documents its access rules allow, and the sample files are labeled for these groups |
-| ClamAV, Ollama, Tesseract or Apple Vision | optional | the guides say where one would be used; without them the local signature check, the rule-based extractor and the hashing embedder run |
+| ClamAV, Ollama, Tesseract or Apple Vision | optional | the guides say where one would be used; without them the local signature check and the rule-based extractor run |
+| The local models (`./run.sh models`) | optional | a small embedding model, a cross-encoder re-ranker and a spaCy name model; the captures use the offline fallbacks (`KG_MODELS=offline`: hashing, word overlap, patterns only) so they match on every machine |
 
 Stages 1 to 4 (the probe commands) need no database. The full list of prerequisites, ports and timings is in the [project reference](../reference.md#prerequisites). Stage 5 and later read and write Neo4j, so run `./run.sh up` first.
 

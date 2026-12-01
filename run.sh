@@ -113,7 +113,7 @@ Start and explore
                           [--prune]
 
 Local models (optional; without them the offline fallbacks are used, see KG_MODELS)
-  models [install]        install the model libraries (about 1 GB) and download the pinned models (about 180 MB)
+  models [install]        install the model libraries (about 1 GB) and download the pinned models (about 190 MB)
   models status           which local models are installed and downloaded
   models test             run the tests that load the real models
 
@@ -136,6 +136,7 @@ Operate
 Exit status: 0 success, 1 a check or release failed or an error occurred, 2 bad arguments, invalid settings or
 Neo4j unreachable, 3 the estimated cost is over KG_SPEND_CAP (nothing was started).
 Settings come from .env and the environment (see .env.example). Logs go to stderr: --log-level or KG_LOG_LEVEL.
+Who is asking (docs ask, search and the evaluations): --user NAME and --group NAME, or KG_USER and KG_GROUPS.
 U
 }
 

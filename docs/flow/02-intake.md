@@ -117,7 +117,7 @@ Not applicable: The step scans the bytes of a file before it is read; nothing is
 
 ## Step 3: Capture ACL
 
-The source's access rules are copied onto the document as metadata: what the manifest says, plus the owner and permission bits on disk. They are shown and stored, never enforced here; enforcing them is out of scope and not built here.
+The source's access rules are copied onto the document as metadata: what the manifest says, plus the owner and permission bits on disk. They are shown and stored here, and every question is later checked against them ([protection](../protection.md)).
 
 **Input**
 
@@ -173,7 +173,7 @@ Not applicable: The access rules are only captured here; they are stored later a
 ## Advantages
 
 - A hostile or broken file fails alone, with a reason a person can act on.
-- The access rules travel with the document from the first minute, so a later access-control layer has them.
+- The access rules travel with the document from the first minute, so the access check on every question has them.
 - The true type is checked, so a wrong extension does not send a file to the wrong reader.
 
 ## Limits

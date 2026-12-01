@@ -61,7 +61,7 @@ note: acme-supply-agreement-v2.md: masked 1 email, 1 phone before indexing (the 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-lexical-graph-dark.png">
-    <img src="../../images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
+    <img src="../../images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
   </picture>
 </p>
 

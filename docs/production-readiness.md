@@ -3,7 +3,7 @@
 This is a proof of concept that runs on one machine. The parts that cost the most to fix later (configuration, failure
 handling, repeatable writes, reproducible builds) are built the way a deployment needs them, and the parts that need real
 infrastructure are listed here with a concrete recommendation, not hidden. The short table of the same ground is in the
-[README](reference.md#production-readiness); the day-to-day commands are in the [operations guide](operations.md).
+[project reference](reference.md#production-readiness); the day-to-day commands are in the [operations guide](operations.md).
 
 Everything on this page was checked on a Mac with Docker Desktop. Nothing here needs a hosted service, and nothing on this
 page adds one.
@@ -21,6 +21,7 @@ page adds one.
 | Reproducible builds | `uv.lock` pins every package with hashes and is enforced (`--locked`, `uv lock --check`); runtime dependencies have upper bounds; Python 3.12 is pinned; the Neo4j image is pinned by tag and digest | `./run.sh check` |
 | Container hardening | Neo4j runs as its own unprivileged account (`user: "7474:7474"`, process 1 included), with `no-new-privileges`, memory, CPU and process limits, log rotation and ports bound to 127.0.0.1 only | `docker compose exec neo4j ps -eo user,pid,comm` |
 | Backup and restore | `./run.sh backup` and `restore` of the data volume, with a drill that proves it: back up, change the data, restore, check the change is gone | `./scripts/restore_drill.sh`; the recorded run is in [`examples/ops/restore-drill.txt`](../examples/ops/restore-drill.txt) |
+| Access control | Every question carries a requester and reads only the documents its stored access rules allow, deny by default, in search, on every graph hop, in communities, tables and counts; denials are audited by id | `tests/unit/test_access_control.py`, [protection](protection.md) |
 | Injection and input | Cypher is parameterized only (a test enforces it); document text is data, flagged when it gives orders; every CLI argument has length and format limits | `test_no_query_is_built_from_strings`, [protection](protection.md) |
 | Quality gate | `./run.sh verify` runs lint, format, strict types, unit tests (coverage floor 88%), a clean start, seed, demo, health, an offline demo and the integration tests against a real Neo4j, then prints a PASS/FAIL table | `./run.sh verify` |
 
@@ -103,7 +104,9 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | TLS | not built | loopback only |
 | Per-document access control | partial | every question carries a requester and reads only what the stored access rules allow, deny by default, with a denial audit; the requester is a name and groups the caller states, so sign-in is not built |
 | Real malware signatures | partial | ClamAV adapter tested with the real `clamscan` and a one-line database where installed; not installed on this machine |
-| Real embedding, vision and language models | not built | adapters exist and are tested with fakes; none ran in this guide |
+| Local embedding, re-ranking and name models | done | `./run.sh models` installs pinned models; `./run.sh models test` runs the golden questions and the red-team set on them; the saved guides use the offline fallbacks |
+| Vision and language models | not built | Ollama adapters exist and are tested with fakes; none ran in this guide |
+| Cost limit | done | `KG_SPEND_CAP` stops `docs ingest` and `docs reingest` before they start (exit status 3); the first run has no estimate |
 | Metrics, dashboards and alerting | not built | commands with exit codes only |
 | High availability | not built | one container, `restart: unless-stopped` |
 | Hosted automation | by design none | `./run.sh verify` runs every gate locally |

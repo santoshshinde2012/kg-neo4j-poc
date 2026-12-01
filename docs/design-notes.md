@@ -80,7 +80,7 @@ nothing here is cooking advice.
 
 ## Not covered yet
 
-- Permissions and authorization before retrieval.
+- Permissions before retrieval in the appliance slice. The document corpus has them: every question reads only what its requester may read ([protection](protection.md)).
 - Time validity (when a manual version applies) beyond recording `supersedes_version`.
 - Withdrawal and correction of a source after publication, and propagation into answers.
 - Answer caches.

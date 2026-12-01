@@ -9,7 +9,7 @@ Step 2 of 4 in [Knowledge stores](../06-knowledge-stores.md), part 6 of 7 in the
   </picture>
 </p>
 
-Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector index. The default embedder is a local hashing one that matches words, not meaning; an Ollama embedding model can be set.
+Each chunk is turned into a vector and stored with the name of the model that made it, in a Neo4j vector index. The embedder is `all-MiniLM-L6-v2` with the local models (`./run.sh models`); these captures use the offline fallback, a hashing embedder that matches words, not meaning. An Ollama embedding model can be set.
 
 Every output below was captured from a real run (`scripts/capture_flow.sh`), and a test checks that this page still matches the saved files.
 
@@ -85,7 +85,7 @@ A search that uses other words, `terminate the agreement`; the notice clause is 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../images/flow/flow-vector-dark.png">
-    <img src="../../images/flow/flow-vector-light.png" alt="Neo4j Browser graph. Four yellow chunk nodes hang from grey section nodes and blue document nodes." width="760">
+    <img src="../../images/flow/flow-vector-light.png" alt="Neo4j Browser graph. Four yellow chunk nodes hang from gray section nodes and blue document nodes." width="760">
   </picture>
 </p>
 
@@ -119,7 +119,7 @@ To open it in Neo4j Browser yourself, follow [the views guide](../../graph-views
 
 ## Limits
 
-- The hashing embedder shares words, not meaning. This is for the POC: production wants a real embedding model.
+- The hashing embedder of these captures shares words, not meaning. It is the offline fallback; `./run.sh models` adds a local embedding model.
 - Changing the embedder means re-running `docs index`; the stored model name makes a mismatch visible.
 
 ## Proof

@@ -39,14 +39,14 @@ V_LEXICAL = View(
     "flow-lexical-graph",
     "view-lexical",
     "The unified document model as stored: each document, its sections, and the chunks, tables and figures on them.",
-    "Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk "
+    "Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to yellow chunk "
     "nodes, green table nodes and pink figure nodes.",
 )
 V_CHUNKS = View(
     "flow-chunks",
     "view-chunks",
     "The chunks of each document hang from the section they came from, in reading order.",
-    "Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to numbered "
+    "Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to numbered "
     "yellow chunk nodes.",
 )
 V_SCHEMA = View(
@@ -67,7 +67,7 @@ V_RESOLUTION = View(
     "flow-resolution",
     "view-resolution",
     "The mentions in both documents merged into one organization, with the SAME_AS link between its two names.",
-    "Neo4j Browser graph. Grey mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for "
+    "Neo4j Browser graph. Gray mention nodes in two documents point with RESOLVES_TO to two purple entity nodes for "
     "ABC Ltd and ABC Limited, which are joined by SAME_AS.",
 )
 V_COMMUNITIES = View(
@@ -80,39 +80,39 @@ V_KNOWLEDGE = View(
     "flow-knowledge-graph",
     "view-knowledge-graph",
     "The whole stored graph at once: documents, sections, chunks, mentions, entities, facts and the community.",
-    "Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey "
+    "Neo4j Browser graph of everything stored. Blue document nodes, gray sections, yellow chunks, small gray "
     "mentions, purple entities and a red community node, joined by their relationships.",
 )
 V_VECTOR = View(
     "flow-vector",
     "view-vector",
     "The four chunks the vector index finds nearest to one chunk, each on the section and document it belongs to.",
-    "Neo4j Browser graph. Four yellow chunk nodes hang from grey section nodes and blue document nodes.",
+    "Neo4j Browser graph. Four yellow chunk nodes hang from gray section nodes and blue document nodes.",
 )
 V_PROVENANCE = View(
     "flow-provenance",
     "view-provenance",
     "The trail from one chunk back to its section and the exact document version that holds it.",
-    "Neo4j Browser graph. One yellow chunk node joined to its grey section node and its blue document node.",
+    "Neo4j Browser graph. One yellow chunk node joined to its gray section node and its blue document node.",
 )
 V_KEYWORD = View(
     "flow-keyword",
     "view-keyword",
     "The chunks the keyword index ranks highest for notice (at most three), with their sections and documents.",
-    "Neo4j Browser graph. Yellow chunk nodes hang from grey section nodes and blue document nodes.",
+    "Neo4j Browser graph. Yellow chunk nodes hang from gray section nodes and blue document nodes.",
 )
 V_HYBRID = View(
     "flow-hybrid",
     "view-hybrid",
     "The best keyword hits with the five chunks nearest to the top one by vector, each on its section and document.",
-    "Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its grey "
+    "Neo4j Browser graph. Yellow chunk nodes found by the keyword index and by the vector index, each on its gray "
     "section node and blue document node.",
 )
 V_CITATION = View(
     "flow-citation",
     "view-citation",
     "The place an answer cites: the document version, the section Spend by vendor, and the chunk and table in it.",
-    "Neo4j Browser graph. A blue document node leads to the grey section node Spend by vendor, which leads to a "
+    "Neo4j Browser graph. A blue document node leads to the gray section node Spend by vendor, which leads to a "
     "yellow chunk node and a green table node.",
 )
 V_MONITORING = View(

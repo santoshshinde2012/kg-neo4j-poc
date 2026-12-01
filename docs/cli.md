@@ -106,6 +106,9 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table (resets the demo data) |
 | `./run.sh backup [FILE]` | stop Neo4j, save the demo volume to a `.tar.gz`, start Neo4j again |
 | `./run.sh restore FILE --yes` | replace the demo volume with a backup |
+| `./run.sh models [install]` | install the model libraries and download the pinned embedding, re-ranking and name models (optional) |
+| `./run.sh models status` | which local models are installed and downloaded |
+| `./run.sh models test` | run the tests that load the real models, plus the golden questions and the red-team set on them |
 
 ## Examples
 

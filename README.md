@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 1128 unit and 28 integration passing" src="https://img.shields.io/badge/tests-1128_unit_%2B_28_integration-2EA44F?style=flat-square">
+<img alt="Tests: 1286 unit and 39 integration passing" src="https://img.shields.io/badge/tests-1286_unit_%2B_39_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 94 percent" src="https://img.shields.io/badge/coverage-94%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
@@ -77,7 +77,7 @@ the part of it that the stage inserts, with the Cypher query that draws it and a
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/one-pdf/one-pdf-whole-graph-dark.png">
-    <img src="docs/images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to grey section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small grey mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
+    <img src="docs/images/one-pdf/one-pdf-whole-graph-light.png" alt="Neo4j Browser graph of everything the one PDF put in the database. A blue document node leads to gray section nodes, then to yellow chunk nodes, a green table node and a pink figure node. Chunks lead to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd and Sensor-Y, and two red community nodes gather the entities." width="900">
   </picture>
 </p>
 
@@ -189,13 +189,13 @@ Blocks become one document model, are cut into chunks that keep their place, and
 - **Command:** `./run.sh docs ingest <folder>`
 - **Real input and output:** [the Understanding guide](docs/flow/04-understanding.md) and its step guides.
 - **In Neo4j:** The unified document model as stored: each document, its sections, and the chunks, tables and figures on them. Query `examples/flow/queries/view-lexical.cypher`; counted from it, the picture draws 27 nodes and 25 relationships.
-- **Limits:** Masking is pattern-based: it finds emails, phones and ids, not names. More in [the guide](docs/flow/04-understanding.md#limits).
+- **Limits:** Offline, masking is pattern-based: it finds emails, phones and ids, not names; the spaCy model of `./run.sh models` adds names. More in [the guide](docs/flow/04-understanding.md#limits).
 - Previous: [Content extraction](#3-content-extraction). Next: [Graph building](#5-graph-building).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-lexical-graph-dark.png">
-    <img src="docs/images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to grey section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
+    <img src="docs/images/flow/flow-lexical-graph-light.png" alt="Neo4j Browser graph. Two blue document nodes, each joined to gray section nodes, which are joined to yellow chunk nodes, green table nodes and pink figure nodes." width="760">
   </picture>
 </p>
 <!-- stage:end -->
@@ -251,7 +251,7 @@ One Neo4j database holds the knowledge graph, the vector index, the keyword inde
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-knowledge-graph-dark.png">
-    <img src="docs/images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, grey sections, yellow chunks, small grey mentions, purple entities and a red community node, joined by their relationships." width="760">
+    <img src="docs/images/flow/flow-knowledge-graph-light.png" alt="Neo4j Browser graph of everything stored. Blue document nodes, gray sections, yellow chunks, small gray mentions, purple entities and a red community node, joined by their relationships." width="760">
   </picture>
 </p>
 <!-- stage:end -->
@@ -273,13 +273,13 @@ Hybrid retrieval and cited answers sit on the ladder of answer, warning, partial
 - **Command:** `./run.sh docs ask "<question>"`
 - **Real input and output:** [the Use and operate guide](docs/flow/07-use-and-operate.md) and its step guides.
 - **In Neo4j:** The place an answer cites: the document version, the section Spend by vendor, and the chunk and table in it. Query `examples/flow/queries/view-citation.cypher`; counted from it, the picture draws 5 nodes and 4 relationships.
-- **Limits:** Router, writer and re-ranker are rule-based by default; a language model would handle more phrasings, and is tested with fake posts only. More in [the guide](docs/flow/07-use-and-operate.md#limits).
+- **Limits:** Router and writer are rule-based by default; a language model would handle more phrasings, and is tested with fake posts only. More in [the guide](docs/flow/07-use-and-operate.md#limits).
 - Previous: [Knowledge stores](#6-knowledge-stores). Next: [the release workflow around it](#the-release-workflow-around-it).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow/flow-citation-dark.png">
-    <img src="docs/images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the grey section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="760">
+    <img src="docs/images/flow/flow-citation-light.png" alt="Neo4j Browser graph. A blue document node leads to the gray section node Spend by vendor, which leads to a yellow chunk node and a green table node." width="760">
   </picture>
 </p>
 <!-- stage:end -->
@@ -356,7 +356,7 @@ only the documents its access rules allow, see [protection](docs/protection.md))
 `./run.sh docs ask "..."`.
 
 Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
-a spaCy name model (about 1 GB of libraries and 180 MB of model files, once, pinned in `uv.lock` and to model commits).
+a spaCy name model (about 1 GB of libraries and 190 MB of model files, once, pinned in `uv.lock` and to model commits).
 Until you run it the hashing and word-overlap fallbacks are used; `KG_MODELS=offline` forces them (the saved guides were
 captured that way). Every command is in the
 [CLI reference](docs/cli.md), every setting in the [configuration reference](docs/configuration.md), and the full

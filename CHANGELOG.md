@@ -39,7 +39,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `tests/unit/test_golden_set.py` runs them in memory and `tests/integration/test_golden_neo4j.py` on Neo4j.
 - Local models behind the existing ports, with the offline versions kept as fallbacks. `./run.sh models` installs the
   `models` dependency group (sentence-transformers, spaCy; locked in `uv.lock`) and downloads pinned model files
-  (`sentence-transformers/all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L6-v2`, about 180 MB, into `.models/`);
+  (`sentence-transformers/all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L6-v2`, about 190 MB, into `.models/`);
   `./run.sh models status` and `./run.sh models test` check and test them. `SentenceTransformerEmbedder`
   (384 dimensions), `CrossEncoderReranker` and `SpacyNameDetector` (person names, `[name]`) load on first use.
   `KG_MODELS` (`auto`, `local`, `offline`) and `KG_MODELS_DIR` choose; `auto` uses the models when they are
@@ -76,6 +76,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
   detection; `docs/protection.md` says that the appliance sample behind the top-level `ask` has no access lists and
   runs outside the access layer. The saved walkthrough outputs and Neo4j Browser pictures were captured again end to
   end on the final code.
+- The documents were checked against the code after the access-control, Leiden, spend-cap, local-model and red-team
+  changes. Stale statements were corrected: access rules described as "never enforced" or out of scope, the hashing
+  embedder and the word-overlap re-ranker described as the only ones, names described as never masked, and old test
+  counts (now 1,286 unit and 39 integration). `KG_USER`, `KG_GROUPS` and `KG_TEST_MODELS` are in the configuration
+  reference and `.env.example`, `./run.sh models` is in the CLI reference and the project reference, `./run.sh help`
+  says how to name the requester, the docs index describes `running.md` and `operations.md` correctly, the project
+  layout lists `docint/` and the new pages, and the troubleshooting page lists the new messages. British spellings
+  (`grey`, `colour`, `neighbour`, `Behaviour`) became American, including one Cypher column name in the one-PDF sample.
+- `scripts/render_snapshots.py` reads a test summary line that also counts deselected tests.
 
 ## [1.2.3] - 2026-12-01
 
@@ -231,7 +240,7 @@ Documentation and saved-output refresh for 1.2.0. No change to the code that run
   `adapters/docint/`; the document layer is now required in the composition root and a test keeps the core free of
   adapter imports.
 - The release, docs, graph and ops commands dispatch through handler tables instead of long if-chains; the answer
-  composer and the integrity rules are tables too. Behaviour is unchanged.
+  composer and the integrity rules are tables too. Behavior is unchanged.
 - `Settings` choices (backend, log level and format, read guard, OCR engine, malware scanner, PII mode) are `Literal`
   types and the allowed values come from them.
 - `scripts/visuals/diagrams.py` is a short registry over one module per set of figures; the docs tests moved to
