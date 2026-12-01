@@ -47,6 +47,26 @@ overwritten). It holds:
 - token and session limits: access tokens live 300 seconds, refresh tokens rotate and cannot be reused, brute-force
   protection is on, passwords need at least 12 characters, and admin events are recorded.
 
+## How a token is checked
+
+Every access token is checked on this machine before anything is read (`src/kg_poc/auth/verify.py`, following RFC 8725
+and RFC 9068). A token is refused, with a short reason and never with the token text, when:
+
+| Check | Refused as |
+|---|---|
+| The header algorithm is not RS256, PS256, ES256 or EdDSA (`none` and every HMAC algorithm are never accepted, so an HMAC signed with the public key fails) | `algorithm not allowed` |
+| The key id is missing or not in the key set, even after one refresh | `unknown signing key` |
+| The signature does not match the published key, or the payload was changed | `bad signature` |
+| `iss` is not the realm, or `aud` does not contain `kgpoc-api` | `wrong issuer`, `wrong audience` |
+| `exp` has passed, or `nbf` or `iat` is in the future, beyond 30 seconds of clock skew | `expired`, `not yet valid`, `issued in the future` |
+| `typ` is not `Bearer` (an ID token or a refresh token) or `azp` is not an allowed client | `wrong token type`, `wrong client` |
+| `sub`, `preferred_username`, `exp`, `iat`, `iss` or `aud` is missing | `missing claim` |
+
+The key set comes from the realm's JWKS endpoint over https, or http on 127.0.0.1 only. It is cached for five minutes.
+A token with an unknown key id (the realm rotated its keys) triggers one refresh, at most once every 30 seconds, so
+made-up key ids cannot flood Keycloak. If Keycloak is unreachable, keys that are still fresh keep working; with no keys
+at all, every token is refused.
+
 ## Limits
 
 - The realm is a local demo: no email, no identity brokering and no LDAP. A real deployment points Keycloak at its
