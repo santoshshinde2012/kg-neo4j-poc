@@ -113,6 +113,8 @@ class DocAnswer:
     asked_by: str = ""  # the user the question was asked as, for the audit trail
     caller: str = ""  # who actually asked (for example the signed-in account), for the audit trail
     basis: str = ""  # how the identity was established: "token" (a checked sign-in) or "stated" (typed, unverified)
+    groups: tuple[str, ...] = ()  # the groups the access rules were matched against, for the audit trail
+    membership: str = ""  # for a sign-in: where those groups came from ("token" or "live")
 
 
 @dataclass(frozen=True, slots=True)

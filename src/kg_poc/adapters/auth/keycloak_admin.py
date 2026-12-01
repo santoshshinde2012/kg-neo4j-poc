@@ -57,11 +57,11 @@ class KeycloakMembership:
         user_id = urllib.parse.quote(identity.subject, safe="")
         user = self._get(f"{self._base}/users/{user_id}")
         if user is None:
-            return Membership(enabled=False, groups=frozenset())
+            return Membership(enabled=False, groups=frozenset(), mode="live")
         groups = self._get(f"{self._base}/users/{user_id}/groups?briefRepresentation=true&max=1000")
         items = groups.get("items", []) if groups else []
         paths = frozenset(str(g["path"]) for g in items if isinstance(g, dict) and g.get("path"))
-        return Membership(enabled=bool(user.get("enabled", False)), groups=paths)
+        return Membership(enabled=bool(user.get("enabled", False)), groups=paths, mode="live")
 
     def _get(self, url: str) -> dict[str, Any] | None:
         try:

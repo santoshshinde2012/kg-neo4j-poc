@@ -101,6 +101,8 @@ class DocQuestionAnswerer:
             asked_by=requester.user if requester else "",
             caller=requester.caller if requester else "",
             basis=requester.basis if requester else "",
+            groups=tuple(sorted(requester.groups)) if requester else (),
+            membership=requester.membership if requester else "",
         )
         self._observer.observe(answer)
         return answer

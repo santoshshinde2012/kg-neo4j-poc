@@ -139,8 +139,9 @@ def test_whoami_shows_the_mapped_groups_and_the_token_basis(app: App, idp: FakeI
     assert body == {
         "user": "dana",
         "groups": ["finance/ap"],
-        "caller": "dana (id id-dana, session s-1)",
+        "caller": "dana (id id-dana, client kgpoc-cli, session s-1)",
         "basis": "token",
+        "membership": "token",
     }
 
 

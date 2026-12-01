@@ -92,7 +92,7 @@ def test_a_removed_or_disabled_user_has_no_groups_and_is_refused() -> None:
     with pytest.raises(SignInRequiredError, match="disabled"):
         current_groups(PRIYA, source)
     ghost = Identity(subject="u-gone", username="gone")
-    assert source.membership(ghost) == Membership(False, frozenset())
+    assert source.membership(ghost) == Membership(False, frozenset(), mode="live")
 
 
 def test_a_failed_live_read_refuses_the_question() -> None:

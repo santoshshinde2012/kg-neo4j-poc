@@ -205,10 +205,20 @@ The sections above cover the database and the release protocol of the first slic
 | Every week | Review the gap log: questions asked more than once at the top, then each reason | `./run.sh docs gaps` | [running](running.md#the-gap-log-and-the-weekly-review) |
 | Every week | Answer the merge queue: pairs the judge could not decide | `./run.sh docs graph review` then `docs graph decide` | [entity graph](entity-graph.md) |
 | Every week | Read the numbers: share answered, partial and declined, thumbs-up rate, p95 answer time, files in review, duplicate-looking entities | `./run.sh docs metrics` | [running](running.md#metrics) |
+| Every hour, and when the source's rights change | Apply the source's access rules without re-reading text; each change is audited as `acl_change`. A launchd job or cron line can run it on a schedule (see below) | `./run.sh docs acl-refresh FOLDER` | [sign-in](sign-in.md#when-the-sources-rights-change) |
 | When files change | Read again only what changed; `--dry-run` first | `./run.sh docs reingest FOLDER --dry-run` | [running](running.md#re-ingest-read-again-only-what-changed) |
 | After a re-ingest | Rebuild the graph and the vector index, then compare with the accepted baseline | `./run.sh docs graph build`, `./run.sh docs index`, `./run.sh docs compare` | [running](running.md) |
 | When a document must go | Remove it and the facts only it supported | `./run.sh docs delete DOC_ID` | [running](running.md#deleting-a-document) |
 | Before a risky change | Save the volume | `./run.sh backup` | [Backup and restore](#backup-and-restore) |
+
+A schedule for the rights refresh, as a cron line (`crontab -e`) on the machine that runs the POC. It writes no secret
+and needs none: the refresh reads the source folder and the store only.
+
+```text
+0 * * * * cd ~/Documents/workspace/kg-neo4j-poc && ./run.sh docs acl-refresh data/docint/corpus --by "hourly refresh" >>results/acl-refresh.log 2>&1
+```
+
+A non-zero exit means the refresh failed; the rules stored before it stay in force.
 
 ### Monitoring
 

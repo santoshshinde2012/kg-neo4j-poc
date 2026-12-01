@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from kg_poc.api.limits import RateLimiter
-from kg_poc.auth.membership import MembershipSource, current_groups
+from kg_poc.auth.membership import MembershipSource, current_membership
 from kg_poc.auth.model import AuthError, SignInRequiredError, TokenRejectedError
 from kg_poc.auth.ports import TokenVerifier
 from kg_poc.auth.principals import PrincipalMap
@@ -120,13 +120,13 @@ class Gate:
         if wait:
             raise HTTPException(429, "too many requests", {"Retry-After": str(math.ceil(wait))})
         try:
-            groups = current_groups(identity, self._membership)
+            standing = current_membership(identity, self._membership)
         except SignInRequiredError as exc:
             raise HTTPException(403, str(exc)) from exc
         except AuthError as exc:
             log.warning("membership unavailable: %s", exc)
             raise HTTPException(503, "group membership cannot be checked right now") from exc
-        return requester_for(identity, self._principals, groups=groups)
+        return requester_for(identity, self._principals, groups=standing.groups, membership=standing.mode)
 
 
 class Bounded:
@@ -191,7 +191,13 @@ def create_api(
 
     @api.get("/v1/whoami")
     def whoami(who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008
-        return {"user": who.user, "groups": sorted(who.groups), "caller": who.caller, "basis": who.basis}
+        return {
+            "user": who.user,
+            "groups": sorted(who.groups),
+            "caller": who.caller,
+            "basis": who.basis,
+            "membership": who.membership,
+        }
 
     @api.post("/v1/ask")
     async def ask(body: AskBody, who: Requester = Depends(requester)) -> Response:  # noqa: B008
