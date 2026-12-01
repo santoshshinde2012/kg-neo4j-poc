@@ -14,6 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
   code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
   `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
+- `KG_MEMBERSHIP=token | live`: group removals take effect at token expiry (default), or within `KG_MEMBERSHIP_TTL`
+  seconds when read live from Keycloak by the `kgpoc-sync` service account (`view-users` only). A disabled account
+  is refused, and a failed live read refuses the question.
 - `docs acl-refresh [<folder>] [--dry-run] [--by]`: re-reads the source's access rules and updates the stored ones in
   place (a new `set_acl` on every corpus store), audits each change as `acl_change`, and warns about groups no
   sign-in group grants.

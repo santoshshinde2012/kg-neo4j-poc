@@ -26,6 +26,7 @@ PiiMode = Literal["on", "off"]
 CommunityMethod = Literal["auto", "leiden", "louvain"]
 ModelMode = Literal["auto", "local", "offline"]
 AuthMode = Literal["auto", "oidc", "stated"]
+MembershipMode = Literal["token", "live"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -39,6 +40,8 @@ PII_MODES: tuple[str, ...] = get_args(PiiMode)
 COMMUNITY_METHODS: tuple[str, ...] = get_args(CommunityMethod)
 MODEL_MODES: tuple[str, ...] = get_args(ModelMode)
 AUTH_MODES: tuple[str, ...] = get_args(AuthMode)
+MEMBERSHIP_MODES: tuple[str, ...] = get_args(MembershipMode)
+MIN_SECRET_LENGTH = 16
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
 
@@ -89,6 +92,10 @@ class Settings:
     oidc_audience: str = "kgpoc-api"  # the audience every accepted access token must name
     auth_mode: AuthMode = "auto"  # who is asking: auto (--user if given, else the sign-in), oidc (sign-in only), stated
     principal_map: str = ""  # a JSON file mapping source group names to group paths; empty maps a path to itself
+    membership: MembershipMode = "token"  # token: groups as the token says; live: read from Keycloak, cached briefly
+    membership_ttl: float = 30.0  # seconds a live membership read is reused
+    sync_client: str = "kgpoc-sync"  # the service account that reads memberships
+    sync_secret: str = field(default="", repr=False)  # its secret; never shown when settings are printed or logged
 
     @staticmethod
     def from_env(env: Mapping[str, str] | None = None) -> Settings:
@@ -122,6 +129,10 @@ class Settings:
             oidc_audience=e.get("KG_OIDC_AUDIENCE", d.oidc_audience),
             auth_mode=cast("AuthMode", e.get("KG_AUTH", d.auth_mode).lower()),
             principal_map=e.get("KG_PRINCIPAL_MAP", d.principal_map),
+            membership=cast("MembershipMode", e.get("KG_MEMBERSHIP", d.membership).lower()),
+            membership_ttl=_number(e, "KG_MEMBERSHIP_TTL", d.membership_ttl, float, errors),
+            sync_client=e.get("KG_SYNC_CLIENT_ID", d.sync_client),
+            sync_secret=e.get("KG_SYNC_CLIENT_SECRET", d.sync_secret),
             malware_scanner=cast("MalwareScannerName", e.get("KG_MALWARE_SCANNER", d.malware_scanner).lower()),
             pii=cast("PiiMode", e.get("KG_PII", d.pii).lower()),
             communities=cast("CommunityMethod", e.get("KG_COMMUNITIES", d.communities).lower()),
@@ -189,6 +200,13 @@ class Settings:
             found.append("KG_OIDC_CLIENT must not be empty")
         if not self.oidc_audience.strip():
             found.append("KG_OIDC_AUDIENCE must not be empty")
+        if not 0 <= self.membership_ttl <= 3600:
+            found.append("KG_MEMBERSHIP_TTL must be between 0 and 3600 seconds")
+        if self.membership == "live" and len(self.sync_secret) < MIN_SECRET_LENGTH:
+            found.append(
+                f"KG_MEMBERSHIP=live needs KG_SYNC_CLIENT_SECRET (at least {MIN_SECRET_LENGTH} characters; "
+                "./run.sh auth init writes one to .env)"
+            )
         return found
 
     def _choice_problems(self) -> list[str]:
@@ -204,6 +222,7 @@ class Settings:
             ("KG_COMMUNITIES", self.communities, COMMUNITY_METHODS),
             ("KG_MODELS", self.models, MODEL_MODES),
             ("KG_AUTH", self.auth_mode, AUTH_MODES),
+            ("KG_MEMBERSHIP", self.membership, MEMBERSHIP_MODES),
         )
         return [
             f"{name} is '{value}'; use one of {', '.join(known)}"

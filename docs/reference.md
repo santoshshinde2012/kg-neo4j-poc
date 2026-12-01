@@ -409,6 +409,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_COMMUNITIES` | `auto` | `auto` and `leiden` group communities with the Leiden algorithm of Neo4j Graph Data Science (memory backend: plain-Python Louvain); `louvain` forces the plain-Python method on Neo4j too |
 | `KG_MODELS` | `auto` | `auto` uses the local models when they are installed and downloaded, else the offline fallbacks; `local` requires them; `offline` never loads them |
 | `KG_MODELS_DIR` | `.models/` | where `./run.sh models` puts the downloaded model files |
+| `KG_MEMBERSHIP` / `KG_MEMBERSHIP_TTL` / `KG_SYNC_CLIENT_ID` | `token` / `30` / `kgpoc-sync` | group changes by token expiry, or `live` from Keycloak with a short cache, read by the service account |
 | `KG_AUTH` / `KG_PRINCIPAL_MAP` | `auto` / empty | where the requester comes from (`auto`, `oidc` or `stated`), and an optional file mapping source groups to Keycloak group paths ([sign-in](sign-in.md)) |
 | `KG_USER` / `KG_GROUPS` | empty | who is asking, stated and unverified: a user name and a comma-separated list of groups, for `docs ask`, `search` and the evaluations; `--user` and `--group` win over them. Without a user those commands stop with exit status 2 |
 | `KG_PII` | `on` | `on` masks personal data (mailboxes, phones, card numbers, IBANs, national ids, and person names with the local models) before any index sees the text; `off` keeps the text as read |

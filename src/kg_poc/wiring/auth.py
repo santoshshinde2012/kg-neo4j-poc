@@ -9,8 +9,10 @@ from pathlib import Path
 
 from kg_poc.adapters.auth.http import Http, UrllibHttp
 from kg_poc.adapters.auth.jwks import Fetch, HttpSigningKeys
+from kg_poc.adapters.auth.keycloak_admin import KeycloakMembership
 from kg_poc.adapters.auth.keyring_store import KeyringTokenStore
 from kg_poc.adapters.auth.oidc import OidcLogin
+from kg_poc.auth.membership import CachedMembership, MembershipSource, TokenMembership, current_groups
 from kg_poc.auth.ports import TokenStore
 from kg_poc.auth.principals import PrincipalMap
 from kg_poc.auth.resolve import requester_for
@@ -74,7 +76,19 @@ def group_resolver(settings: Settings) -> Callable[[str], bool] | None:
     return lambda name: bool(principals.paths_for(name))
 
 
-def signed_in_requester(settings: Settings, kit: SignInKit | None = None) -> Requester:
-    """The requester of the signed-in user: a checked access token, its groups mapped to source groups."""
+def membership_source(settings: Settings, http: Http | None = None) -> MembershipSource:
+    """Token groups, or live groups from Keycloak with a short cache (KG_MEMBERSHIP)."""
+    if settings.membership == "token":
+        return TokenMembership()
+    live = KeycloakMembership(settings.oidc_issuer, settings.sync_client, settings.sync_secret, http=http)
+    return CachedMembership(live, settings.membership_ttl)
+
+
+def signed_in_requester(
+    settings: Settings, kit: SignInKit | None = None, membership: MembershipSource | None = None
+) -> Requester:
+    """The requester of the signed-in user: a checked access token, its current groups mapped to source groups."""
     kit = kit or build_sign_in(settings)
-    return requester_for(kit.session.identity(), principal_map(settings))
+    identity = kit.session.identity()
+    groups = current_groups(identity, membership or membership_source(settings))
+    return requester_for(identity, principal_map(settings), groups=groups)
