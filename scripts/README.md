@@ -21,7 +21,7 @@ test edits `sys.path`.
 | Group | Scripts |
 | --- | --- |
 | Capture a real run | `capture_walkthrough.sh`, `capture_flow.sh`, `capture_one_pdf.sh`, `capture_readme_evidence.sh` |
-| Neo4j Browser screenshots | `capture_neo4j_browser.py`, `capture_walkthrough_browser.py`, `capture_flow_browser.py`, `capture_one_pdf_browser.py` |
+| Neo4j Browser screenshots | `capture_walkthrough_browser.py`, `capture_flow_browser.py`, `capture_one_pdf_browser.py` |
 | Copy saved output into the docs | `sync_walkthrough.py`, `sync_flow.py`, `sync_one_pdf.py` |
 | Write the step guides | `flow_steps.py` (the builder), `flow_steps_content.py` (the words), `flow_views.py` (which Neo4j view each step shows) |
 | Sample inputs | `make_sample_files.py`, `make_docint_samples.py`, `make_flow_step_sample.py`, `make_one_pdf_sample.py`, `make_one_pdf_pages_image.py`, `docint_builders.py`, `docint_pdf_builders.py` |

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 FLOW_BROWSER = ROOT / "scripts" / "capture_flow_browser.py"
 ONE_PDF_BROWSER = ROOT / "scripts" / "capture_one_pdf_browser.py"
+WALKTHROUGH_BROWSER = ROOT / "scripts" / "capture_walkthrough_browser.py"
 QUERY = re.compile(r'_query\("([\w-]+)"\)')
 
 
@@ -62,7 +63,7 @@ def _themed_shots(script: Path) -> set[str]:
     """The names of the shots that the script draws for both themes, read from its source."""
     names = set()
     for node in ast.walk(ast.parse(script.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Call) and ast.unparse(node.func) == "wb.Shot":
+        if isinstance(node, ast.Call) and ast.unparse(node.func) in {"wb.Shot", "Shot"}:
             themed = any(k.arg == "themed" and ast.unparse(k.value) == "True" for k in node.keywords)
             if themed and isinstance(node.args[0], ast.Constant):
                 names.add(str(node.args[0].value))
@@ -77,13 +78,18 @@ def _one_pdf_shots() -> set[str]:
     return _themed_shots(ONE_PDF_BROWSER)
 
 
+def _walkthrough_shots() -> set[str]:
+    return _themed_shots(WALKTHROUGH_BROWSER)
+
+
 def test_every_view_has_a_light_and_a_dark_screenshot_that_a_document_shows() -> None:
     text = _all_docs()
     expected = {
         *(f"docs/images/flow/{n}" for n in _flow_shots()),
         *(f"docs/images/one-pdf/{n}" for n in _one_pdf_shots()),
+        *(f"docs/images/walkthrough/{n}" for n in _walkthrough_shots()),
     }
-    assert len(expected) == len(_flow_shots()) + len(_one_pdf_shots())
+    assert len(expected) == len(_flow_shots()) + len(_one_pdf_shots()) + len(_walkthrough_shots())
     for base in sorted(expected):
         folder, name = base.rsplit("/", 1)
         for theme in ("light", "dark"):
@@ -103,9 +109,17 @@ def test_no_old_unthemed_screenshot_is_left_behind() -> None:
         assert figure or f"one-pdf/{name}" in shots, f"{path.name} is neither a figure nor a screenshot of a view"
 
 
+def test_no_unthemed_browser_screenshot_is_left_in_the_walkthrough_images() -> None:
+    shots = _walkthrough_shots()
+    for path in (DOCS / "images" / "walkthrough").glob("browser-*.png"):
+        name = path.name.removesuffix(".png").removesuffix("-light").removesuffix("-dark")
+        assert name in shots, f"{path.name} is not a screenshot of any view"
+        assert path.name != f"{name}.png", f"{path.name} has no theme"
+
+
 def test_every_view_query_exists_is_drawn_by_a_screenshot_and_is_named_in_the_views_guide() -> None:
     guide = (DOCS / "graph-views.md").read_text(encoding="utf-8")
-    for browser, folder in ((FLOW_BROWSER, "flow"), (ONE_PDF_BROWSER, "one-pdf")):
+    for browser, folder in ((FLOW_BROWSER, "flow"), (ONE_PDF_BROWSER, "one-pdf"), (WALKTHROUGH_BROWSER, "walkthrough")):
         used = set(QUERY.findall(browser.read_text("utf-8")))
         on_disk = {p.stem for p in (ROOT / "examples" / folder / "queries").glob("view-*.cypher")}
         assert used >= on_disk, f"{folder}: a view query no screenshot draws: {sorted(on_disk - used)}"
@@ -113,7 +127,7 @@ def test_every_view_query_exists_is_drawn_by_a_screenshot_and_is_named_in_the_vi
             if name.startswith("view-"):
                 assert (ROOT / "examples" / folder / "queries" / f"{name}.cypher").is_file(), name
                 assert f"examples/{folder}/queries/{name}.cypher" in guide, f"{name} is not in the views guide"
-    for shot in sorted(_flow_shots() | _one_pdf_shots()):
+    for shot in sorted(_flow_shots() | _one_pdf_shots() | _walkthrough_shots()):
         assert f"{shot}-light.png" in guide, f"{shot} is not in the views guide"
 
 
@@ -136,6 +150,8 @@ def test_the_legend_names_every_label_of_the_style() -> None:
     guide = (DOCS / "graph-views.md").read_text(encoding="utf-8")
     for label in browser_style.DOCUMENT_STYLES:
         assert f"| `{label}` |" in guide, label
+    for label in browser_style.RELEASE_STYLES:
+        assert f"`{label}`" in guide, label
 
 
 def test_the_whole_graph_is_near_the_top_of_the_readme_and_the_one_pdf_page() -> None:

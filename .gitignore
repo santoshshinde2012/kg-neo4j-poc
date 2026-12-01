@@ -18,8 +18,9 @@ build/
 .idea/
 .vscode/
 
-# Debug captures from scripts/capture_neo4j_browser.py
+# Debug captures from the Neo4j Browser capture scripts
 docs/images/*-debug.png
+docs/images/**/*-debug.png
 
 docs/images/_try-*.png
 results/verify/

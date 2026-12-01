@@ -10,7 +10,7 @@ Neo4j queries run for this question: 8
 MATCH (p:ActivePointer {name: 'active'}) MATCH (r:Release {id: p.release_id}) RETURN properties(r) AS r
 parameters: {}
 rows: 1
-  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-11-30T15:11:09+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
+  {"r": {"schema_version": "manual-slice/1", "documents_json": "{\"MAN-100@1\": \"16fecce4a0ca4d149cb1ae6cfa91dbe1bd3cb144c659cb4394de0dd745477927\"}", "graph_artifact": "neo4j-graph:R0001", "passage_artifact": "neo4j-fulltext:R0001", "created_at": "2026-12-01T04:37:34+00:00", "id": "R0001", "dataset": "toaster-v1", "counts_json": "{\"held_for_review\": 1, \"instructions\": 2, \"passages\": 7, \"unsupported\": 0}", "status": "active"}}
 
 [2]
 MATCH (g:GraphArtifact {release_id: $rel}) RETURN count(g) > 0 AS ok

@@ -36,7 +36,9 @@ uv run python scripts/render_diagrams.py
 uv run python scripts/render_release_graph.py
 
 if command -v google-chrome >/dev/null 2>&1 || [[ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ]]; then
-  uv run --with playwright python scripts/capture_neo4j_browser.py || echo "Neo4j Browser screenshot skipped (is the demo database up?)"
+  uv run python scripts/view_counts.py examples/walkthrough/queries/view-demo-graph.cypher >"$WALK/view-counts-demo-graph.txt"
+  uv run --with playwright --with pillow python scripts/capture_walkthrough_browser.py --state demo ||
+    echo "Neo4j Browser screenshot skipped (is the demo database up?)"
 else
   echo "Chrome not found; skipping Neo4j Browser screenshot"
 fi

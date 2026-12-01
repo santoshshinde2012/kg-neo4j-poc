@@ -14,6 +14,13 @@
 12-cypher-constraints	cypher	examples/walkthrough/queries/show-constraints.cypher
 13-cypher-pointer-before	cypher	examples/walkthrough/queries/release-pointer.cypher
 14-cypher-search	cypher	examples/walkthrough/queries/fulltext-search.cypher
+view-counts-full-graph	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-full-graph.cypher
+view-counts-appliance	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-appliance.cypher
+view-counts-instruction-evidence	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-instruction-evidence.cypher
+view-counts-evidence-table	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-evidence-table.cypher
+view-counts-schema	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-schema.cypher
+view-counts-search	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-search.cypher
+view-counts-active-before	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-active.cypher
 15-ask-which	./run.sh	ask	Which appliances can cook Bagel in Toast mode?
 16-ask-needs-context	./run.sh	ask	Which appliances can cook Bagel in Toast mode, and at what temperature?
 17-ask-answered	./run.sh	ask	Which appliances can cook Bagel in Toast mode, and at what temperature?	--region	EU	--accessory	Wire rack
@@ -26,9 +33,13 @@
 24-release-list-after-bad	./run.sh	release	list
 25-release-build-switch	./run.sh	release	build	examples/walkthrough/toaster-v2	--switch
 26-cypher-pointer-after-switch	cypher	examples/walkthrough/queries/release-pointer.cypher
+view-counts-active-after	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-active.cypher
+view-counts-releases	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-releases.cypher
+view-counts-registry	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-registry.cypher
 27-ask-after-switch	./run.sh	ask	Which appliances can cook Bagel in Toast mode, and at what temperature?	--region	EU	--accessory	Wire rack
 28-release-rollback	./run.sh	release	rollback
 29-cypher-pointer-after-rollback	cypher	examples/walkthrough/queries/release-pointer.cypher
+view-counts-active-rollback	uv	run	python	scripts/view_counts.py	examples/walkthrough/queries/view-active.cypher
 30-ask-after-rollback	./run.sh	ask	Which appliances can cook Bagel in Toast mode, and at what temperature?	--region	EU	--accessory	Wire rack
 31-release-list	./run.sh	release	list
 32-release-history	./run.sh	release	history

@@ -14,6 +14,13 @@
 12-cypher-constraints	0
 13-cypher-pointer-before	0
 14-cypher-search	0
+view-counts-full-graph	0
+view-counts-appliance	0
+view-counts-instruction-evidence	0
+view-counts-evidence-table	0
+view-counts-schema	0
+view-counts-search	0
+view-counts-active-before	0
 15-ask-which	0
 16-ask-needs-context	0
 17-ask-answered	0
@@ -26,9 +33,13 @@
 24-release-list-after-bad	0
 25-release-build-switch	0
 26-cypher-pointer-after-switch	0
+view-counts-active-after	0
+view-counts-releases	0
+view-counts-registry	0
 27-ask-after-switch	0
 28-release-rollback	0
 29-cypher-pointer-after-rollback	0
+view-counts-active-rollback	0
 30-ask-after-rollback	0
 31-release-list	0
 32-release-history	0

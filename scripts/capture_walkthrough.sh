@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the walkthrough in docs/walkthrough.md from a clean database and save everything it shows:
 #   - the real output of every step, in examples/walkthrough/output/
-#   - Neo4j Browser screenshots of the live graph, in docs/images/walkthrough/browser-*.png (needs Google Chrome and
+#   - Neo4j Browser screenshots of the live graph, light and dark, in docs/images/walkthrough/browser-*-light|dark.png
+#     (needs Google Chrome and
 #     Playwright, which `uv run --with` installs on demand; a failed screenshot is a warning, not a stop)
 #   - terminal snapshots drawn from the saved output, in docs/images/walkthrough/term-*.svg and .png
 #   - the sample graph figure, drawn from the saved Cypher result
@@ -43,8 +44,9 @@ cypher() {
 
 : >"$OUT/exit-codes.tsv"
 
-# Neo4j Browser screenshots (docs/images/walkthrough/browser-*.png) are taken at the database state they show:
-# seeded (R0001 only), switched (R0003 active, R0001 retired, R0002 failed) and rolled (R0001 active again). They need
+# Neo4j Browser screenshots (docs/images/walkthrough/browser-*-light|dark.png) are taken at the database state they show:
+# seeded (R0001 only) and switched (R0003 active, R0001 retired, R0002 failed); after the rollback R0001 is active again
+# and the same picture as before the switch would result, so only its counts are saved. They need
 # Google Chrome and a network connection the first time uv fetches Playwright and Pillow; if that is not possible the
 # committed screenshots stay as they are and a warning is printed.
 browser_shots() {
@@ -71,6 +73,13 @@ step 13-cypher-pointer-before cypher "$Q/release-pointer.cypher"
 step 14-cypher-search cypher "$Q/fulltext-search.cypher"
 # The graph figure in step 6 is drawn from the same release (R0001 is the toaster release right now).
 uv run python scripts/render_release_graph.py --sample >/dev/null
+step view-counts-full-graph uv run python scripts/view_counts.py "$Q/view-full-graph.cypher"
+step view-counts-appliance uv run python scripts/view_counts.py "$Q/view-appliance.cypher"
+step view-counts-instruction-evidence uv run python scripts/view_counts.py "$Q/view-instruction-evidence.cypher"
+step view-counts-evidence-table uv run python scripts/view_counts.py "$Q/view-evidence-table.cypher"
+step view-counts-schema uv run python scripts/view_counts.py "$Q/view-schema.cypher"
+step view-counts-search uv run python scripts/view_counts.py "$Q/view-search.cypher"
+step view-counts-active-before uv run python scripts/view_counts.py "$Q/view-active.cypher"
 browser_shots seeded
 step 15-ask-which ./run.sh ask "Which appliances can cook Bagel in Toast mode?"
 step 16-ask-needs-context ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?"
@@ -84,11 +93,14 @@ step 23-release-build-bad ./run.sh release build "$V2" --fault stale-temperature
 step 24-release-list-after-bad ./run.sh release list
 step 25-release-build-switch ./run.sh release build "$V2" --switch
 step 26-cypher-pointer-after-switch cypher "$Q/release-pointer.cypher"
+step view-counts-active-after uv run python scripts/view_counts.py "$Q/view-active.cypher"
+step view-counts-releases uv run python scripts/view_counts.py "$Q/view-releases.cypher"
+step view-counts-registry uv run python scripts/view_counts.py "$Q/view-registry.cypher"
 browser_shots switched
 step 27-ask-after-switch ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
 step 28-release-rollback ./run.sh release rollback
 step 29-cypher-pointer-after-rollback cypher "$Q/release-pointer.cypher"
-browser_shots rolled
+step view-counts-active-rollback uv run python scripts/view_counts.py "$Q/view-active.cypher"
 step 30-ask-after-rollback ./run.sh ask "Which appliances can cook Bagel in Toast mode, and at what temperature?" --region EU --accessory "Wire rack"
 step 31-release-list ./run.sh release list
 step 32-release-history ./run.sh release history

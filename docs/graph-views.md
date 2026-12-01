@@ -24,7 +24,7 @@ a dark version that follow the reader's theme.
    (the password is for this local container only).
 3. Load the style, so the colors match the pictures: type `:style` in the editor and press run, click the upload icon in
    the top right of the frame, choose `examples/neo4j-browser/documents.grass` (or `documents-schema.grass` for the schema
-   view) and click Import in the preview. This sets the color and the size of each label.
+   view; the release workflow views use `release.grass` and `release-schema.grass`) and click Import in the preview. This sets the color and the size of each label.
 4. Paste a query from the table below into the editor and press run (Ctrl+Enter or Cmd+Enter).
 5. To show a name on a node, click its label in the overview panel under the graph and choose the caption property from the
    list (`title`, `order` or `name`, see the legend). Neo4j Browser keeps captions in its own settings, so this is a click,
@@ -34,8 +34,9 @@ a dark version that follow the reader's theme.
 7. Dark mode: Neo4j Browser follows the system theme, and its settings (the gear icon, Theme) can force light or dark.
 
 The pictures are taken with the same query, the same style and these steps by a script, so they can be retaken at any time:
-`scripts/capture_one_pdf.sh` for the one-PDF page and `scripts/capture_flow.sh` for the flow guides. The style comes from one
-table, `scripts/browser_style.py`, which also writes the two style files; a test fails if they differ.
+`scripts/capture_one_pdf.sh` for the one-PDF page, `scripts/capture_flow.sh` for the flow guides and
+`scripts/capture_walkthrough.sh` for the release walkthrough. The style comes from one
+table, `scripts/browser_style.py`, which also writes the four style files; a test fails if they differ.
 
 ## The legend
 
@@ -50,6 +51,23 @@ table, `scripts/browser_style.py`, which also writes the two style files; a test
 | `Entity` | purple | name | One thing, after merging its names |
 | `Community` | red | title | A group of entities that belong together |
 | `GraphRun` | pale blue | id | The record of a graph build |
+
+The release workflow (the [walkthrough](walkthrough.md)) has its own graph and its own style,
+`examples/neo4j-browser/release.grass` (and `release-schema.grass` for the schema view):
+
+| Label | Color | Caption | What it is |
+|---|---|---|---|
+| `Appliance` | blue | name | A product, such as the Toaster Oven 100 |
+| `Feature` | pink | name | Something an appliance has, such as a timer |
+| `Food` | orange | name | A food, such as Bagel |
+| `Mode` | purple | name | A cooking mode, such as Toast |
+| `Manual` | grey | version id | One version of a manual |
+| `UseInstruction` | green | shelf and temperature | One table row: this food, in this mode, on this appliance |
+| `Alias` | light grey | key | A lowercase spelling that finds a food, mode or appliance |
+| `Passage` | yellow | passage id | A piece of manual text that proves an instruction |
+| `Release` | slate | id | One release in the registry |
+| `ActivePointer` | red | release id | The pointer to the release that readers use |
+| `GraphArtifact`, `PassageArtifact`, `ReleaseEvent` | light grey | release id or action | Bookkeeping of a release |
 
 ## Views of the one-PDF journey
 
@@ -74,6 +92,25 @@ table, `scripts/browser_style.py`, which also writes the two style files; a test
 | Version 1 alone after version 2 is deleted | `docs/images/one-pdf/one-pdf-versions-one-light.png` | `examples/one-pdf/queries/view-versions.cypher` | [Stage 13](one-pdf-journey.md#stage-13-re-run-update-and-remove) |
 
 The counts of what each picture draws are printed beside it, in the stage that shows it.
+
+## Views of the release workflow
+
+| View | Picture | Query | Explained in |
+|---|---|---|---|
+| The release graph R0001 as paths | `docs/images/walkthrough/browser-full-graph-light.png` | `examples/walkthrough/queries/view-full-graph.cypher` | [walkthrough.md](walkthrough.md#62-the-graph-in-neo4j-browser) |
+| Everything one hop from the Toaster Oven 100 | `docs/images/walkthrough/browser-appliance-light.png` | `examples/walkthrough/queries/view-appliance.cypher` | [walkthrough.md](walkthrough.md#62-the-graph-in-neo4j-browser) |
+| One instruction and the passage that proves it | `docs/images/walkthrough/browser-instruction-evidence-light.png` | `examples/walkthrough/queries/view-instruction-evidence.cypher` | [walkthrough.md](walkthrough.md#62-the-graph-in-neo4j-browser) |
+| The same join as a table | `docs/images/walkthrough/browser-evidence-table-light.png` | `examples/walkthrough/queries/view-evidence-table.cypher` | [walkthrough.md](walkthrough.md#62-the-graph-in-neo4j-browser) |
+| The schema the release graph uses | `docs/images/walkthrough/browser-schema-light.png` | `examples/walkthrough/queries/view-schema.cypher` | [walkthrough.md](walkthrough.md#62-the-graph-in-neo4j-browser) |
+| Full-text search for bagel or toast, as a table | `docs/images/walkthrough/browser-search-light.png` | `examples/walkthrough/queries/view-search.cypher` | [walkthrough.md](walkthrough.md#65-full-text-search) |
+| The active release before the switch (R0001) | `docs/images/walkthrough/browser-active-before-light.png` | `examples/walkthrough/queries/view-active.cypher` | [walkthrough.md](walkthrough.md#92-before-and-after-in-the-graph) |
+| The active release after the switch (R0003) | `docs/images/walkthrough/browser-active-after-light.png` | `examples/walkthrough/queries/view-active.cypher` | [walkthrough.md](walkthrough.md#92-before-and-after-in-the-graph) |
+| All releases side by side | `docs/images/walkthrough/browser-releases-light.png` | `examples/walkthrough/queries/view-releases.cypher` | [walkthrough.md](walkthrough.md#92-before-and-after-in-the-graph) |
+| The release registry as a table | `docs/images/walkthrough/browser-registry-light.png` | `examples/walkthrough/queries/view-registry.cypher` | [walkthrough.md](walkthrough.md#9-a-new-manual-version-a-bad-release-then-a-good-one) |
+| The appliance sample of the overview | `docs/images/walkthrough/browser-demo-graph-light.png` | `examples/walkthrough/queries/view-demo-graph.cypher` | [overview.md](overview.md) |
+
+After the rollback the active release is R0001 again, so `view-active.cypher` draws the "before" picture; only its
+counts are saved ([step 10](walkthrough.md#10-roll-back)).
 
 ## Views of the flow guides
 

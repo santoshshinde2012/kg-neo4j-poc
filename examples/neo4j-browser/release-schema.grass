@@ -1,0 +1,105 @@
+node.Appliance {
+  color: #4C8DFF;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Feature {
+  color: #E879A6;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Food {
+  color: #F5A524;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Mode {
+  color: #A78BFA;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Manual {
+  color: #94A3B8;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.UseInstruction {
+  color: #34C38F;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Alias {
+  color: #CBD5E1;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.GraphArtifact {
+  color: #CBD5E1;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Passage {
+  color: #FFD166;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.PassageArtifact {
+  color: #CBD5E1;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.Release {
+  color: #64748B;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.ActivePointer {
+  color: #EF4444;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+node.ReleaseEvent {
+  color: #CBD5E1;
+  caption: "{name}";
+  diameter: 94px;
+}
+
+relationship.NAMES {
+  shaft-width: 1px;
+}
+
+relationship.HAS_FEATURE {
+  shaft-width: 1px;
+}
+
+relationship.HAS_MANUAL {
+  shaft-width: 1px;
+}
+
+relationship.FOR_APPLIANCE {
+  shaft-width: 1px;
+}
+
+relationship.FOR_FOOD {
+  shaft-width: 1px;
+}
+
+relationship.IN_MODE {
+  shaft-width: 1px;
+}
+
+relationship.STATED_IN {
+  shaft-width: 1px;
+}
