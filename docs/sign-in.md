@@ -84,6 +84,18 @@ stated name), the user the question was asked as (`actor`), how that was establi
 withheld, its id. A stated name is never proof: anyone at the keyboard can type one. Use `KG_AUTH=oidc` wherever that
 matters.
 
+## When a user's groups change
+
+| `KG_MEMBERSHIP` | A user removed from a group, or disabled, loses access | Cost |
+|---|---|---|
+| `token` (default) | when the access token expires (at most 300 seconds) or the session ends | none: the token is checked locally |
+| `live` | within `KG_MEMBERSHIP_TTL` seconds (default 30) | one admin API read per user per TTL, by `kgpoc-sync` |
+
+In `live` mode the groups come from Keycloak, not from the token, and a disabled or deleted account is refused. If
+Keycloak cannot be read, the question is refused rather than answered from old groups. An administrator can also end
+a user's sessions in Keycloak, which stops refresh at once; the current access token still works until it expires
+unless `live` mode is on.
+
 ## When the source's rights change
 
 Rights stay on the document: each stored document keeps the access rules its source states, and every question
