@@ -25,7 +25,7 @@ If the vector index must live elsewhere (plan B), `ChunkBackend` in `src/kg_poc/
 | Run records database | Who ran what, with which settings, and the result | `.state/ops` files: the audit trail and the gap log (JSON lines) |
 | Model gateway | One place for keys, rate limits, logging and the choice of model | Direct calls to a local Ollama server, off by default |
 | Workflow tool that can retry and resume | Long jobs survive a crash | The extraction cache keyed by chunk text, extractor and prompt version means a rebuild after a crash makes no new model calls |
-| Secret manager, TLS, alerting | Basic production hygiene | `.env` and plain Bolt on loopback; see the production table in the README |
+| Secret manager, TLS, alerting | Basic production hygiene | `.env` and plain Bolt on loopback; see the [production table](reference.md#production-readiness) |
 
 ## Scaling
 

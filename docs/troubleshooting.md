@@ -1,7 +1,7 @@
 # Troubleshooting
 
 What to check when something does not work, grouped by where it fails. Each message below is quoted from the code, and
-a test checks the README version of the first table. The command `./run.sh health` is the fastest first check: the lines
+a test checks the copy of the first table in the [project reference](reference.md#troubleshooting). The command `./run.sh health` is the fastest first check: the lines
 marked FAIL name the fix.
 
 ## Start-up and Docker

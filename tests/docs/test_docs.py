@@ -114,7 +114,7 @@ def test_every_setting_in_env_example_is_read_by_the_code_and_documented() -> No
     unused = sorted(s for s in settings if s not in sources)
     undocumented = sorted(s for s in settings if s not in readme)
     assert not unused, f"in .env.example but read nowhere: {unused}"
-    assert not undocumented, f"in .env.example but not in the README Configuration table: {undocumented}"
+    assert not undocumented, f"in .env.example but not in the Configuration table of docs/reference.md: {undocumented}"
 
 
 def test_no_hosted_automation_and_no_em_dashes() -> None:

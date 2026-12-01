@@ -186,7 +186,7 @@ scope decisions.
 ## Where to go next
 
 - One small example, every step with real output: [walkthrough.md](walkthrough.md)
-- Run it: [README quick start](reference.md#quick-start)
+- Run it: [Quick start](reference.md#quick-start)
 - Why this example and what it covers: [design-notes.md](design-notes.md)
 - Running it day to day: [operations.md](operations.md)
 - Changing it: [CONTRIBUTING.md](../CONTRIBUTING.md)

@@ -6,7 +6,7 @@ keep every gate green. Everyone taking part agrees to the [Code of Conduct](CODE
 ## Read first
 
 - [The use case](docs/use-case.md): the problem, the invented data, the demo questions and the release story.
-- [README](README.md): quick start, commands, configuration and the production readiness table.
+- [README](README.md) and the [project reference](docs/reference.md): the workflow, quick start, commands, configuration and the production readiness table.
 - [Design notes](docs/design-notes.md) and [operations guide](docs/operations.md): why it looks this way, and how to run it.
 
 ## Setup
@@ -22,7 +22,7 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 - **Layers.** `domain/` has no infrastructure imports. Core code depends on `ports.py`, never on an adapter.
   `composition.py` and the modules in `wiring/` are the only ones that name concrete classes.
 - **Extension over edits.** A new reader, validation rule, passage store, release gate or fault is a new class plus
-  one registration. See "Extending it" in the README.
+  one registration. See "Extending it" in the [project reference](docs/reference.md#extending-it).
 - **Contracts.** A new adapter must pass the matching suite in `tests/contracts/`.
 - **Tests.** `tests/unit/` tests the code, `tests/docs/` keeps the docs, figures and saved outputs true to it (links, paths,
   counts, generated pages), and `tests/integration/` needs the throwaway Neo4j container. `./run.sh unit` runs the first two.
@@ -41,7 +41,7 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 - **Mermaid.** The docs use code-made figures for every flow, state and sequence diagram, because Mermaid draws text on
   its arrows and this project keeps arrows free of text. If you still add a Mermaid block, do not draw the same diagram
   twice, and check it with `scripts/check_mermaid.sh`.
-- **Docs.** A new command goes in `./run.sh help`, the README Commands table and, if it changes operations,
+- **Docs.** A new command goes in `./run.sh help`, the Commands table in docs/reference.md and, if it changes operations,
   `docs/operations.md`. `tests/docs/test_docs.py` and `tests/docs/test_docs_accuracy.py` fail on a broken link, an unknown command or flag,
   a missing file, a gate, status or setting the code does not have, or output that no longer matches a saved run.
   `docs/walkthrough.md` embeds the real output saved by `scripts/capture_walkthrough.sh` (it resets the demo data);

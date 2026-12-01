@@ -2,7 +2,7 @@
 
 Every setting the proof of concept reads, in one place. Settings come from the environment, then `.env` (plain
 `KEY=value` lines, no quotes), then the built-in default. A variable already exported in your shell wins over `.env`.
-[`.env.example`](../.env.example) has the same list as comments, and the README has a short table. A test checks that
+[`.env.example`](../.env.example) has the same list as comments, and the [project reference](reference.md#configuration) has a short table. A test checks that
 this page names every variable the code reads.
 
 Bad values fail early. `run.sh` checks the project name, ports, password length and stray quotes before it starts
@@ -77,6 +77,6 @@ ClamAV or LibreOffice skip when the tool is missing.
 
 ## Related
 
-- [The README configuration section](reference.md#configuration) is the short version.
+- [The configuration section of the project reference](reference.md#configuration) is the short version.
 - [The troubleshooting page](troubleshooting.md) lists what each error message means.
 - [Operations](operations.md) covers secrets, TLS, backup and upgrades.

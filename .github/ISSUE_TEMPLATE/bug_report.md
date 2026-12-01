@@ -10,7 +10,7 @@ The exact command, for example `./run.sh demo`.
 
 **What you expected**
 
-Quote the README or `docs/walkthrough.md` line if there is one.
+Quote the README, the project reference or `docs/walkthrough.md` line if there is one.
 
 **What happened**
 
