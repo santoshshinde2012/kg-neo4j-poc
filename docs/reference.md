@@ -410,6 +410,12 @@ Every clone uses the compose project name `kg-neo4j-poc` by default, so two clon
 volume. `run.sh` stops with a clear message instead of touching a project that another existing folder already owns;
 set `COMPOSE_PROJECT_NAME` and different ports in `.env` to run clones separately.
 
+The message only appears while the other clone has containers. The demo volume is named `<project>_neo4j-data`, so after
+`./run.sh down` a second clone with the default name finds the same volume, and `./run.sh reset` in either clone deletes
+it. A second clone that should keep its own data needs its own `COMPOSE_PROJECT_NAME` before its first `./run.sh up`.
+Changing the name of an existing clone starts it on a new, empty volume; the old one stays until `./run.sh reset` is run
+under the old name.
+
 The ports avoid 7474 and 7687 on purpose, so the POC does not collide with another local Neo4j. Copy `.env.example`
 to `.env` to change them. `run.sh` and `docker compose` both read `.env`; a variable exported in your shell wins over the
 file. Use plain `KEY=value` lines. A bad value (a port that is not a number, a short password, a quoted value, an unknown
