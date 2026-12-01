@@ -251,7 +251,8 @@ def test_every_class_and_constant_named_in_the_docs_exists_in_the_code(doc: Path
         "GitHub",
     }
     ignore |= {"NEO4J_URI", "KG_LOG_LEVEL"}
-    missing = sorted(n for n in named - ignore if n not in code and n not in _text(ROOT / "run.sh"))
+    scripts = _text(ROOT / "run.sh") + _text(ROOT / "docker-compose.yml")
+    missing = sorted(n for n in named - ignore if n not in code and n not in scripts)
     assert not missing, missing
 
 

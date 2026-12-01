@@ -1,0 +1,218 @@
+{
+  "realm": "kgpoc",
+  "displayName": "kg-neo4j-poc (local demo realm)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "passwordPolicy": "length(12) and notUsername",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "oauth2DeviceCodeLifespan": 600,
+  "oauth2DevicePollingInterval": 5,
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "groups": [
+    {
+      "name": "procurement"
+    },
+    {
+      "name": "legal"
+    },
+    {
+      "name": "risk"
+    },
+    {
+      "name": "finance",
+      "subGroups": [
+        {
+          "name": "ap"
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "priya",
+      "enabled": true,
+      "email": "priya@kgpoc.example",
+      "emailVerified": true,
+      "firstName": "Priya",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "priya-demo-Pass-2026",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/procurement"
+      ]
+    },
+    {
+      "username": "leo",
+      "enabled": true,
+      "email": "leo@kgpoc.example",
+      "emailVerified": true,
+      "firstName": "Leo",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "leo-demo-Pass-2026",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/legal"
+      ]
+    },
+    {
+      "username": "ravi",
+      "enabled": true,
+      "email": "ravi@kgpoc.example",
+      "emailVerified": true,
+      "firstName": "Ravi",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ravi-demo-Pass-2026",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/risk"
+      ]
+    },
+    {
+      "username": "dana",
+      "enabled": true,
+      "email": "dana@kgpoc.example",
+      "emailVerified": true,
+      "firstName": "Dana",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dana-demo-Pass-2026",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/finance/ap"
+      ]
+    },
+    {
+      "username": "service-account-kgpoc-sync",
+      "enabled": true,
+      "serviceAccountClientId": "kgpoc-sync",
+      "clientRoles": {
+        "realm-management": [
+          "view-users"
+        ]
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "kgpoc-cli",
+      "name": "kgpoc command line",
+      "description": "Public client for kgpoc login: device code (default) or authorization code with PKCE on a 127.0.0.1 loopback redirect.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "http://127.0.0.1/*"
+      ],
+      "webOrigins": [],
+      "fullScopeAllowed": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "oauth2.device.authorization.grant.enabled": "true",
+        "post.logout.redirect.uris": "http://127.0.0.1/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "lightweight.claim": "false"
+          }
+        },
+        {
+          "name": "audience kgpoc-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "kgpoc-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "web-origins",
+        "acr"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "kgpoc-sync",
+      "name": "kgpoc membership sync",
+      "description": "Confidential service account. Reads users and their groups for the live membership check; it can change nothing.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KG_SYNC_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "kgpoc-sync",
+        "roles": [
+          "view-users"
+        ]
+      }
+    ]
+  }
+}

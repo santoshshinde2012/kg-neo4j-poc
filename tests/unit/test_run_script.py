@@ -45,11 +45,17 @@ exit 0
 """
 
 
+FAKE_CURL = """#!/bin/sh
+echo "curl $*" >> "$FAKE_LOG"
+exit 0
+"""
+
+
 class Sandbox:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         (self.root / "bin").mkdir()
-        for name, body in (("docker", FAKE_DOCKER), ("uv", FAKE_UV)):
+        for name, body in (("docker", FAKE_DOCKER), ("uv", FAKE_UV), ("curl", FAKE_CURL)):
             path = self.root / "bin" / name
             path.write_text(body)
             path.chmod(path.stat().st_mode | stat.S_IEXEC)
@@ -130,14 +136,15 @@ def test_a_project_owned_by_another_existing_folder_is_not_touched(sandbox: Sand
         assert result.returncode != 0
         assert "already belongs to" in result.stderr
         assert "COMPOSE_PROJECT_NAME" in result.stderr
-    assert "compose --profile test down" not in sandbox.calls(), "the other clone's containers and volume are untouched"
+    assert " down " not in sandbox.calls(), "the other clone's containers are untouched"
+    assert "volume rm" not in sandbox.calls(), "the other clone's volume is untouched"
 
 
 def test_a_project_owned_by_this_folder_or_a_deleted_one_is_fine(sandbox: Sandbox) -> None:
     assert sandbox.run("down", owner=str(sandbox.project)).returncode == 0
     gone = sandbox.root / "deleted-clone"
     assert sandbox.run("down", owner=str(gone)).returncode == 0
-    assert sandbox.calls().count("compose --profile test down") == 2
+    assert sandbox.calls().count("--profile auth-prod down") == 2
 
 
 def _commands_in_help() -> set[str]:
@@ -275,3 +282,63 @@ def test_the_lock_file_is_enforced_for_every_uv_call(sandbox: Sandbox) -> None:
     calls = sandbox.calls()
     assert "uv sync --quiet --locked" in calls
     assert "uv run --locked kgpoc" in calls
+
+
+def test_auth_without_an_action_prints_usage_and_exits_2(sandbox: Sandbox) -> None:
+    result = sandbox.run("auth")
+    assert result.returncode == 2
+    assert "usage: ./run.sh" in result.stderr
+    assert "auth needs an action" in result.stderr
+
+
+def test_auth_up_refuses_to_start_without_its_secrets(sandbox: Sandbox) -> None:
+    result = sandbox.run("auth", "up")
+    assert result.returncode == 1
+    assert "KEYCLOAK_ADMIN_PASSWORD" in result.stderr
+    assert "./run.sh auth init" in result.stderr
+    assert "auth-dev up" not in sandbox.calls()
+
+
+def test_auth_init_writes_random_secrets_to_a_private_env_file_and_prints_none(sandbox: Sandbox) -> None:
+    shutil.copy(ROOT / ".env.example", sandbox.project / ".env.example")
+    result = sandbox.run("auth", "init")
+    assert result.returncode == 0, result.stderr
+    env = sandbox.project / ".env"
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
+    values = dict(
+        line.split("=", 1) for line in env.read_text().splitlines() if line and not line.startswith("#") and "=" in line
+    )
+    secrets = [values[k] for k in ("KEYCLOAK_ADMIN_PASSWORD", "KG_SYNC_CLIENT_SECRET", "KEYCLOAK_DB_PASSWORD")]
+    assert all(len(v) >= 32 for v in secrets)
+    assert len(set(secrets)) == 3
+    assert not any(v in result.stdout + result.stderr for v in secrets)
+    again = sandbox.run("auth", "init")
+    assert "already has every Keycloak secret" in again.stdout
+    assert env.read_text().count("KEYCLOAK_ADMIN_PASSWORD=") == 1
+
+
+def test_auth_up_with_secrets_starts_the_chosen_profile_and_waits_for_the_realm(sandbox: Sandbox) -> None:
+    secrets = {"KEYCLOAK_ADMIN_PASSWORD": "a" * 24, "KG_SYNC_CLIENT_SECRET": "b" * 24, "KEYCLOAK_DB_PASSWORD": "c" * 24}
+    result = sandbox.run("auth", "up", extra_env=secrets)
+    assert result.returncode == 0, result.stderr
+    assert "--profile auth-dev up -d --wait keycloak-dev" in sandbox.calls()
+    assert "/realms/kgpoc/.well-known/openid-configuration" in sandbox.calls()
+    sandbox.log.write_text("")
+    prod = sandbox.run("auth", "up", extra_env={**secrets, "KG_AUTH_PROFILE": "prod"})
+    assert prod.returncode == 0, prod.stderr
+    assert "--profile auth-prod up -d --wait keycloak-prod" in sandbox.calls()
+    assert "stop keycloak-dev" in sandbox.calls()
+
+
+def test_reset_deletes_the_neo4j_volume_only(sandbox: Sandbox) -> None:
+    assert sandbox.run("reset").returncode == 0
+    calls = sandbox.calls()
+    assert "volume rm kg-neo4j-poc_neo4j-data" in calls
+    assert "keycloak" not in calls.split("volume rm", 1)[1]
+
+
+def test_a_bad_auth_profile_or_equal_keycloak_ports_are_reported(sandbox: Sandbox) -> None:
+    result = sandbox.run("auth", "up", extra_env={"KG_AUTH_PROFILE": "staging", "KEYCLOAK_TEST_PORT": "18080"})
+    assert result.returncode == 2
+    assert "KG_AUTH_PROFILE='staging' must be dev or prod" in result.stderr
+    assert "KEYCLOAK_PORT and KEYCLOAK_TEST_PORT must differ" in result.stderr

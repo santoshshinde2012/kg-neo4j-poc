@@ -389,6 +389,12 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `NEO4J_USER` / `NEO4J_DATABASE` | `neo4j` / `neo4j` | login and database name the CLI uses |
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers). At least 8 characters; the default is refused for any Neo4j that is not on this machine |
 | `NEO4J_CONNECT_TIMEOUT` / `NEO4J_CONNECT_RETRIES` / `NEO4J_RETRY_SECONDS` | `10` / `3` / `15` | seconds to open a connection, start-up attempts with backoff, seconds a transaction is retried after a transient error |
+| `KG_AUTH_PROFILE` | `dev` | which Keycloak setup `./run.sh auth` uses: `dev` (development mode) or `prod` (production mode on PostgreSQL) |
+| `KEYCLOAK_PORT` / `KEYCLOAK_TEST_PORT` | `18080` / `18081` | host ports of Keycloak and of the throwaway `keycloak-test`, bound to 127.0.0.1 |
+| `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` | `kgpoc-admin` / empty | the bootstrap administrator of Keycloak; `./run.sh auth init` writes a random password to `.env` |
+| `KG_SYNC_CLIENT_SECRET` | empty | the secret of the `kgpoc-sync` service account; `./run.sh auth init` writes a random value |
+| `KEYCLOAK_DB_PASSWORD` | empty | PostgreSQL password of the `auth-prod` profile; `./run.sh auth init` writes a random value |
+| `KEYCLOAK_LOG_LEVEL` | `info` | Keycloak server log level |
 | `KG_LOG_LEVEL` / `KG_LOG_FORMAT` | `WARNING` / `text` | stderr logs: `DEBUG`, `INFO`, `WARNING`, `ERROR`; `text` or `json` (the CLI also takes `--log-level`) |
 | `KG_READ_GUARD` | `process` | how document readers run: `process` (a child process with a time and CPU limit, so one bad file fails alone) or `direct` |
 | `KG_OCR` | `auto` | text from scans and pictures: `auto` picks Apple Vision on a Mac, else Tesseract, else none; or name `tesseract`, `apple-vision` (macOS) or `none` |
@@ -445,7 +451,7 @@ backend) stops the command with one message that lists every problem and exits w
 | Unit | 1128 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
 | Integration | 28 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
-Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 88% (`fail_under` in `pyproject.toml`);
+Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 90% (`fail_under` in `pyproject.toml`);
 the unit tests alone reach 94%, and `./run.sh integration` appends to the same data, so the combined figure it prints
 (the Neo4j adapters included) is 97%.
 
@@ -665,7 +671,7 @@ hidden. The details of each "does" cell are in the [operations guide](operations
 | Backup and recovery | `./run.sh backup` and `restore` of the data volume, rebuild from `data/` with `seed`, documented upgrade and rollback | Off-machine and off-site backups, tested restore drills, Enterprise online backup, and recovery time and point objectives |
 | Availability | One container with `restart: unless-stopped` and a 60 s clean stop | A cluster (Enterprise or Aura) across zones, rolling upgrades, and a stateless service tier behind a load balancer |
 | Scaling and capacity | Resource limits (1.5 GB, 2 CPUs); a 4-manual dataset | Load tests, sizing, per-release index isolation instead of a top-10,000 post-filter, batch ingestion workers, and cost controls for large manuals |
-| Delivery pipeline | No hosted automation by design: `./run.sh verify` runs every gate locally and prints a PASS/FAIL table; coverage floor of 88% | The same stages (`check`, `unit`, `integration`, `verify`) run by the team's own pipeline elsewhere, signed images, and protected branches |
+| Delivery pipeline | No hosted automation by design: `./run.sh verify` runs every gate locally and prints a PASS/FAIL table; coverage floor of 90% | The same stages (`check`, `unit`, `integration`, `verify`) run by the team's own pipeline elsewhere, signed images, and protected branches |
 | Product scope | Seven instructions, deterministic extraction, no model calls | Real extraction quality measurement, OCR and layout models, unit conversion, time validity of manuals, and human review tooling (see [Limits](#limits)) |
 
 ## Limits

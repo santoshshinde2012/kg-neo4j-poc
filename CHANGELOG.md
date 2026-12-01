@@ -7,6 +7,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Keycloak through Docker Compose profiles: `auth-dev` (development mode), `auth-prod` (production mode on PostgreSQL,
+  `depends_on` with `service_healthy`) and `auth-test` (a throwaway server under its own compose project and port for the
+  integration tests). Images are pinned by digest, ports bind to 127.0.0.1, and every container has a health check and
+  resource limits. `./run.sh auth init | up | down | reset | status | logs`.
+- The `kgpoc` realm (`deploy/keycloak/kgpoc-realm.json`): demo groups and users, the public `kgpoc-cli` client (device
+  code and PKCE, no password grant), and the `kgpoc-sync` service account with only `view-users` and the
+  `kc-admin-api` scope. Secrets come from `.env`, which `./run.sh auth init` fills with random values.
 - Access control on every question. A question carries a requester (a user and groups); a document is readable when
   its stored access rules name one of the requester's groups, the user, or `public`. Everything else is denied:
   an unlabeled document, a question with no requester, and the file-system owner and mode, which are facts and not

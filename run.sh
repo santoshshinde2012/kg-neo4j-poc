@@ -19,6 +19,10 @@ export NEO4J_BOLT_PORT="${NEO4J_BOLT_PORT:-17687}"
 export NEO4J_TEST_BOLT_PORT="${NEO4J_TEST_BOLT_PORT:-17688}"
 export NEO4J_URI="${NEO4J_URI:-bolt://localhost:${NEO4J_BOLT_PORT}}"
 export NEO4J_TEST_URI="${NEO4J_TEST_URI:-bolt://localhost:${NEO4J_TEST_BOLT_PORT}}"
+auth_profiles=(--profile auth-dev --profile auth-prod)
+export KEYCLOAK_PORT="${KEYCLOAK_PORT:-18080}"
+export KEYCLOAK_TEST_PORT="${KEYCLOAK_TEST_PORT:-18081}"
+export KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-http://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"
 
 die() { echo "error: $*" >&2; exit 1; }
 # Neo4j is not reachable: the same status (2) that the command line uses when it cannot connect.
@@ -45,7 +49,7 @@ validate_env() {
   if ! [[ "$COMPOSE_PROJECT_NAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
     problems+=("COMPOSE_PROJECT_NAME='$COMPOSE_PROJECT_NAME' must start with a lowercase letter or digit and use only lowercase letters, digits, - and _")
   fi
-  for v in NEO4J_HTTP_PORT NEO4J_BOLT_PORT NEO4J_TEST_HTTP_PORT NEO4J_TEST_BOLT_PORT; do
+  for v in NEO4J_HTTP_PORT NEO4J_BOLT_PORT NEO4J_TEST_HTTP_PORT NEO4J_TEST_BOLT_PORT KEYCLOAK_PORT KEYCLOAK_TEST_PORT; do
     val="${!v:-}"
     [ -n "$val" ] || continue
     if ! [[ "$val" =~ ^[0-9]+$ ]] || [ "$val" -lt 1024 ] || [ "$val" -gt 65535 ]; then
@@ -55,6 +59,8 @@ validate_env() {
   seen=$(printf '%s\n' "${NEO4J_HTTP_PORT:-17474}" "${NEO4J_BOLT_PORT:-17687}" "${NEO4J_TEST_HTTP_PORT:-17475}" \
     "${NEO4J_TEST_BOLT_PORT:-17688}" | sort | uniq -d | tr '\n' ' ')
   [ -z "$seen" ] || problems+=("the four Neo4j ports must all differ (repeated: ${seen% })")
+  [ "${KEYCLOAK_PORT}" != "${KEYCLOAK_TEST_PORT}" ] || problems+=("KEYCLOAK_PORT and KEYCLOAK_TEST_PORT must differ")
+  case "${KG_AUTH_PROFILE:-dev}" in dev|prod) ;; *) problems+=("KG_AUTH_PROFILE='${KG_AUTH_PROFILE}' must be dev or prod") ;; esac
   if [ -n "${NEO4J_PASSWORD+x}" ] && [ "${#NEO4J_PASSWORD}" -lt 8 ]; then
     problems+=("NEO4J_PASSWORD must be at least 8 characters (Neo4j refuses shorter ones)")
   fi
@@ -78,12 +84,12 @@ preflight() {
   uv sync --quiet --locked --inexact || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
 }
 
-port_free_or_ours() {  # $1 port, $2 compose service
+port_free_or_ours() {  # $1 port, $2 compose service, $3 the setting that moves it (optional)
   local holder
   holder=$(lsof -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true)
   [ -z "$holder" ] && return 0
-  docker compose ps --status running --services 2>/dev/null | grep -qx "$2" && return 0
-  die "port $1 is already in use (pid $holder). Set NEO4J_BOLT_PORT / NEO4J_TEST_BOLT_PORT to a free port."
+  docker compose "${auth_profiles[@]}" ps --status running --services 2>/dev/null | grep -qx "$2" && return 0
+  die "port $1 is already in use (pid $holder). Set ${3:-NEO4J_BOLT_PORT / NEO4J_TEST_BOLT_PORT} to a free port."
 }
 
 need_neo4j() {
@@ -92,6 +98,68 @@ need_neo4j() {
 }
 
 kg() { uv run --locked kgpoc "$@"; }
+
+# ---- Keycloak (sign-in). Secrets live only in .env (gitignored, mode 600) or the shell; nothing prints them.
+random_secret() { openssl rand -hex 24; }
+auth_profile() { echo "${KG_AUTH_PROFILE:-dev}"; }
+auth_service() { echo "keycloak-$(auth_profile)"; }
+
+# Create .env from .env.example when it is missing, and fill each empty secret with a random value.
+auth_init() {
+  local key changed=0
+  if [ ! -f .env ]; then cp .env.example .env; changed=1; fi
+  chmod 600 .env
+  for key in KEYCLOAK_ADMIN_PASSWORD KG_SYNC_CLIENT_SECRET KEYCLOAK_DB_PASSWORD; do
+    if ! grep -qE "^${key}=.+" .env; then
+      local value
+      value=$(random_secret)
+      if grep -qE "^#? *${key}=" .env; then
+        sed -i.bak -E "s|^#? *${key}=.*|${key}=${value}|" .env && rm -f .env.bak
+      else
+        printf '%s=%s\n' "$key" "$value" >>.env
+      fi
+      export "$key=$value"
+      echo "  $key: generated and saved in .env (not shown)"
+      changed=1
+    fi
+  done
+  [ "$changed" -eq 1 ] || echo "  .env already has every Keycloak secret (not shown)"
+}
+
+need_auth_secrets() {
+  local missing=() key
+  for key in KEYCLOAK_ADMIN_PASSWORD KG_SYNC_CLIENT_SECRET; do [ -n "${!key:-}" ] || missing+=("$key"); done
+  [ "$(auth_profile)" = prod ] && [ -z "${KEYCLOAK_DB_PASSWORD:-}" ] && missing+=(KEYCLOAK_DB_PASSWORD)
+  [ "${#missing[@]}" -eq 0 ] || die "missing secrets: ${missing[*]}. Run ./run.sh auth init (it writes random values to .env)."
+  for key in KEYCLOAK_ADMIN_PASSWORD KG_SYNC_CLIENT_SECRET; do
+    local val="${!key}"
+    [ "${#val}" -ge 16 ] || die "$key must be at least 16 characters. Run ./run.sh auth init or set a longer value."
+  done
+}
+
+need_keycloak() {
+  docker compose "${auth_profiles[@]}" ps --status running --services 2>/dev/null | grep -qx "$(auth_service)" \
+    || unreachable "keycloak is not running. Run ./run.sh auth up first."
+}
+
+# The container is healthy before its first start has imported the realm: wait until the realm answers.
+wait_for_realm() {  # $1 base URL
+  local i
+  for i in $(seq 1 60); do
+    curl -fsS -o /dev/null "$1/realms/kgpoc/.well-known/openid-configuration" 2>/dev/null && return 0
+    sleep 2
+  done
+  return 1
+}
+
+# A throwaway Keycloak for the integration tests: its own compose project, port and random secrets, removed after.
+AUTH_TEST_PROJECT="${COMPOSE_PROJECT_NAME}-authtest"
+auth_test_up() {
+  KEYCLOAK_ADMIN_PASSWORD="$KEYCLOAK_TEST_ADMIN_PASSWORD" KG_SYNC_CLIENT_SECRET="$KEYCLOAK_TEST_SYNC_SECRET" \
+    docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test up -d --wait keycloak-test \
+    && wait_for_realm "http://127.0.0.1:${KEYCLOAK_TEST_PORT}"
+}
+auth_test_down() { docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test down -v >/dev/null 2>&1 || true; }
 
 usage() {
   cat <<'U'
@@ -112,6 +180,14 @@ Start and explore
                           metrics | quality | canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run]
                           [--prune]
 
+Sign-in with Keycloak (optional; see docs/sign-in.md). KG_AUTH_PROFILE=dev (default) or prod picks the setup
+  auth init               create .env from .env.example if needed and fill every empty Keycloak secret at random
+  auth up                 start Keycloak (dev: development mode; prod: production mode on PostgreSQL) and wait for health
+  auth down               stop Keycloak and keep its data
+  auth reset              stop Keycloak and delete its data volumes (the realm is imported again on the next up)
+  auth status             container health and the issuer URL
+  auth logs               follow the Keycloak log
+
 Local models (optional; without them the offline fallbacks are used, see KG_MODELS)
   models [install]        install the model libraries (about 1 GB) and download the pinned models (about 190 MB)
   models status           which local models are installed and downloaded
@@ -120,15 +196,15 @@ Local models (optional; without them the offline fallbacks are used, see KG_MODE
 Verify
   check                   ruff lint, ruff format check, mypy --strict
   unit                    unit tests with in-memory fakes (no Docker) and a coverage report with a minimum
-  integration             start the throwaway neo4j-test container, run the integration tests, remove it
+  integration             start throwaway neo4j-test and keycloak-test containers, run the integration tests, remove them
   test                    check, unit and integration in one go
   verify                  everything from a clean slate with a PASS/FAIL table (resets the demo data)
 
 Operate
   status                  container health and the release list
   logs                    follow the Neo4j log
-  down                    stop the containers and keep the demo volume
-  reset                   stop the containers and delete the demo volume and .state/
+  down                    stop the containers (Keycloak too) and keep every volume
+  reset                   stop the containers and delete the Neo4j demo volume and .state/ (Keycloak data is kept)
   backup [FILE]           stop Neo4j, save the demo volume to a .tar.gz (default backups/), start Neo4j again
   restore FILE --yes      replace the demo volume with a backup (see docs/operations.md)
   help                    this text
@@ -317,6 +393,12 @@ case "$cmd" in
     preflight
     mkdir -p results
     port_free_or_ours "$NEO4J_TEST_BOLT_PORT" neo4j-test
+    KEYCLOAK_TEST_ADMIN_PASSWORD=$(random_secret)
+    KEYCLOAK_TEST_SYNC_SECRET=$(random_secret)
+    export KEYCLOAK_TEST_ADMIN_PASSWORD KEYCLOAK_TEST_SYNC_SECRET
+    export KEYCLOAK_TEST_URL="http://127.0.0.1:${KEYCLOAK_TEST_PORT}"
+    trap auth_test_down EXIT
+    auth_test_up || { docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test logs --tail 40 keycloak-test >&2; die "keycloak-test did not become healthy."; }
     docker compose --profile test up -d --wait neo4j-test \
       || { docker compose --profile test logs --tail 40 neo4j-test >&2; die "neo4j-test did not become healthy."; }
     set +e
@@ -353,13 +435,49 @@ case "$cmd" in
     preflight
     kg release list
     ;;
+  auth)
+    action="${1:-}"; shift || true
+    case "$action" in
+      init) auth_init ;;
+      up)
+        preflight; need_auth_secrets
+        other=$([ "$(auth_profile)" = dev ] && echo keycloak-prod || echo keycloak-dev)
+        [ "$other" = keycloak-prod ] && other="keycloak-prod keycloak-db"
+        # shellcheck disable=SC2086
+        docker compose "${auth_profiles[@]}" stop $other >/dev/null 2>&1 || true
+        port_free_or_ours "$KEYCLOAK_PORT" "$(auth_service)" KEYCLOAK_PORT
+        docker compose --profile "auth-$(auth_profile)" up -d --wait "$(auth_service)" \
+          || { docker compose "${auth_profiles[@]}" logs --tail 40 "$(auth_service)" >&2; die "keycloak did not become healthy (see the log above)."; }
+        wait_for_realm "http://127.0.0.1:${KEYCLOAK_PORT}" || die "keycloak is up but the kgpoc realm does not answer (./run.sh auth logs)."
+        echo "Keycloak ($(auth_profile)) is up: issuer $KG_OIDC_ISSUER  (admin console: http://127.0.0.1:${KEYCLOAK_PORT}/admin/)"
+        ;;
+      down) guard_project; docker compose "${auth_profiles[@]}" stop -t 30 keycloak-dev keycloak-prod keycloak-db ;;
+      reset)
+        guard_project
+        docker compose "${auth_profiles[@]}" rm -sfv keycloak-dev keycloak-prod keycloak-db >/dev/null 2>&1
+        for vol in keycloak-dev-data keycloak-db-data; do
+          docker volume rm "${COMPOSE_PROJECT_NAME}_${vol}" >/dev/null 2>&1 || true
+        done
+        echo "Keycloak containers and data removed; the realm is imported again on the next ./run.sh auth up"
+        ;;
+      status)
+        guard_project; need_keycloak
+        docker compose "${auth_profiles[@]}" ps keycloak-dev keycloak-prod keycloak-db
+        echo "issuer: $KG_OIDC_ISSUER"
+        ;;
+      logs) guard_project; docker compose "${auth_profiles[@]}" logs -f "$(auth_service)" ;;
+      "") usage_error "auth needs an action: init, up, down, reset, status or logs" ;;
+      *) usage_error "unknown auth action '$action'" ;;
+    esac
+    ;;
   down)
     guard_project
-    docker compose --profile test down -t 30
+    docker compose --profile test "${auth_profiles[@]}" down -t 30
     ;;
   reset)
     guard_project
-    docker compose --profile test down -v --remove-orphans
+    docker compose --profile test rm -sfv neo4j neo4j-test >/dev/null
+    docker volume rm "${COMPOSE_PROJECT_NAME}_neo4j-data" >/dev/null 2>&1 || true
     rm -rf .state
     ;;
   help|-h|--help) usage ;;
