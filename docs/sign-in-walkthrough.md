@@ -48,8 +48,8 @@ Keycloak (dev) is up: issuer http://127.0.0.1:18080/realms/kgpoc  (admin console
 
 <!-- output: s01-auth-status -->
 ```text
-NAME                          IMAGE                                                                                                      COMMAND                  SERVICE        CREATED             STATUS                       PORTS
-kg-neo4j-poc-keycloak-dev-1   quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3   "/opt/keycloak/bin/k…"   keycloak-dev   About an hour ago   Up About an hour (healthy)   127.0.0.1:18080->8080/tcp
+NAME                          IMAGE                                                                                                      COMMAND                  SERVICE        CREATED       STATUS                 PORTS
+kg-neo4j-poc-keycloak-dev-1   quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3   "/opt/keycloak/bin/k…"   keycloak-dev   3 hours ago   Up 3 hours (healthy)   127.0.0.1:18080->8080/tcp
 issuer: http://127.0.0.1:18080/realms/kgpoc
 ```
 
@@ -153,14 +153,14 @@ A person at the terminal, and a browser for the approval. `--browser` uses a bro
 <!-- output: s03-login -->
 ```text
 To sign in, open this page in a browser and approve the login:
-  http://127.0.0.1:18080/realms/kgpoc/device?user_code=AAKL-LVKG
-and check that it shows the code AAKL-LVKG (valid for 10 minutes).
+  http://127.0.0.1:18080/realms/kgpoc/device?user_code=YXTV-WLKI
+and check that it shows the code YXTV-WLKI (valid for 10 minutes).
 Waiting for approval...
 signed in as priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
 groups:  /procurement
 issuer:  http://127.0.0.1:18080/realms/kgpoc
 client:  kgpoc-cli
-access token valid until 2026-12-01 23:21:46 IST (renewed on use while the session lasts)
+access token valid until 2026-12-02 00:25:46 IST (renewed on use while the session lasts)
 ```
 
 <!-- output: s03-whoami -->
@@ -169,7 +169,7 @@ signed in as priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
 groups:  /procurement
 issuer:  http://127.0.0.1:18080/realms/kgpoc
 client:  kgpoc-cli
-access token valid until 2026-12-01 23:21:46 IST (renewed on use while the session lasts)
+access token valid until 2026-12-02 00:25:46 IST (renewed on use while the session lasts)
 ```
 
 Not applicable: signing in writes to the Keychain, not to Neo4j.
@@ -284,7 +284,7 @@ uv run python scripts/sign_in_probe.py whoami ravi
 
 <!-- output: s05-no-token -->
 ```text
-HTTP 401  sign-in needed: missing claim
+HTTP 401  sign-in needed: no token
 ```
 
 <!-- output: s05-bad-token -->
@@ -308,8 +308,9 @@ HTTP 200
   "groups": [
     "risk"
   ],
-  "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)",
-  "basis": "token"
+  "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)",
+  "basis": "token",
+  "membership": "live"
 }
 ```
 
@@ -535,40 +536,40 @@ The questions and changes of the steps above.
 <!-- output: s09-audit-ask -->
 ```text
 audit trail: 12 events
-  2026-12-01T17:46:50+00:00  priya    ask       A0001-246000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, session xqYolYyvSwHtXHezlK4zap7L)", "cause": "", "claims": 2, "elapsed_ms": 1458.53, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
-  2026-12-01T17:46:51+00:00  leo      ask       A0001-118000  {"basis": "stated", "caller": "local account santosh", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 334.2, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T17:47:16+00:00  priya    ask       A0011-860000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, session IvOIcIUqTf5vK8_f8wL_WtcH)", "cause": "", "claims": 2, "elapsed_ms": 376.62, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
-  2026-12-01T17:47:17+00:00  leo      ask       A0012-131000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, session C7_RqxRhn9Io8NiW3PSKAKw8)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 452.9, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T17:47:17+00:00  ravi     ask       A0013-924000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)", "cause": "", "claims": 2, "elapsed_ms": 121.96, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
-  2026-12-01T17:47:17+00:00  dana     ask       A0014-838000  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, session i_Z0XnwzxXAUUc-66bsjJ1p3)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 280.64, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T17:47:18+00:00  priya    ask       A0015-548000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, session IvOIcIUqTf5vK8_f8wL_WtcH)", "cause": "", "claims": 1, "elapsed_ms": 329.52, "path": "sheet", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "ANSWER", "sources": ["VENDOR-MASTER@1"], "unsupported": 0}
-  2026-12-01T17:47:18+00:00  dana     ask       A0016-625000  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, session i_Z0XnwzxXAUUc-66bsjJ1p3)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 286.58, "path": "simple_fact", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T17:47:19+00:00  ravi     ask       A0017-339000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 104.24, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T17:47:19+00:00  ravi     ask       A0018-231000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)", "cause": "", "claims": 2, "elapsed_ms": 65.07, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
-  2026-12-01T17:47:24+00:00  leo      ask       A0019-371000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, session C7_RqxRhn9Io8NiW3PSKAKw8)", "cause": "", "claims": 2, "elapsed_ms": 152.15, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
-  2026-12-01T17:47:26+00:00  leo      ask       A0020-706000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, session C7_RqxRhn9Io8NiW3PSKAKw8)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 130.16, "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
+  2026-12-01T18:51:00+00:00  priya    ask       A0001-927000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session v4b4EOtfoEzYFXUgGXKtyFg6)", "cause": "", "claims": 2, "elapsed_ms": 775.63, "groups": ["procurement"], "membership": "token", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:51:07+00:00  leo      ask       A0001-699000  {"basis": "stated", "caller": "local account santosh", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 257.3, "groups": ["legal"], "membership": "", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
+  2026-12-01T18:52:02+00:00  priya    ask       A0001-902000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session Xt25N8klfqGLKl66cQBX8z89)", "cause": "", "claims": 2, "elapsed_ms": 313.74, "groups": ["procurement"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:52:03+00:00  leo      ask       A0002-863000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 562.05, "groups": ["legal"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
+  2026-12-01T18:52:03+00:00  ravi     ask       A0003-320000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "cause": "", "claims": 2, "elapsed_ms": 202.75, "groups": ["risk"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:52:03+00:00  dana     ask       A0004-705000  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 272.4, "groups": ["finance/ap"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
+  2026-12-01T18:52:06+00:00  priya    ask       A0005-578000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session Xt25N8klfqGLKl66cQBX8z89)", "cause": "", "claims": 1, "elapsed_ms": 383.68, "groups": ["procurement"], "membership": "live", "path": "sheet", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "ANSWER", "sources": ["VENDOR-MASTER@1"], "unsupported": 0}
+  2026-12-01T18:52:07+00:00  dana     ask       A0006-789000  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 273.04, "groups": ["finance/ap"], "membership": "live", "path": "simple_fact", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "DECLINE", "sources": [], "unsupported": 0}
+  2026-12-01T18:52:12+00:00  ravi     ask       A0007-781000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 181.46, "groups": [], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
+  2026-12-01T18:52:18+00:00  ravi     ask       A0008-249000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "cause": "", "claims": 2, "elapsed_ms": 75.83, "groups": ["risk"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:52:39+00:00  leo      ask       A0009-397000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "cause": "", "claims": 2, "elapsed_ms": 111.19, "groups": ["legal"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:52:48+00:00  leo      ask       A0010-380000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 190.0, "groups": ["legal"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
 ```
 
 <!-- output: s09-audit-denied -->
 ```text
 audit trail: 10 events
-  2026-12-01T17:46:51+00:00  leo      access_denied document  {"basis": "stated", "caller": "local account santosh", "count": 2, "groups": ["legal"], "ids": ["VENDOR-MASTER@1", "VENDOR-RISKS@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:16+00:00  leo      access_denied document  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, session C7_RqxRhn9Io8NiW3PSKAKw8)", "count": 2, "groups": ["legal"], "ids": ["VENDOR-MASTER@1", "VENDOR-RISKS@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:17+00:00  ravi     access_denied document  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)", "count": 5, "groups": ["risk"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:17+00:00  dana     access_denied document  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, session i_Z0XnwzxXAUUc-66bsjJ1p3)", "count": 6, "groups": ["finance/ap"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1", "VENDOR-RISKS@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:18+00:00  dana     access_denied document  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, session i_Z0XnwzxXAUUc-66bsjJ1p3)", "count": 6, "groups": ["finance/ap"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1", "VENDOR-RISKS@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:18+00:00  dana     access_denied table  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, session i_Z0XnwzxXAUUc-66bsjJ1p3)", "count": 1, "groups": ["finance/ap"], "ids": ["VENDOR-MASTER@1:a1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:19+00:00  ravi     access_denied document  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)", "count": 6, "groups": [], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1", "VENDOR-RISKS@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:19+00:00  ravi     access_denied document  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, session htiL6dUimZFxolySZkaM14Ud)", "count": 5, "groups": ["risk"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:24+00:00  leo      access_denied document  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, session C7_RqxRhn9Io8NiW3PSKAKw8)", "count": 1, "groups": ["legal"], "ids": ["VENDOR-MASTER@1"], "reason": "no matching access rule"}
-  2026-12-01T17:47:26+00:00  leo      access_denied document  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, session C7_RqxRhn9Io8NiW3PSKAKw8)", "count": 2, "groups": ["legal"], "ids": ["VENDOR-MASTER@1", "VENDOR-RISKS@1"], "reason": "no matching access rule"}
+  2026-12-01T18:51:07+00:00  leo      access_denied document  {"basis": "stated", "caller": "local account santosh", "count": 2, "groups": ["legal"], "ids": ["VENDOR-MASTER@1", "VENDOR-RISKS@1"], "membership": "", "reason": "no matching access rule"}
+  2026-12-01T18:52:02+00:00  leo      access_denied document  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "count": 2, "groups": ["legal"], "ids": ["VENDOR-MASTER@1", "VENDOR-RISKS@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:03+00:00  ravi     access_denied document  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "count": 5, "groups": ["risk"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:03+00:00  dana     access_denied document  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "count": 6, "groups": ["finance/ap"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1", "VENDOR-RISKS@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:06+00:00  dana     access_denied document  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "count": 6, "groups": ["finance/ap"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1", "VENDOR-RISKS@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:06+00:00  dana     access_denied table  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "count": 1, "groups": ["finance/ap"], "ids": ["VENDOR-MASTER@1:a1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:12+00:00  ravi     access_denied document  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "count": 6, "groups": [], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1", "VENDOR-RISKS@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:18+00:00  ravi     access_denied document  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "count": 5, "groups": ["risk"], "ids": ["ACME-SUPPLY@1", "ACME-SUPPLY@2", "GLOBEX-ORION@1", "ORION-SUPPLIER@1", "VENDOR-MASTER@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:39+00:00  leo      access_denied document  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "count": 1, "groups": ["legal"], "ids": ["VENDOR-MASTER@1"], "membership": "live", "reason": "no matching access rule"}
+  2026-12-01T18:52:48+00:00  leo      access_denied document  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "count": 2, "groups": ["legal"], "ids": ["VENDOR-MASTER@1", "VENDOR-RISKS@1"], "membership": "live", "reason": "no matching access rule"}
 ```
 
 <!-- output: s09-audit-acl -->
 ```text
 audit trail: 2 events
-  2026-12-01T17:47:24+00:00  the sign-in walkthrough acl_change VENDOR-RISKS@1  {"added": ["group:legal"], "after": ["group:risk", "group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "before": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "removed": []}
-  2026-12-01T17:47:26+00:00  the sign-in walkthrough acl_change VENDOR-RISKS@1  {"added": [], "after": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "before": ["group:risk", "group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "removed": ["group:legal"]}
+  2026-12-01T18:52:35+00:00  the sign-in walkthrough acl_change VENDOR-RISKS@1  {"added": ["group:legal"], "after": ["group:risk", "group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "before": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "removed": []}
+  2026-12-01T18:52:45+00:00  the sign-in walkthrough acl_change VENDOR-RISKS@1  {"added": [], "after": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "before": ["group:risk", "group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "removed": ["group:legal"]}
 ```
 
 Not applicable: the audit trail is a file of events, not part of the graph.
