@@ -101,7 +101,7 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | Non-root container | done | `user: "7474:7474"`; checked with `ps`; root filesystem is not read-only |
 | Backup and restore documented and tested | done | the restore drill above; off-site copies and recovery objectives not built |
 | TLS | not built | loopback only |
-| Authentication and per-manual access control | separate task | access rules are captured at intake and stored, not enforced |
+| Per-document access control | partial | every question carries a requester and reads only what the stored access rules allow, deny by default, with a denial audit; the requester is a name and groups the caller states, so sign-in is not built |
 | Real malware signatures | partial | ClamAV adapter tested with the real `clamscan` and a one-line database where installed; not installed on this machine |
 | Real embedding, vision and language models | not built | adapters exist and are tested with fakes; none ran in this guide |
 | Metrics, dashboards and alerting | not built | commands with exit codes only |

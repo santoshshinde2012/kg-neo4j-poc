@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from kg_poc.docint.access import Scope
 from kg_poc.docint.graph.communities.model import Community
 from kg_poc.docint.graph.communities.ports import CommunityDetector, CommunityStore, CommunitySummarizer
 from kg_poc.docint.graph.ports import GraphReader
@@ -85,9 +86,15 @@ class StoredCommunities:
         """Create the stored communities."""
         self._store = store
 
-    def summaries(self, question: str, limit: int) -> list[tuple[str, str]]:
-        """(community title, summary) pairs that best match the question."""
-        found = self._store.load()
+    def summaries(self, question: str, limit: int, scope: Scope) -> list[tuple[str, str]]:
+        """(community title, summary) pairs that best match the question, for what the scope may read.
+
+        A report mixes what its documents say, so a community is shown only when every document it draws on is
+        readable. One that is not is left out whole and reported by id.
+        """
+        stored = self._store.load()
+        found = [c for c in stored if c.doc_ids and all(scope.permits(d) for d in c.doc_ids)]
+        scope.deny("community", (c.id for c in stored if c not in found))
         wanted = terms(question)
         scored = [(len(wanted & terms(f"{c.title} {c.summary}")), c) for c in found]
         matching = sorted((s for s in scored if s[0] > 0), key=lambda s: (-s[0], -s[1].size, s[1].id))

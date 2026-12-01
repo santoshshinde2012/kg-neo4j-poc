@@ -27,7 +27,7 @@ class AuditingObserver:
         self._auditor.log(
             "ask",
             answer.answer_id,
-            actor=self._actor,
+            actor=answer.asked_by or self._actor,
             question=question,
             rung=answer.rung.name,
             path=answer.route.path,

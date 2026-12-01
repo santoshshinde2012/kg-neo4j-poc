@@ -5,6 +5,27 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Access control on every question. A question carries a requester (a user and groups); a document is readable when
+  its stored access rules name one of the requester's groups, the user, or `public`. Everything else is denied:
+  an unlabeled document, a question with no requester, and the file-system owner and mode, which are facts and not
+  grants. The rules are applied in search (inside the keyword and vector indexes), on every hop of a graph walk, to the
+  entities a question can name, to community reports (shown only when every document behind one is readable), to
+  tables, to the word statistics, and to every count and list query (bound to the readable document ids). What was
+  withheld is written to the audit trail as `access_denied` events with ids only.
+- `--user` and `--group` (or `KG_USER` and `KG_GROUPS`) on `docs ask`, `search`, `search-eval`, `ask-eval`, `quality`,
+  `canary` and `compare`. Without a requester these stop with exit status 2 and a message.
+- `kg_poc.docint.access` (`Requester`, `AccessPolicy`, `AccessGuard`, `Scope`), the `access_denied` audit event, and
+  the unit and integration tests `tests/unit/test_access_control.py` and
+  `tests/integration/test_access_control_neo4j.py` (walks, communities, tables, counts, search and the audit trail).
+
+### Changed
+
+- The sample manifests carry access rules: the contracts and the vendor data name `procurement`, `legal`, `risk` and
+  `finance`, and the procurement policy is `public`. The capture scripts run as a user in all four groups.
+- The documents that print the source's access rules no longer say they are "not enforced".
+
 ## [1.2.3] - 2026-12-01
 
 Gap-review release: the command line moved into a package, `run.sh` and the command line agree on exit codes, every

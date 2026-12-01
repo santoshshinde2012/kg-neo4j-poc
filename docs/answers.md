@@ -1,8 +1,9 @@
 # Answering a question from the documents
 
-A question goes through fixed steps: route it, gather evidence, write claims that cite the evidence, check them, and let a policy decide how far the system may commit. The answer always starts with a label that says what kind of answer it is.
+A question goes through fixed steps, for a named requester who may read only the documents their access rules allow (see [protection](protection.md)): route it, gather evidence, write claims that cite the evidence, check them, and let a policy decide how far the system may commit. The answer always starts with a label that says what kind of answer it is.
 
 ```bash
+export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance   # who is asking; the sample files are labeled for these groups
 ./run.sh docs ingest
 ./run.sh docs graph build
 ./run.sh docs index

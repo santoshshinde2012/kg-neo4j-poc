@@ -200,7 +200,7 @@ def test_the_redact_command_and_the_document_detail(capsys: pytest.CaptureFixtur
     assert _run(_parser().parse_args(["docs", "ingest"]), app) == 0
     capsys.readouterr()
     assert _run(_parser().parse_args(["docs", "show", "--doc", "ACME-SUPPLY@1"]), app) == 0
-    assert "source access rules (stored, not enforced): fs-owner:" in capsys.readouterr().out
+    assert "source access rules (enforced on every question): group:" in capsys.readouterr().out
 
 
 def test_auto_uses_clamav_only_when_it_can_scan() -> None:

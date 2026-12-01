@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from kg_poc.docint.access import Scope
 from kg_poc.docint.model import Box
 
 
@@ -38,9 +39,10 @@ class Route:
 
 @dataclass(frozen=True, slots=True)
 class AskContext:
-    """What a handler needs to answer: filters, the date and the documents in play."""
+    """What a handler needs to answer: the date and the documents the requester may read. No scope sees nothing."""
 
     as_of: str | None = None
+    scope: Scope = field(default_factory=Scope.nothing)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +110,7 @@ class DocAnswer:
     elapsed_ms: float = 0.0
     unsupported: int = 0  # claims the checker removed
     notes: tuple[str, ...] = field(default_factory=tuple)
+    asked_by: str = ""  # the user who asked, for the audit trail
 
 
 @dataclass(frozen=True, slots=True)

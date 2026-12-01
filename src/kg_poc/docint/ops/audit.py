@@ -17,7 +17,7 @@ class AuditEvent:
 
     at: str
     actor: str
-    action: str  # ingest, ask, feedback, report, delete, canary, compare
+    action: str  # ingest, ask, feedback, report, delete, canary, compare, access_denied
     subject: str
     detail: Mapping[str, Any] = field(default_factory=dict)
 

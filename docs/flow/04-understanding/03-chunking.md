@@ -44,7 +44,7 @@ The seven chunks of the PDF: c003 and c006 are summaries of the table and the ch
 <!-- output: s4-chunking-out -->
 ```text
 VENDOR-RISK-REVIEW@1  Vendor Risk Review  (valid 2026-11-01 to now, parser pdf, sha256 d7cff0c0ce44)
-  source access rules (stored, not enforced): fs-owner:santosh, fs-mode:-rw-r--r--
+  source access rules (enforced on every question): group:risk, group:procurement, fs-owner:santosh, fs-mode:-rw-r--r--
   c001 p.1 text  <Vendor Risk Review > Vendor risk review (page 1)>
       This review covers the three vendors under the supply agreement. Spend is in USD millions.
   c002 p.1 text  <Vendor Risk Review > Vendor risk review > 1. Vendors in scope (page 1)>
@@ -66,7 +66,7 @@ The six chunks of the contract, with the masking note and the access rules:
 <!-- output: t4-chunking-acme -->
 ```text
 ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown, sha256 ca24ee627ddc)
-  source access rules (stored, not enforced): group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
+  source access rules (enforced on every question): group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
   masked before indexing: 1 email, 1 phone
   c001 p.1 text  <Acme Supply Agreement > 1. Parties (page 1)>
       This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supp

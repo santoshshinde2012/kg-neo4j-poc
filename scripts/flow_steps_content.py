@@ -336,19 +336,18 @@ INTAKE = [
     Step(
         "A document carries its source's access rules from the first minute: what the manifest says, plus the owner "
         "and "
-        "permission bits on disk. They are stored as metadata so a later access layer has them.",
-        ((f"{FLOWIN}/manifest.json", "ids, versions, valid dates and the groups allowed to read the contract"),),
+        "permission bits on disk. They are stored as metadata, and every question is checked against them.",
+        ((f"{FLOWIN}/manifest.json", "ids, versions, valid dates and the groups allowed to read each document"),),
         (C("s2-acl-in", "The manifest next to the files:"),),
         (C("s2-acl-out", "The rules captured for each document:"),),
         (
-            "The contract has two group rules from the manifest and two file-system rules; the PDF has only the "
-            "file-system rules.",
-            "The rules are stored on the document and shown by `docs show`; they are never used to filter an answer in "
-            "this POC.",
+            "Each document has the group rules from the manifest and two file-system rules (the owner and the mode).",
+            "The rules are stored on the document and shown by `docs show`; every question then reads only the "
+            "documents its requester may read (`group:`, `user:` or `public`; the file-system rules grant nothing).",
         ),
         (
-            "Access rules are captured, not enforced. Enforcement is a separate task: an access-control layer that "
-            "reads these rules.",
+            "A document with no `group:`, `user:` or `public` rule is unlabeled and nobody can read it. The requester "
+            "is a name and groups the caller states; there is no sign-in.",
         ),
         ("src/kg_poc/docint/acl.py",),
         ("tests/unit/test_docint_protect.py",),

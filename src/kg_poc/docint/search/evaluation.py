@@ -53,16 +53,21 @@ def _right(hit: Hit, question: Question) -> bool:
 
 
 def measure(
-    strategies: Mapping[str, Retriever], docs: DocReader, questions: list[Question], k: int = DEFAULT_K
+    strategies: Mapping[str, Retriever],
+    docs: DocReader,
+    questions: list[Question],
+    k: int = DEFAULT_K,
+    allowed: frozenset[str] | None = None,
 ) -> list[Row]:
-    """Measure each search strategy over the questions."""
+    """Measure each search strategy over the questions, within the documents a requester may read when given."""
     rows = []
     for name, retriever in strategies.items():
         found = 0
         reciprocal = 0.0
         missed: list[str] = []
         for q in questions:
-            flt = SearchFilter(frozenset(d.id for d in docs.documents(q.as_of)) if q.as_of else None)
+            dated = frozenset(d.id for d in docs.documents(q.as_of)) if q.as_of else None
+            flt = SearchFilter(allowed if dated is None else dated if allowed is None else dated & allowed)
             hits = retriever.search(q.text, k, flt)
             rank = next((i for i, h in enumerate(hits, start=1) if _right(h, q)), 0)
             if rank:
@@ -77,14 +82,20 @@ def measure(
 Variants = Callable[[bool], Mapping[str, Retriever]]
 
 
-def compare_context(variants: Variants, docs: DocReader, questions: list[Question], k: int = DEFAULT_K) -> list[Row]:
+def compare_context(
+    variants: Variants,
+    docs: DocReader,
+    questions: list[Question],
+    k: int = DEFAULT_K,
+    allowed: frozenset[str] | None = None,
+) -> list[Row]:
     """Every strategy without the where-am-I line, then every strategy with it."""
     rows: list[Row] = []
     for with_context in (False, True):
         label = "with context" if with_context else "no context"
         rows += [
             Row(f"{r.strategy} ({label})", r.recall, r.mrr, r.missed)
-            for r in measure(variants(with_context), docs, questions, k)
+            for r in measure(variants(with_context), docs, questions, k, allowed)
         ]
     return rows
 

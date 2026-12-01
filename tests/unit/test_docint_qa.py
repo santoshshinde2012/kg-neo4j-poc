@@ -14,6 +14,7 @@ from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
 from kg_poc.cli import _parser, _run
 from kg_poc.composition import App, build_app
 from kg_poc.config import Settings
+from kg_poc.docint.access import AccessGuard, OpenPolicy, Scope
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
@@ -32,6 +33,7 @@ from kg_poc.docint.qa.terms import sentences, stem, support
 from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter
 from kg_poc.wiring.docint_qa import build_qa_services
 from tests.contracts.docstore_contract import sample_build
+from tests.helpers import ANALYST
 
 
 class FakeRunner:
@@ -59,7 +61,14 @@ def app() -> App:
 def _answerer(app: App, runner: FakeRunner | None = None) -> Any:
     d = app.docint
     assert d is not None
-    return build_qa_services(app.settings, d.store, d.graph, d.search, runner=runner).answerer
+    return build_qa_services(
+        app.settings, d.store, d.graph, d.search, access=AccessGuard(d.store, OpenPolicy()), runner=runner
+    ).answerer
+
+
+def _open(app: App) -> Scope:
+    """Everything readable: these tests are about routing and evidence, not access (see test_access_control)."""
+    return AccessGuard(app.docint.store, OpenPolicy()).scope(None)
 
 
 def _item(text: str, **kw: Any) -> EvidenceItem:
@@ -112,23 +121,23 @@ def test_the_guard_allows_a_bounded_read_and_refuses_everything_else() -> None:
 
 def test_the_planner_writes_a_template_for_what_the_question_names(app: App) -> None:
     planner = RuleCypherPlanner(app.docint.graph.reader)
-    both = planner.plan("Which contracts with ABC Ltd also mention Widget-X?")
+    both = planner.plan("Which contracts with ABC Ltd also mention Widget-X?", _open(app))
     assert both is not None
     assert both.template == "contracts_with_product"
     assert both.params["ids"]
     assert both.params["other_ids"]
-    contracts = planner.plan("How many contracts is Acme Corp party to?")
+    contracts = planner.plan("How many contracts is Acme Corp party to?", _open(app))
     assert contracts is not None
     assert contracts.template == "contracts_of"
     revised = planner.revise(contracts, "no rows")
     assert revised is not None
     assert revised.template == "contracts_of_loose"
     assert planner.revise(both, "no rows") is None
-    assert planner.plan("List all vendors") is not None
-    by_type = planner.plan("How many of each type are there?")
+    assert planner.plan("List all vendors", _open(app)) is not None
+    by_type = planner.plan("How many of each type are there?", _open(app))
     assert by_type is not None
     assert by_type.template == "by_type"
-    assert planner.plan("Tell me a story") is None
+    assert planner.plan("Tell me a story", _open(app)) is None
     guard = CypherGuard()
     for plan in (both, contracts, revised, by_type):
         guard.check(plan.text)
@@ -138,7 +147,7 @@ def test_counting_runs_a_guarded_plan_retries_once_and_reports_failures(app: App
     docs = app.docint.store
     chunk = docs.chunks("ACME-SUPPLY@1")[0]
     planner = RuleCypherPlanner(app.docint.graph.reader)
-    ctx = AskContext()
+    ctx = AskContext(scope=_open(app))
     empty_then_rows = FakeRunner([], [{"name": "Acme Supply Agreement", "chunk_id": chunk.id}])
     evidence = CountingHandler(docs, planner, empty_then_rows).gather("How many contracts is Acme Corp party to?", ctx)
     assert len(empty_then_rows.calls) == 2
@@ -155,10 +164,10 @@ def test_counting_runs_a_guarded_plan_retries_once_and_reports_failures(app: App
     class Bad:
         template = describe = "bad"
         params: Mapping[str, Any] = {}
-        text = "MATCH (e:Entity) DELETE e"
+        text = "MATCH (e:Entity) WHERE e.id IN $docs DELETE e"
 
     class BadPlanner:
-        def plan(self, question: str) -> Any:  # noqa: ARG002
+        def plan(self, question: str, scope: Scope) -> Any:  # noqa: ARG002
             return Bad()
 
         def revise(self, plan: Any, problem: str) -> None:  # noqa: ARG002
@@ -174,7 +183,7 @@ def test_counting_runs_a_guarded_plan_retries_once_and_reports_failures(app: App
 def test_a_count_cites_its_rows(app: App) -> None:
     chunks = app.docint.store.chunks("ACME-SUPPLY@1")[:2]
     answerer = _answerer(app, FakeRunner([{"name": "A", "chunk_id": c.id} for c in chunks]))
-    answer = answerer.ask("How many contracts is Acme Corp party to?")
+    answer = answerer.ask("How many contracts is Acme Corp party to?", requester=ANALYST)
     assert answer.route.path == "counting"
     assert answer.claims[0].evidence_ids[0] == "E1"
     assert len(answer.claims[0].evidence_ids) >= 2
@@ -182,54 +191,54 @@ def test_a_count_cites_its_rows(app: App) -> None:
 
 def test_answers_by_path_with_sources_versions_and_dates(app: App) -> None:
     answerer = _answerer(app)
-    answer = answerer.ask("What is the notice period for the Globex contract?")
+    answer = answerer.ask("What is the notice period for the Globex contract?", requester=ANALYST)
     assert answer.rung is Rung.ANSWER
     assert "45 days" in answer.text
     assert {i.doc_id for i in answer.evidence} == {"GLOBEX-ORION@1"}
-    august = answerer.ask("What is the unit price of Widget-X?", as_of="2026-08-01")
+    august = answerer.ask("What is the unit price of Widget-X?", as_of="2026-08-01", requester=ANALYST)
     assert august.route.path == "sheet"
     assert "13.50" in august.text
     assert "12.00" not in august.text
-    both = answerer.ask("What is the unit price of Widget-X?")
+    both = answerer.ask("What is the unit price of Widget-X?", requester=ANALYST)
     assert both.rung is Rung.WARNING
     assert both.cause is Cause.DOCUMENTS_DISAGREE
     assert "Newest" in both.text
     assert both.text.index("13.50") < both.text.index("12.00")
-    total = answerer.ask("What is the total of the unit price column?", as_of="2026-08-01")
+    total = answerer.ask("What is the total of the unit price column?", as_of="2026-08-01", requester=ANALYST)
     assert "51.5" in total.text
-    top = answerer.ask("Which product has the highest unit price?", as_of="2026-08-01")
+    top = answerer.ask("Which product has the highest unit price?", as_of="2026-08-01", requester=ANALYST)
     assert "Sensor-Y" in top.text
-    linked = answerer.ask("Who is party to the Acme supply agreement?", as_of="2026-08-01")
+    linked = answerer.ask("Who is party to the Acme supply agreement?", as_of="2026-08-01", requester=ANALYST)
     assert linked.route.path == "linked"
     assert "is party to" in linked.text
 
 
 def test_the_ladder_declines_asks_back_and_shows_related_items_as_not_an_answer(app: App) -> None:
     answerer = _answerer(app)
-    missing = answerer.ask("What is the payment term in the Acme supply agreement?")
+    missing = answerer.ask("What is the payment term in the Acme supply agreement?", requester=ANALYST)
     assert missing.rung is Rung.DECLINE
     assert missing.cause is Cause.NOT_IN_DOCUMENTS
     assert missing.related
     assert missing.next_step
     assert "Related, not an answer" in render(missing)
-    off_topic = answerer.ask("What is the capital of France?")
+    off_topic = answerer.ask("What is the capital of France?", requester=ANALYST)
     assert off_topic.rung is Rung.DECLINE
     assert "documents" in off_topic.text
-    unclear = answerer.ask("How many days notice?")
+    unclear = answerer.ask("How many days notice?", requester=ANALYST)
     assert unclear.cause is Cause.UNCLEAR
     assert 2 <= len(unclear.choices) <= 3
     assert "1. " in render(unclear)
-    big = answerer.ask("Give me the big picture across all contracts")
+    big = answerer.ask("Give me the big picture across all contracts", requester=ANALYST)
     assert big.rung is Rung.DECLINE
     assert any("community summaries" in n for n in big.notes)
     with pytest.raises(ValueError, match="question is needed"):
-        answerer.ask("  ")
+        answerer.ask("  ", requester=ANALYST)
     assert answerer.paths == ["big_picture", "counting", "linked", "sheet", "simple_fact"]
 
 
 def test_a_rewrite_is_tried_once_when_the_first_search_finds_nothing(app: App) -> None:
     answerer = _answerer(app)
-    answer = answerer.ask("How can we cancel the Globex contract?")
+    answer = answerer.ask("How can we cancel the Globex contract?", requester=ANALYST)
     assert any("rewritten" in n for n in answer.notes) or answer.rung is not Rung.DECLINE
     assert RuleRewriter().rewrite("How can we cancel it?") == "end"
 
@@ -355,7 +364,7 @@ def test_terms_stems_and_sentences() -> None:
 
 def test_the_big_picture_path_uses_a_lookup_when_one_is_given() -> None:
     class Lookup:
-        def summaries(self, question: str, limit: int) -> list[tuple[str, str]]:  # noqa: ARG002
+        def summaries(self, question: str, limit: int, scope: Scope) -> list[tuple[str, str]]:  # noqa: ARG002
             return [("Supply", "Acme buys from two suppliers.")]
 
     out = BigPictureHandler(Lookup()).gather("overview", AskContext())
@@ -427,5 +436,7 @@ def test_the_answer_commands_and_the_golden_questions(
     assert code == 1
     assert "FAIL" in out
     assert "not cited" in out
-    assert to_json(_answerer(app).ask("What is the notice period for the Globex contract?")).startswith("{")
+    assert to_json(
+        _answerer(app).ask("What is the notice period for the Globex contract?", requester=ANALYST)
+    ).startswith("{")
     assert qa_eval.load(Path("data/docint/gold/answers.json"))

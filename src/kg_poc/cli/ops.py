@@ -7,6 +7,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from kg_poc.cli.requester import add_requester_arguments, requester_from
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.docint.ops import canary as canary_report
 from kg_poc.docint.ops import quality as quality_report
@@ -40,12 +41,15 @@ def add_ops_parser(ds: argparse._SubParsersAction) -> None:  # type: ignore[type
     )
     quality = ds.add_parser("quality", help="faithfulness, context precision, context recall and answer relevance")
     quality.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    add_requester_arguments(quality)
     canary = ds.add_parser("canary", help="ask the canary questions; exits 1 when one fails")
     canary.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    add_requester_arguments(canary)
     compare = ds.add_parser(
         "compare", help="run the golden set and compare with the last good run; exits 1 on a regression"
     )
     compare.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    add_requester_arguments(compare)
     compare.add_argument(
         "--accept", action="store_true", help="save this run as the last good run when nothing regressed"
     )
@@ -116,14 +120,14 @@ def _metrics(_args: argparse.Namespace, services: DocIntServices, _data_dir: Pat
 
 def _quality(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
     """Handle `docs quality`: faithfulness, context precision and recall, answer relevance."""
-    results = qa_eval.run(services.ops.evaluator, qa_eval.load(_gold_path(args, data_dir)))
+    results = qa_eval.run(services.ops.evaluator, qa_eval.load(_gold_path(args, data_dir)), requester_from(args))
     print(quality_report.render(quality_report.measure(results)))
     return 0
 
 
 def _canary(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
     """Handle `docs canary`: ask the canary questions; 1 when one fails."""
-    results = services.ops.canary.run(qa_eval.load(_gold_path(args, data_dir)))
+    results = services.ops.canary.run(qa_eval.load(_gold_path(args, data_dir)), requester_from(args))
     print(canary_report.render(results))
     return 0 if results and all(r.passed for r in results) else 1
 
@@ -147,7 +151,7 @@ OpsHandler = Callable[[argparse.Namespace, DocIntServices, Path], int]
 def _compare(args: argparse.Namespace, services: DocIntServices, path: Path) -> int:
     """Handle `docs compare`: compare answers with the last good run."""
     ops = services.ops
-    now = regression.snapshot(qa_eval.run(ops.evaluator, qa_eval.load(path)))
+    now = regression.snapshot(qa_eval.run(ops.evaluator, qa_eval.load(path), requester_from(args)))
     result = regression.compare(ops.last_good.load(), now)
     print(regression.render(result))
     if result.regressions:

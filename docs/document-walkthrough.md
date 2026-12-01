@@ -52,8 +52,8 @@ The containers starting:
 
 <!-- output: 00-up -->
 ```text
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
+ Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
  Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Created 
@@ -237,7 +237,7 @@ A router picks a path, search and the graph gather evidence, a writer drafts cla
 
 **Input**
 
-Four questions about the two documents.
+Four questions about the two documents, asked by a user in the groups the sample files are labeled for (`export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance`).
 
 **Run**
 

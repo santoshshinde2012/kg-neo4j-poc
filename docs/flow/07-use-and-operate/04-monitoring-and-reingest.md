@@ -44,9 +44,9 @@ Operations metrics
     partial               1 (10%)
     declined              2 (20%)
   thumbs-up rate          100%
-  p95 answer time         254.0 ms
-  cost per 1,000 pages    $0.017383 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000869 (ingest compute spread over the questions asked)
+  p95 answer time         1329.5 ms
+  cost per 1,000 pages    $0.039078 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00001954 (ingest compute spread over the questions asked)
   graph health            Entity 19, Canonical 18, Mention 31, SAME_AS 1, Fact 12, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)

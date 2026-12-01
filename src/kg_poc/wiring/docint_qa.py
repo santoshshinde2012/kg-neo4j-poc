@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
 from kg_poc.config import Settings
+from kg_poc.docint.access import AccessGuard
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
@@ -45,6 +46,7 @@ def build_qa_services(
     graph: GraphServices,
     search: SearchServices,
     *,
+    access: AccessGuard,
     runner: CypherRunner | None,
     communities: CommunityLookup | None = None,
     observer: AnswerObserver | None = None,
@@ -64,6 +66,7 @@ def build_qa_services(
         BigPictureHandler(communities),
     )
     answerer = DocQuestionAnswerer(
+        access=access,
         router=RuleRouter(),
         handlers=handlers,
         writer=writer,

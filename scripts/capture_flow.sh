@@ -15,6 +15,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+export KG_USER="${KG_USER:-analyst}" KG_GROUPS="${KG_GROUPS:-procurement,legal,risk,finance}"  # who is asking
 OUT="$ROOT/examples/flow/output"
 IN=examples/flow/input
 Q=examples/flow/queries

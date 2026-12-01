@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from kg_poc.docint.access import Scope
 from kg_poc.docint.model import Artifact, Chunk, DocumentRecord
 from kg_poc.docint.ports import DocReader
 from kg_poc.docint.qa.model import EvidenceItem
@@ -15,13 +16,14 @@ def section_title(context_line: str) -> str:
 
 
 class DocCatalog:
-    """Documents by id, read once per question."""
+    """The documents the requester may read, by id, read once per question. A document outside the scope is not here."""
 
-    def __init__(self, docs: DocReader, as_of: str | None = None) -> None:
-        """Create the document catalog."""
+    def __init__(self, docs: DocReader, as_of: str | None = None, scope: Scope | None = None) -> None:
+        """Create the document catalog. Without a scope it holds nothing."""
         self._docs = docs
-        self.documents = {d.id: d for d in docs.documents()}
-        self.valid = {d.id for d in docs.documents(as_of)} if as_of else set(self.documents)
+        scope = scope or Scope.nothing()
+        self.documents = {d.id: d for d in docs.documents() if scope.permits(d.id)}
+        self.valid = {d.id for d in docs.documents(as_of) if d.id in self.documents} if as_of else set(self.documents)
 
     def item_for_chunk(
         self, chunk: Chunk, *, kind: str = "chunk", text: str | None = None, score: float = 0.0

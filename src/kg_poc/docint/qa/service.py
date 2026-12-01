@@ -7,6 +7,7 @@ import time
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
+from kg_poc.docint.access import AccessGuard, Requester
 from kg_poc.docint.qa.model import AskContext, Claim, DocAnswer, Evidence, EvidenceItem, Review, Route, Rung
 from kg_poc.docint.qa.ports import (
     Ambiguity,
@@ -41,6 +42,7 @@ class DocQuestionAnswerer:
     def __init__(
         self,
         *,
+        access: AccessGuard,
         router: QuestionRouter,
         handlers: Sequence[PathHandler],
         writer: AnswerWriter,
@@ -55,6 +57,7 @@ class DocQuestionAnswerer:
         observer: AnswerObserver | None = None,
     ) -> None:
         """Create the document question answerer."""
+        self._access = access
         self._router = router
         self._handlers: Mapping[str, PathHandler] = {h.path: h for h in handlers}
         self._writer = writer
@@ -74,12 +77,12 @@ class DocQuestionAnswerer:
         """Return the names of the answer paths."""
         return sorted(self._handlers)
 
-    def ask(self, question: str, *, as_of: str | None = None) -> DocAnswer:
-        """Answer a question as of a date."""
+    def ask(self, question: str, *, as_of: str | None = None, requester: Requester | None = None) -> DocAnswer:
+        """Answer a question as of a date, for a requester. With no requester nothing can be read."""
         if not question.strip():
             raise ValueError("a question is needed")
         started = time.perf_counter()
-        ctx = AskContext(as_of)
+        ctx = AskContext(as_of, self._access.scope(requester))
         notes: list[str] = []
         route, evidence = self._first_evidence(question, ctx, notes)
         answer = self._decide(question, route, evidence, ctx, retried=False)
@@ -95,6 +98,7 @@ class DocQuestionAnswerer:
             notes=tuple(dict.fromkeys([*answer.notes, *notes])),
             answer_id=f"A{next(self._counter):04d}-{time.time_ns() % 1_000_000:06d}",
             elapsed_ms=round((time.perf_counter() - started) * 1000, 2),
+            asked_by=requester.user if requester else "",
         )
         self._observer.observe(answer)
         return answer
@@ -112,7 +116,7 @@ class DocQuestionAnswerer:
 
     def _decide(self, question: str, route: Route, evidence: Evidence, ctx: AskContext, *, retried: bool) -> DocAnswer:
         """Review the evidence and decide the answer, retrying once when it is weak."""
-        numbered = _numbered(evidence, self._statistics.weights(terms(question)))
+        numbered = _numbered(evidence, self._statistics.weights(terms(question), ctx.scope))
         focused = self._focus.narrow(question, numbered)
         return self._policy.decide(self._review(question, route, focused, ctx, retried=retried))
 

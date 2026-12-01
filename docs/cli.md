@@ -55,20 +55,20 @@ Release actions:
 | `./run.sh docs show` | `--as-of`, `--doc` | list documents, or one document's chunks with their where-am-I lines |
 | `./run.sh docs check` | none | integrity rules for the stored corpus (exit 1 if one is broken) |
 | `./run.sh docs index` | none | embed the stored chunks and fill the vector index (saves the model name per chunk) |
-| `./run.sh docs search` | `<query>`, `--mode {keyword,vector,hybrid,rerank}`, `--limit`, `--as-of` | find chunks: keyword, vector, hybrid (rank fusion) or rerank (default) |
-| `./run.sh docs search-eval` | `[<questions>]` | the same questions with and without the where-am-I line, in every mode |
+| `./run.sh docs search` | `<query>`, `--mode {keyword,vector,hybrid,rerank}`, `--limit`, `--as-of`, `--user`, `--group` | find chunks: keyword, vector, hybrid (rank fusion) or rerank (default) |
+| `./run.sh docs search-eval` | `[<questions>]`, `--user`, `--group` | the same questions with and without the where-am-I line, in every mode |
 | `./run.sh docs redact` | `<text>` | show what personal-data masking does to a text (nothing is stored) |
-| `./run.sh docs ask` | `<question>`, `--as-of`, `--json` | answer a question from the stored corpus, with sources and a rung label |
-| `./run.sh docs ask-eval` | `[<questions>]` | run the golden questions (including ones with no answer) and score them |
+| `./run.sh docs ask` | `<question>`, `--as-of`, `--json`, `--user`, `--group` | answer a question from the stored corpus, with sources and a rung label |
+| `./run.sh docs ask-eval` | `[<questions>]`, `--user`, `--group` | run the golden questions (including ones with no answer) and score them |
 | `./run.sh docs audit` | `--action` | the audit trail: who asked, ingested, deleted or decided, and when |
 | `./run.sh docs gaps` | `--days`, `--all` | questions the system could not answer, with the reason; the weekly review |
 | `./run.sh docs gap-close` | `<gap_id>` | close a gap entry once the missing document was added or the question fixed |
 | `./run.sh docs report` | `<answer_id>`, `[<note>]` | one tap: tell the system an answer was wrong or missing |
 | `./run.sh docs feedback` | `<answer_id>`, `{up|down}` | a thumb on an answer (a thumbs down also opens a gap entry) |
 | `./run.sh docs metrics` | none | parse failures, freshness, answer shares, thumbs, cost per 1,000 pages, p95, graph health |
-| `./run.sh docs quality` | `[<questions>]` | faithfulness, context precision, context recall and answer relevance |
-| `./run.sh docs canary` | `[<questions>]` | ask the canary questions; exits 1 when one fails |
-| `./run.sh docs compare` | `[<questions>]`, `--accept` | run the golden set and compare with the last good run; exits 1 on a regression |
+| `./run.sh docs quality` | `[<questions>]`, `--user`, `--group` | faithfulness, context precision, context recall and answer relevance |
+| `./run.sh docs canary` | `[<questions>]`, `--user`, `--group` | ask the canary questions; exits 1 when one fails |
+| `./run.sh docs compare` | `[<questions>]`, `--accept`, `--user`, `--group` | run the golden set and compare with the last good run; exits 1 on a regression |
 | `./run.sh docs reingest` | `[<folder>]`, `--dry-run`, `--prune` | read only new or changed files, then rebuild the graph, communities and search index |
 | `./run.sh docs delete` | `<doc_id>`, `--by` | delete one document and everything only it supported |
 

@@ -120,6 +120,10 @@ The stages run in this order in the code: `docs ingest` does stages 2 to 4, `doc
 `docs graph build` does stages 6 and 7. Stage 8 is what those three commands left in Neo4j, stage 9 reads it, and stages
 10 to 12 use it. The page follows the logical order and says where the command order differs.
 
+Every command that asks or searches needs to know who is asking: run `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance`
+once in your shell (the sample files are labeled for those groups; [protection](protection.md) says how the rules work).
+`scripts/capture_one_pdf.sh` sets it for you.
+
 ## How the thirteen stages map to the seven stages of the flow
 
 The [document flow](flow/README.md) describes the same path as seven stages of the architecture; this page follows one PDF in thirteen. Each row says which stage of one view is which stage of the other, the command that does it and what comes out.
@@ -175,7 +179,7 @@ uv run python scripts/flow_probe.py describe examples/one-pdf/input/vendor-revie
 ```text
 examples/one-pdf/input/vendor-review.pdf  (64,747 bytes, sha256 a4478adc0dc5)
   binary file; the next step shows what is read from it
-examples/one-pdf/input/manifest.json  (189 bytes, sha256 26af709453da)
+examples/one-pdf/input/manifest.json  (263 bytes, sha256 9493f8fb1e42)
   | {
   |   "documents": [
   |     {
@@ -183,10 +187,14 @@ examples/one-pdf/input/manifest.json  (189 bytes, sha256 26af709453da)
   |       "key": "VENDOR-REVIEW",
   |       "title": "Vendor Review",
   |       "version": "1",
-  |       "valid_from": "2026-11-01"
+  |       "valid_from": "2026-11-01",
+  |       "acl": [
+  |         "group:risk",
+  |         "group:procurement"
+  |       ]
   |     }
   |   ]
-  | }
+  | ... (1 more lines)
 ```
 
 The manifest is what makes this a versioned document: the id is `VENDOR-REVIEW@1`, and `valid_from` says when it starts to
@@ -231,14 +239,14 @@ uv run python scripts/flow_probe.py acl examples/one-pdf/input
 
 <!-- output: s02-acl -->
 ```text
-{"id": "VENDOR-REVIEW@1", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"]}
+{"id": "VENDOR-REVIEW@1", "access_rules": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
 ```
 
 Honest notes: no ClamAV is installed on this machine, so the malware scan is the local signature check only (the scanner
-line says so), see [protection](protection.md). The access rules are stored and not enforced; nothing in the answer path
-filters by them.
+line says so), see [protection](protection.md). The access rules are enforced on every question, and this file is labeled
+for the groups `risk` and `procurement`; set who is asking with `KG_USER` and `KG_GROUPS` (see [protection](protection.md)).
 
-**Limits.** No ClamAV is installed here, so the malware scan is the local signature check; the access rules are stored and not enforced.
+**Limits.** No ClamAV is installed here, so the malware scan is the local signature check; the requester is a name and groups the caller states, there is no sign-in.
 
 ### In the graph
 
@@ -475,7 +483,7 @@ integrity: ok (4 rules)
 <!-- output: s04-chunks -->
 ```text
 VENDOR-REVIEW@1  Vendor Review  (valid 2026-11-01 to now, parser pdf, sha256 a4478adc0dc5)
-  source access rules (stored, not enforced): fs-owner:santosh, fs-mode:-rw-r--r--
+  source access rules (enforced on every question): group:risk, group:procurement, fs-owner:santosh, fs-mode:-rw-r--r--
   c001 p.1 text  <Vendor Review > Vendor risk review (page 1)>
       This review covers the three vendors under the supply agreement. Spend is in USD millions.
   c002 p.1 text  <Vendor Review > Vendor risk review > 1. Vendors in scope (page 1)>
@@ -2109,9 +2117,9 @@ Operations metrics
     partial               0 (0%)
     declined              5 (24%)
   thumbs-up rate          no votes yet
-  p95 answer time         134.4 ms
-  cost per 1,000 pages    $0.023472 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000447 (ingest compute spread over the questions asked)
+  p95 answer time         575.6 ms
+  cost per 1,000 pages    $0.063771 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00001215 (ingest compute spread over the questions asked)
   graph health            Entity 15, Canonical 14, Mention 21, SAME_AS 1, Fact 5, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -2337,8 +2345,8 @@ Both deletes are in the audit trail (times are UTC):
 <!-- output: s13-audit -->
 ```text
 audit trail: 2 events
-  2026-11-30T15:30:32+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
-  2026-11-30T15:31:03+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-12-01T11:41:33+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-12-01T11:42:04+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
 ```
 
 Loading the original folder again brings the graph back, the same as before:
@@ -2506,7 +2514,7 @@ Other limits that showed up on this page:
 - The embedder is a hashing stand-in: it matches words, not meaning. "What is the notice period?" is declined although the
   PDF holds the answer.
 - No ClamAV is installed here, so the malware scan is the local signature check.
-- The access rules of the file are stored and not enforced. Personal data masking is outside this page.
+- The requester is a name and groups the caller states; there is no sign-in. Personal data masking is outside this page.
 - Version 1 keeps answering after version 2 is loaded unless it has a `valid_to` or is deleted.
 - Deleting every document leaves the `GraphRun` record of the last build.
 - One PDF has no cross-document links, so there is nothing to join to. The entity graph of several documents is in the

@@ -72,7 +72,7 @@ class DocumentRecord:
 
     @property
     def acl(self) -> tuple[str, ...]:
-        """The source's access rules as captured at intake. They are shown, never enforced here."""
+        """The source's access rules as captured at intake. ``kg_poc.docint.access`` decides from them who may read."""
         return tuple(v for k, v in self.metadata if k == "acl")
 
     @property

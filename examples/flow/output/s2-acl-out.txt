@@ -1,2 +1,2 @@
 {"id": "ACME-SUPPLY@2", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
-{"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["fs-owner:santosh", "fs-mode:-rw-r--r--"]}
+{"id": "VENDOR-RISK-REVIEW@1", "access_rules": ["group:risk", "group:procurement", "fs-owner:santosh", "fs-mode:-rw-r--r--"]}
