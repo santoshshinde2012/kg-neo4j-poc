@@ -1,13 +1,15 @@
 """Check that every section of every workflow document is complete, and print the checklist.
 
 A section is a stage or a step of the workflow: a README stage, a flow stage guide, a flow step guide or a stage of the
-one-PDF page (and the docs index). Each is checked for the same seven things:
+one-PDF page, a step of the release walkthrough or of the document walkthrough, the release section of the README, the
+docs index and the stage checklist. Each is checked for the same seven things:
 
     in/out   what goes in and what comes out
     command  the command that does it
     output   the real output of the command, copied from a captured run
     diagram  its diagram, in a light and a dark version that exist
-    graph    a Neo4j Browser view (picture, query file, count) of what it inserts or reads, or the line "Not applicable"
+    graph    a Neo4j Browser view (picture, query file, count) of what it inserts or reads, a link to the section that
+             shows it, or the line "Not applicable"
     limits   what it does not do
     links    previous and next links that lead somewhere
 
@@ -77,10 +79,10 @@ def _view_block(body: str, base: Path, query_dirs: tuple[str, ...]) -> str:
         return "no picture of the graph"
     if problems := _pictures(body, base):
         return "; ".join(problems)
-    queries = re.findall(r"examples/(?:flow|one-pdf)/queries/([\w-]+\.cypher)", body)
+    queries = re.findall(r"examples/(?:flow|one-pdf|walkthrough)/queries/([\w-]+\.cypher)", body)
     if not queries or not all(any((ROOT / d / q).is_file() for d in query_dirs) for q in queries):
         return "no query file that exists"
-    if not re.search(r"<!-- output: view-counts-[\w-]+ -->\n```text\nNodes drawn: \d+", body):
+    if not re.search(r"<!-- output: view-counts-[\w-]+ -->\n```text\n(?:Nodes drawn|Rows returned): \d+", body):
         return "no count of nodes and relationships"
     return DONE
 
@@ -236,8 +238,151 @@ def docs_index() -> list[Section]:
     return [s]
 
 
+# --------------------------------------------------------------------------- the walkthroughs, the release section
+
+REUSE = re.compile(r"\*\*In the graph\.\*\* Drawn in \[[^\]]+\]\(#([\w-]+)\)")
+WALKTHROUGH_QUERIES = ("examples/walkthrough/queries", "examples/flow/queries")
+
+# A step that has no command, no saved output or no diagram of its own is listed here with the reason.
+WALKTHROUGH_NA: dict[int, dict[str, str]] = {
+    1: {
+        "command": "the files are only read",
+        "output": "no command runs",
+        "diagram": "the page opens with the diagrams",
+    },
+    2: {"output": "the setup prints installer logs, not a result", "diagram": "no figure beside the commands"},
+    3: {"diagram": "the output is the picture"},
+    10: {"diagram": "step 9 holds the diagram of the switch"},
+    11: {"diagram": "nothing to draw when the data is deleted"},
+}
+
+
+def _svg_picture(body: str) -> bool:
+    return any(light.endswith(".svg") for _, light in PICTURE.findall(body))
+
+
+def _item(present: bool, item: str, na: dict[str, str], missing: str) -> str:
+    """ "done" when it is there; "n/a" when the table gives a reason it is not; otherwise what is missing."""
+    if item in na:
+        return f"listed as n/a but present ({na[item]})" if present else NA
+    return DONE if present else missing
+
+
+def _steps(text: str, pattern: str) -> list[tuple[str, str]]:
+    """The (title, body) of every `## ` section whose title matches, skipping headings inside code fences."""
+    lines, sections, inside = text.split("\n"), [], False
+    current: list[str] | None = None
+    for line in lines:
+        if line.startswith("```"):
+            inside = not inside
+        if not inside and line.startswith("## "):
+            if current is not None:
+                sections.append((current[0][3:], "\n".join(current)))
+            current = [line] if re.match(pattern, line[3:]) else None
+        elif current is not None:
+            current.append(line)
+    if current is not None:
+        sections.append((current[0][3:], "\n".join(current)))
+    return sections
+
+
+def _graph_or_reuse(body: str, base: Path, shown: set[str]) -> str:
+    if m := REUSE.search(body):
+        return DONE if m[1] in shown else f"#{m[1]} does not show a view"
+    return _view_block(body, base, WALKTHROUGH_QUERIES)
+
+
+def _walkthrough_sections(
+    path: Path, prefix: str, pattern: str, na: dict[int, dict[str, str]], io: tuple[str, str]
+) -> list[Section]:
+    text = path.read_text(encoding="utf-8")
+    anchors = _anchors(text)
+    steps = _steps(text, pattern)
+    shown: set[str] = set()
+    for _, body in steps:
+        if _view_block(body, path.parent, WALKTHROUGH_QUERIES) == DONE:
+            shown |= _anchors(body)
+    out = []
+    for n, (title, body) in enumerate(steps, 1):
+        flags = na.get(n, {})
+        s = Section(f"{prefix} step {n}: {re.sub(r'^(?:Step )?\d+[.:] ', '', title)}")
+        s.status["in/out"] = DONE if all(f"**{w}" in body for w in io) else "no In and Out"
+        s.status["command"] = _item("```bash" in body, "command", flags, "no command")
+        s.status["output"] = _item("<!-- output: " in body, "output", flags, "no real output")
+        diagram = "; ".join(_pictures(body, path.parent)) or DONE
+        s.status["diagram"] = diagram if diagram != DONE else _item(_svg_picture(body), "diagram", flags, "no diagram")
+        s.status["graph"] = _graph_or_reuse(body, path.parent, shown)
+        s.status["limits"] = DONE if "**Limits.**" in body else "no Limits"
+        s.status["links"] = _links(body, anchors, path.parent)
+        out.append(s)
+    return out
+
+
+def walkthrough() -> list[Section]:
+    return _walkthrough_sections(
+        DOCS / "walkthrough.md", "walkthrough", r"(?:[1-9]|1[01])\. ", WALKTHROUGH_NA, ("In:", "Out:")
+    )
+
+
+def document_walkthrough() -> list[Section]:
+    return _walkthrough_sections(
+        DOCS / "document-walkthrough.md", "document walkthrough", r"Step \d+: ", {}, ("Input", "Output")
+    )
+
+
+def release_section() -> list[Section]:
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    m = re.search(r"^## The release workflow around it\n(.*?)(?=^## )", text, re.M | re.S)
+    body = m[1] if m else ""
+    s = Section("README: the release workflow around it")
+    s.status["in/out"] = DONE if "- **In:**" in body and "- **Out:**" in body else "no In and Out"
+    s.status["command"] = DONE if "- **Command:**" in body else "no command"
+    s.status["output"] = DONE if "- **Real input and output:** [" in body else "no link to the real output"
+    s.status["diagram"] = _diagram(body, ROOT, "docs/images/release-story")
+    line = re.search(r"- \*\*In Neo4j:\*\* (.+)", body)
+    counts = ROOT / "examples" / "walkthrough" / "output" / "view-counts-full-graph.txt"
+    drawn = counts.read_text(encoding="utf-8") if counts.is_file() else ""
+    nodes, rels = (re.search(rf"{w} drawn: (\d+)", drawn) for w in ("Nodes", "Relationships"))
+    if not line or "view-full-graph.cypher" not in line[1]:
+        s.status["graph"] = "no In Neo4j line with its query"
+    elif not nodes or not rels or f"draws {nodes[1]} nodes and {rels[1]} relationships" not in line[1]:
+        s.status["graph"] = "the count is not the saved count of the query"
+    else:
+        s.status["graph"] = "; ".join(_pictures(body, ROOT)) or (
+            DONE if "browser-full-graph-light.png" in body else "no picture of the graph"
+        )
+    s.status["limits"] = DONE if "- **Limits:**" in body else "no Limits"
+    s.status["links"] = _links(body, _anchors(text), ROOT)
+    return [s]
+
+
+def stage_checklist() -> list[Section]:
+    text = (DOCS / "stage-checklist.md").read_text(encoding="utf-8")
+    s = Section("docs/stage-checklist.md")
+    s.status["in/out"] = DONE if "**In:**" in text and "**Out:**" in text else "no In and Out"
+    s.status["command"] = DONE if "| Command |" in text else "no Command column"
+    s.status["output"] = (
+        DONE if "real input and output" in text and "](flow/README.md)" in text else "no link to outputs"
+    )
+    s.status["diagram"] = _diagram(text, DOCS, "images/stage-map")
+    s.status["graph"] = _view_block(text, DOCS, WALKTHROUGH_QUERIES)
+    s.status["limits"] = DONE if "## Scope notes" in text else "no Scope notes"
+    s.status["links"] = _links(text, _anchors(text), DOCS)
+    return [s]
+
+
 def all_sections() -> list[Section]:
-    return [*readme(), *docs_index(), *flow_stages(), *flow_steps(), *one_pdf()]
+    return [
+        *readme(),
+        *docs_index(),
+        *flow_stages(),
+        *flow_steps(),
+        *one_pdf(),
+        *walkthrough(),
+        *document_walkthrough(),
+        *release_section(),
+        *stage_checklist(),
+    ]
 
 
 def table(sections: list[Section]) -> str:

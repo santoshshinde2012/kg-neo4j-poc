@@ -1,5 +1,9 @@
 # Stage checklist
 
+**In:** the seven stages of the architecture and the box in each. **Out:** one row per box, with the code, command and test that show it.
+
+Previous: [the docs index](README.md). Next: [the flow guides](flow/README.md).
+
 The architecture has seven stages. This table has one row for every box in the figure below, in the same
 order and with the same names, and a test checks that the two match. Each row names the code, the command and the
 test that show the box. Status is `covered` or `partial`; the note says what is not verifiable here or not built. Each stage has a step-by-step guide with a real input and output for every
@@ -55,3 +59,5 @@ box in [flow/README.md](flow/README.md).
 - Access control is not built here: source access rules are copied as metadata and never enforced
   ([protection](protection.md)).
 - The full list of file types, with the reader, library and test for each, is in [document-types.md](document-types.md).
+
+**In the graph.** Not applicable: this page maps boxes to code, commands and tests and does not touch the graph. The views of the graph are indexed in [graph-views.md](graph-views.md).
