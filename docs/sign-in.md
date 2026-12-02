@@ -15,6 +15,12 @@ Neo4j; Keycloak starts when you ask for it.
 | `auth-prod` | `keycloak-db` (PostgreSQL), `keycloak-prod` | production mode on PostgreSQL; Keycloak starts only after the database is healthy (`depends_on` with `service_healthy`) |
 | `auth-test` | `keycloak-test` | a throwaway server for `./run.sh integration`, run under its own compose project (`<project>-authtest`) and port (`KEYCLOAK_TEST_PORT`), in memory, removed after the run |
 
+`./run.sh integration` also starts a throwaway copy of the `auth-prod` profile under its own compose project
+(`<project>-authprodtest`) on `KEYCLOAK_PROD_TEST_PORT`, with random secrets, and removes it with its volumes after the
+run. `tests/integration/test_keycloak_prod.py` checks realm discovery in production mode, a real token through every
+check, live membership through the sync account, and that the database is healthy and publishes no port. The demo
+project's `keycloak-prod`, `keycloak-db` and `keycloak-db-data` are never touched by it.
+
 Every Keycloak container is pinned by image digest, publishes its port on 127.0.0.1 only, has a health check on the
 management port (`/health/ready`), memory, CPU and process limits, and `no-new-privileges`.
 
@@ -162,5 +168,8 @@ at all, every token is refused.
 
 - The realm is a local demo: no email, no identity brokering and no LDAP. A real deployment points Keycloak at its
   directory (LDAP or Active Directory federation, or a SCIM feed) and keeps the same group paths.
-- The `auth-prod` profile serves plain HTTP on 127.0.0.1. Anything shared needs TLS in front of it (a proxy, with Keycloak's
-  proxy-headers option set for that proxy) and a hostname other than 127.0.0.1.
+- The `auth-prod` profile serves plain HTTP on 127.0.0.1. It runs Keycloak's production mode (`start`, strict hostname,
+  PostgreSQL), but it is not a hardened deployment: there is no TLS, the hostname is 127.0.0.1, there is one node and
+  one database with no backups. Anything shared needs TLS in front of it (a proxy, with Keycloak's proxy-headers option
+  set for that proxy) or Keycloak's own certificate settings, and a real hostname. The integration tests prove the
+  profile starts and issues tokens that pass every check; they do not test TLS, because none is set up.

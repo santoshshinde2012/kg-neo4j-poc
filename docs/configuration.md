@@ -82,6 +82,7 @@ Keycloak runs from `docker-compose.yml` through profiles: `auth-dev` (developmen
 | `KG_AUTH_PROFILE` | `dev` | `dev` or `prod`: which Keycloak setup `./run.sh auth up`, `down`, `status` and `logs` use |
 | `KEYCLOAK_PORT` | `18080` | host port of Keycloak, bound to 127.0.0.1 |
 | `KEYCLOAK_TEST_PORT` | `18081` | host port of the throwaway `keycloak-test`; must differ from `KEYCLOAK_PORT` |
+| `KEYCLOAK_PROD_TEST_PORT` | `18082` | host port of the throwaway `auth-prod` copy that `./run.sh integration` starts; all three Keycloak ports must differ |
 | `KEYCLOAK_ADMIN_USER` | `kgpoc-admin` | the bootstrap administrator of the Keycloak server |
 | `KEYCLOAK_ADMIN_PASSWORD` | empty | required, at least 16 characters. `./run.sh auth init` writes a random value to `.env`. Never commit it |
 | `KG_SYNC_CLIENT_SECRET` | empty | required, at least 16 characters: the secret of the `kgpoc-sync` service account, put into the realm when it is imported. `./run.sh auth init` writes a random value |

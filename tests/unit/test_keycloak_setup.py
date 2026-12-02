@@ -101,3 +101,41 @@ def test_the_demo_users_have_the_groups_the_docs_name() -> None:
     assert REALM["revokeRefreshToken"] is True
     assert REALM["bruteForceProtected"] is True
     assert REALM["adminEventsEnabled"] is True
+
+
+RUN = (ROOT / "run.sh").read_text(encoding="utf-8")
+
+
+def test_the_production_profile_runs_production_mode_on_a_private_postgres() -> None:
+    kc, db = _service("keycloak-prod"), _service("keycloak-db")
+    assert 'command: ["start", "--import-realm"]' in kc
+    assert "start-dev" not in kc
+    for setting in ("KC_DB: postgres", "KC_DB_URL_HOST: keycloak-db", 'KC_HOSTNAME_STRICT: "true"'):
+        assert setting in kc, setting
+    assert "KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}" in kc
+    assert "POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}" in db
+    assert "ports:" not in db, "the database is reachable only on the compose network"
+    assert "keycloak-db-data:/var/lib/postgresql" in db
+    assert re.search(r"depends_on:\s+keycloak-db:\s+condition: service_healthy", kc)
+
+
+def test_the_production_profile_needs_its_database_password_before_it_starts() -> None:
+    assert (
+        '[ "$(auth_profile)" = prod ] && [ -z "${KEYCLOAK_DB_PASSWORD:-}" ] && missing+=(KEYCLOAK_DB_PASSWORD)' in RUN
+    )
+    assert "KEYCLOAK_DB_PASSWORD" in RUN.split("auth_init() {", 1)[1].split("\n}", 1)[0]
+
+
+def test_the_integration_run_tests_a_throwaway_copy_of_the_production_profile() -> None:
+    assert 'AUTH_PROD_TEST_PROJECT="${COMPOSE_PROJECT_NAME}-authprodtest"' in RUN
+    start = RUN.split("auth_prod_test_start() {", 1)[1].split("\n}", 1)[0]
+    down = RUN.split("auth_prod_test_down() {", 1)[1].split("\n}", 1)[0]
+    for body in (start, down):
+        assert '-p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod' in body, "never the demo project"
+    assert "down -v" in down
+    env = RUN.split("auth_prod_test_env() {", 1)[1].split("\n}", 1)[0]
+    for name in ("KEYCLOAK_PORT", "KEYCLOAK_ADMIN_PASSWORD", "KG_SYNC_CLIENT_SECRET", "KEYCLOAK_DB_PASSWORD"):
+        assert f'{name}="$KEYCLOAK_PROD_TEST_' in env, name
+    integration = RUN.split("  integration)\n", 1)[1].split("\n    ;;", 1)[0]
+    assert "trap 'auth_test_down; auth_prod_test_down' EXIT" in integration
+    assert 'wait_for_realm "$KEYCLOAK_PROD_TEST_URL"' in integration
