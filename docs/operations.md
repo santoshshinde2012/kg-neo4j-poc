@@ -76,6 +76,14 @@ KG_OTEL=otlp ./run.sh docs search "Who supplies Sensor-Y?"
 
 The spans then show at http://127.0.0.1:16686 under the service `kg-poc`. Stop Jaeger with `docker compose --profile observability stop jaeger`.
 
+### Metrics endpoint
+
+The API serves `GET /metrics` in the Prometheus text format, with no extra dependency: `kgpoc_http_requests_total` and the histogram `kgpoc_http_request_duration_seconds` per method, route template and status (a path no route serves counts as `other`, so labels stay few), and `kgpoc_answers_total` per rung. Neo4j Community has no metrics endpoint of its own (Prometheus metrics are an Enterprise feature), so this, `./run.sh health --json` and the logs are what a scraper reads. Point a Prometheus `scrape_configs` job at `127.0.0.1:18000`, or read it by hand:
+
+```bash
+curl -s http://127.0.0.1:18000/metrics
+```
+
 ## Health and readiness
 
 ```bash

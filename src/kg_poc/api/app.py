@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from kg_poc.api.limits import RateLimiter
+from kg_poc.api.metrics import CONTENT_TYPE, ApiMetrics
 from kg_poc.auth.membership import MembershipSource
 from kg_poc.auth.model import AuthError, SignInRequiredError, TokenRejectedError
 from kg_poc.auth.ports import TokenVerifier
@@ -180,7 +181,14 @@ def request_id_of(request: Request) -> str:
     return given if _SAFE_ID.fullmatch(given) else uuid.uuid4().hex
 
 
-def _add_guard(api: FastAPI, max_body: int) -> None:
+def _route_of(request: Request) -> str:
+    """The matched route template (``/v1/ask``), or ``other`` for a path no route serves, so labels stay few."""
+    route = request.scope.get("route")
+    path = getattr(route, "path", None)
+    return path if isinstance(path, str) else "other"
+
+
+def _add_guard(api: FastAPI, max_body: int, measured: ApiMetrics) -> None:
     """Refuse oversized or unsized bodies, add safe response headers and a request id, and log one access line.
 
     The access line holds the method, path, status, duration and request id: never a token, a body or a question.
@@ -205,6 +213,7 @@ def _add_guard(api: FastAPI, max_body: int) -> None:
             response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["Referrer-Policy"] = "no-referrer"
             response.headers[REQUEST_ID] = rid
+            measured.request(request.method, _route_of(request), response.status_code, time.perf_counter() - started)
             access_log.info(
                 "%s %s %d %.1f ms",
                 request.method,
@@ -223,18 +232,29 @@ def create_api(
     membership: MembershipSource,
     principals: PrincipalMap,
     limits: ApiLimits | None = None,
+    *,
+    measured: ApiMetrics | None = None,
 ) -> FastAPI:
-    """Build the API. Every request proves its identity; nothing is shared between requests but the ports."""
+    """Build the API. Every request proves its identity; nothing is shared between requests but the ports.
+
+    ``/healthz`` and ``/metrics`` need no token: they say nothing about users or documents, and the API binds to
+    127.0.0.1 by default.
+    """
     lim = limits or ApiLimits()
+    counts = measured or ApiMetrics()
     requester = Gate(verifier, membership, principals, lim)
     bounded = Bounded(lim)
     api = FastAPI(title="kgpoc", docs_url=None, redoc_url=None, openapi_url=None)
-    _add_guard(api, lim.max_body)
+    _add_guard(api, lim.max_body, counts)
     _add_error_handlers(api)
 
     @api.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    @api.get("/metrics")
+    def metrics() -> Response:
+        return Response(counts.render(), media_type=CONTENT_TYPE)
 
     @api.get("/v1/whoami")
     def whoami(who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008
@@ -249,6 +269,7 @@ def create_api(
     @api.post("/v1/ask")
     async def ask(body: AskBody, who: Requester = Depends(requester)) -> Response:  # noqa: B008
         answer: DocAnswer = await bounded(lambda: corpus.ask(body.question, body.as_of, who))
+        counts.answer(answer.rung.name.lower())
         return Response(json.dumps(asdict(answer), default=str), media_type="application/json")
 
     @api.post("/v1/search")

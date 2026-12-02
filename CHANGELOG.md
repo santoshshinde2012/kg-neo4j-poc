@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The API serves `GET /metrics` in the Prometheus text format: requests and durations per route template and status,
+  and answers per rung, with nothing about users or questions in the labels.
 - `KG_OTEL=otlp` sends spans over OTLP/HTTP (the optional `observability` group), and the `observability` compose
   profile runs Jaeger on 127.0.0.1 to receive and show them.
 - `KG_JUDGE_MODEL=hhem` judges faithfulness with Vectara's HHEM-2.1-Open classifier, loaded lazily at a pinned
