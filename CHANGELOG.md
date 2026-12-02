@@ -144,6 +144,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `docs index` writes vectors to Neo4j 1,000 per transaction instead of all in one, so memory per transaction stays
+  bounded on a large corpus.
 - Sign-in and API internals, behavior unchanged: one function (`auth.resolve.current_requester`) turns a checked
   identity and its current groups into a requester for both the command line and the API; setup problems become 503
   through one API exception handler (on every route) instead of inside the request runner; the API is wired in
