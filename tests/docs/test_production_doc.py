@@ -68,7 +68,8 @@ def test_neo4j_stops_a_runaway_transaction_on_the_server() -> None:
     assert settings["NEO4J_db_memory_transaction_max"] == "256m"
     assert settings["NEO4J_db_memory_transaction_total_max"] == "384m"
     heap = re.search(r"NEO4J_server_memory_heap_max__size: (\d+)m", compose)
-    assert heap and 256 < 384 < int(heap.group(1))
+    assert heap is not None
+    assert int(heap.group(1)) > 384, "the transaction memory limits must fit inside the heap"
     operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
     for name in ("db.transaction.timeout", "db.memory.transaction.max", "db.memory.transaction.total.max"):
         assert f"`{name}`" in operations, name
