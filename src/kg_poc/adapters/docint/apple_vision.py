@@ -52,13 +52,16 @@ class AppleVisionOcr:
         digest = hashlib.sha256(_SCRIPT.read_bytes()).hexdigest()[:12]
         binary = Path(tempfile.gettempdir()) / f"kgpoc-vision-{digest}"
         if not binary.exists():
-            built = subprocess.run(  # noqa: S603 - fixed argument list, no shell
-                [str(self._swiftc), "-O", str(_SCRIPT), "-o", str(binary)],
-                capture_output=True,
-                text=True,
-                timeout=_TIMEOUT_S,
-                check=False,
-            )
+            try:
+                built = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+                    [str(self._swiftc), "-O", str(_SCRIPT), "-o", str(binary)],
+                    capture_output=True,
+                    text=True,
+                    timeout=_TIMEOUT_S,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise OcrUnavailableError(f"the Vision helper did not compile within {_TIMEOUT_S} seconds") from exc
             if built.returncode != 0:
                 raise OcrUnavailableError(f"the Vision helper did not compile: {built.stderr.strip()[:200]}")
         return binary
@@ -71,9 +74,12 @@ class AppleVisionOcr:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "page.png"
             path.write_bytes(png)
-            done = subprocess.run(  # noqa: S603 - the program was built from the script in this package
-                [str(program), str(path)], capture_output=True, text=True, timeout=_TIMEOUT_S, check=False
-            )
+            try:
+                done = subprocess.run(  # noqa: S603 - the program was built from the script in this package
+                    [str(program), str(path)], capture_output=True, text=True, timeout=_TIMEOUT_S, check=False
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise OcrUnavailableError(f"Vision OCR timed out after {_TIMEOUT_S} seconds") from exc
         if done.returncode != 0:
             raise OcrUnavailableError(f"Vision failed: {done.stderr.strip()[:200]}")
         return parse_json(done.stdout)

@@ -101,6 +101,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An OCR engine that runs past its time limit (Tesseract 120 seconds, Apple Vision 300 seconds to compile its helper
+  or to read a page) no longer stops the ingest with an unhandled error. It counts as unavailable: the picture is
+  kept, a warning names the page, and the page goes to the review queue.
 - The HTTP API answers a request with no bearer token with the reason `no token` and a challenge without an error
   code (RFC 6750), instead of `missing claim`.
 - Hidden text (hidden HTML elements, comments, notes) could share a chunk with visible text, which made it

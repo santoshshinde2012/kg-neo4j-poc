@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import io
 import json
+import subprocess
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from fpdf import FPDF
@@ -203,6 +205,26 @@ def test_ocr_output_parsers_and_engine_availability(monkeypatch: pytest.MonkeyPa
         NoOcr().read(b"")
 
 
+@pytest.mark.parametrize(
+    ("compiled", "message"),
+    [(False, "did not compile within"), (True, "OCR timed out after")],
+)
+def test_apple_vision_reports_timeouts_as_unavailable(
+    compiled: bool, message: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(AppleVisionOcr, "available", lambda _: True)
+    monkeypatch.setattr("kg_poc.adapters.docint.apple_vision.tempfile.gettempdir", lambda: str(tmp_path))
+    if compiled:
+        monkeypatch.setattr(AppleVisionOcr, "_program", lambda _: tmp_path / "vision-helper")
+
+    def timeout(cmd: list[str], *, timeout: int, **_: object) -> NoReturn:
+        raise subprocess.TimeoutExpired(cmd, timeout)
+
+    monkeypatch.setattr("kg_poc.adapters.docint.apple_vision.subprocess.run", timeout)
+    with pytest.raises(OcrUnavailableError, match=message):
+        AppleVisionOcr().read(b"sample")
+
+
 def test_the_ocr_engine_follows_the_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ocr_for(Settings(ocr_engine="none")).name == "none"
     assert ocr_for(Settings(ocr_engine="tesseract")).name == "tesseract"
@@ -304,3 +326,15 @@ def test_the_pipeline_turns_the_mixed_pdf_into_chunks_with_the_chart_numbers(tmp
     assert "EU 4.5" in figure_chunk.text
     assert any("Renewal notice must be given 90 days" in c.text for c in build.chunks)
     assert {m for k, m in doc.metadata if k == "footer"} == {"Confidential - Page 1"}
+
+
+def test_tesseract_reports_a_timeout_as_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    png = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(png, format="PNG")
+
+    def timeout(cmd: list[str], *, timeout: int, **_: object) -> NoReturn:
+        raise subprocess.TimeoutExpired(cmd, timeout)
+
+    monkeypatch.setattr("kg_poc.adapters.docint.tesseract.subprocess.run", timeout)
+    with pytest.raises(OcrUnavailableError, match="tesseract timed out after"):
+        TesseractOcr(binary="/usr/bin/false").read(png.getvalue())
