@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
 from kg_poc.adapters.docint.ollama_judge import OllamaJudge
@@ -24,9 +25,10 @@ from kg_poc.docint.qa.ports import (
     CypherRunner,
     GeneralKnowledge,
     PathHandler,
+    QuestionRouter,
 )
 from kg_poc.docint.qa.rewriter import RuleRewriter
-from kg_poc.docint.qa.router import RuleRouter
+from kg_poc.docint.qa.router import FixedRouter, RuleRouter
 from kg_poc.docint.qa.service import DocQuestionAnswerer
 from kg_poc.docint.qa.statistics import CorpusStatistics
 from kg_poc.docint.qa.writer import ClaimChecker, ExtractiveWriter
@@ -41,6 +43,7 @@ class QaServices:
     answerer: DocQuestionAnswerer
     docs: DocStore
     judge: FaithfulnessJudge  # judges each claim against its cited evidence in `docs ask-eval`
+    baselines: Mapping[str, DocQuestionAnswerer] = field(default_factory=dict)  # `docs answer-baseline`
 
 
 def build_qa_services(
@@ -68,22 +71,34 @@ def build_qa_services(
         SheetHandler(docs),
         BigPictureHandler(communities),
     )
-    answerer = DocQuestionAnswerer(
-        access=access,
-        router=RuleRouter(),
-        handlers=handlers,
-        writer=writer,
-        checker=ClaimChecker(),
-        policy=LadderPolicy(),
-        conflicts=VersionConflicts(),
-        ambiguity=DocumentAmbiguity(),
-        statistics=CorpusStatistics(docs),
-        focus=TitleFocus(),
-        rewriter=RuleRewriter(),
-        general=general,
-        observer=observer,
-    )
+
+    def answerer_with(
+        router: QuestionRouter, paths: tuple[PathHandler, ...], watching: AnswerObserver | None
+    ) -> DocQuestionAnswerer:
+        return DocQuestionAnswerer(
+            access=access,
+            router=router,
+            handlers=paths,
+            writer=writer,
+            checker=ClaimChecker(),
+            policy=LadderPolicy(),
+            conflicts=VersionConflicts(),
+            ambiguity=DocumentAmbiguity(),
+            statistics=CorpusStatistics(docs),
+            focus=TitleFocus(),
+            rewriter=RuleRewriter(),
+            general=general,
+            observer=watching,
+        )
+
+    answerer = answerer_with(RuleRouter(), handlers, observer)
+    plain = FixedRouter("simple_fact", "baseline: plain search, graph off")
+    baselines = {  # the baselines are not audited: they are measurements, not answers anyone reads
+        "vector only": answerer_with(plain, (SimpleFactHandler(docs, search.service, "vector"),), None),
+        "hybrid search": answerer_with(plain, (SimpleFactHandler(docs, search.service, "hybrid"),), None),
+        "graph and search": answerer,
+    }
     judge: FaithfulnessJudge = (
         OllamaJudge(settings.judge_model, settings.ollama_url) if settings.judge_model else LexicalJudge()
     )
-    return QaServices(answerer, docs, judge)
+    return QaServices(answerer, docs, judge, baselines)

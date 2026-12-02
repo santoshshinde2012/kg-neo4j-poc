@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs answer-baseline` asks the golden questions with the graph off (vector only, hybrid search) and on, and reports
+  how many each answers as expected and their faithfulness, so the value of the graph is measured per corpus.
 - `docs ocr-quality` scores the OCR confidence of every stored page with text read from a picture or scan (weighted by
   words), marks the pages below 0.6 for review, and exits 1 with `--strict` when there are any.
 - Optional model-written chunk context (contextual retrieval): `KG_CONTEXT_MODEL` asks a local Ollama model during

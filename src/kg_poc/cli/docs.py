@@ -15,6 +15,7 @@ from kg_poc.docint.graph.evaluation import evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
 from kg_poc.docint.ops import ocr_quality
 from kg_poc.docint.ops.ocr_quality import DEFAULT_FLOOR as OCR_FLOOR
+from kg_poc.docint.qa import baseline
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa import render as qa_render
 from kg_poc.docint.search import report as search_report
@@ -87,9 +88,12 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
 
 
 def _add_measure_parsers(ds: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    """Add the commands that measure the stored corpus: vector recall and OCR quality."""
+    """Add the commands that measure the stored corpus: vector recall, OCR quality and the answer baseline."""
     _add_vector_recall_parser(ds)
     _add_ocr_quality_parser(ds)
+    base = ds.add_parser("answer-baseline", help="the golden questions with the graph off (vector, hybrid) and on")
+    base.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    add_requester_arguments(base)
 
 
 def _add_vector_recall_parser(ds: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -201,6 +205,15 @@ def _ocr_quality(args: argparse.Namespace, app: App) -> int:
     return 1 if args.strict and ocr_quality.below(pages, args.below) else 0
 
 
+def _answer_baseline(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs answer-baseline`: is the graph worth it on these questions."""
+    path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "answers.json"
+    qa = app.docint.qa
+    configs = baseline.compare(qa.baselines, qa_eval.load(path), requester_from(args), qa.judge)
+    print(baseline.render(configs))
+    return 0
+
+
 def _ask(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask`: answer a question over the documents."""
     answer = app.docint.qa.answerer.ask(args.question, as_of=args.as_of, requester=requester_from(args))
@@ -237,6 +250,7 @@ DOCS_HANDLERS: dict[str, DocsHandler] = {
     "search-eval": _search_eval,
     "vector-recall": _vector_recall,
     "ocr-quality": _ocr_quality,
+    "answer-baseline": _answer_baseline,
     "ask": _ask,
     "ask-eval": _ask_eval,
     **{action: _ops_handler(action) for action in OPS_ACTIONS},
