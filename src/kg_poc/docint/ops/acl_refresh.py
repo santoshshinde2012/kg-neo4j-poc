@@ -48,6 +48,11 @@ class AclRefresh:
     unresolved: tuple[str, ...]  # group rules no identity-provider group grants
     applied: bool
 
+    @property
+    def in_sync(self) -> bool:
+        """Whether every stored document's rules already match the source (no drift)."""
+        return not self.changes
+
 
 class AclRefresher:
     """Compares the stored access rules with the source and applies the differences."""
@@ -99,6 +104,14 @@ class AclRefresher:
                 )
         unresolved = unresolved_groups(acls, self._resolves)
         return AclRefresh(tuple(changes), unchanged, tuple(missing), unresolved, applied=not dry_run)
+
+
+def check_line(result: AclRefresh, folder: Path) -> str:
+    """The one-line outcome of ``docs acl-refresh --check``: in sync, or how many documents drifted and what to run."""
+    if result.in_sync:
+        return "in sync: the stored access rules match the source"
+    count = len(result.changes)
+    return f"drift: {count} stored document(s) differ from the source; run ./run.sh docs acl-refresh {folder}"
 
 
 def render(result: AclRefresh) -> str:
