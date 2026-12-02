@@ -406,6 +406,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search; empty means the local embedding model when `KG_MODELS` allows it, else the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations; empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers from the evidence (every claim is still checked); empty means the extractive writer |
+| `KG_JUDGE_MODEL` | empty | an Ollama model that judges faithfulness in evaluation; empty means the deterministic lexical judge (also its fallback) |
 | `KG_MALWARE_SCANNER` | `auto` | the scan at the front door: `auto` uses ClamAV when `clamscan` is installed, `clamav` requires it (an unscannable file is held), `signature` keeps only the local signature check, `stub` scans nothing (tests) |
 | `KG_SPEND_CAP` | empty | a limit in US dollars: `docs ingest` and `docs reingest` stop before they start (exit status 3) when their estimated cost, from the cost per 1,000 pages that earlier ingests measured, is over it; empty means no cap |
 | `KG_COMMUNITIES` | `auto` | `auto` and `leiden` group communities with the Leiden algorithm of Neo4j Graph Data Science (memory backend: plain-Python Louvain); `louvain` forces the plain-Python method on Neo4j too |

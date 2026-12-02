@@ -4,3 +4,4 @@ Answer quality over 5 answered golden questions (3 name a document)
   context precision  1.00
   context recall     1.00
   answer relevance   0.83
+  judged faithful    1.00 (lexical judge)

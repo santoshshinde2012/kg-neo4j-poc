@@ -61,7 +61,7 @@ Release actions:
 | `./run.sh docs search-eval` | `[<questions>]`, `--user`, `--group` | the same questions with and without the where-am-I line, in every mode |
 | `./run.sh docs redact` | `<text>` | show what personal-data masking does to a text (nothing is stored) |
 | `./run.sh docs ask` | `<question>`, `--as-of`, `--json`, `--user`, `--group` | answer a question from the stored corpus, with sources and a rung label |
-| `./run.sh docs ask-eval` | `[<questions>]`, `--user`, `--group` | run the golden questions (including ones with no answer) and score them. A question may name the person it is asked as (`as`) and words that must not appear anywhere in the answer or its sources (`excludes`) |
+| `./run.sh docs ask-eval` | `[<questions>]`, `--min-faithfulness`, `--user`, `--group` | run the golden questions (including ones with no answer) and score them, with the faithfulness of their claims (exit 1 below `--min-faithfulness` when given). A question may name the person it is asked as (`as`) and words that must not appear anywhere in the answer or its sources (`excludes`) |
 | `./run.sh docs audit` | `--action` | the audit trail: who asked, ingested, deleted or decided, and when |
 | `./run.sh docs gaps` | `--days`, `--all` | questions the system could not answer, with the reason; the weekly review |
 | `./run.sh docs gap-close` | `<gap_id>` | close a gap entry once the missing document was added or the question fixed |

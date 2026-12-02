@@ -2070,6 +2070,7 @@ Answer evaluation (golden questions)
 
 6 of 6 as expected
 1 declined (the set holds questions with no answer on purpose)
+faithfulness 1.000 over 6 claims (judge: lexical)
 ```
 
 Quality of the answers (faithfulness, context precision and recall, answer relevance) and the canary questions, which are
@@ -2087,6 +2088,7 @@ Answer quality over 5 answered golden questions (3 name a document)
   context precision  1.00
   context recall     1.00
   answer relevance   0.83
+  judged faithful    1.00 (lexical judge)
 ```
 
 ```bash

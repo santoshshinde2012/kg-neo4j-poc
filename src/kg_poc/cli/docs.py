@@ -55,6 +55,9 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     add_requester_arguments(ask)
     aev = ds.add_parser("ask-eval", help="run the golden questions (including ones with no answer) and score them")
     aev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/answers.json)")
+    aev.add_argument(
+        "--min-faithfulness", type=float, default=None, help="also exit 1 when the mean faithfulness is below this"
+    )
     add_requester_arguments(aev)
     add_ops_parser(ds)
     graph = ds.add_parser("graph", help="entities, mentions and links found in the stored corpus")
@@ -184,9 +187,11 @@ def _ask(args: argparse.Namespace, app: App) -> int:
 def _ask_eval(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask-eval`: run the golden questions and score them."""
     path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "answers.json"
-    results = qa_eval.run(app.docint.ops.evaluator, qa_eval.load(path), requester_from(args))
+    results = qa_eval.run(app.docint.ops.evaluator, qa_eval.load(path), requester_from(args), app.docint.qa.judge)
     print(qa_eval.render(results))
-    return 0 if all(r.passed for r in results) else 1
+    faithful = qa_eval.faithfulness_of(results)
+    too_low = args.min_faithfulness is not None and faithful is not None and faithful < args.min_faithfulness
+    return 0 if all(r.passed for r in results) and not too_low else 1
 
 
 def _ops_handler(action: str) -> DocsHandler:
