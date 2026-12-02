@@ -10,6 +10,7 @@ from kg_poc.docint.search.indexing import ChunkIndexer
 from kg_poc.docint.search.matching import IndexMatchedEmbedder, indexed_model
 from kg_poc.docint.search.memory_index import InMemoryChunkIndex
 from kg_poc.docint.search.ports import ChunkBackend, ChunkEmbedder, ChunkVectors, Reranker, Retriever
+from kg_poc.docint.search.recall import VectorRecall
 from kg_poc.docint.search.retrievers import FusedRetriever, KeywordRetriever, RerankedRetriever, VectorRetriever
 from kg_poc.docint.search.service import SearchService
 from kg_poc.wiring.docint_models import ModelKit
@@ -23,6 +24,7 @@ class SearchServices:
     service: SearchService
     variants: Variants  # the same strategies with and without the where-am-I line, for the measurement
     docs: DocStore
+    recall: VectorRecall  # the vector index measured against an exhaustive search (`docs vector-recall`)
 
 
 def retrievers_for(backend: ChunkBackend, embedder: ChunkEmbedder, reranker: Reranker) -> dict[str, Retriever]:
@@ -55,4 +57,5 @@ def build_search_services(docs: DocStore, backend: ChunkBackend, kit: ModelKit) 
         SearchService(docs, retrievers_for(backend, questions, kit.reranker)),
         variants,
         docs,
+        VectorRecall(questions, backend, backend),
     )

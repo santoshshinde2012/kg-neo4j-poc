@@ -57,6 +57,7 @@ Release actions:
 | `./run.sh docs check` | none | integrity rules for the stored corpus (exit 1 if one is broken) |
 | `./run.sh docs index` | none | embed the stored chunks and fill the vector index (saves the model name per chunk) |
 | `./run.sh docs search` | `<query>`, `--mode {keyword,vector,hybrid,rerank}`, `--limit`, `--as-of`, `--user`, `--group` | find chunks: keyword, vector, hybrid (rank fusion) or rerank (default) |
+| `./run.sh docs vector-recall` | `[<questions>]`, `--k N`, `--min R` | recall at k of the vector index against an exhaustive search; exit 1 when the mean is below `--min` (default 0.9) |
 | `./run.sh docs search-eval` | `[<questions>]`, `--user`, `--group` | the same questions with and without the where-am-I line, in every mode |
 | `./run.sh docs redact` | `<text>` | show what personal-data masking does to a text (nothing is stored) |
 | `./run.sh docs ask` | `<question>`, `--as-of`, `--json`, `--user`, `--group` | answer a question from the stored corpus, with sources and a rung label |

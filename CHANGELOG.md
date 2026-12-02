@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs vector-recall` measures recall at k of the vector index against an exhaustive search of the same vectors, and
+  `KG_VECTOR_QUANTIZATION` (`binary`, `scalar` or `none`) sets the index quantization explicitly. `docs index` rebuilds
+  the index when the setting changes, so a Neo4j upgrade can no longer change it silently.
 - `docs/research/knowledge-graph-challenges.md`: the current challenges of a Neo4j knowledge graph in fourteen areas,
   best practice with a source for each, how this POC covers it, and what is genuinely new in 2025-2026.
 - `./run.sh deps-audit` checks every package in `uv.lock` (all groups) for known vulnerabilities with a pinned

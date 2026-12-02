@@ -46,6 +46,7 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_OLLAMA_URL` | `http://localhost:11434` | where Ollama listens. Must be an http or https address with a host name |
 | `KG_OLLAMA_TIMEOUT` | `180` | seconds one model call may take before it counts as failed; must be above 0 |
 | `KG_OLLAMA_RETRIES` | `2` | tries after the first for a failure that may pass: no connection, a timeout, HTTP 429 or 5xx, with the wait doubling from 1 second. A rejected request (4xx) is never repeated. 0 turns retries off |
+| `KG_VECTOR_QUANTIZATION` | `binary` | the quantization of the Neo4j vector index: `binary` (rescored, the Neo4j default since 2026.09), `scalar` or `none`. `docs index` rebuilds the index when it differs; measure the effect with `docs vector-recall` |
 | `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search. Empty means the local embedding model when `KG_MODELS` allows it, else the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations. Empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers. Every claim is still checked against the evidence. Empty means the extractive writer |

@@ -28,7 +28,7 @@ class ChunkVectors(Protocol):
     """Where vectors are kept."""
 
     def ensure_index(self, dimensions: int) -> None:
-        """Nothing to create in memory."""
+        """Create the vector index for vectors of this length, when the store has one."""
 
     def store(self, vectors: Mapping[str, tuple[float, ...]]) -> None:
         """Store the embedding vectors by chunk id."""
@@ -47,7 +47,19 @@ class ChunkSearcher(Protocol):
         """Return the chunks that best match the words, honoring the filter."""
 
 
-class ChunkBackend(ChunkVectors, ChunkSearcher, Protocol):
+class ExactVectorSearch(Protocol):
+    """An exhaustive nearest-neighbor search: the ground truth an approximate (quantized) index is measured against."""
+
+    def exact_vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]:
+        """Return the chunks nearest to the vector by comparing it with every stored vector, honoring the filter."""
+        ...
+
+    def index_config(self) -> Mapping[str, str]:
+        """Describe the vector index (quantization and search expansion), for the recall report."""
+        ...
+
+
+class ChunkBackend(ChunkVectors, ChunkSearcher, ExactVectorSearch, Protocol):
     """A store that keeps vectors and can search them and the text: one implementation per backend."""
 
 
