@@ -166,6 +166,7 @@ version.
 | `./run.sh docs audit`, `gaps`, `gap-close`, `report`, `feedback`, `metrics`, `quality`, `canary`, `compare`, `delete` | the audit trail, the gap log with a weekly review, one-tap reports, metrics, answer quality, canary questions, compare with the last good run, and a delete that removes what only that file supported; see [docs/running.md](running.md) |
 | `./run.sh models [install\|status\|test]` | optional local models: install the libraries and download the pinned embedding, re-ranking and name models, show what is in place, or run the tests that load them |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
+| `./run.sh tls-certs [folder]` | make a local CA and a localhost certificate and key for the optional TLS profile ([operations guide](operations.md#tls-for-bolt-and-the-api-optional)) |
 | `./run.sh backup [file]` | stop Neo4j, save the demo volume to a `.tar.gz` (default `backups/`), start Neo4j again ([operations guide](operations.md#backup-and-restore)) |
 | `./run.sh restore <file> --yes` | replace the demo volume with a backup; refuses to run without `--yes` |
 | `./run.sh help` | every command with a one-line description, the exit status convention and where settings come from |
@@ -389,6 +390,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `NEO4J_URI` | `bolt://localhost:17687` | demo database (follows `NEO4J_BOLT_PORT` when unset) |
 | `NEO4J_USER` / `NEO4J_DATABASE` | `neo4j` / `neo4j` | login and database name the CLI uses |
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers). At least 8 characters; the default is refused for any Neo4j that is not on this machine |
+| `NEO4J_CA_FILE` | empty | a CA certificate: Bolt is encrypted and the server certificate checked against it |
 | `NEO4J_CONNECT_TIMEOUT` / `NEO4J_CONNECT_RETRIES` / `NEO4J_RETRY_SECONDS` | `10` / `3` / `15` | seconds to open a connection, start-up attempts with backoff, seconds a transaction is retried after a transient error |
 | `KG_AUTH_PROFILE` | `dev` | which Keycloak setup `./run.sh auth` uses: `dev` (development mode) or `prod` (production mode on PostgreSQL) |
 | `KEYCLOAK_PORT` / `KEYCLOAK_TEST_PORT` / `KEYCLOAK_PROD_TEST_PORT` | `18080` / `18081` / `18082` | host ports of Keycloak, of the throwaway `keycloak-test` and of the throwaway `auth-prod` copy, bound to 127.0.0.1 |
@@ -415,6 +417,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_MODELS` | `auto` | `auto` uses the local models when they are installed and downloaded, else the offline fallbacks; `local` requires them; `offline` never loads them |
 | `KG_MODELS_DIR` | `.models/` | where `./run.sh models` puts the downloaded model files |
 | `KG_MEMBERSHIP` / `KG_MEMBERSHIP_TTL` / `KG_SYNC_CLIENT_ID` | `token` / `30` / `kgpoc-sync` | group changes by token expiry, or `live` from Keycloak with a short cache, read by the service account |
+| `KG_API_TLS_CERT` / `KG_API_TLS_KEY` | empty / empty | a certificate and key: the API serves HTTPS |
 | `KG_API_HOST` / `KG_API_PORT` / `KG_API_RATE` / `KG_API_TIMEOUT` / `KG_API_MAX_BODY` / `KG_API_CONCURRENCY` | `127.0.0.1` / `18000` / `60` / `30` / `16384` / `2` | the HTTP API: listen address, port, per-user rate, time limit, body limit and parallel questions |
 | `KG_AUTH` / `KG_PRINCIPAL_MAP` | `auto` / empty | where the requester comes from (`auto`, `oidc` or `stated`), and an optional file mapping source groups to Keycloak group paths ([sign-in](sign-in.md)) |
 | `KG_USER` / `KG_GROUPS` | empty | who is asking, stated and unverified: a user name and a comma-separated list of groups, for `docs ask`, `search` and the evaluations; `--user` and `--group` win over them. Without a user those commands stop with exit status 2 |

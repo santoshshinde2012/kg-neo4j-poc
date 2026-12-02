@@ -22,7 +22,9 @@ def run_serve(args: argparse.Namespace, app: App) -> int:
     """Serve until interrupted."""
     host = args.host or app.settings.api_host
     port = args.port or app.settings.api_port
-    print(f"kgpoc API on http://{host}:{port} (issuer {app.settings.oidc_issuer}); Ctrl-C stops it")
+    s = app.settings
+    scheme = "https" if s.api_tls_cert else "http"
+    print(f"kgpoc API on {scheme}://{host}:{port} (issuer {s.oidc_issuer}); Ctrl-C stops it")
     uvicorn.run(
         build_api(app),
         host=host,
@@ -32,5 +34,7 @@ def run_serve(args: argparse.Namespace, app: App) -> int:
         proxy_headers=False,
         timeout_keep_alive=5,
         limit_concurrency=64,
+        ssl_certfile=s.api_tls_cert or None,
+        ssl_keyfile=s.api_tls_key or None,
     )
     return 0

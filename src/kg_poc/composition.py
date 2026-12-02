@@ -184,6 +184,7 @@ def build_app(
                     settings.neo4j_connect_timeout,
                     settings.neo4j_connect_retries,
                     settings.neo4j_retry_seconds,
+                    settings.neo4j_ca_file,
                 )
             )
         used = cast("Driver", TracingDriver(driver, trace)) if driver is not None and trace is not None else driver

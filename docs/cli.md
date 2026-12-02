@@ -130,6 +130,7 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 | `./run.sh integration` | start the throwaway test container, run the integration tests, remove it |
 | `./run.sh test` | check, unit and integration in one go |
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table (resets the demo data) |
+| `./run.sh tls-certs [FOLDER]` | make a local CA and a localhost certificate and key for the optional TLS profile (default `.state/tls`, ignored by git) |
 | `./run.sh backup [FILE]` | stop Neo4j, save the demo volume to a `.tar.gz`, start Neo4j again |
 | `./run.sh restore FILE --yes` | replace the demo volume with a backup |
 | `./run.sh models [install]` | install the model libraries and download the pinned embedding, re-ranking and name models (optional) |
