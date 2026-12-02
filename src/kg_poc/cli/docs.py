@@ -18,6 +18,8 @@ from kg_poc.docint.qa import render as qa_render
 from kg_poc.docint.search import report as search_report
 from kg_poc.docint.search.evaluation import compare_context, load_questions
 from kg_poc.docint.search.evaluation import render as render_search_eval
+from kg_poc.docint.search.recall import DEFAULT_FLOOR, DEFAULT_K
+from kg_poc.docint.search.recall import render as render_recall
 from kg_poc.wiring.docint_graph import GraphServices
 
 
@@ -43,6 +45,7 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     sev = ds.add_parser("search-eval", help="the same questions with and without the where-am-I line, in every mode")
     sev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
     add_requester_arguments(sev)
+    _add_vector_recall_parser(ds)
     red = ds.add_parser("redact", help="show what personal-data masking does to a text (nothing is stored)")
     red.add_argument("text")
     ask = ds.add_parser("ask", help="answer a question from the stored corpus, with sources and a rung label")
@@ -76,6 +79,16 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "gold", nargs="?", help="a JSON file of marked mentions (default: data/docint/gold/entities.json)"
     )
     gs.add_parser("prune", help="remove mentions, entities and facts whose evidence chunk is gone")
+
+
+def _add_vector_recall_parser(ds: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add `docs vector-recall`."""
+    vrc = ds.add_parser(
+        "vector-recall", help="recall at k of the vector index against an exhaustive search (exit 1 below the floor)"
+    )
+    vrc.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
+    vrc.add_argument("--k", type=int, default=DEFAULT_K, help=f"nearest chunks to compare (default {DEFAULT_K})")
+    vrc.add_argument("--min", type=float, default=DEFAULT_FLOOR, help=f"lowest mean recall (default {DEFAULT_FLOOR})")
 
 
 def _data_dir(app: App) -> Path:
@@ -152,6 +165,15 @@ def _search_eval(args: argparse.Namespace, app: App) -> int:
     return 0
 
 
+def _vector_recall(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs vector-recall`: how much the approximate (quantized) vector index loses."""
+    path = Path(args.questions) if args.questions else _data_dir(app) / "docint" / "gold" / "search.json"
+    questions, _k = load_questions(path)
+    report = app.docint.search.recall.measure([q.text for q in questions], args.k)
+    print(render_recall(report, args.min))
+    return 0 if report.mean >= args.min else 1
+
+
 def _ask(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask`: answer a question over the documents."""
     answer = app.docint.qa.answerer.ask(args.question, as_of=args.as_of, requester=requester_from(args))
@@ -184,6 +206,7 @@ DOCS_HANDLERS: dict[str, DocsHandler] = {
     "index": _index,
     "search": _search,
     "search-eval": _search_eval,
+    "vector-recall": _vector_recall,
     "ask": _ask,
     "ask-eval": _ask_eval,
     **{action: _ops_handler(action) for action in OPS_ACTIONS},

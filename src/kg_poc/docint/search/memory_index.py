@@ -52,6 +52,14 @@ class InMemoryChunkIndex:
         ]
         return sorted((h for h in scored if h.score > 0), key=lambda h: (-h.score, h.chunk.id))[:limit]
 
+    def exact_vector_hits(self, vector: tuple[float, ...], limit: int, flt: SearchFilter) -> list[Hit]:
+        """In memory every vector search is exhaustive already."""
+        return self.vector_hits(vector, limit, flt)
+
+    def index_config(self) -> Mapping[str, str]:
+        """There is no approximate index in memory."""
+        return {"index": "in memory (exact)"}
+
     def text_hits(self, query: str, limit: int, flt: SearchFilter) -> list[Hit]:
         """Return the chunks that best match the words, honoring the filter."""
         wanted = set(tokens(query))

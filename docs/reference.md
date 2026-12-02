@@ -402,6 +402,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_OCR` | `auto` | text from scans and pictures: `auto` picks Apple Vision on a Mac, else Tesseract, else none; or name `tesseract`, `apple-vision` (macOS) or `none` |
 | `KG_OLLAMA_TIMEOUT` / `KG_OLLAMA_RETRIES` | `180` / `2` | seconds one model call may take, and the tries after the first for a failure that may pass (no connection, timeout, 429, 5xx) |
 | `KG_VISION_MODEL` / `KG_OLLAMA_URL` | empty / `http://localhost:11434` | an Ollama vision model that reads charts in pictures; empty means off |
+| `KG_VECTOR_QUANTIZATION` | `binary` | the Neo4j vector index quantization: `binary` (rescored), `scalar` or `none`; measure it with `docs vector-recall` |
 | `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search; empty means the local embedding model when `KG_MODELS` allows it, else the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations; empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers from the evidence (every claim is still checked); empty means the extractive writer |

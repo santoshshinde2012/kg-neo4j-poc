@@ -211,3 +211,49 @@ def test_neo4j_community_store_meets_the_community_contract(driver: Driver) -> N
     check_community_store_contract(store, ("e1", "e2", "e3", "e4"))
     store.replace([])
     driver.execute_query("MATCH (n:Entity) DETACH DELETE n")
+
+
+@pytest.mark.parametrize(("quantization", "floor"), [("none", 0.95), ("scalar", 0.9), ("binary", 0.85)])
+def test_neo4j_vector_recall_per_quantization(driver: Driver, quantization: str, floor: float) -> None:
+    import random
+
+    from kg_poc.adapters.neo4j_docint import Neo4jDocStore
+    from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
+    from kg_poc.docint.search.recall import VectorRecall
+    from tests.contracts.docstore_contract import sample_build
+
+    docs = Neo4jDocStore(driver)
+    docs.reset_all()
+    docs.ensure_schema()
+    docs.write(sample_build())
+    driver.execute_query(
+        "MATCH (c:Chunk) WITH c ORDER BY c.id LIMIT 1 UNWIND range(1, 600) AS i "
+        "CREATE (n:Chunk) SET n = c {.*, id: c.id + ':synthetic' + toString(i)}"
+    )
+    ids = [r["id"] for r in driver.execute_query("MATCH (c:Chunk) RETURN c.id AS id ORDER BY id").records]
+    rng = random.Random(7)  # noqa: S311 - reproducible test vectors, not a secret
+
+    def unit(n: int) -> tuple[float, ...]:
+        v = [rng.gauss(0.0, 1.0) for _ in range(n)]
+        norm = sum(x * x for x in v) ** 0.5
+        return tuple(x / norm for x in v)
+
+    searcher = Neo4jChunkSearcher(driver, quantization=quantization)
+    searcher.reset_all()
+    searcher.ensure_index(64)
+    searcher.store({cid: unit(64) for cid in ids})
+    driver.execute_query("CALL db.awaitIndexes(120)")
+
+    class Probe:
+        name = "probe"
+        dimensions = 64
+
+        def embed(self, text: str) -> tuple[float, ...]:  # noqa: ARG002
+            return unit(64)
+
+    report = VectorRecall(Probe(), searcher, searcher).measure([f"q{i}" for i in range(30)], k=10)
+    assert report.config["quantization"] == quantization
+    print(f"{quantization}: mean recall@10 {report.mean:.3f}, lowest {report.lowest:.3f}")  # noqa: T201
+    assert report.mean >= floor
+    searcher.reset_all()
+    docs.reset_all()

@@ -48,6 +48,12 @@ def check_chunk_search_contract(backend: ChunkBackend, docs: DocStore) -> None:
         assert hits
         assert {h.chunk.doc_id for h in hits} == {"ACME-SUPPLY@1"}
     assert all(h.chunk.section_id for h in backend.vector_hits(embedder.embed("notice"), 3, everything))
+    # the exhaustive search agrees with the index on a corpus this small, and honors the version filter
+    probe = embedder.embed("days written notice end the contract")
+    exact = backend.exact_vector_hits(probe, 3, everything)
+    assert [h.chunk.id for h in exact] == [h.chunk.id for h in backend.vector_hits(probe, 3, everything)]
+    assert {h.chunk.doc_id for h in backend.exact_vector_hits(probe, 10, only_v1)} == {"ACME-SUPPLY@1"}
+    assert backend.index_config()
     # indexing again changes nothing
     ChunkIndexer(docs, backend, embedder).index_all()
     assert len(backend.vector_hits(embedder.embed("notice"), 50, everything)) == len(

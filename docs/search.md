@@ -37,7 +37,26 @@ The vector size is learned from the model. If it differs from the index, `docs i
 
 `./run.sh models test` runs the golden questions (41 of 43 pass without Neo4j, the same two counting questions need it) and the 86 red-team cases on the real models too. They pass with unchanged thresholds. They found one real problem on the way: the small name model takes product names such as "Omega Bolt" and defined terms such as "the Supplier" for people, which erased words a question needed. Names are therefore looked for in prose and in person columns only, and a name that follows an article, ends in a company word or is a part of a document (Annex B) is left alone.
 
-The vector index is created with the server's defaults. On the Neo4j used here, that means binary quantization; the POC does not measure recall with and without it.
+## Quantization and recall
+
+The vector index is approximate (HNSW) and quantized. Since Neo4j 2026.09 a new vector index defaults to binary
+quantization with rescoring (`vector.quantization.type` `binary`, search expansion 3.0), and before 2026.08 the
+default was `scalar`. So that an upgrade never changes it silently, `docs index` sets it explicitly from
+`KG_VECTOR_QUANTIZATION` (`binary`, the default, `scalar` or `none`) and rebuilds the index when the setting, like
+the vector size, differs from the index.
+
+```bash
+./run.sh docs vector-recall                       # recall at 5 against an exhaustive search (exit 1 below 0.9)
+./run.sh docs vector-recall --k 10 --min 0.95
+KG_VECTOR_QUANTIZATION=scalar ./run.sh docs index # rebuild with another quantization, then measure again
+```
+
+`docs vector-recall` embeds each question of `data/docint/gold/search.json`, takes the index's top k and the exact top
+k (the question compared with every stored vector, without the index), and reports the share of the exact top k the
+index returned, the questions below 1.0, the mean and the lowest. It prints only question text and numbers. The
+integration test `test_neo4j_vector_recall_per_quantization` builds the index three times over 630 random 64-number
+vectors; the last run measured a mean recall at 10 of 1.000 for `none`, 0.983 for `scalar` and 1.000 for rescored
+`binary`. On a small corpus every setting is close to exact; measure again on your own corpus before choosing.
 
 ## Does the where-am-I line help
 

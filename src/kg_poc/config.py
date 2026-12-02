@@ -27,6 +27,7 @@ CommunityMethod = Literal["auto", "leiden", "louvain"]
 ModelMode = Literal["auto", "local", "offline"]
 AuthMode = Literal["auto", "oidc", "stated"]
 MembershipMode = Literal["token", "live"]
+VectorQuantization = Literal["binary", "scalar", "none"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -41,6 +42,7 @@ COMMUNITY_METHODS: tuple[str, ...] = get_args(CommunityMethod)
 MODEL_MODES: tuple[str, ...] = get_args(ModelMode)
 AUTH_MODES: tuple[str, ...] = get_args(AuthMode)
 MEMBERSHIP_MODES: tuple[str, ...] = get_args(MembershipMode)
+VECTOR_QUANTIZATIONS: tuple[str, ...] = get_args(VectorQuantization)
 MIN_SECRET_LENGTH = 16
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
@@ -80,6 +82,7 @@ class Settings:
     ollama_timeout: float = 180.0  # seconds one model call may take
     ollama_retries: int = 2  # tries after the first, for failures that may pass (no connection, timeout, 429, 5xx)
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
+    vector_quantization: VectorQuantization = "binary"  # of the Neo4j vector index: binary (rescored), scalar or none
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
     malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
     pii: PiiMode = "on"  # mask personal data before any index sees the text
@@ -128,6 +131,9 @@ class Settings:
             vision_model=e.get("KG_VISION_MODEL", d.vision_model),
             ollama_url=e.get("KG_OLLAMA_URL", d.ollama_url),
             embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
+            vector_quantization=cast(
+                "VectorQuantization", e.get("KG_VECTOR_QUANTIZATION", d.vector_quantization).lower()
+            ),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
             oidc_issuer=e.get("KG_OIDC_ISSUER", d.oidc_issuer).rstrip("/"),
@@ -253,6 +259,7 @@ class Settings:
             ("KG_MODELS", self.models, MODEL_MODES),
             ("KG_AUTH", self.auth_mode, AUTH_MODES),
             ("KG_MEMBERSHIP", self.membership, MEMBERSHIP_MODES),
+            ("KG_VECTOR_QUANTIZATION", self.vector_quantization, VECTOR_QUANTIZATIONS),
         )
         return [
             f"{name} is '{value}'; use one of {', '.join(known)}"

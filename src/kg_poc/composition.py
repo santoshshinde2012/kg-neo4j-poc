@@ -248,7 +248,7 @@ class Neo4jBackend:
             registry=registry,
             docs=Neo4jDocStore(self._driver, db),
             entities=Neo4jEntityStore(self._driver, db),
-            chunk_search=Neo4jChunkSearcher(self._driver, db),
+            chunk_search=Neo4jChunkSearcher(self._driver, db, quantization=settings.vector_quantization),
             communities=Neo4jCommunityStore(self._driver, db),
             detector=_detector(settings, self._driver),
             health=Neo4jHealthProbe(self._driver, registry, db),
