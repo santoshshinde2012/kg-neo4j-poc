@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `KG_OTEL=otlp` sends spans over OTLP/HTTP (the optional `observability` group), and the `observability` compose
+  profile runs Jaeger on 127.0.0.1 to receive and show them.
 - `KG_JUDGE_MODEL=hhem` judges faithfulness with Vectara's HHEM-2.1-Open classifier, loaded lazily at a pinned
   revision from the `models` group, falling back to the lexical judge when it cannot be loaded.
 - `docs answer-baseline` asks the golden questions with the graph off (vector only, hybrid search) and on, and reports

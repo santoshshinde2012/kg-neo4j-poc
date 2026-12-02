@@ -50,7 +50,7 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_EMBED_MODEL` | empty | an Ollama embedding model for chunk search. Empty means the local embedding model when `KG_MODELS` allows it, else the hashing embedder |
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations. Empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers. Every claim is still checked against the evidence. Empty means the extractive writer |
-| `KG_OTEL` | `off` | OpenTelemetry traces and metrics for searches and model calls: `off`, or `console` (printed to stderr). See [operations.md](operations.md#traces-and-metrics) |
+| `KG_OTEL` | `off` | OpenTelemetry traces and metrics for searches and model calls: `off`, `console` (printed to stderr) or `otlp` (spans over OTLP/HTTP to OTEL_EXPORTER_OTLP_ENDPOINT, needs the `observability` group). See [operations.md](operations.md#traces-and-metrics) |
 | `KG_CONTEXT_MODEL` | empty | an Ollama model that writes a short context for every chunk at ingest (contextual retrieval), cached under `KG_STATE_DIR`. Empty means only the rule-written where-am-I line. See [search.md](search.md#model-written-chunk-context-optional) |
 | `KG_JUDGE_MODEL` | empty | an Ollama model that judges faithfulness in `docs ask-eval` and `docs quality` (temperature 0, JSON reply), or `hhem` for the local HHEM-2.1-Open classifier (needs `uv sync --group models`). Empty means the deterministic lexical judge, which is also the fallback when a reply cannot be read |
 | `KG_MALWARE_SCANNER` | `auto` | `auto` uses ClamAV only when a test scan succeeds, else the local signature check. `clamav` requires ClamAV and holds a file it cannot scan. `signature` keeps the local check only. `stub` scans nothing |
@@ -104,6 +104,8 @@ Keycloak runs from `docker-compose.yml` through profiles: `auth-dev` (developmen
 | `NEO4J_BOLT_PORT` | `17687` | host port for Bolt, bound to 127.0.0.1 |
 | `NEO4J_HTTP_PORT` | `17474` | host port for Neo4j Browser, bound to 127.0.0.1 |
 | `NEO4J_TEST_BOLT_PORT` | `17688` | Bolt port of the throwaway test database |
+| `JAEGER_UI_PORT` | `16686` | host port of the Jaeger web page in the `observability` profile |
+| `OTLP_HTTP_PORT` | `4318` | host port where the `observability` Jaeger receives OTLP/HTTP spans |
 | `NEO4J_TEST_HTTP_PORT` | `17475` | HTTP port of the throwaway test database |
 
 ## Integration tests
