@@ -113,8 +113,20 @@ class _Cursor:
         first = self.pending[0]
         last_para = next((b for b in reversed(self.pending) if b.kind is BlockKind.PARAGRAPH), None)
         self.carry = _last_sentence(last_para.text) if last_para and not last_para.hidden else ""
-        self.add_chunk(text, first.page, box=first.box, hidden=all(b.hidden for b in self.pending))
+        hidden = all(b.hidden for b in self.pending)
+        self.add_chunk(text, first.page, box=first.box, quality=_ocr_quality(self.pending), hidden=hidden)
         self.pending = []
+
+
+def _ocr_quality(blocks: Sequence[Block]) -> float | None:
+    """The OCR confidence of a chunk: weighted by words over its blocks, or None when no block was read by OCR.
+
+    A block that was not read by OCR counts as certain (1.0), so mixing in typed text never lowers the score.
+    """
+    if all(b.quality is None for b in blocks):
+        return None
+    weights = [(1.0 if b.quality is None else b.quality, max(len(b.text.split()), 1)) for b in blocks]
+    return round(sum(q * w for q, w in weights) / sum(w for _, w in weights), 3)
 
 
 def _last_sentence(text: str) -> str:
@@ -131,11 +143,25 @@ def _split_paragraph(block: Block, limit: int) -> list[Block]:
     current = ""
     for sentence in _SENTENCE.split(block.text):
         if current and len(current) + len(sentence) + 1 > limit:
-            parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser, hidden=block.hidden))
+            parts.append(
+                Block(
+                    block.kind,
+                    current,
+                    block.page,
+                    block.box,
+                    quality=block.quality,
+                    parser=block.parser,
+                    hidden=block.hidden,
+                )
+            )
             current = sentence
         else:
             current = f"{current} {sentence}".strip()
-    parts.append(Block(block.kind, current, block.page, block.box, parser=block.parser, hidden=block.hidden))
+    parts.append(
+        Block(
+            block.kind, current, block.page, block.box, quality=block.quality, parser=block.parser, hidden=block.hidden
+        )
+    )
     return parts
 
 

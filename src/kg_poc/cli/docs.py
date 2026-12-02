@@ -13,6 +13,8 @@ from kg_poc.docint import report as docint_report
 from kg_poc.docint.graph import report as graph_report
 from kg_poc.docint.graph.evaluation import evaluate, load_gold
 from kg_poc.docint.graph.evaluation import render as render_evaluation
+from kg_poc.docint.ops import ocr_quality
+from kg_poc.docint.ops.ocr_quality import DEFAULT_FLOOR as OCR_FLOOR
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa import render as qa_render
 from kg_poc.docint.search import report as search_report
@@ -45,7 +47,7 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     sev = ds.add_parser("search-eval", help="the same questions with and without the where-am-I line, in every mode")
     sev.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
     add_requester_arguments(sev)
-    _add_vector_recall_parser(ds)
+    _add_measure_parsers(ds)
     red = ds.add_parser("redact", help="show what personal-data masking does to a text (nothing is stored)")
     red.add_argument("text")
     ask = ds.add_parser("ask", help="answer a question from the stored corpus, with sources and a rung label")
@@ -84,6 +86,12 @@ def add_docs_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     gs.add_parser("prune", help="remove mentions, entities and facts whose evidence chunk is gone")
 
 
+def _add_measure_parsers(ds: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add the commands that measure the stored corpus: vector recall and OCR quality."""
+    _add_vector_recall_parser(ds)
+    _add_ocr_quality_parser(ds)
+
+
 def _add_vector_recall_parser(ds: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Add `docs vector-recall`."""
     vrc = ds.add_parser(
@@ -92,6 +100,15 @@ def _add_vector_recall_parser(ds: argparse._SubParsersAction[argparse.ArgumentPa
     vrc.add_argument("questions", nargs="?", help="a JSON file (default: data/docint/gold/search.json)")
     vrc.add_argument("--k", type=int, default=DEFAULT_K, help=f"nearest chunks to compare (default {DEFAULT_K})")
     vrc.add_argument("--min", type=float, default=DEFAULT_FLOOR, help=f"lowest mean recall (default {DEFAULT_FLOOR})")
+
+
+def _add_ocr_quality_parser(ds: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add `docs ocr-quality`."""
+    ocr = ds.add_parser("ocr-quality", help="OCR confidence per page for text read from pictures and scans")
+    ocr.add_argument(
+        "--below", type=float, default=OCR_FLOOR, help=f"pages under this score need review (default {OCR_FLOOR})"
+    )
+    ocr.add_argument("--strict", action="store_true", help="exit 1 when any page is below the floor")
 
 
 def _data_dir(app: App) -> Path:
@@ -177,6 +194,13 @@ def _vector_recall(args: argparse.Namespace, app: App) -> int:
     return 0 if report.mean >= args.min else 1
 
 
+def _ocr_quality(args: argparse.Namespace, app: App) -> int:
+    """Handle `docs ocr-quality`: which pages were read by OCR with low confidence."""
+    pages = ocr_quality.measure(app.docint.store)
+    print(ocr_quality.render(pages, args.below))
+    return 1 if args.strict and ocr_quality.below(pages, args.below) else 0
+
+
 def _ask(args: argparse.Namespace, app: App) -> int:
     """Handle `docs ask`: answer a question over the documents."""
     answer = app.docint.qa.answerer.ask(args.question, as_of=args.as_of, requester=requester_from(args))
@@ -212,6 +236,7 @@ DOCS_HANDLERS: dict[str, DocsHandler] = {
     "search": _search,
     "search-eval": _search_eval,
     "vector-recall": _vector_recall,
+    "ocr-quality": _ocr_quality,
     "ask": _ask,
     "ask-eval": _ask_eval,
     **{action: _ops_handler(action) for action in OPS_ACTIONS},

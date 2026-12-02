@@ -82,6 +82,10 @@ nothing is guessed.
 
 - Every OCR block carries a confidence from 0 to 1. A page whose mean confidence is below 0.6 is flagged as a weak
   scan.
+- Each chunk keeps that confidence (weighted by words; typed text counts as 1.0), so an answer that cites text read with
+  a confidence below 0.8 says the page was read from a picture. `./run.sh docs ocr-quality` scores every stored page that
+  has OCR text and marks the pages below 0.6 (`--below` to change it) for a check against the page image; `--strict`
+  exits 1 when any page is below, for a scheduled check.
 - Scanned or digital is decided per page, not per file.
 - A chart in a picture goes through a chain of readers. If `KG_VISION_MODEL` names a local Ollama vision model, it reads
   the chart first and its numbers are checked against the numbers OCR can see (confidence 0.9 when every number matches,
