@@ -13,6 +13,12 @@ x-neo4j: &neo4j
     NEO4J_server_memory_heap_initial__size: 512m
     NEO4J_server_memory_heap_max__size: 512m
     NEO4J_server_memory_pagecache_size: 256m
+    # Server-side guardrails: a transaction that runs longer than 300 s is stopped, one transaction may use at most
+    # 256 MB of heap and all running transactions together at most 384 MB, so a runaway query fails on its own
+    # instead of taking the heap. The application's own read timeout (5 s) and row cap stay the first line.
+    NEO4J_db_transaction_timeout: 300s
+    NEO4J_db_memory_transaction_max: 256m
+    NEO4J_db_memory_transaction_total_max: 384m
     # Graph Data Science (the Community Edition, bundled in the image, so nothing is downloaded): community detection
     # uses its Leiden algorithm. Only the gds procedures are unrestricted.
     NEO4J_PLUGINS: '["graph-data-science"]'

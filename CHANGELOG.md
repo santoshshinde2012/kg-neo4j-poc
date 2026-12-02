@@ -144,6 +144,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Neo4j now stops a runaway transaction on the server: a 300 s transaction timeout, 256 MB of heap per transaction
+  and 384 MB for all running transactions together (`docker-compose.yml`, see docs/operations.md).
 - `docs index` writes vectors to Neo4j 1,000 per transaction instead of all in one, so memory per transaction stays
   bounded on a large corpus.
 - Sign-in and API internals, behavior unchanged: one function (`auth.resolve.current_requester`) turns a checked

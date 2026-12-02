@@ -165,6 +165,12 @@ overhead), 2 CPUs, a 512 process limit, `no-new-privileges`, a 60 s stop grace p
 cleanly, and rotated logs. Ports bind to `127.0.0.1` only. Lower the heap and page cache in the same file on a small
 machine.
 
+Inside the database, three settings stop a runaway query on the server, whatever client sent it: a transaction is
+stopped after 300 s (`db.transaction.timeout`), one transaction may use at most 256 MB of heap
+(`db.memory.transaction.max`) and all running transactions together at most 384 MB
+(`db.memory.transaction.total.max`). A stopped transaction is rolled back and the client gets an error. The answering
+path has a tighter limit of its own (5 s and 100 rows). Raise the two memory settings with the heap.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/container-limits-dark.svg">
