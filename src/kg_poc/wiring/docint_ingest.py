@@ -8,6 +8,7 @@ from kg_poc.adapters.docint.apple_vision import AppleVisionOcr
 from kg_poc.adapters.docint.clamav import ClamAvScanner, clamav_ready
 from kg_poc.adapters.docint.converters import LibreOfficeConverter, TextutilConverter
 from kg_poc.adapters.docint.ollama_chart import OllamaVisionChart
+from kg_poc.adapters.docint.ollama_context import OllamaContextualizer
 from kg_poc.adapters.docint.process_guard import DirectGuard, ProcessGuard
 from kg_poc.adapters.docint.tesseract import TesseractOcr
 from kg_poc.config import Settings
@@ -16,6 +17,7 @@ from kg_poc.docint.archive import ZipExpander
 from kg_poc.docint.charts.chain import ChartChain
 from kg_poc.docint.charts.ocr_paired import OcrPairedChart
 from kg_poc.docint.charts.ports import ChartInterpreter
+from kg_poc.docint.contextual import ChunkContextualizer
 from kg_poc.docint.frontdoor import (
     FrontDoor,
     IntakeCheck,
@@ -157,6 +159,7 @@ def build_docint_pipeline(
     scanner: MalwareScanner | None = None,
     redactor: BlockRedactor | None = None,
     converters: Iterable[Converter] | None = None,
+    contextualizer: ChunkContextualizer | None = None,
 ) -> DocIntPipeline:
     """The default corpus pipeline.
 
@@ -182,7 +185,15 @@ def build_docint_pipeline(
         screen=InstructionScreen(),
         redactor=redactor or NoRedaction(),
         acl=source_acl(),
+        contextualizer=contextualizer,
     )
+
+
+def contextualizer_for(settings: Settings) -> ChunkContextualizer | None:
+    """An Ollama model that writes chunk context when KG_CONTEXT_MODEL is set (cached under KG_STATE_DIR), else none."""
+    if not settings.context_model:
+        return None
+    return OllamaContextualizer(settings.context_model, settings.ollama_url, settings.state_dir / "context-cache")
 
 
 def source_acl() -> ChainedAcl:

@@ -407,6 +407,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `KG_EXTRACT_MODEL` | empty | an Ollama model that extracts entities and relations; empty means the rule extractor |
 | `KG_ANSWER_MODEL` | empty | an Ollama model that writes answers from the evidence (every claim is still checked); empty means the extractive writer |
 | `KG_OTEL` | `off` | OpenTelemetry spans and metrics for searches and model calls: `off` or `console` (stderr) |
+| `KG_CONTEXT_MODEL` | empty | an Ollama model that writes a short context for every chunk at ingest (cached); empty means the rule-written line only |
 | `KG_JUDGE_MODEL` | empty | an Ollama model that judges faithfulness in evaluation; empty means the deterministic lexical judge (also its fallback) |
 | `KG_MALWARE_SCANNER` | `auto` | the scan at the front door: `auto` uses ClamAV when `clamscan` is installed, `clamav` requires it (an unscannable file is held), `signature` keeps only the local signature check, `stub` scans nothing (tests) |
 | `KG_SPEND_CAP` | empty | a limit in US dollars: `docs ingest` and `docs reingest` stop before they start (exit status 3) when their estimated cost, from the cost per 1,000 pages that earlier ingests measured, is over it; empty means no cap |

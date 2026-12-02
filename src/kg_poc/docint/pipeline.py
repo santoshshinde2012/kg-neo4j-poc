@@ -11,6 +11,7 @@ from typing import Protocol
 from kg_poc.docint.acl import AclReader
 from kg_poc.docint.archive import ArchiveError
 from kg_poc.docint.chunking import MAX_CHARS, DocumentParts, build_parts
+from kg_poc.docint.contextual import ChunkContextualizer, situate
 from kg_poc.docint.corpus import CorpusEntry, key_from
 from kg_poc.docint.frontdoor import Intake
 from kg_poc.docint.model import (
@@ -73,8 +74,9 @@ class DocIntPipeline:
         redactor: BlockRedactor,
         acl: AclReader,
         max_chars: int = MAX_CHARS,
+        contextualizer: ChunkContextualizer | None = None,
     ) -> None:
-        """Create the document int pipeline."""
+        """Create the pipeline; a ``contextualizer`` adds a model-written note to each chunk's context line."""
         self._readers = readers
         self._front_door = front_door
         self._guard = guard
@@ -83,6 +85,7 @@ class DocIntPipeline:
         self._redactor = redactor
         self._records = RecordFactory(acl)
         self._max_chars = max_chars
+        self._contextualizer = contextualizer
 
     def inspect(self, path: Path) -> Intake:
         """What the front door says about one file (hash, true type, notes, and why it would be stopped)."""
@@ -102,7 +105,8 @@ class DocIntPipeline:
             run = _Run(_Accumulator(), Path(scratch))
             for entry in entries:
                 self._one(entry, run, 0)
-        return run.out.result()
+        built = run.out.result()
+        return situate(built, self._contextualizer) if self._contextualizer is not None else built
 
     def _one(self, entry: CorpusEntry, run: _Run, depth: int) -> None:
         """Process one corpus entry."""

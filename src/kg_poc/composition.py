@@ -83,6 +83,7 @@ from kg_poc.wiring.docint_graph import EntityStore, build_graph_services
 from kg_poc.wiring.docint_ingest import (
     build_docint_pipeline,
     chart_interpreters_for,
+    contextualizer_for,
     ocr_for,
     read_guard_for,
     redactor_for,
@@ -364,6 +365,7 @@ def _wire_docint(settings: Settings, st: Stores, clock: Clock) -> DocIntServices
         charts=chart_interpreters_for(settings),
         scanner=scanner_for(settings),
         redactor=redactor,
+        contextualizer=contextualizer_for(settings),
     )
     sinks = build_ops_sinks(settings, clock)
     observer = CompositeObserver([AuditingObserver(sinks[0], redactor), GapObserver(sinks[1], clock, redactor)])
