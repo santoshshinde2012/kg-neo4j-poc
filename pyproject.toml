@@ -53,6 +53,7 @@ models = [
     "en-core-web-sm",
     "sentence-transformers>=6.3.0",
     "spacy>=3.8.18",
+    "transformers>=4.45",
 ]
 
 [tool.pytest.ini_options]

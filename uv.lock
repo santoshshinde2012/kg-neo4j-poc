@@ -1116,6 +1116,7 @@ models = [
     { name = "en-core-web-sm" },
     { name = "sentence-transformers" },
     { name = "spacy" },
+    { name = "transformers" },
 ]
 
 [package.metadata]
@@ -1145,6 +1146,7 @@ models = [
     { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "sentence-transformers", specifier = ">=6.3.0" },
     { name = "spacy", specifier = ">=3.8.18" },
+    { name = "transformers", specifier = ">=4.45" },
 ]
 
 [[package]]
