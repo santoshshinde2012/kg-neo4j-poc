@@ -12,7 +12,13 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from kg_poc.docint.access import Requester
-from kg_poc.docint.qa.faithfulness import Faithfulness, FaithfulnessJudge, assess, mean_score
+from kg_poc.docint.qa.faithfulness import (
+    Faithfulness,
+    FaithfulnessJudge,
+    assess,
+    mean_citation_precision,
+    mean_score,
+)
 from kg_poc.docint.qa.model import DocAnswer
 
 
@@ -117,6 +123,11 @@ def faithfulness_of(results: list[Result]) -> float | None:
     return mean_score([r.faithfulness for r in results if r.faithfulness is not None])
 
 
+def citation_precision_of(results: list[Result]) -> float | None:
+    """The pooled citation precision over the judged answers, or None when none cites anything."""
+    return mean_citation_precision([r.faithfulness for r in results if r.faithfulness is not None])
+
+
 def render(results: list[Result]) -> str:
     """Format the results as a table."""
     lines = ["Answer evaluation (golden questions)", ""]
@@ -136,4 +147,8 @@ def render(results: list[Result]) -> str:
         claims = sum(len(f.verdicts) for f in judged)
         shown = "n/a (no claims)" if mean is None else f"{mean:.3f}"
         lines.append(f"faithfulness {shown} over {claims} claims (judge: {judged[0].judge})")
+        precision = citation_precision_of(results)
+        if precision is not None:
+            cited = sum(f.citations for f in judged)
+            lines.append(f"citation precision {precision:.3f} over {cited} citations (each needed for its claim)")
     return "\n".join(lines)

@@ -68,6 +68,8 @@ class ClaimVerdict:
 
     claim: str
     supported: bool
+    cited: int = 0  # citations the claim gives
+    precise: int = 0  # of those, the ones that alone support it or without which the rest no longer does (ALCE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +86,18 @@ class Faithfulness:
             return None
         return sum(v.supported for v in self.verdicts) / len(self.verdicts)
 
+    @property
+    def citations(self) -> int:
+        """How many citations the answer's claims give."""
+        return sum(v.cited for v in self.verdicts)
+
+    @property
+    def citation_precision(self) -> float | None:
+        """The share of citations that are needed (ALCE citation precision), or None for an answer with none."""
+        if not self.citations:
+            return None
+        return sum(v.precise for v in self.verdicts) / self.citations
+
 
 def assess(answer: DocAnswer, judge: FaithfulnessJudge) -> Faithfulness:
     """Judge every claim of the answer against the text of the evidence it cites (uncited claims are unsupported)."""
@@ -91,8 +105,31 @@ def assess(answer: DocAnswer, judge: FaithfulnessJudge) -> Faithfulness:
     verdicts = []
     for claim in answer.claims:
         cited = [by_id[i] for i in claim.evidence_ids if i in by_id]
-        verdicts.append(ClaimVerdict(claim.text, bool(cited) and judge.supported(claim.text, cited)))
+        supported = bool(cited) and judge.supported(claim.text, cited)
+        verdicts.append(ClaimVerdict(claim.text, supported, len(cited), _precise(claim.text, cited, judge, supported)))
     return Faithfulness(judge.name, tuple(verdicts))
+
+
+def _precise(claim: str, cited: list[str], judge: FaithfulnessJudge, supported: bool) -> int:
+    """Count the needed citations, as ALCE does: one alone supports the claim, or the others alone no longer do.
+
+    A citation of an unsupported claim is never precise. One citation of a supported claim always is.
+    """
+    if not supported:
+        return 0
+    if len(cited) == 1:
+        return 1
+    needed = 0
+    for i, text in enumerate(cited):
+        rest = cited[:i] + cited[i + 1 :]
+        needed += judge.supported(claim, [text]) or not judge.supported(claim, rest)
+    return needed
+
+
+def mean_citation_precision(results: Sequence[Faithfulness]) -> float | None:
+    """Citation precision over every citation of the given answers (pooled), or None when there is none."""
+    cited = sum(f.citations for f in results)
+    return sum(v.precise for f in results for v in f.verdicts) / cited if cited else None
 
 
 def mean_score(results: Sequence[Faithfulness]) -> float | None:

@@ -170,3 +170,34 @@ class _Never:
 
     def supported(self, claim: str, evidence: object) -> bool:  # noqa: ARG002 - the port's signature
         return False
+
+
+def test_citation_precision_counts_the_citations_each_claim_needs() -> None:
+    items = (
+        EvidenceItem(kind="chunk", text="Orion Ltd supplies Sensor-Y to ABC Ltd.", doc_id="D@1", id="E1"),
+        EvidenceItem(kind="chunk", text="Orion Ltd supplies Sensor-Y under contract C-42.", doc_id="D@1", id="E2"),
+        EvidenceItem(kind="chunk", text="Globex buys turbines.", doc_id="D@1", id="E3"),
+        EvidenceItem(kind="chunk", text="Notice is 45 days", doc_id="D@1", id="E4"),
+        EvidenceItem(kind="chunk", text="before expiry of contract C-42", doc_id="D@1", id="E5"),
+    )
+    answer = DocAnswer(
+        question="q",
+        rung=Rung.ANSWER,
+        text="t",
+        claims=(
+            Claim("Orion Ltd supplies Sensor-Y", ("E1",)),  # one citation that supports: needed
+            Claim("Orion Ltd supplies Sensor-Y", ("E1", "E2", "E3")),  # E1 and E2 each support alone; E3 is padding
+            Claim("Notice is 45 days before expiry of contract C-42", ("E4", "E5")),  # neither alone, both needed
+            Claim("Globex supplies Widget-Z", ("E3",)),  # unsupported: its citation is not precise
+        ),
+        evidence=items,
+    )
+    result = assess(answer, LexicalJudge())
+    assert [(v.cited, v.precise) for v in result.verdicts] == [(1, 1), (3, 2), (2, 2), (1, 0)]
+    assert result.citations == 7
+    assert result.citation_precision == 5 / 7
+    assert assess(_answer(), LexicalJudge()).citation_precision is None
+    gold = qa_eval.GoldQuestion(question="q", rungs=("ANSWER",))
+    text = qa_eval.render([qa_eval.Result(gold, answer, (), result)])
+    assert "citation precision 0.714 over 7 citations (each needed for its claim)" in text
+    assert qa_eval.citation_precision_of([]) is None
