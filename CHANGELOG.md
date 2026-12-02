@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `KG_PAGE_VLM` reads scanned pages with a local vision-language model through Ollama, each line checked against the
+  OCR engine (unsupported lines dropped, boxes from OCR) and falling back to OCR when the model fails.
 - An optional TLS profile: `./run.sh tls-certs` makes a local CA and certificate, `deploy/tls/compose.tls.yml` requires
   TLS on Bolt, `NEO4J_CA_FILE` checks the server certificate, and `KG_API_TLS_CERT` / `KG_API_TLS_KEY` serve the API
   over HTTPS.

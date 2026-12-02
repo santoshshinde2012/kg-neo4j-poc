@@ -44,6 +44,7 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_READ_GUARD` | `process` | `process` reads each file in a child process with a time and CPU limit, so one bad file fails alone. `direct` reads in this process |
 | `KG_OCR` | `auto` | `auto` picks Apple Vision on a Mac, else Tesseract, else none. Or name `tesseract`, `apple-vision` or `none` |
 | `KG_VISION_MODEL` | empty | an Ollama vision model that reads charts in pictures. Empty means off |
+| `KG_PAGE_VLM` | empty | an Ollama vision-language model (for example `qwen2.5vl:3b`) that reads scanned pages and pictures, each line checked against the OCR engine, which is also the fallback. Empty means OCR alone. See [document types](document-types.md) |
 | `KG_OLLAMA_URL` | `http://localhost:11434` | where Ollama listens. Must be an http or https address with a host name |
 | `KG_OLLAMA_TIMEOUT` | `180` | seconds one model call may take before it counts as failed; must be above 0 |
 | `KG_OLLAMA_RETRIES` | `2` | tries after the first for a failure that may pass: no connection, a timeout, HTTP 429 or 5xx, with the wait doubling from 1 second. A rejected request (4xx) is never repeated. 0 turns retries off |

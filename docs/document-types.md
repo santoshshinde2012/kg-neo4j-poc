@@ -87,6 +87,15 @@ nothing is guessed.
   has OCR text and marks the pages below 0.6 (`--below` to change it) for a check against the page image; `--strict`
   exits 1 when any page is below, for a scheduled check.
 - Scanned or digital is decided per page, not per file.
+- Optionally a local vision-language model reads scanned pages and pictures (`KG_PAGE_VLM`, for example
+  `qwen2.5vl:3b`). It keeps reading order across columns and reads print that line OCR breaks, but it can make text up
+  and gives no boxes, so the OCR engine still reads the same picture and checks it: each model line's confidence is the
+  share of its words OCR also saw, a line with less than a third of its words seen is dropped, and its box comes from
+  the OCR line it matches. With no OCR engine the lines are kept at 0.6, so the page is flagged for review. A failed
+  call or an unreadable reply falls back to the OCR lines. On the one-PDF sample with `qwen2.5vl:3b` and Apple Vision,
+  every model line was supported (mean support 0.93 to 1.00, no fallbacks); on the two-column page it gave 5 whole
+  paragraphs in column order where OCR gave 14 broken lines; it took about 20 seconds a page against about 1 second for
+  OCR, so it stays off by default.
 - A chart in a picture goes through a chain of readers. If `KG_VISION_MODEL` names a local Ollama vision model, it reads
   the chart first and its numbers are checked against the numbers OCR can see (confidence 0.9 when every number matches,
   0.5 when they could not be checked). Then OCR pairing matches each printed number with the label under or beside it.
