@@ -65,13 +65,16 @@ class TesseractOcr:
             path.write_bytes(png)
             with Image.open(path) as image:
                 width, height = image.size
-            done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
-                [self._binary, str(path), "stdout", "tsv"],
-                capture_output=True,
-                text=True,
-                timeout=_TIMEOUT_S,
-                check=False,
-            )
+            try:
+                done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+                    [self._binary, str(path), "stdout", "tsv"],
+                    capture_output=True,
+                    text=True,
+                    timeout=_TIMEOUT_S,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise OcrUnavailableError(f"tesseract timed out after {_TIMEOUT_S} seconds") from exc
         if done.returncode != 0:
             raise OcrUnavailableError(f"tesseract failed: {done.stderr.strip()[:200]}")
         return parse_tsv(done.stdout, width, height)

@@ -76,8 +76,9 @@ prompt-injection check can find it.
 Text in a picture comes from an OCR engine chosen by `KG_OCR`: `tesseract` (the command line tool), `apple-vision` (the
 macOS Vision framework through a small Swift program that is compiled once), or `none`. With `auto` the first engine
 that can run here is used (Apple Vision, then Tesseract). On the sample chart Tesseract read "4.5" as "45" and
-lost the values, while Apple Vision kept them, so check a chart's caption against the image. With no engine the picture is kept, a warning names the page, and the page goes to the review
-queue; nothing is guessed.
+lost the values, while Apple Vision kept them, so check a chart's caption against the image. With no engine, or when the engine fails or runs past its time limit (Tesseract 120 seconds,
+Apple Vision 300 seconds), the picture is kept, a warning names the page, and the page goes to the review queue;
+nothing is guessed.
 
 - Every OCR block carries a confidence from 0 to 1. A page whose mean confidence is below 0.6 is flagged as a weak
   scan.
