@@ -12,9 +12,11 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from kg_poc.auth.model import Identity, SignInRequiredError
+
+MembershipMode = Literal["token", "live"]  # where the groups came from
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,7 +25,7 @@ class Membership:
 
     enabled: bool
     groups: frozenset[str]
-    mode: str = "token"  # where the groups came from: "token" (the access token) or "live" (read from Keycloak)
+    mode: MembershipMode = "token"  # "token" (the access token) or "live" (read from Keycloak)
 
 
 class MembershipSource(Protocol):
@@ -72,8 +74,3 @@ def current_membership(identity: Identity, source: MembershipSource) -> Membersh
     if not standing.enabled:
         raise SignInRequiredError(f"the account '{identity.username}' is disabled in the identity provider")
     return standing
-
-
-def current_groups(identity: Identity, source: MembershipSource) -> frozenset[str]:
-    """The groups to use for a question, or ``SignInRequiredError`` when the account is disabled."""
-    return current_membership(identity, source).groups

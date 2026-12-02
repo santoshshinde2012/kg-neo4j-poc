@@ -27,7 +27,7 @@ All paths are under `src/kg_poc/`.
 | 6 Knowledge stores | `docint/memory_store.py`, `docint/integrity.py`, `docint/search/indexing.py`, `docint/graph/memory_store.py` and `adapters/` | the stores behind their ports, and the integrity rules |
 | 7 Use and operate | `docint/search/`, `docint/qa/`, `docint/access.py`, `docint/ops/` | retrievers and re-ranking, router, handlers, the answer ladder, the requester and the access scope of a question, audit, gaps, metrics, canary, re-ingest, the spend cap |
 | The pipeline | `docint/pipeline.py` | runs stages 1 to 4 for each entry and collects the result |
-| Who is asking | `auth/`, `adapters/auth/`, `api/`, `cli/auth.py`, `cli/requester.py`, `cli/serve.py` | token checks, the principal map, group freshness (token or live), sign-in on the command line, the HTTP API; `docint/access.py` never sees a token |
+| Who is asking | `auth/`, `adapters/auth/`, `api/`, `wiring/auth.py`, `wiring/api.py`, `cli/auth.py`, `cli/requester.py`, `cli/serve.py` | token checks, the principal map, group freshness (token or live), sign-in on the command line, the HTTP API; `docint/access.py` never sees a token |
 
 ## The first slice
 

@@ -144,6 +144,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Sign-in and API internals, behavior unchanged: one function (`auth.resolve.current_requester`) turns a checked
+  identity and its current groups into a requester for both the command line and the API; setup problems become 503
+  through one API exception handler (on every route) instead of inside the request runner; the API is wired in
+  `wiring/api.py` instead of the `serve` command; group freshness is typed (`token` or `live`); an unused helper
+  (`current_groups`) is removed.
 - Personal-data masking looks for names in prose and in table columns or form fields whose header says they hold
   people, never in other table cells, and a table's summary text is masked from its cells, so each value is counted once.
   `PatternRedactor` takes the name detectors as a second argument, `redactor_for(settings, names)` passes them in.

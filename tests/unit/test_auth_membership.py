@@ -10,8 +10,10 @@ import pytest
 
 from kg_poc.adapters.auth.http import Reply
 from kg_poc.adapters.auth.keycloak_admin import KeycloakMembership, admin_base
-from kg_poc.auth.membership import CachedMembership, Membership, TokenMembership, current_groups
+from kg_poc.auth.membership import CachedMembership, Membership, TokenMembership, current_membership
 from kg_poc.auth.model import AuthError, Identity, SignInRequiredError
+from kg_poc.auth.principals import PrincipalMap
+from kg_poc.auth.resolve import current_requester
 from kg_poc.config import ConfigError, Settings
 from kg_poc.wiring import auth as wiring_auth
 from tests.tokens import ISSUER
@@ -90,7 +92,7 @@ def test_a_removed_or_disabled_user_has_no_groups_and_is_refused() -> None:
     source = live(admin)
     admin.enabled["u-priya"] = False
     with pytest.raises(SignInRequiredError, match="disabled"):
-        current_groups(PRIYA, source)
+        current_membership(PRIYA, source)
     ghost = Identity(subject="u-gone", username="gone")
     assert source.membership(ghost) == Membership(False, frozenset(), mode="live")
 
@@ -163,3 +165,15 @@ def test_the_signed_in_requester_uses_the_live_groups() -> None:
     admin.groups["u-priya"] = ["/legal"]
     r = wiring_auth.signed_in_requester(Settings(), Kit(), live(admin))  # type: ignore[arg-type]
     assert r.groups == frozenset({"legal"})
+
+
+def test_the_current_requester_uses_the_live_groups_and_refuses_a_disabled_account() -> None:
+    admin = FakeAdmin()
+    source = live(admin)
+    who = current_requester(PRIYA, source, PrincipalMap())
+    assert (who.user, who.groups, who.membership, who.basis) == ("priya", frozenset({"procurement"}), "live", "token")
+    admin.groups["u-priya"] = []
+    assert current_requester(PRIYA, source, PrincipalMap()).groups == frozenset()
+    admin.enabled["u-priya"] = False
+    with pytest.raises(SignInRequiredError, match="disabled"):
+        current_requester(PRIYA, source, PrincipalMap())

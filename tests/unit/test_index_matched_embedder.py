@@ -113,10 +113,16 @@ def test_a_setup_problem_is_a_503_with_the_command_to_run_not_a_500() -> None:
             "Run ./run.sh docs index to embed them again"
         )
 
-    corpus = Corpus(ask=broken, search=lambda *_a: [])
+    def broken_search(*_args: Any) -> Any:
+        raise ConfigError("the vector index is missing. Run ./run.sh docs index")
+
+    corpus = Corpus(ask=broken, search=broken_search)
     verifier = JwtVerifier(idp, issuer=ISSUER, audience=AUDIENCE)
     client = TestClient(create_api(corpus, verifier, TokenMembership(), PrincipalMap(), ApiLimits()))
     headers = {"Authorization": f"Bearer {idp.token(idp.claims('priya', ('/procurement',)))}"}
     reply = client.post("/v1/ask", json={"question": "What does the vendor risk review cover?"}, headers=headers)
     assert reply.status_code == 503
     assert "./run.sh docs index" in reply.json()["detail"]
+    searched = client.post("/v1/search", json={"query": "vendor risk"}, headers=headers)
+    assert searched.status_code == 503  # the handler covers every route, not only /v1/ask
+    assert "./run.sh docs index" in searched.json()["detail"]
