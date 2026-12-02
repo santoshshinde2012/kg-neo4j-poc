@@ -191,6 +191,8 @@ path has a tighter limit of its own (5 s and 100 rows). Raise the two memory set
 - **Network.** Bolt is plain text on the loopback interface here. Use `bolt+s://` or `neo4j+s://` with a certificate for
   any other host.
 - **Supply chain.** The image is pinned by digest and the Python packages by `uv.lock` with hashes.
+  `./run.sh deps-audit` checks every locked package against the public advisory databases and exits non-zero on a
+  known vulnerability.
 - **Data.** The manuals are sample files without access lists. The document corpus has them: every question reads only
   the documents its requester may read, deny by default, and denials are audited by id ([protection](protection.md)).
   The requester comes from a Keycloak sign-in: `auth login` on the command line, a bearer token on the HTTP API, both

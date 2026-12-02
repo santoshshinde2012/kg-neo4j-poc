@@ -97,7 +97,7 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | Timeouts and retries on Ollama | done | added in this pass; tested with scripted replies; no circuit breaker |
 | Idempotent writes and re-ingest | done | `MERGE` writes; unchanged files skipped by hash |
 | Pinned dependencies | done | `uv.lock` with hashes, enforced; upper bounds on runtime dependencies. Development tools have lower bounds only, held by the lock |
-| Dependency and image vulnerability scan | not built | run `uvx pip-audit` and an image scanner by hand or in the team's pipeline |
+| Dependency and image vulnerability scan | partial | `./run.sh deps-audit` checks every locked Python package with pip-audit (pinned); the Neo4j and Keycloak images are not scanned, so run an image scanner in the team's pipeline |
 | Image pinned by digest | done | tag and digest in `docker-compose.yml` |
 | Non-root container | done | `user: "7474:7474"`; checked with `ps`; root filesystem is not read-only |
 | Backup and restore documented and tested | done | the restore drill above; off-site copies and recovery objectives not built |

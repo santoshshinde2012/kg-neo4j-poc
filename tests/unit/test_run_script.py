@@ -352,3 +352,16 @@ def test_auth_login_whoami_and_logout_run_the_python_command_once_keycloak_is_up
         result = sandbox.run("auth", *action)
         assert result.returncode == 0, result.stderr
         assert f"uv run --locked kgpoc auth {' '.join(action)}" in sandbox.calls()
+
+
+def test_deps_audit_exports_the_lock_and_runs_a_pinned_pip_audit(sandbox: Sandbox) -> None:
+    result = sandbox.run("deps-audit")
+    assert result.returncode == 0, result.stderr
+    calls = sandbox.calls()
+    assert "uv export --locked --all-groups --no-emit-project" in calls
+    assert re.search(r"uv tool run pip-audit@\d+\.\d+\.\d+ --disable-pip", calls)
+    assert calls.index("uv export") < calls.index("uv tool run")
+
+
+def test_deps_audit_fails_when_pip_audit_finds_a_vulnerability(sandbox: Sandbox) -> None:
+    assert sandbox.run("deps-audit", uv_fail="pip-audit").returncode == 1
