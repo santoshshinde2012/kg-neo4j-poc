@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.search.evaluation import Variants
 from kg_poc.docint.search.indexing import ChunkIndexer
+from kg_poc.docint.search.matching import IndexMatchedEmbedder, indexed_model
 from kg_poc.docint.search.memory_index import InMemoryChunkIndex
 from kg_poc.docint.search.ports import ChunkBackend, ChunkEmbedder, ChunkVectors, Reranker, Retriever
 from kg_poc.docint.search.retrievers import FusedRetriever, KeywordRetriever, RerankedRetriever, VectorRetriever
@@ -48,9 +49,10 @@ def build_search_services(docs: DocStore, backend: ChunkBackend, kit: ModelKit) 
         return retrievers_for(index, embedder, kit.reranker)
 
     vectors: ChunkVectors = backend
+    questions = IndexMatchedEmbedder(embedder, kit.fallbacks, indexed_model(docs))
     return SearchServices(
         ChunkIndexer(docs, vectors, embedder),
-        SearchService(docs, retrievers_for(backend, embedder, kit.reranker)),
+        SearchService(docs, retrievers_for(backend, questions, kit.reranker)),
         variants,
         docs,
     )

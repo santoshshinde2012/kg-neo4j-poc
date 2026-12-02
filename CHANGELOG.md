@@ -105,6 +105,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- With `KG_MODELS=auto` and the local models installed, a question against an index built offline (256 numbers per
+  vector, the local model gives 384) failed with HTTP 500 from the API, even for a reader who may see nothing.
+  Questions are now embedded with the model named on the indexed chunks (`IndexMatchedEmbedder`), so an offline index
+  keeps working until `docs index` embeds it again; a reader with no readable document never reaches an index; and a
+  remaining setup problem is HTTP 503 with the command to run instead of 500.
 - The backup restore example in `docs/operations.md` now uses `backups/neo4j-data-<timestamp>.tar.gz`, the same
   pattern as `./run.sh backup`, instead of a dated archive that is no longer kept. Changelog version headings stay
   as text; the compare and tag footer links were removed so they would not point at tags that are no longer on the

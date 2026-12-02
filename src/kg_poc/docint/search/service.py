@@ -47,4 +47,6 @@ class SearchService:
         doc_ids = frozenset(d.id for d in self._docs.documents(as_of)) if as_of else None
         if scope is not None:
             doc_ids = scope.allowed if doc_ids is None else doc_ids & scope.allowed
+        if doc_ids is not None and not doc_ids:
+            return []  # nothing may be read (or nothing was valid then): no index is touched
         return retriever.search(query, limit, SearchFilter(doc_ids))
