@@ -240,9 +240,12 @@ path has a tighter limit of its own (5 s and 100 rows). Raise the two memory set
   formatted string. Free text that reaches the full-text index is reduced to plain alphanumeric terms first (an
   integration test sends hostile input). Command-line input is length-limited and checked (release ids, dataset names,
   question text) before anything runs.
-- **Least privilege.** Answering only reads. Publishing writes nodes and creates schema. Neo4j Community has one
-  administrator, so this proof of concept connects as that user. With Neo4j Enterprise or Aura, create a read-only role
-  for the answering path and a publisher role for `seed` and `release`, and run `up` (schema) with an administrator.
+- **Least privilege.** Answering only reads. Publishing writes nodes and creates schema. Neo4j Community has no roles:
+  every user it knows is an administrator, so a second "read-only" user would not be read-only. The Community
+  equivalent here is enforced by the driver and the application: answers run in read access mode through
+  `Neo4jReadOnlyRunner` (template Cypher, a time and row limit, only `gds.*` procedures), and an integration test
+  proves a write, a write in a subquery and a write procedure are all refused. With Neo4j Enterprise or Aura, also
+  create a read-only role for the answering path and a publisher role for `seed` and `release`.
 - **Network.** Bolt is plain text on the loopback interface by default. The optional TLS profile below encrypts Bolt
   and the API with a local certificate authority; any other host needs `bolt+s://` or `neo4j+s://` with a real
   certificate.
