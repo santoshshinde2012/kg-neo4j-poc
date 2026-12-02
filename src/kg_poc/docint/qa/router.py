@@ -71,3 +71,15 @@ class RuleRouter:
             if rule.pattern.search(question):
                 return Route(rule.path, rule.reason)
         return DEFAULT_PATH
+
+
+class FixedRouter:
+    """Sends every question down one path: the plain-search baselines use it to switch the graph off."""
+
+    def __init__(self, path: str, reason: str) -> None:
+        """Create a router that always chooses ``path``."""
+        self._route = Route(path, reason)
+
+    def route(self, question: str) -> Route:  # noqa: ARG002 - the port's signature
+        """Choose the fixed path."""
+        return self._route

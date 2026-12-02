@@ -74,6 +74,21 @@ The claim checker removes unsupported claims while answering. Evaluation measure
 
 Model judges vary from run to run and with the prompt (see [the research notes](research/knowledge-graph-challenges.md)), which is why the default is deterministic and the model judge is opt-in. A trained local scorer such as Vectara HHEM-2.1-Open could be added as another `FaithfulnessJudge`. `docs ask-eval --min-faithfulness 0.9` fails the run below the floor; on the one-PDF corpus both judges score 1.00.
 
+### Is the graph worth it
+
+`docs answer-baseline` asks the golden questions three ways: vector search only, hybrid search only (both with the graph paths off, every question sent to plain search), and the full router with the graph. The path a question expects is not checked, since plain search cannot take it; the rung, words, cited document, cause, leaks and faithfulness are.
+
+| Corpus | Vector only | Hybrid search | Graph and search |
+|---|---|---|---|
+| Sample corpus, 13 questions that run in memory | 9 of 13 | 9 of 13 | 13 of 13 |
+| One-PDF corpus, 6 questions | 4 of 6 | 4 of 6 | 6 of 6 |
+
+Faithfulness is 1.00 in every configuration. Plain search ties on simple facts. The graph wins only where it adds something search cannot: counting with a query, the overview from communities, and facts that need a link between entities. That matches GraphRAG-Bench (gains on reasoning and summary questions, not on simple lookups) and is why the router sends simple facts to search. These are small sample sets; run the command on your own questions before relying on the graph.
+
+```bash
+./run.sh docs answer-baseline examples/one-pdf/gold/answers.json
+```
+
 ## Limits
 
 - The router and the query planner are rules and templates, not models; a question outside the templates is not counted by query.
