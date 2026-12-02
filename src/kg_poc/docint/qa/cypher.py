@@ -140,9 +140,11 @@ _CONTRACTS_WITH_PRODUCT = (
     "RETURN DISTINCT c.name AS name, m.chunk_id AS chunk_id ORDER BY name LIMIT 100"
 )
 # An entity is visible when a document the requester may read mentions it, or mentions an alias merged into it.
+# Two EXISTS rather than one with OR, so each finds its mentions through the mention_entity index.
 _SEEN = (
-    "EXISTS { MATCH (v:Mention) WHERE v.doc_id IN $docs AND (v.entity_id = e.id OR "
-    "EXISTS { MATCH (a:Entity) WHERE a.id = v.entity_id AND a.merged_into = e.id }) }"
+    "(EXISTS { MATCH (v:Mention) WHERE v.entity_id = e.id AND v.doc_id IN $docs } OR "
+    "EXISTS { MATCH (a:Entity) WHERE a.merged_into = e.id "
+    "MATCH (v:Mention) WHERE v.entity_id = a.id AND v.doc_id IN $docs })"
 )
 _LIST_TYPE = (
     f"MATCH (e:Entity) WHERE e.type = $type AND e.merged_into = '' AND {_SEEN} "

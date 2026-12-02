@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A plan regression test plans every answer-path query with EXPLAIN; it found two counting queries scanning every
+  mention, fixed with the `mention_entity` index and a visibility check split into two indexed EXISTS.
 - `docs ask-eval` reports citation precision (ALCE): the share of citations each claim needs, pooled over the run.
 - `KG_PAGE_VLM` reads scanned pages with a local vision-language model through Ollama, each line checked against the
   OCR engine (unsupported lines dropped, boxes from OCR) and falling back to OCR when the model fails.
