@@ -115,6 +115,7 @@ There are four walkthroughs. They overlap on purpose in the sample they use, and
 | [Sign-in walkthrough](sign-in-walkthrough.md) | Ten steps with real output: sign in, four users asking the same question, a removal mid-session, a rights change at the source, and the audit trail |
 | [Operations](operations.md) | settings and secrets, logs, health, exit status, backup and restore, upgrades, container hardening and the weekly routine |
 | [Design notes](design-notes.md) | the choices behind the design, and what is left out |
+| [Knowledge graph challenges](research/knowledge-graph-challenges.md) | the current challenges of a Neo4j knowledge graph, best practice with sources, and how this POC covers each |
 | [Use case](use-case.md) | the problem the project solves |
 
 ## Plan and cost

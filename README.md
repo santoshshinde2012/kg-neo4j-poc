@@ -27,6 +27,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 <a href="#run-it">Run it</a> ·
 <a href="#every-walkthrough-and-diagram">Walkthroughs and diagrams</a> ·
 <a href="docs/README.md">Docs index</a> ·
+<a href="docs/research/knowledge-graph-challenges.md">Research</a> ·
 <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
