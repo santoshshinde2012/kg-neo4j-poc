@@ -19,6 +19,7 @@ from kg_poc.docint.search.model import Hit, SearchFilter
 
 TEXT_TOP_K: Final = 10_000
 VECTOR_TOP_K: Final = 200
+STORE_BATCH: Final = 1_000  # vectors per write transaction: bounded memory per transaction on a large corpus
 _CREATE: Final = (
     "CREATE VECTOR INDEX chunk_vec IF NOT EXISTS FOR (c:Chunk) ON (c.embedding) WITH [c.doc_id] "
     "OPTIONS {indexConfig: {`vector.dimensions`: %d, `vector.similarity_function`: 'cosine'}}"
@@ -63,7 +64,11 @@ class Neo4jChunkSearcher:
         return [dict(r) for r in self._driver.execute_query(query, params, database_=self._db).records]
 
     def ensure_index(self, dimensions: int) -> None:
-        """Nothing to create in memory."""
+        """Create the vector index for this many dimensions, or drop and create it again when they changed.
+
+        Neo4j has no way to alter a vector index's dimensions, so a new embedding model means a new index; the
+        indexer then writes every chunk's vector again.
+        """
         existing = self._run(_SHOW)
         if existing:
             have = existing[0]["options"]["indexConfig"].get("vector.dimensions")
@@ -74,8 +79,14 @@ class Neo4jChunkSearcher:
         self._run("CALL db.awaitIndexes(120)")
 
     def store(self, vectors: Mapping[str, tuple[float, ...]]) -> None:
-        """Store the embedding vectors on the chunk nodes."""
-        self._run(_STORE, rows=[{"id": cid, "vector": list(vec)} for cid, vec in vectors.items()])
+        """Store the embedding vectors on the chunk nodes, ``STORE_BATCH`` rows per transaction.
+
+        Each batch is its own transaction, so one write never holds every vector of the corpus in memory. A failed
+        batch leaves earlier ones written; ``docs index`` embeds and writes every chunk again, so a rerun repairs it.
+        """
+        rows = [{"id": cid, "vector": list(vec)} for cid, vec in vectors.items()]
+        for start in range(0, len(rows), STORE_BATCH):
+            self._run(_STORE, rows=rows[start : start + STORE_BATCH])
 
     def _hits(self, rows: list[dict[str, Any]]) -> list[Hit]:
         """Turn query rows into search hits."""
