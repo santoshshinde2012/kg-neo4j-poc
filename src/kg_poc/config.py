@@ -28,7 +28,7 @@ ModelMode = Literal["auto", "local", "offline"]
 AuthMode = Literal["auto", "oidc", "stated"]
 MembershipMode = Literal["token", "live"]
 VectorQuantization = Literal["binary", "scalar", "none"]
-TelemetryMode = Literal["off", "console"]
+TelemetryMode = Literal["off", "console", "otlp"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -85,7 +85,7 @@ class Settings:
     ollama_retries: int = 2  # tries after the first, for failures that may pass (no connection, timeout, 429, 5xx)
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     vector_quantization: VectorQuantization = "binary"  # of the Neo4j vector index: binary (rescored), scalar or none
-    otel: TelemetryMode = "off"  # OpenTelemetry traces and metrics: off, or console (printed to standard error)
+    otel: TelemetryMode = "off"  # OpenTelemetry traces and metrics: off, console (standard error) or otlp
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
     malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
     pii: PiiMode = "on"  # mask personal data before any index sees the text

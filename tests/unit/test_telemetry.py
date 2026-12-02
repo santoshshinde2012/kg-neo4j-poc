@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -194,3 +195,27 @@ def test_settings_and_configure(monkeypatch: pytest.MonkeyPatch) -> None:
     assert telemetry.configure("console") is True
     assert [type(p).__name__ for p in installed] == ["TracerProvider", "MeterProvider"]
     assert telemetry.configure("console") is False  # once per process
+
+
+def test_otlp_sends_traces_and_leaves_metrics_to_the_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    installed: list[object] = []
+    monkeypatch.setattr("opentelemetry.trace.set_tracer_provider", installed.append)
+    monkeypatch.setattr("opentelemetry.metrics.set_meter_provider", installed.append)
+    monkeypatch.setattr(telemetry, "_installed", False)
+    exporter = InMemorySpanExporter()
+    monkeypatch.setattr(telemetry, "_otlp_span_exporter", lambda: exporter)
+    assert telemetry.configure("otlp") is True
+    assert len(installed) == 2
+
+
+def test_otlp_without_the_exporter_stays_off(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    monkeypatch.setattr(telemetry, "_installed", False)
+    monkeypatch.setitem(sys.modules, "opentelemetry.exporter.otlp.proto.http.trace_exporter", None)
+    assert telemetry.configure("otlp") is False
+    assert "observability group" in caplog.text
+    assert telemetry._installed is False
+
+
+def test_the_otlp_exporter_is_built_when_installed() -> None:
+    pytest.importorskip("opentelemetry.exporter.otlp.proto.http.trace_exporter")
+    assert type(telemetry._otlp_span_exporter()).__name__ == "OTLPSpanExporter"

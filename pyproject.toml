@@ -49,6 +49,9 @@ dev = [
     "fonttools>=4.55",
     "httpx>=0.28",
 ]
+observability = [
+    "opentelemetry-exporter-otlp-proto-http>=1.45,<2",
+]
 models = [
     "en-core-web-sm",
     "sentence-transformers>=6.3.0",
@@ -110,7 +113,7 @@ explicit_package_bases = true
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["fpdf", "fpdf.*"]
+module = ["fpdf", "fpdf.*", "opentelemetry.exporter.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

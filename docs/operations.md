@@ -66,7 +66,15 @@ A failed operation is marked with `error.type`. Question, prompt and document te
 KG_OTEL=console ./run.sh docs search "Who supplies Sensor-Y?" 2> spans.json   # the hits on stdout, telemetry in the file
 ```
 
-Sending the same data to a collector (Jaeger, Grafana Tempo, an OTLP endpoint) needs only an OTLP exporter in `kg_poc.telemetry.configure`; the instrumented code does not change.
+`KG_OTEL=otlp` sends the same spans over OTLP/HTTP to a collector (Jaeger, Grafana Tempo, an OpenTelemetry Collector). The exporter is in the optional `observability` dependency group, and the endpoint is the standard OTEL_EXPORTER_OTLP_ENDPOINT (default http://localhost:4318). Metrics are not pushed in this mode, since Jaeger takes none; read them from the API's `/metrics` endpoint instead. Without the group installed the run logs a warning and telemetry stays off. The `observability` compose profile runs Jaeger with traces kept in memory, on 127.0.0.1 only:
+
+```bash
+uv sync --group observability
+docker compose --profile observability up -d jaeger
+KG_OTEL=otlp ./run.sh docs search "Who supplies Sensor-Y?"
+```
+
+The spans then show at http://127.0.0.1:16686 under the service `kg-poc`. Stop Jaeger with `docker compose --profile observability stop jaeger`.
 
 ## Health and readiness
 

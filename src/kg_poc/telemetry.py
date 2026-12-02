@@ -15,14 +15,22 @@ standard error, so command output stays clean.
 
 from __future__ import annotations
 
+import logging
 import sys
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from opentelemetry import metrics, trace
 from opentelemetry.trace import SpanKind, Status, StatusCode
+
+if TYPE_CHECKING:
+    from opentelemetry.sdk.metrics.export import MetricReader
+    from opentelemetry.sdk.trace.export import SpanExporter
+
+log = logging.getLogger(__name__)
 
 SCOPE = "kg_poc"
 PROVIDER = "ollama"
@@ -137,13 +145,28 @@ class Telemetry:
 _installed = False
 
 
-def configure(mode: str, service: str = "kg-poc") -> bool:
-    """Install the OpenTelemetry SDK once per process for ``console``; ``off`` leaves the no-op API in place.
+def _otlp_span_exporter() -> SpanExporter | None:
+    """Return the OTLP/HTTP span exporter (endpoint from the standard OTEL_EXPORTER_OTLP_* settings), or None."""
+    try:
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (  # noqa: PLC0415 - optional group
+            OTLPSpanExporter,
+        )
+    except ImportError:
+        log.warning("KG_OTEL=otlp needs the observability group (uv sync --group observability); telemetry stays off")
+        return None
+    return OTLPSpanExporter()
 
+
+def configure(mode: str, service: str = "kg-poc") -> bool:
+    """Install the OpenTelemetry SDK once per process for ``console`` or ``otlp``; ``off`` leaves the no-op API.
+
+    ``otlp`` sends traces over OTLP/HTTP, by default to http://localhost:4318 (the Jaeger profile in
+    docker-compose.yml listens there); the metrics are then read from the API's /metrics endpoint instead, since a
+    trace backend such as Jaeger takes no metrics. Without the exporter package it logs a warning and stays off.
     Returns whether the SDK was installed by this call.
     """
     global _installed  # noqa: PLW0603 - the SDK providers are process-wide by design, installed once
-    if mode != "console" or _installed:
+    if mode not in {"console", "otlp"} or _installed:
         return False
     from opentelemetry.sdk.metrics import MeterProvider  # noqa: PLC0415 - only loaded when telemetry is on
     from opentelemetry.sdk.metrics.export import (  # noqa: PLC0415
@@ -154,11 +177,19 @@ def configure(mode: str, service: str = "kg-poc") -> bool:
     from opentelemetry.sdk.trace import TracerProvider  # noqa: PLC0415
     from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter  # noqa: PLC0415
 
+    spans: SpanExporter | None
+    readers: list[MetricReader] = []
+    if mode == "otlp":
+        spans = _otlp_span_exporter()
+        if spans is None:
+            return False
+    else:
+        spans = ConsoleSpanExporter(out=sys.stderr)
+        readers.append(PeriodicExportingMetricReader(ConsoleMetricExporter(out=sys.stderr)))
     resource = Resource.create({"service.name": service})
     tracer_provider = TracerProvider(resource=resource)
-    tracer_provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter(out=sys.stderr)))
-    reader = PeriodicExportingMetricReader(ConsoleMetricExporter(out=sys.stderr))
+    tracer_provider.add_span_processor(BatchSpanProcessor(spans))
     trace.set_tracer_provider(tracer_provider)
-    metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=[reader]))
+    metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=readers))
     _installed = True
     return True

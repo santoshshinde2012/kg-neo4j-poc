@@ -24,7 +24,7 @@ def _service(name: str) -> str:
 
 def test_every_image_is_pinned_by_version_and_digest() -> None:
     images = re.findall(r"^\s+image: (\S+)", COMPOSE, re.M)
-    assert len(images) == 3
+    assert len(images) == 4  # neo4j, keycloak, postgres, jaeger
     for image in images:
         assert re.fullmatch(r"[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}", image), image
 
@@ -139,3 +139,11 @@ def test_the_integration_run_tests_a_throwaway_copy_of_the_production_profile() 
     integration = RUN.split("  integration)\n", 1)[1].split("\n    ;;", 1)[0]
     assert "trap 'auth_test_down; auth_prod_test_down' EXIT" in integration
     assert 'wait_for_realm "$KEYCLOAK_PROD_TEST_URL"' in integration
+
+
+def test_jaeger_is_opt_in_and_bound_to_loopback() -> None:
+    body = _service("jaeger")
+    assert 'profiles: ["observability"]' in body
+    ports = re.findall(r'- "([^"]+)"', body)
+    assert ports
+    assert all(port.startswith("127.0.0.1:") for port in ports)
