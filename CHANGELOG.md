@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs ask-eval` reports citation precision (ALCE): the share of citations each claim needs, pooled over the run.
 - `KG_PAGE_VLM` reads scanned pages with a local vision-language model through Ollama, each line checked against the
   OCR engine (unsupported lines dropped, boxes from OCR) and falling back to OCR when the model fails.
 - An optional TLS profile: `./run.sh tls-certs` makes a local CA and certificate, `deploy/tls/compose.tls.yml` requires

@@ -2071,6 +2071,7 @@ Answer evaluation (golden questions)
 6 of 6 as expected
 1 declined (the set holds questions with no answer on purpose)
 faithfulness 1.000 over 6 claims (judge: lexical)
+citation precision 0.667 over 9 citations (each needed for its claim)
 ```
 
 Quality of the answers (faithfulness, context precision and recall, answer relevance) and the canary questions, which are
