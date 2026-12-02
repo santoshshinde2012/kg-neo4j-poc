@@ -30,6 +30,7 @@ image already pulled: `check` 5 s, `unit` 25 to 45 s, `up` 30 s, `demo` 40 s and
 git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-poc
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
+./run.sh deps-audit     # known vulnerabilities in the locked packages (pip-audit, needs the network)
 ./run.sh unit           # unit tests with a coverage report, under a minute
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```

@@ -218,6 +218,7 @@ Local models (optional; without them the offline fallbacks are used, see KG_MODE
 
 Verify
   check                   ruff lint, ruff format check, mypy --strict
+  deps-audit              check every locked package for known vulnerabilities with pip-audit (needs the network)
   unit                    unit tests with in-memory fakes (no Docker) and a coverage report with a minimum
   integration             start throwaway neo4j-test, keycloak-test and an auth-prod pair (keycloak-prod on PostgreSQL),
                           run the integration tests, remove them
@@ -409,6 +410,17 @@ case "$cmd" in
       && echo "\$ ruff check" && uv run --locked ruff check src tests scripts \
       && echo "\$ ruff format --check" && uv run --locked ruff format --check src tests scripts \
       && echo "\$ mypy (strict)" && uv run --locked mypy; } 2>&1 | tee results/check-output.txt
+    exit "${PIPESTATUS[0]}"
+    ;;
+  deps-audit)
+    # Checks every locked package (all groups) against the public advisory databases. Needs the network; pip-audit is
+    # pinned so the check itself does not drift.
+    command -v uv >/dev/null || die "uv not found."
+    mkdir -p results
+    uv export --locked --all-groups --no-emit-project --format requirements-txt --quiet -o results/deps-audit-requirements.txt \
+      || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
+    uv tool run pip-audit@2.10.1 --disable-pip --progress-spinner off -r results/deps-audit-requirements.txt 2>&1 \
+      | tee results/deps-audit-output.txt
     exit "${PIPESTATUS[0]}"
     ;;
   unit)
