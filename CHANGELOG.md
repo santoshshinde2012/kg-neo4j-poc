@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Optional model-written chunk context (contextual retrieval): `KG_CONTEXT_MODEL` asks a local Ollama model during
+  ingest for a short note that places each chunk in its document; the note joins the where-am-I line, so full-text and
+  vector search both use it. Notes are cached by model, prompt version, document and chunk text. Off by default, which
+  leaves the corpus unchanged.
 - OpenTelemetry traces and metrics with `KG_OTEL=console`: a `retrieval` span and `gen_ai.retrieval.duration` per
   search, and a CLIENT span per Ollama call with the model, token counts, the inference duration and the token usage
   counters and histograms, named after the GenAI semantic conventions v0.1.0. Question and document text is never

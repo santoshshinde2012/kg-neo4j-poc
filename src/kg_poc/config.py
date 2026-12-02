@@ -93,6 +93,7 @@ class Settings:
     models: ModelMode = "auto"  # local models (embeddings, re-ranker, name detection) or the offline fallbacks
     spend_cap: float | None = None  # US dollars; a run whose estimated cost is higher stops before it starts
     answer_model: str = ""  # an Ollama model that writes answers; empty means the extractive writer
+    context_model: str = ""  # an Ollama model that writes a short context for each chunk at ingest; empty means none
     judge_model: str = ""  # an Ollama model that judges faithfulness in ask-eval; empty means the lexical judge
     oidc_issuer: str = "http://127.0.0.1:18080/realms/kgpoc"  # the Keycloak realm that signs access tokens
     oidc_client: str = "kgpoc-cli"  # the public client the command line logs in with
@@ -142,6 +143,7 @@ class Settings:
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
             judge_model=e.get("KG_JUDGE_MODEL", d.judge_model),
+            context_model=e.get("KG_CONTEXT_MODEL", d.context_model),
             oidc_issuer=e.get("KG_OIDC_ISSUER", d.oidc_issuer).rstrip("/"),
             oidc_client=e.get("KG_OIDC_CLIENT", d.oidc_client),
             oidc_audience=e.get("KG_OIDC_AUDIENCE", d.oidc_audience),

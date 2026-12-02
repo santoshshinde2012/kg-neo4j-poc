@@ -71,6 +71,20 @@ vectors; the last run measured a mean recall at 10 of 1.000 for `none`, 0.983 fo
 
 On this small corpus the line lifts every mode, and fusion with re-rank gives the best order of the right chunk (mean reciprocal rank 0.96). That shows the benefit of the context line on our own files; it is a sample of 14 questions with a hashing embedder, not a benchmark, so the size of the lift will differ with real documents and a real embedding model.
 
+## Model-written chunk context (optional)
+
+Contextual retrieval ([Anthropic, 2024](https://www.anthropic.com/news/contextual-retrieval)) asks a model to read the whole document and write one or two sentences that place each chunk within it; that note is indexed with the chunk. Anthropic reports 35% fewer failed retrievals with contextual embeddings and 49% with contextual BM25 added, at the cost of one model call per chunk at ingest.
+
+`KG_CONTEXT_MODEL` names a local Ollama model that does this during `docs ingest`. The note is appended to the where-am-I line after ` | context: `, so the Neo4j full-text index and the embeddings both see it, and `docs search` shows it. Notes are cached under `KG_STATE_DIR/context-cache`, keyed by model, prompt version, document and chunk text, so a rebuild of unchanged text makes no model calls. A failed call writes no note and ingest goes on. Hidden chunks (comments, tracked changes) are not shown to the model. With the setting empty (the default) nothing changes: the offline corpus and its counts stay the same.
+
+```bash
+KG_CONTEXT_MODEL=llama3.2 ./run.sh docs ingest examples/one-pdf/input   # one call per chunk the first time, then cached
+./run.sh docs index
+./run.sh docs search-eval examples/one-pdf/gold/search.json
+```
+
+On the one-PDF corpus (10 chunks, 5 questions, `llama3.2`) recall at 3 stays 1.00 in every mode, and the mean reciprocal rank with context goes from 0.87 to 0.90 for keyword and from 0.90 to 1.00 for hybrid. Five questions are far too few to claim a lift; run `docs search-eval` on your own questions before turning it on.
+
 ## Limits
 
 - Without the local models the re-rank step is rule based (word overlap). The cross-encoder of `./run.sh models` runs behind the same interface, and the saved guides were captured with the fallback.
