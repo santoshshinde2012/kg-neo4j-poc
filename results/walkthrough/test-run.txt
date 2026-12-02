@@ -1,14 +1,14 @@
 $ ./run.sh test
 $ uv lock --check
-Resolved 123 packages in 221ms
+Resolved 123 packages in 109ms
 $ ruff check
 All checks passed!
 $ ruff format --check
-394 files already formatted
+396 files already formatted
 $ mypy (strict)
-Success: no issues found in 393 source files
+Success: no issues found in 395 source files
 coverage (unit)               95%
-1475 passed, 4 deselected in 83.55s (0:01:23)
+1491 passed, 4 deselected in 84.34s (0:01:24)
 ============================= test session starts ==============================
 
 test_a_count_over_the_graph_counts_only_what_the_requester_may_read PASSED [  2%]
@@ -63,5 +63,5 @@ test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 98%]
 test_settings_used_by_integration_are_local PASSED [100%]
 
 coverage (unit + integration) 97%
-======================== 50 passed in 100.67s (0:01:40) ========================
+======================== 50 passed in 102.12s (0:01:42) ========================
 total elapsed: 281 s
