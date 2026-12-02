@@ -573,7 +573,7 @@ kg-neo4j-poc/
     logging_config.py        stderr logging, text or JSON
     auth/                    who is asking: token checks, the principal map, group freshness, the requester (no network)
     api/                     the HTTP API: bearer tokens, limits, the same access guard
-    wiring/                  builders per area (document intake, graph, search, answers, operations, sign-in, first slice)
+    wiring/                  builders per area (document intake, graph, search, answers, operations, sign-in, the HTTP API, first slice)
     cli/                     the command line: __init__.py (parser and dispatch), release.py, docs.py, ops.py, auth.py, requester.py, serve.py, args.py, failure.py
     presenters.py, demo.py
   tests/

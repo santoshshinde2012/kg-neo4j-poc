@@ -1,5 +1,5 @@
 """Builders that turn settings and ports into services, one module per area.
 
-They name concrete classes of the core packages but never an adapter or a driver; ``kg_poc.composition`` picks the
-adapters and passes them in.
+Together with ``kg_poc.composition`` they are the only modules that name concrete adapters (the layer test in
+``tests/unit/test_architecture.py`` checks it); the core packages see ports only.
 """

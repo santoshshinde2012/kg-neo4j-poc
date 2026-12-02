@@ -17,10 +17,10 @@ from kg_poc.auth.membership import Membership, TokenMembership
 from kg_poc.auth.model import AuthError, Identity
 from kg_poc.auth.principals import PrincipalMap
 from kg_poc.auth.verify import JwtVerifier
-from kg_poc.cli.serve import build_api, corpus_of
 from kg_poc.composition import App, build_app
 from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.corpus import entries_from_folder
+from kg_poc.wiring.api import build_api, corpus_of
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
 from tests.contracts.docstore_contract import CORPUS
 from tests.tokens import AUDIENCE, ISSUER, FakeIssuer

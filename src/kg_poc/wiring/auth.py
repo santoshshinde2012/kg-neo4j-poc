@@ -12,10 +12,10 @@ from kg_poc.adapters.auth.jwks import Fetch, HttpSigningKeys
 from kg_poc.adapters.auth.keycloak_admin import KeycloakMembership
 from kg_poc.adapters.auth.keyring_store import KeyringTokenStore
 from kg_poc.adapters.auth.oidc import OidcLogin
-from kg_poc.auth.membership import CachedMembership, MembershipSource, TokenMembership, current_membership
+from kg_poc.auth.membership import CachedMembership, MembershipSource, TokenMembership
 from kg_poc.auth.ports import TokenStore
 from kg_poc.auth.principals import PrincipalMap
-from kg_poc.auth.resolve import requester_for
+from kg_poc.auth.resolve import current_requester
 from kg_poc.auth.session import SignIn
 from kg_poc.auth.verify import JwtVerifier
 from kg_poc.config import ConfigError, Settings
@@ -89,9 +89,7 @@ def signed_in_requester(
 ) -> Requester:
     """The requester of the signed-in user: a checked access token, its current groups mapped to source groups."""
     kit = kit or build_sign_in(settings)
-    identity = kit.session.identity()
-    standing = current_membership(identity, membership or membership_source(settings))
-    return requester_for(identity, principal_map(settings), groups=standing.groups, membership=standing.mode)
+    return current_requester(kit.session.identity(), membership or membership_source(settings), principal_map(settings))
 
 
 def build_api_verifier(settings: Settings, http: Http | None = None) -> JwtVerifier:

@@ -17,11 +17,11 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from kg_poc.api.limits import RateLimiter
-from kg_poc.auth.membership import MembershipSource, current_membership
+from kg_poc.auth.membership import MembershipSource
 from kg_poc.auth.model import AuthError, SignInRequiredError, TokenRejectedError
 from kg_poc.auth.ports import TokenVerifier
 from kg_poc.auth.principals import PrincipalMap
-from kg_poc.auth.resolve import requester_for
+from kg_poc.auth.resolve import current_requester
 from kg_poc.config import ConfigError
 from kg_poc.docint.access import Requester
 from kg_poc.docint.qa.model import DocAnswer
@@ -121,13 +121,12 @@ class Gate:
         if wait:
             raise HTTPException(429, "too many requests", {"Retry-After": str(math.ceil(wait))})
         try:
-            standing = current_membership(identity, self._membership)
+            return current_requester(identity, self._membership, self._principals)
         except SignInRequiredError as exc:
             raise HTTPException(403, str(exc)) from exc
         except AuthError as exc:
             log.warning("membership unavailable: %s", exc)
             raise HTTPException(503, "group membership cannot be checked right now") from exc
-        return requester_for(identity, self._principals, groups=standing.groups, membership=standing.mode)
 
 
 class Bounded:
@@ -153,9 +152,15 @@ class Bounded:
             return await asyncio.wait_for(run_in_threadpool(run), timeout=self._timeout)
         except TimeoutError as exc:
             raise HTTPException(504, f"no answer within {self._timeout:g} seconds") from exc
-        except ConfigError as exc:  # a setup problem such as an index built with another model: say what to run
-            log.warning("setup problem: %s", exc)
-            raise HTTPException(503, f"the service is not ready: {exc}") from exc
+
+
+def _add_error_handlers(api: FastAPI) -> None:
+    """Map setup problems to 503 with what to run, so a request never sees a bare 500 for them."""
+
+    @api.exception_handler(ConfigError)
+    async def not_ready(_request: Request, exc: ConfigError) -> JSONResponse:
+        log.warning("setup problem: %s", exc)  # for example an index built with another model
+        return JSONResponse({"detail": f"the service is not ready: {exc}"}, status_code=503)
 
 
 def _add_guard(api: FastAPI, max_body: int) -> None:
@@ -188,6 +193,7 @@ def create_api(
     bounded = Bounded(lim)
     api = FastAPI(title="kgpoc", docs_url=None, redoc_url=None, openapi_url=None)
     _add_guard(api, lim.max_body)
+    _add_error_handlers(api)
 
     @api.get("/healthz")
     def healthz() -> dict[str, str]:
