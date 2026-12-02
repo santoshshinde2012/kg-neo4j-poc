@@ -70,7 +70,8 @@ The claim checker removes unsupported claims while answering. Evaluation measure
 | Judge | When | How it decides |
 |---|---|---|
 | `LexicalJudge` | default, no model needed | at least 80% of the claim's words, and every number in it, appear in the cited evidence. Deterministic, so a run gives the same score every time. Strict: a fair paraphrase can score low |
-| `OllamaJudge` | `KG_JUDGE_MODEL` set | a local model reads the evidence and the claim at temperature 0 and replies `{"supported": true}` or `false`. A reply that cannot be read, or a failed call, is judged by the lexical judge and logged |
+| `HhemJudge` | `KG_JUDGE_MODEL=hhem` | Vectara's HHEM-2.1-Open classifier, a small cross-encoder trained for exactly this, runs locally on the CPU (no generative model). It is loaded on the first claim from the `models` dependency group at a pinned revision and downloads about 440 MB once; a claim scoring 0.5 or more is supported. When it cannot be loaded (offline with no cached copy) the lexical judge decides, the report names it, and the switch is logged once. On the one-PDF corpus it scores 1.00 over 6 claims, like the other two |
+| `OllamaJudge` | `KG_JUDGE_MODEL` set to a model name | a local model reads the evidence and the claim at temperature 0 and replies `{"supported": true}` or `false`. A reply that cannot be read, or a failed call, is judged by the lexical judge and logged |
 
 Model judges vary from run to run and with the prompt (see [the research notes](research/knowledge-graph-challenges.md)), which is why the default is deterministic and the model judge is opt-in. A trained local scorer such as Vectara HHEM-2.1-Open could be added as another `FaithfulnessJudge`. `docs ask-eval --min-faithfulness 0.9` fails the run below the floor; on the one-PDF corpus both judges score 1.00.
 

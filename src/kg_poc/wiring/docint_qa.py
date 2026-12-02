@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from kg_poc.adapters.docint.hhem_judge import HhemJudge
 from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
 from kg_poc.adapters.docint.ollama_judge import OllamaJudge
 from kg_poc.config import Settings
@@ -44,6 +45,15 @@ class QaServices:
     docs: DocStore
     judge: FaithfulnessJudge  # judges each claim against its cited evidence in `docs ask-eval`
     baselines: Mapping[str, DocQuestionAnswerer] = field(default_factory=dict)  # `docs answer-baseline`
+
+
+def judge_for(settings: Settings) -> FaithfulnessJudge:
+    """Choose the faithfulness judge: lexical by default, HHEM-2.1-Open for ``hhem``, otherwise an Ollama model."""
+    if not settings.judge_model:
+        return LexicalJudge()
+    if settings.judge_model.lower() == "hhem":
+        return HhemJudge()
+    return OllamaJudge(settings.judge_model, settings.ollama_url)
 
 
 def build_qa_services(
@@ -98,7 +108,5 @@ def build_qa_services(
         "hybrid search": answerer_with(plain, (SimpleFactHandler(docs, search.service, "hybrid"),), None),
         "graph and search": answerer,
     }
-    judge: FaithfulnessJudge = (
-        OllamaJudge(settings.judge_model, settings.ollama_url) if settings.judge_model else LexicalJudge()
-    )
+    judge = judge_for(settings)
     return QaServices(answerer, docs, judge, baselines)

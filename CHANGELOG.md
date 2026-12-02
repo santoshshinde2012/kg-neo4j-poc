@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `KG_JUDGE_MODEL=hhem` judges faithfulness with Vectara's HHEM-2.1-Open classifier, loaded lazily at a pinned
+  revision from the `models` group, falling back to the lexical judge when it cannot be loaded.
 - `docs answer-baseline` asks the golden questions with the graph off (vector only, hybrid search) and on, and reports
   how many each answers as expected and their faithfulness, so the value of the graph is measured per corpus.
 - `docs ocr-quality` scores the OCR confidence of every stored page with text read from a picture or scan (weighted by
