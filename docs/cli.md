@@ -108,7 +108,7 @@ See [sign-in](sign-in.md).
 
 | Command | Arguments | What it does |
 |---|---|---|
-| `./run.sh api` | `--host`, `--port` | run the HTTP API (`uv run kgpoc serve`): `POST /v1/ask`, `POST /v1/search`, `GET /v1/whoami` with a Keycloak bearer token, and `GET /healthz`. Needs Neo4j and Keycloak |
+| `./run.sh api` | `--host`, `--port` | run the HTTP API (`uv run kgpoc serve`): `POST /v1/ask`, `POST /v1/search`, `GET /v1/whoami` with a Keycloak bearer token, and `GET /healthz` and `GET /metrics`. Needs Neo4j and Keycloak |
 
 `uv run kgpoc serve` is the same command.
 

@@ -100,6 +100,7 @@ matters.
 | Route | Body | Answer |
 |---|---|---|
 | `GET /healthz` | none, no token | `{"status": "ok"}` |
+| `GET /metrics` | none, no token | request counts and durations per route template and status, and answers per rung, in the Prometheus text format. No user, token, question or raw path is ever a label |
 | `GET /v1/whoami` | none | the user, the mapped groups, who asked and the basis (`token`) |
 | `POST /v1/ask` | `{"question": "...", "as_of": "YYYY-MM-DD"}` | the answer as JSON, from the documents this user may read |
 | `POST /v1/search` | `{"query": "...", "mode": "rerank", "limit": 5}` | the hits this user may see |
