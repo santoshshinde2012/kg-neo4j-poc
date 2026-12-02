@@ -14,7 +14,7 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
-<img alt="Tests: 1475 unit and 50 integration passing" src="https://img.shields.io/badge/tests-1475_unit_%2B_50_integration-2EA44F?style=flat-square">
+<img alt="Tests: 1491 unit and 50 integration passing" src="https://img.shields.io/badge/tests-1491_unit_%2B_50_integration-2EA44F?style=flat-square">
 <img alt="Coverage: 95 percent" src="https://img.shields.io/badge/coverage-95%25-2EA44F?style=flat-square">
 <a href="https://docs.astral.sh/ruff/"><img alt="Code style: ruff" src="https://img.shields.io/badge/code_style-ruff-261230?style=flat-square&logo=ruff&logoColor=D7FF64"></a>
 <img alt="Types: mypy strict" src="https://img.shields.io/badge/types-mypy_strict-2A6DB2?style=flat-square">
