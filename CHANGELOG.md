@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- README: a second article link, [How Files Become a Knowledge Graph](https://medium.com/gitconnected/how-files-become-a-knowledge-graph-4766e2305418),
+  next to [From Business Documents to Cited Answers with Neo4j](https://medium.com/@santosh-shinde/from-business-documents-to-cited-answers-with-neo4j-9836b0273ee3?sk=574443c7f6a7ebbbabdac28da0d38782).
 - README: "The whole use case, signed in", one PDF from intake to a permission-scoped cited answer, a group change, a
   rights refresh and the audit trail, and a row for the sign-in walkthrough in the walkthrough table.
 - Unmapped principals are reported at intake: with `KG_PRINCIPAL_MAP` set, `docs ingest` warns about every `group:`

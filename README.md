@@ -32,7 +32,10 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 
 </div>
 
-Read the article: [From Business Documents to Cited Answers with Neo4j](https://medium.com/@santosh-shinde/from-business-documents-to-cited-answers-with-neo4j-9836b0273ee3?sk=574443c7f6a7ebbbabdac28da0d38782)
+Read the articles:
+
+- [From Business Documents to Cited Answers with Neo4j](https://medium.com/@santosh-shinde/from-business-documents-to-cited-answers-with-neo4j-9836b0273ee3?sk=574443c7f6a7ebbbabdac28da0d38782)
+- [How Files Become a Knowledge Graph](https://medium.com/gitconnected/how-files-become-a-knowledge-graph-4766e2305418)
 
 > [!NOTE]
 > **Made-up data only.** Every appliance, model number, manual and setting here is invented ("Home Oven 600",
