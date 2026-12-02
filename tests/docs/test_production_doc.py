@@ -59,3 +59,16 @@ def test_runtime_dependencies_have_upper_bounds() -> None:
     block = pyproject.split("dependencies = [", 1)[1].split("]", 1)[0]
     for line in re.findall(r'"([^"]+)"', block):
         assert "<" in line, f"{line} has no upper bound"
+
+
+def test_neo4j_stops_a_runaway_transaction_on_the_server() -> None:
+    compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    settings = dict(re.findall(r"^\s+(NEO4J_db_\w+): (\S+)$", compose, flags=re.MULTILINE))
+    assert settings["NEO4J_db_transaction_timeout"] == "300s"
+    assert settings["NEO4J_db_memory_transaction_max"] == "256m"
+    assert settings["NEO4J_db_memory_transaction_total_max"] == "384m"
+    heap = re.search(r"NEO4J_server_memory_heap_max__size: (\d+)m", compose)
+    assert heap and 256 < 384 < int(heap.group(1))
+    operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
+    for name in ("db.transaction.timeout", "db.memory.transaction.max", "db.memory.transaction.total.max"):
+        assert f"`{name}`" in operations, name
