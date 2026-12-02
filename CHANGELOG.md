@@ -103,6 +103,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Saved numbers refreshed from the runs of 2026-12-02 (IST): the README badges, the test summary picture, the verify
+  table and the test layer table in `docs/reference.md`, and the results in `docs/overview.md` (1463 unit and docs
+  tests, 46 integration tests, coverage 95% and 97%).
 - Docs that had fallen behind the sign-in work: `docs/protection.md` still said who is asking comes only from typed
   names and that rights change only on re-ingest; `docs/architecture.md` and the project layout in `docs/reference.md`
   left out `auth/`, `api/`, `adapters/auth/`, the sign-in commands, `deploy/keycloak/` and the Keycloak profiles;

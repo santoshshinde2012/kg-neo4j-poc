@@ -100,20 +100,20 @@ integration without touching the demo data).
   </picture>
 </p>
 
-Result of a clean-slate run on macOS (Apple silicon, Docker Desktop), 2026-12-01 (IST); the full table is saved in
-`results/verify-summary.txt`:
+Result of a clean-slate run on macOS (Apple silicon, Docker Desktop, a busy machine), 2026-12-02 (IST); the full table
+is saved in `results/verify-summary.txt`:
 
 ```text
 stage            result    time  detail
-check            PASS        2s  mypy strict: 351 source files
-unit             PASS       79s  1286 passed, 4 deselected, coverage 94%
-reset+up         PASS       31s  
-seed             PASS        8s  
-demo             PASS        5s  
-health           PASS        1s  ready
-offline-demo     PASS        1s  
-integration      PASS      109s  39 passed, coverage 97%
-total            PASS      236s  Neo4j is still up with the demo data loaded
+check            PASS       13s  mypy strict: 389 source files
+unit             PASS      100s  1463 passed, 4 deselected, coverage 95%
+reset+up         PASS       40s  
+seed             PASS       14s  
+demo             PASS       13s  
+health           PASS        8s  ready
+offline-demo     PASS        3s  
+integration      PASS      309s  46 passed, coverage 97%
+total            PASS      500s  Neo4j is still up with the demo data loaded
 ```
 
 ### Where to read next
@@ -447,16 +447,16 @@ backend) stops the command with one message that lists every problem and exits w
 ## Test suite
 
 <p align="center">
-  <img src="images/test-summary.svg" alt="Terminal: ruff, mypy strict, 1286 unit tests and 39 integration tests passing" width="760">
+  <img src="images/test-summary.svg" alt="Terminal: ruff, mypy strict, 1463 unit and docs tests and 46 integration tests passing" width="760">
 </p>
 
 | Layer | Count | Needs Docker | What it covers |
 |---|---|---|---|
-| Unit | 1128 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
-| Integration | 28 | yes (`neo4j-test`) | the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
+| Unit and docs | 1463 | no | readers, extraction, consolidation, validation rules, passages, resolver, pipeline on both datasets, support check, router, every answer status, release manager, fault injection, scorers, file store, CLI, the shared adapter contracts on in-memory and file adapters, every recipe under "Extending it", the layering rules (core code never imports an adapter or driver), `run.sh` behavior (usage first, compose project guard, settings validation, help, exit codes, the verify table, backup and restore) with stand-in `docker` and `uv`, the docs checks (every link, command, test name and setting named in the docs exists, any Mermaid block has a known type, every figure comes in light and dark with a PNG, one icon means one concept, the committed SVGs equal what the code draws and the walkthrough graph equals the saved Cypher results, the badges match the saved results), and the production checks (configuration errors, driver retries and clean close, input limits, exit codes, logging, health, and a rule that no Cypher is built from strings) |
+| Integration | 46 | yes (`neo4j-test`, `keycloak-test`) | access rules enforced inside Neo4j; real Keycloak tokens checked and forged ones refused, device and PKCE logins, refresh rotation and sign-out, the read-only sync account, a live group removal through the HTTP API; the same graph, passage and registry contracts on Neo4j; constraints and an online full-text index; hostile input; one-transaction writes; repeated writes and schema creation that change nothing; a half-built release that is marked failed and cleaned; health on a real server; wrong-password and unreachable-server handling; the integrity gate; reset after a schema change; Neo4j answers equal in-memory answers; the full release protocol; a Neo4j graph with a separate file passage store; the CLI demo with no driver warnings |
 
 Coverage: `./run.sh unit` measures `src/kg_poc` with branch coverage and fails below 90% (`fail_under` in `pyproject.toml`);
-the unit tests alone reach 94%, and `./run.sh integration` appends to the same data, so the combined figure it prints
+the unit tests alone reach 95% (94.86%), and `./run.sh integration` appends to the same data, so the combined figure it prints
 (the Neo4j adapters included) is 97%.
 
 Static checks: `uv lock --check` (the lock file matches `pyproject.toml`), `ruff check` (rule sets E, F, W, I, B, UP, SIM, RUF, N, ANN, PT, RET, C4, PL, S, T20, ARG),
@@ -470,16 +470,16 @@ Static checks: `uv lock --check` (the lock file matches `pyproject.toml`), `ruff
 </p>
 
 Integration tests run against a separate `neo4j-test` container on tmpfs, so `./run.sh test` never touches the demo
-database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-12-01 (IST):
+database. Latest local results on macOS (Apple silicon, Docker Desktop), 2026-12-02 (IST):
 
 ```text
-$ uv lock --check       Resolved 107 packages
+$ uv lock --check       Resolved 123 packages
 $ ruff check            All checks passed!
-$ ruff format --check   352 files already formatted
-$ mypy (strict)         Success: no issues found in 351 source files
-unit                    1286 passed, 4 deselected in 71.32s, coverage 94%
-integration             39 passed in 89.31s, coverage 97% with the unit data
-total elapsed           219 s
+$ ruff format --check   390 files already formatted
+$ mypy (strict)         Success: no issues found in 389 source files
+unit                    1463 passed, 4 deselected in 86.21s, coverage 95% (94.86%)
+integration             46 passed in 122.73s, coverage 97% with the unit data
+total elapsed           322 s
 ```
 
 Before opening a pull request, run `./run.sh verify`. Optional local hooks (lint, format and types on commit, unit
@@ -578,8 +578,8 @@ kg-neo4j-poc/
     presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry, document store, entity store, chunk search, community store)
-    unit/, docs/             1286 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
-    integration/             39 tests against neo4j-test (includes test_production.py)
+    unit/, docs/             1463 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
+    integration/             46 tests against neo4j-test and keycloak-test (includes test_production.py and test_keycloak.py)
   scripts/
     make_sample_files.py     regenerates the sample PDF and PNG (reproducible hash)
     render_snapshots.py      terminal snapshots and findings tables from saved results
