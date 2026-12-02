@@ -99,7 +99,7 @@ so in its warning.
 | Symptom | Cause and fix |
 |---|---|
 | `./run.sh verify` ends with FAIL | Open the log named in the detail column, `results/verify/<n>-<stage>.log`. A stage after a failed `reset+up` shows SKIP |
-| Integration tests fail to connect | `./run.sh integration` starts `neo4j-test` and a throwaway `keycloak-test` itself. Check that ports 17688 and 18081 are free |
+| Integration tests fail to connect | `./run.sh integration` starts `neo4j-test`, a throwaway `keycloak-test` and a throwaway `auth-prod` pair itself. Check that ports 17688, 18081 and 18082 are free (or move them with `NEO4J_TEST_BOLT_PORT`, `KEYCLOAK_TEST_PORT` and `KEYCLOAK_PROD_TEST_PORT`). Production-mode Keycloak builds on first start and can take two minutes |
 | A real-tool test is skipped | Tesseract, ClamAV or LibreOffice is not installed. That is expected, and the other tests do not need them |
 | A test marked `models` is skipped | The local models are not downloaded. Run `./run.sh models`, then `./run.sh models test` |
 | The docs tests fail after a command's output changed | Run the capture script named in [the contributing guide](../CONTRIBUTING.md) and commit the refreshed pages |

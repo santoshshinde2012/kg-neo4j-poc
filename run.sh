@@ -22,6 +22,7 @@ export NEO4J_TEST_URI="${NEO4J_TEST_URI:-bolt://localhost:${NEO4J_TEST_BOLT_PORT
 auth_profiles=(--profile auth-dev --profile auth-prod)
 export KEYCLOAK_PORT="${KEYCLOAK_PORT:-18080}"
 export KEYCLOAK_TEST_PORT="${KEYCLOAK_TEST_PORT:-18081}"
+export KEYCLOAK_PROD_TEST_PORT="${KEYCLOAK_PROD_TEST_PORT:-18082}"
 export KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-http://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -49,7 +50,7 @@ validate_env() {
   if ! [[ "$COMPOSE_PROJECT_NAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
     problems+=("COMPOSE_PROJECT_NAME='$COMPOSE_PROJECT_NAME' must start with a lowercase letter or digit and use only lowercase letters, digits, - and _")
   fi
-  for v in NEO4J_HTTP_PORT NEO4J_BOLT_PORT NEO4J_TEST_HTTP_PORT NEO4J_TEST_BOLT_PORT KEYCLOAK_PORT KEYCLOAK_TEST_PORT; do
+  for v in NEO4J_HTTP_PORT NEO4J_BOLT_PORT NEO4J_TEST_HTTP_PORT NEO4J_TEST_BOLT_PORT KEYCLOAK_PORT KEYCLOAK_TEST_PORT KEYCLOAK_PROD_TEST_PORT; do
     val="${!v:-}"
     [ -n "$val" ] || continue
     if ! [[ "$val" =~ ^[0-9]+$ ]] || [ "$val" -lt 1024 ] || [ "$val" -gt 65535 ]; then
@@ -60,6 +61,9 @@ validate_env() {
     "${NEO4J_TEST_BOLT_PORT:-17688}" | sort | uniq -d | tr '\n' ' ')
   [ -z "$seen" ] || problems+=("the four Neo4j ports must all differ (repeated: ${seen% })")
   [ "${KEYCLOAK_PORT}" != "${KEYCLOAK_TEST_PORT}" ] || problems+=("KEYCLOAK_PORT and KEYCLOAK_TEST_PORT must differ")
+  seen=$(printf '%s\n' "$KEYCLOAK_PORT" "$KEYCLOAK_TEST_PORT" "$KEYCLOAK_PROD_TEST_PORT" | sort | uniq -d | tr '\n' ' ')
+  [ -z "$seen" ] || [ "${KEYCLOAK_PORT}" = "${KEYCLOAK_TEST_PORT}" ] \
+    || problems+=("KEYCLOAK_PORT, KEYCLOAK_TEST_PORT and KEYCLOAK_PROD_TEST_PORT must all differ (repeated: ${seen% })")
   case "${KG_AUTH_PROFILE:-dev}" in dev|prod) ;; *) problems+=("KG_AUTH_PROFILE='${KG_AUTH_PROFILE}' must be dev or prod") ;; esac
   if [ -n "${NEO4J_PASSWORD+x}" ] && [ "${#NEO4J_PASSWORD}" -lt 8 ]; then
     problems+=("NEO4J_PASSWORD must be at least 8 characters (Neo4j refuses shorter ones)")
@@ -143,9 +147,9 @@ need_keycloak() {
 }
 
 # The container is healthy before its first start has imported the realm: wait until the realm answers.
-wait_for_realm() {  # $1 base URL
+wait_for_realm() {  # $1 base URL, $2 tries two seconds apart (default 60)
   local i
-  for i in $(seq 1 60); do
+  for i in $(seq 1 "${2:-60}"); do
     curl -fsS -o /dev/null "$1/realms/kgpoc/.well-known/openid-configuration" 2>/dev/null && return 0
     sleep 2
   done
@@ -160,6 +164,21 @@ auth_test_up() {
     && wait_for_realm "http://127.0.0.1:${KEYCLOAK_TEST_PORT}"
 }
 auth_test_down() { docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test down -v >/dev/null 2>&1 || true; }
+
+# A throwaway copy of the auth-prod profile (production mode on PostgreSQL) for the integration tests: its own compose
+# project, volumes, port and random secrets, removed after. The demo project's keycloak-prod, keycloak-db and their
+# volume are never touched.
+AUTH_PROD_TEST_PROJECT="${COMPOSE_PROJECT_NAME}-authprodtest"
+auth_prod_test_env() {
+  KEYCLOAK_PORT="$KEYCLOAK_PROD_TEST_PORT" KEYCLOAK_ADMIN_PASSWORD="$KEYCLOAK_PROD_TEST_ADMIN_PASSWORD" \
+    KG_SYNC_CLIENT_SECRET="$KEYCLOAK_PROD_TEST_SYNC_SECRET" KEYCLOAK_DB_PASSWORD="$KEYCLOAK_PROD_TEST_DB_PASSWORD" "$@"
+}
+auth_prod_test_start() {  # starts the database and Keycloak; does not wait for the realm
+  auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod up -d keycloak-prod
+}
+auth_prod_test_down() {
+  auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod down -v >/dev/null 2>&1 || true
+}
 
 usage() {
   cat <<'U'
@@ -200,7 +219,8 @@ Local models (optional; without them the offline fallbacks are used, see KG_MODE
 Verify
   check                   ruff lint, ruff format check, mypy --strict
   unit                    unit tests with in-memory fakes (no Docker) and a coverage report with a minimum
-  integration             start throwaway neo4j-test and keycloak-test containers, run the integration tests, remove them
+  integration             start throwaway neo4j-test, keycloak-test and an auth-prod pair (keycloak-prod on PostgreSQL),
+                          run the integration tests, remove them
   test                    check, unit and integration in one go
   verify                  everything from a clean slate with a PASS/FAIL table (resets the demo data)
 
@@ -406,10 +426,20 @@ case "$cmd" in
     KEYCLOAK_TEST_SYNC_SECRET=$(random_secret)
     export KEYCLOAK_TEST_ADMIN_PASSWORD KEYCLOAK_TEST_SYNC_SECRET
     export KEYCLOAK_TEST_URL="http://127.0.0.1:${KEYCLOAK_TEST_PORT}"
-    trap auth_test_down EXIT
+    port_free_or_ours "$KEYCLOAK_PROD_TEST_PORT" keycloak-prod-test-unused KEYCLOAK_PROD_TEST_PORT
+    KEYCLOAK_PROD_TEST_ADMIN_PASSWORD=$(random_secret)
+    KEYCLOAK_PROD_TEST_SYNC_SECRET=$(random_secret)
+    KEYCLOAK_PROD_TEST_DB_PASSWORD=$(random_secret)
+    export KEYCLOAK_PROD_TEST_ADMIN_PASSWORD KEYCLOAK_PROD_TEST_SYNC_SECRET KEYCLOAK_PROD_TEST_DB_PASSWORD
+    export KEYCLOAK_PROD_TEST_URL="http://127.0.0.1:${KEYCLOAK_PROD_TEST_PORT}" KEYCLOAK_PROD_TEST_PROJECT="$AUTH_PROD_TEST_PROJECT"
+    trap 'auth_test_down; auth_prod_test_down' EXIT
+    # Production mode builds itself on first start, so it starts first and is waited for after the others.
+    auth_prod_test_start || { auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod logs --tail 40 >&2; die "keycloak-prod (throwaway) did not start."; }
     auth_test_up || { docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test logs --tail 40 keycloak-test >&2; die "keycloak-test did not become healthy."; }
     docker compose --profile test up -d --wait neo4j-test \
       || { docker compose --profile test logs --tail 40 neo4j-test >&2; die "neo4j-test did not become healthy."; }
+    wait_for_realm "$KEYCLOAK_PROD_TEST_URL" 150 \
+      || { auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod logs --tail 40 keycloak-prod >&2; die "keycloak-prod (throwaway) did not serve the realm."; }
     set +e
     # Appends to the unit run's coverage data, so the report is the combined unit plus integration coverage.
     uv run --locked pytest tests/integration -v --cov --cov-append --cov-fail-under=0 --cov-report=term "$@" \

@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Tests for the `auth-prod` profile: static checks of the compose service, database and `run.sh` wiring, and an
+  integration test that starts a throwaway copy of the profile (`<project>-authprodtest`, `KEYCLOAK_PROD_TEST_PORT`,
+  default 18082) during `./run.sh integration`, checks discovery, a real token, live membership and the database,
+  then removes it. The sign-in limits now say plainly that the profile has no TLS.
 - README: a second article link, [How Files Become a Knowledge Graph](https://medium.com/gitconnected/how-files-become-a-knowledge-graph-4766e2305418),
   next to [From Business Documents to Cited Answers with Neo4j](https://medium.com/@santosh-shinde/from-business-documents-to-cited-answers-with-neo4j-9836b0273ee3?sk=574443c7f6a7ebbbabdac28da0d38782).
 - README: "The whole use case, signed in", one PDF from intake to a permission-scoped cited answer, a group change, a
