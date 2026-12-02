@@ -63,6 +63,17 @@ General knowledge is off unless a model is configured (`OllamaGeneral`); when it
 
 `docs ask-eval` runs `data/docint/gold/answers.json`: 15 questions with the rung, path, words and document each must give, including questions that have no answer on purpose (declining is a result). All 15 pass on this corpus.
 
+### Faithfulness
+
+The claim checker removes unsupported claims while answering. Evaluation measures the result separately: every kept claim is judged against the text of the evidence it cites, and the run reports the share judged supported (RAGAS calls this faithfulness). A claim that cites evidence which is not there counts as unsupported.
+
+| Judge | When | How it decides |
+|---|---|---|
+| `LexicalJudge` | default, no model needed | at least 80% of the claim's words, and every number in it, appear in the cited evidence. Deterministic, so a run gives the same score every time. Strict: a fair paraphrase can score low |
+| `OllamaJudge` | `KG_JUDGE_MODEL` set | a local model reads the evidence and the claim at temperature 0 and replies `{"supported": true}` or `false`. A reply that cannot be read, or a failed call, is judged by the lexical judge and logged |
+
+Model judges vary from run to run and with the prompt (see [the research notes](research/knowledge-graph-challenges.md)), which is why the default is deterministic and the model judge is opt-in. A trained local scorer such as Vectara HHEM-2.1-Open could be added as another `FaithfulnessJudge`. `docs ask-eval --min-faithfulness 0.9` fails the run below the floor; on the one-PDF corpus both judges score 1.00.
+
 ## Limits
 
 - The router and the query planner are rules and templates, not models; a question outside the templates is not counted by query.

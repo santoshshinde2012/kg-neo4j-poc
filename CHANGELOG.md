@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Judged faithfulness in `docs ask-eval` and `docs quality`: every claim is judged against the evidence it cites by a
+  `FaithfulnessJudge`. The default lexical judge is deterministic and needs no model; `KG_JUDGE_MODEL` uses a local
+  Ollama model at temperature 0 with a JSON reply and falls back to the lexical judge when a reply cannot be read.
+  `docs ask-eval --min-faithfulness` fails the run below a floor.
 - `docs vector-recall` measures recall at k of the vector index against an exhaustive search of the same vectors, and
   `KG_VECTOR_QUANTIZATION` (`binary`, `scalar` or `none`) sets the index quantization explicitly. `docs index` rebuilds
   the index when the setting changes, so a Neo4j upgrade can no longer change it silently.

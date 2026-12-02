@@ -133,7 +133,8 @@ def _metrics(_args: argparse.Namespace, services: DocIntServices, _data_dir: Pat
 
 def _quality(args: argparse.Namespace, services: DocIntServices, data_dir: Path) -> int:
     """Handle `docs quality`: faithfulness, context precision and recall, answer relevance."""
-    results = qa_eval.run(services.ops.evaluator, qa_eval.load(_gold_path(args, data_dir)), requester_from(args))
+    questions = qa_eval.load(_gold_path(args, data_dir))
+    results = qa_eval.run(services.ops.evaluator, questions, requester_from(args), services.qa.judge)
     print(quality_report.render(quality_report.measure(results)))
     return 0
 

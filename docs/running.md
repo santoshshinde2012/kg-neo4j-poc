@@ -36,7 +36,7 @@ Each answer carries an id (`answer_id`). `docs report ANSWER_ID NOTE` puts that 
 - cost per 1,000 pages and per question: ingest compute time at an assumed price per hour (`COST_PER_CPU_HOUR`, 0.10 US dollars). The price is an assumption; set it to what your machine really costs.
 - graph health: counts, integrity problems, duplicate-looking entities, super nodes (more than 50 facts) and entities with no mention
 
-`docs quality` adds four answer measures over the golden run, computed without a model: faithfulness (supported claims over claims written), context precision, context recall and answer relevance.
+`docs quality` adds four answer measures over the golden run, computed without a model: faithfulness (supported claims over claims written), context precision, context recall and answer relevance. It also shows judged faithfulness: each kept claim judged against the evidence it cites by an independent judge, the deterministic lexical judge by default or a local model with `KG_JUDGE_MODEL`. `docs ask-eval` prints the same score and lists any unsupported claim; `--min-faithfulness 0.9` makes it a gate.
 
 ## Canary questions and the last good run
 

@@ -5,12 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from kg_poc.adapters.docint.ollama_answers import OllamaGeneral, OllamaWriter
+from kg_poc.adapters.docint.ollama_judge import OllamaJudge
 from kg_poc.config import Settings
 from kg_poc.docint.access import AccessGuard
 from kg_poc.docint.ports import DocStore
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
 from kg_poc.docint.qa.cypher import CountingHandler, RuleCypherPlanner
+from kg_poc.docint.qa.faithfulness import FaithfulnessJudge, LexicalJudge
 from kg_poc.docint.qa.focus import TitleFocus
 from kg_poc.docint.qa.general import NoGeneral
 from kg_poc.docint.qa.handlers import BigPictureHandler, LinkedHandler, SheetHandler, SimpleFactHandler
@@ -38,6 +40,7 @@ class QaServices:
 
     answerer: DocQuestionAnswerer
     docs: DocStore
+    judge: FaithfulnessJudge  # judges each claim against its cited evidence in `docs ask-eval`
 
 
 def build_qa_services(
@@ -80,4 +83,7 @@ def build_qa_services(
         general=general,
         observer=observer,
     )
-    return QaServices(answerer, docs)
+    judge: FaithfulnessJudge = (
+        OllamaJudge(settings.judge_model, settings.ollama_url) if settings.judge_model else LexicalJudge()
+    )
+    return QaServices(answerer, docs, judge)

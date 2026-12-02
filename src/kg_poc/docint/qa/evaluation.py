@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from kg_poc.docint.access import Requester
+from kg_poc.docint.qa.faithfulness import Faithfulness, FaithfulnessJudge, assess, mean_score
 from kg_poc.docint.qa.model import DocAnswer
 
 
@@ -45,6 +46,7 @@ class Result:
     gold: GoldQuestion
     answer: DocAnswer
     problems: tuple[str, ...]
+    faithfulness: Faithfulness | None = None  # set when the run had a judge
 
     @property
     def passed(self) -> bool:
@@ -95,13 +97,24 @@ def judge(gold: GoldQuestion, answer: DocAnswer) -> tuple[str, ...]:
     return tuple(problems)
 
 
-def run(asker: Asker, questions: list[GoldQuestion], requester: Requester | None = None) -> list[Result]:
-    """Ask every gold question as the requester and return the results."""
+def run(
+    asker: Asker,
+    questions: list[GoldQuestion],
+    requester: Requester | None = None,
+    faithfulness_judge: FaithfulnessJudge | None = None,
+) -> list[Result]:
+    """Ask every gold question as the requester and return the results, judged for faithfulness when given a judge."""
     out = []
     for g in questions:
         answer = asker.ask(g.question, as_of=g.as_of, requester=g.requester or requester)
-        out.append(Result(g, answer, judge(g, answer)))
+        faithful = assess(answer, faithfulness_judge) if faithfulness_judge is not None else None
+        out.append(Result(g, answer, judge(g, answer), faithful))
     return out
+
+
+def faithfulness_of(results: list[Result]) -> float | None:
+    """The mean faithfulness over the judged answers that have claims, or None."""
+    return mean_score([r.faithfulness for r in results if r.faithfulness is not None])
 
 
 def render(results: list[Result]) -> str:
@@ -111,8 +124,16 @@ def render(results: list[Result]) -> str:
         mark = "ok  " if r.passed else "FAIL"
         lines.append(f"  {mark} {r.answer.rung.name:<8} {r.answer.route.path:<11} {r.gold.question}")
         lines += [f"         - {p}" for p in r.problems]
+        if r.faithfulness is not None:
+            lines += [f"         - unsupported claim: {v.claim}" for v in r.faithfulness.verdicts if not v.supported]
     passed = sum(r.passed for r in results)
     lines += ["", f"{passed} of {len(results)} as expected"]
     declined = [r for r in results if r.answer.rung.name == "DECLINE"]
     lines.append(f"{len(declined)} declined (the set holds questions with no answer on purpose)")
+    judged = [r.faithfulness for r in results if r.faithfulness is not None]
+    if judged:
+        mean = faithfulness_of(results)
+        claims = sum(len(f.verdicts) for f in judged)
+        shown = "n/a (no claims)" if mean is None else f"{mean:.3f}"
+        lines.append(f"faithfulness {shown} over {claims} claims (judge: {judged[0].judge})")
     return "\n".join(lines)
