@@ -102,7 +102,10 @@ def test_groups_no_sign_in_group_grants_are_warned_about(app: App, source: Path)
 def test_render_lists_added_and_removed_rules() -> None:
     from kg_poc.docint.ops.acl_refresh import AclRefresh
 
-    text = render(AclRefresh((AclChange("D@1", ("public",), ()),), 0, (), (), applied=True))
+    result = AclRefresh((AclChange("D@1", ("public",), ()),), 0, (), (), applied=True)
+    text = render(result)
+    assert not result.in_sync
+    assert AclRefresh((), 3, (), (), applied=False).in_sync
     assert "updated D@1: public -> (none)" in text
     assert "removed: public" in text
 

@@ -155,17 +155,12 @@ def _acl_refresh(args: argparse.Namespace, services: DocIntServices, data_dir: P
     folder = Path(args.folder) if args.folder else data_dir / "docint" / "corpus"
     if not folder.is_dir():
         raise ValueError(f"no folder {folder}")
-    check = bool(getattr(args, "check", False))
-    result = services.ops.acl.refresh(folder, dry_run=args.dry_run or check, actor=args.by)
+    result = services.ops.acl.refresh(folder, dry_run=args.dry_run or args.check, actor=args.by)
     print(acl_refresh.render(result))
-    if not check:
+    if not args.check:
         return 0
-    if result.changes:
-        count = len(result.changes)
-        print(f"drift: {count} stored document(s) differ from the source; run ./run.sh docs acl-refresh {folder}")
-        return 1
-    print("in sync: the stored access rules match the source")
-    return 0
+    print(acl_refresh.check_line(result, folder))
+    return 0 if result.in_sync else 1
 
 
 def _delete(args: argparse.Namespace, services: DocIntServices, _data_dir: Path) -> int:
