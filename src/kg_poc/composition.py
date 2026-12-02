@@ -14,6 +14,7 @@ from typing import Protocol, cast
 
 from neo4j import Driver
 
+from kg_poc import telemetry
 from kg_poc.adapters.clock import SystemClock
 from kg_poc.adapters.docint import ollama_http
 from kg_poc.adapters.memory_graph import InMemoryGraphStore
@@ -169,6 +170,7 @@ def build_app(
     if problems:
         raise ConfigError("invalid settings:\n  - " + "\n  - ".join(problems))
     ollama_http.configure(settings.ollama_timeout, settings.ollama_retries)
+    telemetry.configure(settings.otel)
     driver: Driver | None = None
     try:
         if settings.backend == "neo4j":

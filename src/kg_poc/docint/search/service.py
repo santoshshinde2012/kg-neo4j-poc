@@ -8,16 +8,24 @@ from kg_poc.docint.access import Scope
 from kg_poc.docint.ports import DocReader
 from kg_poc.docint.search.model import Hit, SearchFilter
 from kg_poc.docint.search.ports import Retriever
+from kg_poc.telemetry import Telemetry
 
 
 class SearchService:
     """Searches the chunks in one of several modes."""
 
-    def __init__(self, docs: DocReader, retrievers: Mapping[str, Retriever], default: str = "rerank") -> None:
-        """Create the search service."""
+    def __init__(
+        self,
+        docs: DocReader,
+        retrievers: Mapping[str, Retriever],
+        default: str = "rerank",
+        telemetry: Telemetry | None = None,
+    ) -> None:
+        """Create the search service; every search is traced through ``telemetry`` (a no-op unless KG_OTEL is on)."""
         self._docs = docs
         self._retrievers = dict(retrievers)
         self._default = default
+        self._telemetry = telemetry or Telemetry()
 
     @property
     def modes(self) -> list[str]:
@@ -49,4 +57,5 @@ class SearchService:
             doc_ids = scope.allowed if doc_ids is None else doc_ids & scope.allowed
         if doc_ids is not None and not doc_ids:
             return []  # nothing may be read (or nothing was valid then): no index is touched
-        return retriever.search(query, limit, SearchFilter(doc_ids))
+        with self._telemetry.retrieval(limit, chosen):
+            return retriever.search(query, limit, SearchFilter(doc_ids))

@@ -51,6 +51,23 @@ KG_LOG_FORMAT=json KG_LOG_LEVEL=INFO ./run.sh seed v1   # one JSON object per li
 
 `./run.sh logs` follows the Neo4j container log instead. The container log is rotated (three files of 10 MB).
 
+### Traces and metrics
+
+`KG_OTEL=console` turns on OpenTelemetry and prints spans and metrics to stderr; the default `off` leaves the no-op API in place, so nothing is recorded or printed. Names follow the GenAI semantic conventions ([semantic-conventions-genai v0.1.0](https://github.com/open-telemetry/semantic-conventions-genai/releases/tag/v0.1.0), still at Development status, so names may change):
+
+| What | Span | Metrics |
+|---|---|---|
+| A search | `retrieval` (INTERNAL) with `gen_ai.operation.name=retrieval`, `gen_ai.retrieval.top_k` and the search mode | `gen_ai.retrieval.duration` (seconds) |
+| A call to Ollama | `{operation} {model}` (CLIENT) with `gen_ai.provider.name=ollama`, `gen_ai.request.model` and `gen_ai.usage.input_tokens` / `output_tokens` from the reply | `gen_ai.client.inference.duration`, `gen_ai.client.inference.usage.input_tokens` and `output_tokens` (counters), `gen_ai.client.inference.operation.input_tokens` and `output_tokens` (histograms), `gen_ai.client.embeddings.duration` |
+
+A failed operation is marked with `error.type`. Question, prompt and document text is never recorded (the conventions make it opt-in because it is sensitive).
+
+```bash
+KG_OTEL=console ./run.sh docs search "Who supplies Sensor-Y?" 2> spans.json   # the hits on stdout, telemetry in the file
+```
+
+Sending the same data to a collector (Jaeger, Grafana Tempo, an OTLP endpoint) needs only an OTLP exporter in `kg_poc.telemetry.configure`; the instrumented code does not change.
+
 ## Health and readiness
 
 ```bash
