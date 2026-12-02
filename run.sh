@@ -197,7 +197,7 @@ Start and explore
   docs <action>           the document corpus: ingest [FOLDER] | show [--as-of DATE] [--doc ID] | check | graph | index |
                           search | search-eval | ask | ask-eval | redact | audit | gaps | gap-close | report | feedback |
                           metrics | quality | canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run]
-                          [--prune] | acl-refresh [FOLDER] [--dry-run]
+                          [--prune] | acl-refresh [FOLDER] [--dry-run | --check]
 
 Sign-in with Keycloak (optional; see docs/sign-in.md). KG_AUTH_PROFILE=dev (default) or prod picks the setup
   auth init               create .env from .env.example if needed and fill every empty Keycloak secret at random

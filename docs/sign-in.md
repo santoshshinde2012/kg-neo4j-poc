@@ -133,6 +133,7 @@ re-reading any text:
 
 ```bash
 ./run.sh docs acl-refresh --dry-run   # what would change
+./run.sh docs acl-refresh --check     # the same, and exit status 1 when the stored rules differ from the source
 ./run.sh docs acl-refresh             # apply; each change is audited as acl_change with the rules before and after
 ```
 

@@ -91,7 +91,7 @@ so in its warning.
 | The API answers 403 `disabled` | The account is disabled or deleted in Keycloak (`KG_MEMBERSHIP=live`) |
 | The API answers 503 | The signing keys or the live group read could not be fetched, so the API refuses rather than guess. Check `./run.sh auth status` and the sync client secret |
 | A removed user still sees a document | With `KG_MEMBERSHIP=token`, groups come from the access token, so a change applies when it expires (five minutes). Use `KG_MEMBERSHIP=live` for the next request |
-| A rights change at the source is not seen | Run `./run.sh docs acl-refresh FOLDER`; ingest keeps the rights of a document whose text did not change |
+| A rights change at the source is not seen | Run `./run.sh docs acl-refresh FOLDER --check` to list the drift, then `./run.sh docs acl-refresh FOLDER` to apply it; ingest keeps the rights of a document whose text did not change |
 | A member of `/finance/ap` does not see a `group:finance` document | Groups do not inherit. List the subgroup in the source, or map both paths to the source name in a `KG_PRINCIPAL_MAP` file |
 
 ## Tests and checks

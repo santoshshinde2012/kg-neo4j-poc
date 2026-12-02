@@ -220,6 +220,17 @@ and needs none: the refresh reads the source folder and the store only.
 
 A non-zero exit means the refresh failed; the rules stored before it stay in force.
 
+To watch for drift without applying it (for example where a person must approve each rights change), schedule the
+check instead. It changes nothing, prints the documents whose stored rules differ from the source, and exits with
+status 1 when there are any:
+
+```text
+30 * * * * cd ~/Documents/workspace/kg-neo4j-poc && ./run.sh docs acl-refresh data/docint/corpus --check >>results/acl-drift.log 2>&1 || echo "access rules drifted" >>results/acl-drift.log
+```
+
+Questions do not run this check themselves: a question does not know which source folder a document came from, and
+reading the source on every question would slow every answer. The stored rules are what every question obeys.
+
 ### Monitoring
 
 There is no metrics server. Everything an alert needs is a command with an exit code or a line of output:

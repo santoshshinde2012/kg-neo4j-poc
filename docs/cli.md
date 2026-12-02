@@ -71,7 +71,7 @@ Release actions:
 | `./run.sh docs canary` | `[<questions>]`, `--user`, `--group` | ask the canary questions; exits 1 when one fails |
 | `./run.sh docs compare` | `[<questions>]`, `--accept`, `--user`, `--group` | run the golden set and compare with the last good run; exits 1 on a regression |
 | `./run.sh docs reingest` | `[<folder>]`, `--dry-run`, `--prune` | read only new or changed files, then rebuild the graph, communities and search index |
-| `./run.sh docs acl-refresh` | `[<folder>]`, `--dry-run`, `--by` | read the access rules from the source again and update the stored ones without re-reading the text; every change goes to the audit trail (`acl_change`) and the next question uses it |
+| `./run.sh docs acl-refresh` | `[<folder>]`, `--dry-run`, `--check`, `--by` | read the access rules from the source again and update the stored ones without re-reading the text; every change goes to the audit trail (`acl_change`) and the next question uses it. `--check` changes nothing and exits with status 1 when the stored rules differ from the source (drift), 0 when they match |
 | `./run.sh docs delete` | `<doc_id>`, `--by` | delete one document and everything only it supported |
 
 Entity graph (`docs graph`):
