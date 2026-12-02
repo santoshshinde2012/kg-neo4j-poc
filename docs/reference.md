@@ -546,7 +546,8 @@ driver or the composition root.
 ```text
 kg-neo4j-poc/
   run.sh                     entry point for every command
-  docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test"); image pinned by digest, limits, healthcheck
+  docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test"); Keycloak in the profiles auth-dev, auth-prod (with PostgreSQL) and auth-test; images pinned by digest, limits, health checks
+  deploy/keycloak/           kgpoc-realm.json: the realm, its groups, made-up demo users, the kgpoc-cli and kgpoc-sync clients
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
   .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/ and pull_request_template.md
   SECURITY.md                how to report a security problem
@@ -570,8 +571,10 @@ kg-neo4j-poc/
     composition.py           composition root: picks the adapters (Neo4j or in-memory) and builds the App
     config.py                validated settings (one error lists every problem)
     logging_config.py        stderr logging, text or JSON
-    wiring/                  builders per area (document intake, graph, search, answers, operations, first slice)
-    cli/                     the command line: __init__.py (parser and dispatch), release.py, docs.py, ops.py, args.py, failure.py
+    auth/                    who is asking: token checks, the principal map, group freshness, the requester (no network)
+    api/                     the HTTP API: bearer tokens, limits, the same access guard
+    wiring/                  builders per area (document intake, graph, search, answers, operations, sign-in, first slice)
+    cli/                     the command line: __init__.py (parser and dispatch), release.py, docs.py, ops.py, auth.py, requester.py, serve.py, args.py, failure.py
     presenters.py, demo.py
   tests/
     contracts/               shared adapter contracts (graph, passages, registry, document store, entity store, chunk search, community store)
@@ -586,6 +589,7 @@ kg-neo4j-poc/
     check_mermaid.sh         validate every Mermaid block in the docs with mermaid-cli
     capture_readme_evidence.sh  recapture walkthrough output and redraw images
     capture_walkthrough.sh   run docs/walkthrough.md from a clean database and save the real output of each step
+    capture_sign_in.sh       run docs/sign-in-walkthrough.md against the local Keycloak and save the real output (sign_in_probe.py, keycloak_browser.py, sync_sign_in.py)
     walkthrough_trace.py     joins the manual file and the saved runs (passage ids, instruction ids, lines) for one end-to-end trace
     render_walkthrough_document.py  the manual as a page image, with and without the evidence lines marked
     sync_walkthrough.py      copies saved outputs and generated tables into docs/walkthrough.md
@@ -617,6 +621,8 @@ kg-neo4j-poc/
     running.md               audit, gaps, feedback, metrics, canaries, regressions, deletes and re-ingest
     design-mapping.md        the seven steps of the production design mapped to the POC stages
     production-readiness.md  what is production-grade today, what a deployment would swap, and a checklist
+    sign-in.md               Keycloak through Docker Compose, the logins, token checks, group mapping and freshness, the API
+    sign-in-walkthrough.md   ten steps with real output: four users, a removal mid-session, a rights change, the audit trail
     graph-views.md           the Neo4j Browser views of the inserted graph and how to open them
     overview.md              the project in depth: use case, architecture and saved results
     images/                  README figures (light and dark SVG with 2x PNG), terminal snapshots, Neo4j Browser pictures (light and dark),
