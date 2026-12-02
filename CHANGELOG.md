@@ -7,6 +7,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- OpenTelemetry traces and metrics with `KG_OTEL=console`: a `retrieval` span and `gen_ai.retrieval.duration` per
+  search, and a CLIENT span per Ollama call with the model, token counts, the inference duration and the token usage
+  counters and histograms, named after the GenAI semantic conventions v0.1.0. Question and document text is never
+  recorded; the default `off` records nothing.
 - Judged faithfulness in `docs ask-eval` and `docs quality`: every claim is judged against the evidence it cites by a
   `FaithfulnessJudge`. The default lexical judge is deterministic and needs no model; `KG_JUDGE_MODEL` uses a local
   Ollama model at temperature 0 with a JSON reply and falls back to the lexical judge when a reply cannot be read.

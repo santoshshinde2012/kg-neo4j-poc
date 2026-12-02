@@ -28,6 +28,7 @@ ModelMode = Literal["auto", "local", "offline"]
 AuthMode = Literal["auto", "oidc", "stated"]
 MembershipMode = Literal["token", "live"]
 VectorQuantization = Literal["binary", "scalar", "none"]
+TelemetryMode = Literal["off", "console"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)
 NEO4J_SCHEMES = ("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc")
@@ -43,6 +44,7 @@ MODEL_MODES: tuple[str, ...] = get_args(ModelMode)
 AUTH_MODES: tuple[str, ...] = get_args(AuthMode)
 MEMBERSHIP_MODES: tuple[str, ...] = get_args(MembershipMode)
 VECTOR_QUANTIZATIONS: tuple[str, ...] = get_args(VectorQuantization)
+TELEMETRY_MODES: tuple[str, ...] = get_args(TelemetryMode)
 MIN_SECRET_LENGTH = 16
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_PASSWORD_LENGTH = 8  # Neo4j refuses shorter passwords
@@ -83,6 +85,7 @@ class Settings:
     ollama_retries: int = 2  # tries after the first, for failures that may pass (no connection, timeout, 429, 5xx)
     embed_model: str = ""  # an Ollama embedding model for chunk search; empty means the hashing embedder
     vector_quantization: VectorQuantization = "binary"  # of the Neo4j vector index: binary (rescored), scalar or none
+    otel: TelemetryMode = "off"  # OpenTelemetry traces and metrics: off, or console (printed to standard error)
     extract_model: str = ""  # an Ollama model that extracts entities; empty means the rule extractor
     malware_scanner: MalwareScannerName = "auto"  # the scan at the front door
     pii: PiiMode = "on"  # mask personal data before any index sees the text
@@ -135,6 +138,7 @@ class Settings:
             vector_quantization=cast(
                 "VectorQuantization", e.get("KG_VECTOR_QUANTIZATION", d.vector_quantization).lower()
             ),
+            otel=cast("TelemetryMode", e.get("KG_OTEL", d.otel).lower()),
             extract_model=e.get("KG_EXTRACT_MODEL", d.extract_model),
             answer_model=e.get("KG_ANSWER_MODEL", d.answer_model),
             judge_model=e.get("KG_JUDGE_MODEL", d.judge_model),
@@ -262,6 +266,7 @@ class Settings:
             ("KG_AUTH", self.auth_mode, AUTH_MODES),
             ("KG_MEMBERSHIP", self.membership, MEMBERSHIP_MODES),
             ("KG_VECTOR_QUANTIZATION", self.vector_quantization, VECTOR_QUANTIZATIONS),
+            ("KG_OTEL", self.otel, TELEMETRY_MODES),
         )
         return [
             f"{name} is '{value}'; use one of {', '.join(known)}"

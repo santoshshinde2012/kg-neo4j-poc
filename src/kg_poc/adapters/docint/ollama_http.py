@@ -16,6 +16,8 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from kg_poc.telemetry import Telemetry
+
 Post = Callable[[str, dict[str, object]], dict[str, object]]
 log = logging.getLogger(__name__)
 
@@ -37,6 +39,13 @@ class CallPolicy:
 
 _policy = CallPolicy()
 _sleep: Callable[[float], None] = time.sleep
+_telemetry = Telemetry()
+_OPERATIONS = {
+    "/api/generate": "text_completion",
+    "/api/chat": "chat",
+    "/api/embeddings": "embeddings",
+    "/api/embed": "embeddings",
+}
 
 
 def configure(timeout: float, retries: int, first_wait: float = FIRST_WAIT_S) -> None:
@@ -50,6 +59,22 @@ def policy() -> CallPolicy:
     return _policy
 
 
+def instrument(telemetry: Telemetry) -> None:
+    """Record model calls with this telemetry (the default uses the global OpenTelemetry providers)."""
+    global _telemetry  # noqa: PLW0603 - one recorder per process, like the call policy
+    _telemetry = telemetry
+
+
+def _operation(url: str) -> str:
+    """The GenAI operation name for an Ollama endpoint."""
+    return next((name for path, name in _OPERATIONS.items() if url.rstrip("/").endswith(path)), "text_completion")
+
+
+def _count(value: object) -> int | None:
+    """A token count from the reply, or None when it is missing."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def _may_pass(exc: Exception) -> bool:
     """Return whether trying again could succeed: a timeout, no connection, a busy or failing server."""
     if isinstance(exc, urllib.error.HTTPError):
@@ -58,9 +83,20 @@ def _may_pass(exc: Exception) -> bool:
 
 
 def http_post(url: str, body: dict[str, object]) -> dict[str, object]:
-    """POST a JSON body and return the JSON object that comes back. Only http and https addresses are used."""
+    """POST a JSON body and return the JSON object that comes back. Only http and https addresses are used.
+
+    Each call is one model-call span with the token counts Ollama reports (``prompt_eval_count``, ``eval_count``).
+    """
     if not url.startswith(("http://", "https://")):
         raise ValueError(f"only http and https addresses are allowed, got '{url}'")
+    with _telemetry.model_call(_operation(url), str(body.get("model", ""))) as usage:
+        data = _post_with_retries(url, body)
+        usage.input_tokens, usage.output_tokens = _count(data.get("prompt_eval_count")), _count(data.get("eval_count"))
+        return data
+
+
+def _post_with_retries(url: str, body: dict[str, object]) -> dict[str, object]:
+    """POST with the call policy's time limit and retries."""
     request = urllib.request.Request(  # noqa: S310 - the URL comes from KG_OLLAMA_URL, a local service
         url, json.dumps(body).encode(), {"Content-Type": "application/json"}
     )
