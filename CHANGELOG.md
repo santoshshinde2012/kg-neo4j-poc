@@ -3,7 +3,7 @@
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## Unreleased
 
 ### Added
 
@@ -103,6 +103,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The backup restore example in `docs/operations.md` now uses `backups/neo4j-data-<timestamp>.tar.gz`, the same
+  pattern as `./run.sh backup`, instead of a dated archive that is no longer kept. Changelog version headings stay
+  as text; the compare and tag footer links were removed so they would not point at tags that are no longer on the
+  repository.
 - Saved numbers refreshed from the runs of 2026-12-02 (IST): the README badges, the test summary picture, the verify
   table and the test layer table in `docs/reference.md`, and the results in `docs/overview.md` (1463 unit and docs
   tests, 46 integration tests, coverage 95% and 97%).
@@ -149,7 +153,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (`grey`, `colour`, `neighbour`, `Behaviour`) became American, including one Cypher column name in the one-PDF sample.
 - `scripts/render_snapshots.py` reads a test summary line that also counts deselected tests.
 
-## [1.2.3] - 2026-12-01
+## 1.2.3 - 2026-12-01
 
 Gap-review release: the command line moved into a package, `run.sh` and the command line agree on exit codes, every
 Neo4j Browser picture has a light and a dark version, and the workflow checklist now covers 83 sections. No change to
@@ -197,7 +201,7 @@ what the commands compute; the only behavior change is that exit code.
   stage checklist.
 
 
-## [1.2.2] - 2026-11-30
+## 1.2.2 - 2026-11-30
 
 Documentation release: every workflow section now shows the part of the graph it inserts or reads, as Neo4j Browser draws
 it. No change to the code that runs.
@@ -224,7 +228,7 @@ it. No change to the code that runs.
 - The resolve figure now shows the five resolution layers: exact name, strong id, candidate pairs, a judge and a review
   queue.
 
-## [1.2.1] - 2026-11-30
+## 1.2.1 - 2026-11-30
 
 Documentation and saved-output refresh for 1.2.0. No change to the code that runs.
 
@@ -246,7 +250,7 @@ Documentation and saved-output refresh for 1.2.0. No change to the code that run
   timestamps differ from the earlier capture.
 - The social preview now says "Cited answers from a Neo4j graph and document passages, released like software."
 
-## [1.2.0] - 2026-11-30
+## 1.2.0 - 2026-11-30
 
 ### Added
 
@@ -309,7 +313,7 @@ Documentation and saved-output refresh for 1.2.0. No change to the code that run
 - `scripts/visuals/diagrams.py` is a short registry over one module per set of figures; the docs tests moved to
   `tests/docs/`; the one-PDF figures moved to `docs/images/one-pdf/`.
 
-## [1.1.0] - 2026-11-30
+## 1.1.0 - 2026-11-30
 
 The document-intelligence layer: the same Neo4j now also answers questions about business documents (contracts, vendor
 reviews, PDFs with tables, charts and scanned pages), with every claim cited and every unsupported question declined.
@@ -367,15 +371,8 @@ reviews, PDFs with tables, charts and scanned pages), with every claim cited and
 - Handwriting, vector charts and equations in PDF files are not read.
 - Rollout thresholds and the decision register are proposals, not measurements on real company data.
 
-## [1.0.0] - 2026-11-29
+## 1.0.0 - 2026-11-29
 
 First release: a Neo4j graph plus manual passages answering appliance-manual questions with checked evidence, released
 like software with six gates, a one-transaction switch and a one-command rollback.
 
-[Unreleased]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.3...HEAD
-[1.2.3]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.2...v1.2.3
-[1.2.2]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.1...v1.2.2
-[1.2.1]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.2.0...v1.2.1
-[1.2.0]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/santoshshinde2012/kg-neo4j-poc/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/santoshshinde2012/kg-neo4j-poc/releases/tag/v1.0.0

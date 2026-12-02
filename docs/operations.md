@@ -112,7 +112,7 @@ starts it again.
 ```bash
 ./run.sh backup                                  # backups/neo4j-data-<timestamp>.tar.gz
 ./run.sh backup /path/to/before-upgrade.tar.gz   # or choose the file
-./run.sh restore backups/neo4j-data-20261129-120334.tar.gz --yes
+./run.sh restore backups/neo4j-data-<timestamp>.tar.gz --yes
 ```
 
 `restore` replaces everything in the demo volume with the archive, so it will not run without `--yes`. It then starts
