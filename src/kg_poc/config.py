@@ -81,6 +81,7 @@ class Settings:
     read_guard: ReadGuardName = "process"  # how document readers are run (see KG_READ_GUARD)
     ocr_engine: OcrEngine = "auto"  # text from scans and pictures
     vision_model: str = ""  # an Ollama vision model for charts; empty means off
+    page_vlm: str = ""  # an Ollama vision model that reads scanned pages, checked by OCR; empty means OCR alone
     ollama_url: str = "http://localhost:11434"
     ollama_timeout: float = 180.0  # seconds one model call may take
     ollama_retries: int = 2  # tries after the first, for failures that may pass (no connection, timeout, 429, 5xx)
@@ -137,6 +138,7 @@ class Settings:
             read_guard=cast("ReadGuardName", e.get("KG_READ_GUARD", d.read_guard).lower()),
             ocr_engine=cast("OcrEngine", e.get("KG_OCR", d.ocr_engine).lower()),
             vision_model=e.get("KG_VISION_MODEL", d.vision_model),
+            page_vlm=e.get("KG_PAGE_VLM", d.page_vlm),
             ollama_url=e.get("KG_OLLAMA_URL", d.ollama_url),
             embed_model=e.get("KG_EMBED_MODEL", d.embed_model),
             vector_quantization=cast(

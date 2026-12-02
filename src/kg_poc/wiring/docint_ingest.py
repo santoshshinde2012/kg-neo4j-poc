@@ -9,6 +9,7 @@ from kg_poc.adapters.docint.clamav import ClamAvScanner, clamav_ready
 from kg_poc.adapters.docint.converters import LibreOfficeConverter, TextutilConverter
 from kg_poc.adapters.docint.ollama_chart import OllamaVisionChart
 from kg_poc.adapters.docint.ollama_context import OllamaContextualizer
+from kg_poc.adapters.docint.ollama_page_reader import OllamaPageReader
 from kg_poc.adapters.docint.process_guard import DirectGuard, ProcessGuard
 from kg_poc.adapters.docint.tesseract import TesseractOcr
 from kg_poc.config import Settings
@@ -93,6 +94,14 @@ OCR_ENGINES: dict[str, Callable[[], OcrEngine]] = {
 
 
 def ocr_for(settings: Settings) -> OcrEngine:
+    """The engine named by KG_OCR, read through the KG_PAGE_VLM vision model when one is set (OCR checks it)."""
+    engine = _plain_ocr(settings)
+    if settings.page_vlm:
+        return OllamaPageReader(settings.page_vlm, settings.ollama_url, engine)
+    return engine
+
+
+def _plain_ocr(settings: Settings) -> OcrEngine:
     """The engine named by KG_OCR; auto takes the first one that can run here (Apple Vision, Tesseract), or none."""
     if settings.ocr_engine in OCR_ENGINES:
         return OCR_ENGINES[settings.ocr_engine]()
