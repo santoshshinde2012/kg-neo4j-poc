@@ -198,6 +198,11 @@ def test_neo4j_read_only_runner_reads_counts_and_refuses_a_write(driver: Driver)
     assert len(runner.run("MATCH (d:Document) RETURN d.id AS id LIMIT 100", {}, timeout_s=5, max_rows=3)) == 3
     with pytest.raises(CypherError, match="read access mode"):
         runner.run("CREATE (:Intruder) RETURN 1 AS x", {}, timeout_s=5, max_rows=1)
+    # the ways around a keyword check that CVE-2026-35402 used: a write inside a subquery and a write procedure
+    for sneaky in ("CALL () { CREATE (:Intruder) } RETURN 1 AS x", "CALL db.createLabel('Intruder') RETURN 1 AS x"):
+        with pytest.raises(CypherError):
+            runner.run(sneaky, {}, timeout_s=5, max_rows=1)
+    assert runner.run("MATCH (n:Intruder) RETURN count(n) AS n", {}, timeout_s=5, max_rows=1) == [{"n": 0}]
     store.reset_all()
 
 
