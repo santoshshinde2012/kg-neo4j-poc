@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An optional TLS profile: `./run.sh tls-certs` makes a local CA and certificate, `deploy/tls/compose.tls.yml` requires
+  TLS on Bolt, `NEO4J_CA_FILE` checks the server certificate, and `KG_API_TLS_CERT` / `KG_API_TLS_KEY` serve the API
+  over HTTPS.
 - The API serves `GET /metrics` in the Prometheus text format: requests and durations per route template and status,
   and answers per rung, with nothing about users or questions in the labels.
 - `KG_OTEL=otlp` sends spans over OTLP/HTTP (the optional `observability` group), and the `observability` compose

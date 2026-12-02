@@ -230,6 +230,7 @@ Operate
   logs                    follow the Neo4j log
   down                    stop the containers (Keycloak too) and keep every volume
   reset                   stop the containers and delete the Neo4j demo volume and .state/ (Keycloak data is kept)
+  tls-certs [FOLDER]      make a local CA and a localhost certificate for TLS (default .state/tls)
   backup [FILE]           stop Neo4j, save the demo volume to a .tar.gz (default backups/), start Neo4j again
   restore FILE --yes      replace the demo volume with a backup (see docs/operations.md)
   help                    this text
@@ -317,6 +318,9 @@ case "$cmd" in
   health)
     preflight; need_neo4j
     kg health "$@"
+    ;;
+  tls-certs)
+    uv run --locked python -m kg_poc.tls "$@"
     ;;
   backup)
     preflight

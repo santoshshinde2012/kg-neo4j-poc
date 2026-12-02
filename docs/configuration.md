@@ -19,6 +19,7 @@ Docker, and the command line prints every problem in one message and exits with 
 | `NEO4J_CONNECT_TIMEOUT` | `10` | seconds to open one connection; must be above 0 |
 | `NEO4J_CONNECT_RETRIES` | `3` | start-up attempts with backoff while the server is still starting; at least 1 |
 | `NEO4J_RETRY_SECONDS` | `15` | seconds a transaction is retried after a transient error |
+| `NEO4J_CA_FILE` | empty | a CA certificate (PEM). Bolt is then encrypted and the server certificate checked against it; needs a `bolt://` or `neo4j://` URI. See [operations](operations.md#tls-for-bolt-and-the-api-optional) |
 
 ## Stores and folders
 
@@ -68,6 +69,7 @@ Docker, and the command line prints every problem in one message and exits with 
 | `KG_MEMBERSHIP` | `token` | how current a signed-in user's groups are. `token`: as the access token says, so a removal takes effect when the token expires (300 seconds in the demo realm) or the session ends. `live`: read the user's groups and enabled flag from Keycloak's admin API through the `kgpoc-sync` service account on each question (cached for `KG_MEMBERSHIP_TTL`); if Keycloak cannot be read, the question is refused |
 | `KG_MEMBERSHIP_TTL` | `30` | seconds a live membership read is reused, 0 to 3600 |
 | `KG_SYNC_CLIENT_ID` | `kgpoc-sync` | the service account that reads memberships for `KG_MEMBERSHIP=live` (its secret is `KG_SYNC_CLIENT_SECRET`) |
+| `KG_API_TLS_CERT` / `KG_API_TLS_KEY` | empty | a server certificate and its key (PEM): `./run.sh api` then serves HTTPS. Set both or neither; `./run.sh tls-certs` makes local ones |
 | `KG_API_HOST` / `KG_API_PORT` | `127.0.0.1` / `18000` | where `./run.sh api` listens. A host other than 127.0.0.1 needs an https `KG_OIDC_ISSUER` (and TLS in front of the API) |
 | `KG_API_RATE` | `60` | requests per minute per signed-in user; failed tokens are limited to 30 per minute per client address |
 | `KG_API_TIMEOUT` | `30` | seconds one question may take before the API answers 504 |

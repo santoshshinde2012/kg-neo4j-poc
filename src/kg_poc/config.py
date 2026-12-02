@@ -77,6 +77,7 @@ class Settings:
     neo4j_connect_timeout: float = 10.0  # seconds to open one connection
     neo4j_connect_retries: int = 3  # attempts at startup before giving up (transient errors only)
     neo4j_retry_seconds: float = 15.0  # how long a transaction is retried after a transient error
+    neo4j_ca_file: str = ""  # a CA certificate: Bolt is then encrypted and the server certificate checked against it
     read_guard: ReadGuardName = "process"  # how document readers are run (see KG_READ_GUARD)
     ocr_engine: OcrEngine = "auto"  # text from scans and pictures
     vision_model: str = ""  # an Ollama vision model for charts; empty means off
@@ -106,6 +107,8 @@ class Settings:
     sync_secret: str = field(default="", repr=False)  # its secret; never shown when settings are printed or logged
     api_host: str = "127.0.0.1"  # where `kgpoc serve` listens
     api_port: int = 18000
+    api_tls_cert: str = ""  # a server certificate (PEM): `kgpoc serve` then speaks HTTPS; needs KG_API_TLS_KEY
+    api_tls_key: str = ""  # its private key (PEM)
     api_rate: int = 60  # requests per minute per signed-in user
     api_timeout: float = 30.0  # seconds one question may take
     api_max_body: int = 16_384  # bytes
@@ -168,6 +171,9 @@ class Settings:
             neo4j_connect_timeout=_number(e, "NEO4J_CONNECT_TIMEOUT", d.neo4j_connect_timeout, float, errors),
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
+            neo4j_ca_file=e.get("NEO4J_CA_FILE", d.neo4j_ca_file),
+            api_tls_cert=e.get("KG_API_TLS_CERT", d.api_tls_cert),
+            api_tls_key=e.get("KG_API_TLS_KEY", d.api_tls_key),
         )
         settings = replace(settings, spend_cap=_cap(e, errors))
         errors.extend(settings.problems())
@@ -213,6 +219,7 @@ class Settings:
             found.append("NEO4J_CONNECT_RETRIES must be at least 1")
         if self.neo4j_retry_seconds < 0:
             found.append("NEO4J_RETRY_SECONDS must not be negative")
+        found.extend(self._tls_problems())
         return found
 
     def _sign_in_problems(self) -> list[str]:
@@ -275,6 +282,21 @@ class Settings:
             for name, value, known in choices
             if value not in known
         ]
+
+    def _tls_problems(self) -> list[str]:
+        """Return the problems with the TLS files: present, and paired with a scheme that can use them."""
+        found: list[str] = []
+        if self.neo4j_ca_file:
+            if not Path(self.neo4j_ca_file).is_file():
+                found.append(f"NEO4J_CA_FILE {self.neo4j_ca_file} is not a file (make one with ./run.sh tls-certs)")
+            if urlparse(self.neo4j_uri).scheme not in {"bolt", "neo4j"}:
+                found.append("NEO4J_CA_FILE needs NEO4J_URI with bolt:// or neo4j://; encryption is then turned on")
+        if bool(self.api_tls_cert) != bool(self.api_tls_key):
+            found.append("KG_API_TLS_CERT and KG_API_TLS_KEY go together: set both or neither")
+        for name, value in (("KG_API_TLS_CERT", self.api_tls_cert), ("KG_API_TLS_KEY", self.api_tls_key)):
+            if value and not Path(value).is_file():
+                found.append(f"{name} {value} is not a file (make one with ./run.sh tls-certs)")
+        return found
 
     def _neo4j_problems(self) -> list[str]:
         """Return the problems with the database address, user and password."""

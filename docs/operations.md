@@ -76,6 +76,20 @@ KG_OTEL=otlp ./run.sh docs search "Who supplies Sensor-Y?"
 
 The spans then show at http://127.0.0.1:16686 under the service `kg-poc`. Stop Jaeger with `docker compose --profile observability stop jaeger`.
 
+### TLS for Bolt and the API (optional)
+
+Both links can be encrypted on a laptop with certificates from a local certificate authority. `./run.sh tls-certs` writes `ca.crt`, `server.crt` and `server.key` to `.state/tls` (ignored by git) for localhost and 127.0.0.1, valid 90 days; the CA key is never kept. The overlay `deploy/tls/compose.tls.yml` turns on the Bolt SSL policy with those files and sets the Bolt TLS level to REQUIRED, so a plain connection is refused; its health check speaks TLS too. Setting COMPOSE_FILE makes every `./run.sh` command use the overlay:
+
+```bash
+./run.sh tls-certs
+export COMPOSE_FILE=docker-compose.yml:deploy/tls/compose.tls.yml
+export NEO4J_CA_FILE=.state/tls/ca.crt
+./run.sh up
+./run.sh health
+```
+
+With `NEO4J_CA_FILE` the driver encrypts Bolt and checks the server certificate against that CA (keep `NEO4J_URI` as `bolt://` or `neo4j://`; the driver refuses a custom CA with the `+s` schemes). This is stronger than `bolt+ssc://`, which encrypts but checks nothing. For the API, `KG_API_TLS_CERT=.state/tls/server.crt` and `KG_API_TLS_KEY=.state/tls/server.key` make `./run.sh api` serve HTTPS; clients pass the CA, for example `curl --cacert .state/tls/ca.crt https://127.0.0.1:18000/healthz`. Checked live on a throwaway database: the CA-checked connection answers, while plain Bolt and a client that trusts only the system CAs are both refused; the API answered over HTTPS and refused plain HTTP and a client without the CA. Unset COMPOSE_FILE and run `./run.sh up` to go back to plain Bolt.
+
 ### Metrics endpoint
 
 The API serves `GET /metrics` in the Prometheus text format, with no extra dependency: `kgpoc_http_requests_total` and the histogram `kgpoc_http_request_duration_seconds` per method, route template and status (a path no route serves counts as `other`, so labels stay few), and `kgpoc_answers_total` per rung. Neo4j Community has no metrics endpoint of its own (Prometheus metrics are an Enterprise feature), so this, `./run.sh health --json` and the logs are what a scraper reads. Point a Prometheus `scrape_configs` job at `127.0.0.1:18000`, or read it by hand:
@@ -221,8 +235,9 @@ path has a tighter limit of its own (5 s and 100 rows). Raise the two memory set
 - **Least privilege.** Answering only reads. Publishing writes nodes and creates schema. Neo4j Community has one
   administrator, so this proof of concept connects as that user. With Neo4j Enterprise or Aura, create a read-only role
   for the answering path and a publisher role for `seed` and `release`, and run `up` (schema) with an administrator.
-- **Network.** Bolt is plain text on the loopback interface here. Use `bolt+s://` or `neo4j+s://` with a certificate for
-  any other host.
+- **Network.** Bolt is plain text on the loopback interface by default. The optional TLS profile below encrypts Bolt
+  and the API with a local certificate authority; any other host needs `bolt+s://` or `neo4j+s://` with a real
+  certificate.
 - **Supply chain.** The image is pinned by digest and the Python packages by `uv.lock` with hashes.
   `./run.sh deps-audit` checks every locked package against the public advisory databases and exits non-zero on a
   known vulnerability.

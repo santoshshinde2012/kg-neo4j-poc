@@ -6,9 +6,10 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlparse
 
-from neo4j import Driver, GraphDatabase
+from neo4j import Driver, GraphDatabase, TrustCustomCAs
 from neo4j.exceptions import AuthError, ServiceUnavailable
 
 from kg_poc.config import ENCRYPTED_SCHEMES, is_local_host
@@ -31,6 +32,7 @@ class Neo4jSettings:
     connect_timeout: float = 10.0
     connect_retries: int = 3
     retry_seconds: float = 15.0
+    ca_file: str = ""  # a CA certificate: encrypt Bolt and check the server certificate against it
 
 
 def open_driver(settings: Neo4jSettings, sleep: Callable[[float], None] = time.sleep) -> Driver:
@@ -42,7 +44,10 @@ def open_driver(settings: Neo4jSettings, sleep: Callable[[float], None] = time.s
     Every query already runs inside the driver's managed transactions, which retry transient errors (deadlocks,
     leader changes) for ``retry_seconds`` and only for operations that are safe to repeat.
     """
-    if not is_local_host(settings.uri) and urlparse(settings.uri).scheme not in ENCRYPTED_SCHEMES:
+    encryption: dict[str, Any] = {}
+    if settings.ca_file:
+        encryption = {"encrypted": True, "trusted_certificates": TrustCustomCAs(settings.ca_file)}
+    elif not is_local_host(settings.uri) and urlparse(settings.uri).scheme not in ENCRYPTED_SCHEMES:
         log.warning(
             "NEO4J_URI is not local and not encrypted; use bolt+s:// or neo4j+s:// outside a development laptop"
         )
@@ -55,6 +60,7 @@ def open_driver(settings: Neo4jSettings, sleep: Callable[[float], None] = time.s
         max_transaction_retry_time=settings.retry_seconds,
         # reading a label or relationship type that has no data yet is normal here (a fresh graph), not a warning
         notifications_disabled_classifications=["UNRECOGNIZED"],
+        **encryption,
     )
     delay = BACKOFF_START_S
     for attempt in range(1, settings.connect_retries + 1):
