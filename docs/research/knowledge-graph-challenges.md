@@ -12,22 +12,26 @@ Contents: [result in brief](#result-in-brief) ·
 [updates](#i-incremental-updates-deletes-versioning-and-freshness) · [evaluation](#j-evaluation) ·
 [security](#k-security-prompt-injection-and-pii) · [performance](#l-performance-and-scale) ·
 [operations](#m-operations-backup-upgrades-monitoring) · [observability](#n-observability-and-cost) ·
+[what practitioners report](#what-practitioners-report-2025-2026) ·
 [what is new](#whats-really-new-in-knowledge-graphs-2025-2026) · [remaining gaps](#remaining-gaps) ·
 [key sources](#key-sources)
 
 ## Result in brief
 
 Most of the list is covered. The gaps a local POC can close are closed in small changes (see the CHANGELOG): batched
-vector writes, server-side transaction limits, request ids with an access log, and a dependency vulnerability audit.
-What is left is mostly Enterprise-only (database roles, online backup, the Prometheus endpoint, the native `VECTOR`
-type) or needs a language model as a judge or a production deployment.
+vector writes, server-side transaction limits, request ids with an access log, a dependency vulnerability audit,
+explicit vector quantization with a recall check, judged faithfulness, OpenTelemetry traces and token metrics,
+optional model-written chunk context, and OCR quality per page. What is left is mostly Enterprise-only (database roles,
+online backup, the Prometheus endpoint, the native `VECTOR` type) or production deployment work. The section
+[what practitioners report](#what-practitioners-report-2025-2026) lists the problems people actually hit in issues and
+forums, and where this POC stands on each.
 
 ## (a) Ingestion and parsing
 
 | Challenge | Best practice (2025-2026) | Source | POC status | Evidence |
 |---|---|---|---|---|
 | Layout, tables and reading order are lost in plain text extraction | Use a layout-aware parser such as Docling, keep tables and sections as structure, and benchmark on your own documents | https://arxiv.org/abs/2501.17887 | partial | Readers keep sections, tables, lists, footnotes, equations and captions (`examples/one-pdf/queries/trace-*.cypher`). The parser is rule-based, not a vision-language model |
-| OCR errors flow into retrieval and answers | Measure OCR quality. Vision-language parsers (PaddleOCR-VL, the OmniDocBench leaders) beat classic OCR on hard pages | https://arxiv.org/abs/2412.02592 | partial | The OCR port returns a confidence per line (`src/kg_poc/docint/ocr/ports.py`). No quality score per page |
+| OCR errors flow into retrieval and answers | Measure OCR quality. Vision-language parsers (PaddleOCR-VL, the OmniDocBench leaders) beat classic OCR on hard pages | https://arxiv.org/abs/2412.02592 | covered | Every OCR line has a confidence; chunks keep it (weighted by words) and answers citing a weak page warn. `docs ocr-quality` scores each page and marks pages below 0.6 for review. Vision-language parsers are not used |
 | Visually rich documents (charts, scans) | Retrieve from page images as well as text (VDocRAG) | https://openaccess.thecvf.com/content/CVPR2025/papers/Tanaka_VDocRAG_Retrieval-Augmented_Generation_over_Visually-Rich_Documents_CVPR_2025_paper.pdf | gap | Text-first pipeline, which is enough for the sample corpus |
 | Damaged or hostile files | Scan files on intake, hold what fails, keep a review queue | https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html | covered | Malware check (`KG_MALWARE_SCANNER`), a review queue for damaged files, `docs ingest-report` |
 
@@ -35,7 +39,7 @@ type) or needs a language model as a judge or a production deployment.
 
 | Challenge | Best practice (2025-2026) | Source | POC status | Evidence |
 |---|---|---|---|---|
-| A chunk loses the context it came from | Contextual retrieval: add a short context to each chunk before embedding it (35% fewer failed retrievals, 49% with BM25) | https://www.anthropic.com/research/contextual-retrieval | partial | Each chunk gets a "where am I" line with the document title, section path and page (`src/kg_poc/docint/chunking.py`). No model-written context |
+| A chunk loses the context it came from | Contextual retrieval: add a short context to each chunk before embedding it (35% fewer failed retrievals, 49% with BM25) | https://www.anthropic.com/research/contextual-retrieval | covered | A rule-written "where am I" line on every chunk, plus an optional model-written note (`KG_CONTEXT_MODEL`, cached), measured with `docs search-eval` ([search.md](../search.md#model-written-chunk-context-optional)) |
 | Fixed-size chunks split meaning | Chunk by structure. Late chunking embeds the whole document first | https://arxiv.org/abs/2409.04701 | covered | Chunks follow sections and blocks; tables and lists are never cut |
 | Answers cannot be traced back to the page | Keep Document, Section and Chunk nodes with positions (the lexical graph pattern) | https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html | covered | Lexical graph with provenance (`view-citation-path.cypher`) |
 
@@ -63,7 +67,7 @@ type) or needs a language model as a judge or a production deployment.
 | Changing the model changes the dimensions | Neo4j has no ALTER for a vector index: drop it, create it again and re-embed. Store the model name with each vector | https://neo4j.com/labs/agent-memory/how-to/migrate-embedding-model/ | covered | `ensure_index` drops and recreates; the query embedding uses the model of the index |
 | Filtering after a vector search loses results | Cypher 25 `SEARCH` with `WHERE` filters inside the index (2026.01 and later) | https://neo4j.com/blog/developer/vector-search-with-filters-in-neo4j-v2026-01-preview/ | covered | `chunk_vec` is created `WITH [c.doc_id]` and the query filters on `doc_id IN` |
 | Vector search alone misses exact terms | Hybrid: full-text plus vector, fused (RRF or linear), then reranked | https://neo4j.com/blog/developer/hybrid-retrieval-graphrag-python-package/ | covered | Keyword, vector, hybrid and rerank modes; `docs search-eval` |
-| Quantization trades recall for memory | `vector.quantization.type` (none, scalar or binary) since 2026.06. Measure recall before and after | https://neo4j.com/docs/cypher-manual/25/indexes/semantic-indexes/vector-indexes/ | gap | No recall measured with and without quantization |
+| Quantization trades recall for memory | `vector.quantization.type` (none, scalar or binary) since 2026.06. Measure recall before and after | https://neo4j.com/docs/cypher-manual/25/indexes/semantic-indexes/vector-indexes/ | covered | `KG_VECTOR_QUANTIZATION` sets it explicitly and `docs vector-recall` measures recall at k against an exact search. On a 600-chunk test: none 1.000, scalar 0.983, binary 1.000 |
 | Native `VECTOR` type | Needs block format (Enterprise or Aura); Community indexes `LIST` properties | https://neo4j.com/docs/cypher-manual/25/indexes/semantic-indexes/vector-indexes/ | out of scope | Community edition stores `LIST` embeddings |
 | One large write transaction for every embedding | Write in batches of about 1,000 to 10,000 rows per transaction | https://neo4j.com/docs/data-ingestion-guide/best-practices/transactional-and-concurrent-cypher-ingestion/ | covered | `STORE_BATCH` is 1,000 in `src/kg_poc/adapters/neo4j_search.py` |
 
@@ -108,7 +112,7 @@ type) or needs a language model as a judge or a production deployment.
 | Challenge | Best practice (2025-2026) | Source | POC status | Evidence |
 |---|---|---|---|---|
 | No ground truth | Golden question sets per question type, run on every change | https://graphrag-bench.github.io/ | covered | `docs ask-eval`, `docs search-eval`, `docs graph eval` with a floor |
-| Faithfulness and context metrics | RAGAS-style judge scores (faithfulness, context precision and recall) | https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/third-party-scorers/ragas.md | gap | Rule-based scorers only |
+| Faithfulness and context metrics | RAGAS-style judge scores (faithfulness, context precision and recall) | https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/third-party-scorers/ragas.md | covered | `docs quality` and `docs ask-eval` judge every claim against its cited evidence: a deterministic lexical judge by default, a local model at temperature 0 with `KG_JUDGE_MODEL`, and `--min-faithfulness` as a gate |
 | Is the graph worth it | Compare against plain RAG on the same questions | https://dl.acm.org/doi/pdf/10.1145/3770855.3817575 | partial | Search modes are compared; no graph-off answer baseline |
 
 ## (k) Security: prompt injection and PII
@@ -146,15 +150,38 @@ type) or needs a language model as a judge or a production deployment.
 | Challenge | Best practice (2025-2026) | Source | POC status | Evidence |
 |---|---|---|---|---|
 | No link between a user report and the logs | A request id on every response and every log line | https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/retrieval.md | covered | `X-Request-ID` header, `request_id` in JSON logs, one access line per request |
-| Standard traces for retrieval and model calls | OpenTelemetry GenAI spans and token metrics | https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-token-metrics.md | gap | No OpenTelemetry export |
+| Standard traces for retrieval and model calls | OpenTelemetry GenAI spans and token metrics | https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-token-metrics.md | covered | `KG_OTEL=console`: a `retrieval` span per search and a client span per Ollama call with token counts and the GenAI duration and token metrics; no question text recorded |
 | Model cost runs away | A budget cap and spend per stage | https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/ | covered | `KG_SPEND_CAP`, `docs metrics`, the audit trail |
+
+## What practitioners report (2025-2026)
+
+Best-practice pages say what should work. Issue trackers, forums and threads show what breaks. These are the problems
+that come up again and again in 2025-2026 in the projects people use to build graphs on Neo4j, with the latest fix or
+option and where this POC stands. "Discussed" is a rough sense of how often the problem appears across the sources.
+
+| Problem | What breaks | Discussed | Latest options | Trade-off | This POC |
+|---|---|---|---|---|---|
+| Model rate limits during graph building | Large ingests fail or crawl: neo4j-graphrag-python had no rate limiting in `SimpleKGPipeline` ([#295](https://github.com/neo4j/neo4j-graphrag-python/issues/295), March 2025); Microsoft GraphRAG 2.x indexed far slower because `requests_per_minute: auto` meant one request a minute ([discussion #1971](https://github.com/microsoft/graphrag/discussions/1971)), and the community-summary limiter was hard-coded until [PR #2056](https://github.com/microsoft/graphrag/pull/2056) (September 2025) | very often | Rate limiting on every LLM interface in neo4j-graphrag-python (late 2025); explicit limits in GraphRAG settings | Slower runs that finish beat fast runs that fail | Rule extraction by default; the Ollama extractor has a time limit, retries with backoff and an on-disk cache |
+| Malformed model output | Bad JSON leaves only Chunk nodes ([neo4j-graphrag-python #241](https://github.com/neo4j/neo4j-graphrag-python/issues/241)); Graphiti depends on structured output and small local models fail ([Graphiti README](https://github.com/getzep/Graphiti)) | often | `enforce_schema` in neo4j-graphrag-python ([PR #315](https://github.com/neo4j/neo4j-graphrag-python/pull/315)); JSON-object mode in Graphiti | Strict schemas drop facts the schema did not expect | The ontology checker rejects unknown labels and low-confidence facts; the judge falls back to the lexical judge on an unreadable reply |
+| Model-written labels break Cypher | LightRAG wrote the reserved label `attribute` and hit a Cypher syntax error, and a delete left chunks and cache behind ([#2442](https://github.com/HKUDS/LightRAG/issues/2442), December 2025); Graphiti hit a Cypher type error on nested maps ([#418](https://github.com/getzep/graphiti/issues/418)) | sometimes | Fixed delete in LightRAG 1.4.9.9; flatten properties before writing | Labels from a fixed ontology are less flexible | Labels come only from the ontology and every write is parameterized; `docs delete` removes a document through one tested service |
+| Duplicate entities and edges | LightRAG made duplicate Neo4j nodes until it keyed on `entity_id` ([PR #1036](https://github.com/HKUDS/LightRAG/pull/1036), March 2025) and fuzzy merging of name variants is still a request ([#1323](https://github.com/hkuds/lightrag/issues/1323)); Cognee duplicated edges on re-run ([#2557](https://github.com/topoteretes/cognee/issues/2557), Neo4j fix in [PR #4188](https://github.com/topoteretes/cognee/pull/4188)); the LlamaIndex property graph index has no semantic dedupe ([discussion #22618](https://github.com/run-llama/llama_index/discussions/22618)) | very often | Stable ids plus `MERGE`; layered entity resolution | Aggressive merging spreads a wrong merge | Five resolution layers with a human decision layer and `SAME_AS` evidence; rebuilds are idempotent (tested) |
+| Graph RAG is not better than vector search | Users report Neo4j's LLM Graph Builder no better than plain vector search, and that dedupe and Leiden settings matter ([r/Rag](https://www.reddit.com/r/Rag/comments/1i1980p/neo4js_llm_graph_builder_seems_useless/)); precomputed GraphRAG summaries are costly and do not scale linearly ([Hacker News](https://news.ycombinator.com/item?id=45036944)) | very often | Route by question type; measure against a plain baseline (GraphRAG-Bench) | Routing rules need maintenance | A router sends simple facts to search and only linked or counting questions to the graph; search modes are compared, but there is no graph-off answer baseline yet |
+| Slow ingest and toy limits | About 20 seconds per chunk with Graphiti and doubts about production maturity ([r/Rag](https://www.reddit.com/r/Rag/comments/1mkqjjq/my_experience_with_graphrag/)); the public LLM Graph Builder processes only the first 50 chunks ([#1231](https://github.com/neo4j-labs/llm-graph-builder/issues/1231)) | often | Cache extraction by content hash; batch writes | Caches need invalidation by prompt version | Extraction cache keyed by extractor, prompt version and text; batched vector writes; re-ingest skips unchanged files by hash |
+| Vector search memory and speed on Neo4j | A Hacker News thread called Neo4j slow and memory-hungry for vectors, with a Neo4j product manager replying ([May 2025](https://news.ycombinator.com/item?id=43980477)); the vector index lives in the OS file cache, not the heap or page cache ([docs](https://neo4j.com/docs/operations-manual/current/performance/vector-index-memory-configuration/)) | often | Rescored binary quantization, the default for new indexes in 2026.09 on Aura, Enterprise and Community, about 5x the throughput of 2026.08, 224 MB instead of 896 MB for one million 768-dimension vectors; rebuild indexes after upgrading ([Neo4j blog, September 2026](https://neo4j.com/blog/genai/rescored-binary-vector-search-in-neo4j-search-more-with-less-memory/)) | Some recall loss, which has to be measured | Quantization is set explicitly (so an upgrade cannot change it) and `docs vector-recall` measures the loss |
+| A read-only agent tool that can write | `mcp-neo4j-cypher` checked queries by keyword; `CALL` and APOC procedures got around its read-only mode (CVE-2026-35402, [GHSA-x3cv-r3g3-fpg9](https://github.com/neo4j-contrib/mcp-neo4j/security/advisories/GHSA-x3cv-r3g3-fpg9), April 17, 2026, fixed in 0.6.0 with an `EXPLAIN` check). The advisory says only database permissions guarantee safety | sometimes, high impact | Read access mode on the server, a procedure allowlist, a read-only database user (Enterprise roles) | Community has no per-user roles | Template-only Cypher in read access mode with a time and row limit; only `gds.*` procedures are allowed; an integration test proves a write in a subquery or a write procedure is refused |
+| Text-to-Cypher writes wrong queries | Generated Cypher uses the wrong schema or direction | often | Schema pruning plus `validate_cypher` ([LangChain](https://docs.langchain.com/oss/python/integrations/graphs/neo4j_cypher)); the neo4j/text2cypher-2025v1 dataset (40.4k rows) and a fine-tuned Gemma 3 ([Neo4j blog](https://neo4j.com/blog/news/text2cypher-vertex-ai/)) | Free-form Cypher covers more questions | Templates only, by design; a question outside them is not counted by query |
+| Model judges are noisy | RAGAS faithfulness varies from run to run (standard deviation 0.06, ICC 0.91, [KTH thesis](https://kth.diva-portal.org/smash/get/diva2:2011726/FULLTEXT02.pdf)); judges disagree with people and with each other ([arXiv 2412.12509](https://arxiv.org/html/2412.12509v2), [ACL Findings 2025](https://doi.org/10.18653/v1/2025.findings-acl.1175)) | often | Temperature 0, structured verdicts, repeated runs; a trained local scorer such as [Vectara HHEM-2.1-Open](https://huggingface.co/vectara/hallucination_evaluation_model) | Deterministic checks miss paraphrases | A deterministic lexical judge by default, a model judge as an option, both reported with the judge's name |
+| No standard telemetry | Every framework logs tokens and latency its own way | growing | OpenTelemetry GenAI semantic conventions v0.1.0 (November 21, 2026, first standalone release, still Development): `gen_ai.retrieval` spans, `gen_ai.client.inference.operation.*_tokens` histograms replacing `gen_ai.client.token.usage` ([release](https://github.com/open-telemetry/semantic-conventions-genai/releases/tag/v0.1.0)) | Names may still change | Spans and metrics use these names; console export, OTLP is a one-line swap |
+| OCR text of unknown quality | Scanned text flows into answers with no sign that it was guessed | often | Aggregate line confidence per page and send low pages to review (AWS suggests below 70%, [AWS blog](https://aws.amazon.com/blogs/machine-learning/process-multi-page-documents-with-human-review-using-amazon-bedrock-data-automation-and-amazon-sagemaker-ai/)) | Thresholds depend on the engine | Page scores with `docs ocr-quality`, review below 0.6, answer warnings below 0.8 |
 
 ## What's really new in knowledge graphs (2025-2026)
 
 | Idea | What it is | Adopted or hype | Source | Fit for this POC |
 |---|---|---|---|---|
 | Cypher 25 and the `SEARCH` clause | The default Cypher since 2026.02; `SEARCH` puts filtered vector search inside `MATCH` | adopted | https://neo4j.com/docs/cypher-manual/25/clauses/search/ | in use |
-| Vector quantization | Scalar or binary quantization since 2026.06, binary out of preview in 2026.07 | adopted | https://github.com/neo4j/neo4j/wiki/Neo4j-2026-changelog | measure recall first |
+| Vector quantization | Scalar or binary quantization since 2026.06, binary out of preview in 2026.07 | adopted | https://github.com/neo4j/neo4j/wiki/Neo4j-2026-changelog | set explicitly, recall measured |
+| Rescored binary vector search | The default for new vector indexes from 2026.09 in every edition, about 5x the 2026.08 throughput at a quarter of the memory | adopted, vendor-reported | https://neo4j.com/blog/genai/rescored-binary-vector-search-in-neo4j-search-more-with-less-memory/ | in use, measured with `docs vector-recall` |
+| OpenTelemetry GenAI conventions v0.1.0 | The first standalone release (November 2026) of span and metric names for retrieval, inference and embeddings | adopted, still Development | https://github.com/open-telemetry/semantic-conventions-genai/releases/tag/v0.1.0 | in use (`KG_OTEL`) |
 | Native `VECTOR` type | A typed vector property (2025.10), block format only | adopted | https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/ | Enterprise or Aura only |
 | GQL (ISO/IEC 39075:2024) | The ISO graph query language; Cypher 25 moves toward it | adopted | https://www.iso.org/standard/76120.html | nothing to do |
 | Neo4j MCP server | Official server, 1.0 in November 2025, with a read-only mode and limits | adopted | https://github.com/neo4j/mcp | a good read-only agent interface |
@@ -172,12 +199,11 @@ type) or needs a language model as a judge or a production deployment.
 
 | Gap | Why it is open |
 |---|---|
-| Recall with and without vector quantization | Worth doing next: a search evaluation per quantization setting |
-| Judge-scored faithfulness | RAGAS-style scores need a language model; the rule-based support check covers the POC today |
-| OpenTelemetry traces and token metrics | Request ids are in place; spans are the next layer |
-| Model-written chunk context and OCR quality scores | Both need a model or real OCR at ingest time |
+| A graph-off answer baseline | Practitioners often find graph RAG no better than vector search; the router limits the risk, and an answer run with the graph paths off would prove it per corpus |
+| A trained local faithfulness scorer (HHEM) | Needs a model download; the judge port takes it as another `FaithfulnessJudge` |
+| Vision-language parsing of hard pages | Needs a GPU-class model; OCR confidence and page review cover the sample corpus |
 | Database roles, online backup, Prometheus, `VECTOR` type, Infinigraph | Enterprise or Aura only; the application enforces access instead |
-| High availability, TLS and image scanning | Production deployment work, outside a local POC |
+| High availability, TLS, an OTLP collector and image scanning | Production deployment work, outside a local POC |
 
 ## Key sources
 
@@ -189,3 +215,7 @@ type) or needs a language model as a judge or a production deployment.
 - Production-proofing the Cypher MCP server: https://neo4j.com/blog/developer/production-proofing-cypher-mcp-server/
 - Neo4j memory configuration: https://neo4j.com/docs/operations-manual/current/performance/memory-configuration/
 - OWASP RAG security cheat sheet: https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html
+- Rescored binary vector search in Neo4j: https://neo4j.com/blog/genai/rescored-binary-vector-search-in-neo4j-search-more-with-less-memory/
+- mcp-neo4j-cypher read-only bypass advisory: https://github.com/neo4j-contrib/mcp-neo4j/security/advisories/GHSA-x3cv-r3g3-fpg9
+- OpenTelemetry GenAI semantic conventions v0.1.0: https://github.com/open-telemetry/semantic-conventions-genai/releases/tag/v0.1.0
+- Contextual retrieval: https://www.anthropic.com/news/contextual-retrieval
