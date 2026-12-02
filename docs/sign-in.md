@@ -111,6 +111,12 @@ another request. A refused token gets 401 with a `WWW-Authenticate: Bearer` head
 malformed body, 504 after `KG_API_TIMEOUT`, 403 for a disabled account, and 503 when the keys or the live
 membership cannot be read (never a fallback). There is no OpenAPI page, and responses carry `Cache-Control: no-store`.
 
+Every response, a refusal included, carries an `X-Request-ID` header. A caller may send its own id (up to 64 letters,
+digits, `.`, `_` or `-`); anything else is replaced by a new random id. With `KG_LOG_LEVEL=INFO` the API logs one
+access line per request (method, path, status and duration in milliseconds, never the token, the body or the
+question), and with `KG_LOG_FORMAT=json` every line logged while serving a request carries its `request_id`, so a
+caller's report can be joined to the server log.
+
 The API listens on 127.0.0.1. To serve other machines, put TLS in front of it and use an https issuer.
 
 ## When a user's groups change

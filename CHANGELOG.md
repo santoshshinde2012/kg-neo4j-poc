@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The HTTP API returns an `X-Request-ID` header on every response (the caller's own id when it is plain, otherwise a
+  new one), logs one access line per request with method, path, status and duration, and adds `request_id` to JSON
+  log lines written while serving it. Tokens, bodies and questions are never logged.
 - `docs acl-refresh --check`: changes nothing, lists the stored documents whose access rules differ from the source,
   and exits with status 1 on drift (0 when in sync), for schedules and monitors. `docs/operations.md` has a cron line.
 - Tests for the `auth-prod` profile: static checks of the compose service, database and `run.sh` wiring, and an

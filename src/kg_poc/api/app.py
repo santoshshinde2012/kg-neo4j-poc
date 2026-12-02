@@ -6,7 +6,10 @@ import asyncio
 import json
 import logging
 import math
+import re
 import threading
+import time
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
@@ -26,8 +29,13 @@ from kg_poc.config import ConfigError
 from kg_poc.docint.access import Requester
 from kg_poc.docint.qa.model import DocAnswer
 from kg_poc.docint.search.model import Hit
+from kg_poc.logging_config import request_id
 
 log = logging.getLogger(__name__)
+access_log = logging.getLogger("kg_poc.api.access")
+
+REQUEST_ID = "X-Request-ID"
+_SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 MAX_QUESTION_CHARS = 2000
 SearchMode = Literal["keyword", "vector", "hybrid", "rerank"]
@@ -163,21 +171,50 @@ def _add_error_handlers(api: FastAPI) -> None:
         return JSONResponse({"detail": f"the service is not ready: {exc}"}, status_code=503)
 
 
-def _add_guard(api: FastAPI, max_body: int) -> None:
-    """Refuse oversized or unsized bodies and add safe response headers."""
+def request_id_of(request: Request) -> str:
+    """The caller's X-Request-ID when it is short and plain (letters, digits, ``.``, ``_``, ``-``), else a new one.
 
-    @api.middleware("http")
-    async def guard(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    Anything else is replaced rather than echoed, so a header can never inject text into a log line or a response.
+    """
+    given = request.headers.get(REQUEST_ID, "")
+    return given if _SAFE_ID.fullmatch(given) else uuid.uuid4().hex
+
+
+def _add_guard(api: FastAPI, max_body: int) -> None:
+    """Refuse oversized or unsized bodies, add safe response headers and a request id, and log one access line.
+
+    The access line holds the method, path, status, duration and request id: never a token, a body or a question.
+    """
+
+    async def guarded(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         length = request.headers.get("content-length")
         if length is not None and (not length.isdigit() or int(length) > max_body):
             return JSONResponse({"detail": f"the body is over {max_body} bytes"}, status_code=413)
         if request.method == "POST" and length is None:
             return JSONResponse({"detail": "a Content-Length header is required"}, status_code=411)
-        response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        return response
+        return await call_next(request)
+
+    @api.middleware("http")
+    async def guard(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        rid = request_id_of(request)
+        token = request_id.set(rid)
+        started = time.perf_counter()
+        try:
+            response = await guarded(request, call_next)
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers[REQUEST_ID] = rid
+            access_log.info(
+                "%s %s %d %.1f ms",
+                request.method,
+                request.url.path,
+                response.status_code,
+                (time.perf_counter() - started) * 1000,
+            )
+            return response
+        finally:
+            request_id.reset(token)
 
 
 def create_api(
