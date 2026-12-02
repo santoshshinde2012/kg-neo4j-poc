@@ -195,7 +195,7 @@ Start and explore
   offline-demo            the same walkthrough on in-memory adapters (no Docker)
   health [--json]         readiness: server, database, schema, active release (exit 1 if not ready)
   docs <action>           the document corpus: ingest [FOLDER] | show [--as-of DATE] [--doc ID] | check | graph | index |
-                          search | search-eval | vector-recall | ask | ask-eval | redact | audit | gaps | gap-close | report | feedback |
+                          search | search-eval | vector-recall | ocr-quality | ask | ask-eval | redact | audit | gaps | gap-close | report | feedback |
                           metrics | quality | canary | compare [--accept] | delete DOC_ID | reingest [FOLDER] [--dry-run]
                           [--prune] | acl-refresh [FOLDER] [--dry-run | --check]
 

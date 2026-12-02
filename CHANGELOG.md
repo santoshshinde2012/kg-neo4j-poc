@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs ocr-quality` scores the OCR confidence of every stored page with text read from a picture or scan (weighted by
+  words), marks the pages below 0.6 for review, and exits 1 with `--strict` when there are any.
 - Optional model-written chunk context (contextual retrieval): `KG_CONTEXT_MODEL` asks a local Ollama model during
   ingest for a short note that places each chunk in its document; the note joins the where-am-I line, so full-text and
   vector search both use it. Notes are cached by model, prompt version, document and chunk text. Off by default, which
@@ -133,6 +135,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Text chunks read by OCR now keep the confidence of their blocks. Only tables, figures and forms kept it before, so
+  an answer citing a weak scan did not warn that the page was read from a picture.
 - With `KG_MODELS=auto` and the local models installed, a question against an index built offline (256 numbers per
   vector, the local model gives 384) failed with HTTP 500 from the API, even for a reader who may see nothing.
   Questions are now embedded with the model named on the indexed chunks (`IndexMatchedEmbedder`), so an offline index
