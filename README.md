@@ -361,6 +361,28 @@ Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random
 `./run.sh auth up` start Keycloak with the demo realm, `./run.sh auth login` signs you in, and `./run.sh api` serves
 the same questions over HTTP to callers with a Keycloak access token ([sign-in](docs/sign-in.md)).
 
+### The whole use case, signed in
+
+One PDF from the file to a permission-scoped, cited answer, then a group change, a rights change and the audit trail.
+The sample `examples/one-pdf/input/vendor-review.pdf` is labeled for the groups `risk` and `procurement`; the demo
+realm has `priya` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `dana` (`/finance/ap`).
+
+```bash
+./run.sh up && ./run.sh auth init && ./run.sh auth up
+./run.sh docs ingest examples/one-pdf/input   # scan, read, chunk, mask, store, with the source's access rules
+./run.sh docs index                           # the keyword and vector indexes
+./run.sh docs graph build                     # entities, facts and communities in Neo4j
+./run.sh auth login                           # approve the code in the browser, for example as priya
+./run.sh docs ask "What does the vendor risk review cover?"   # an answer cited to Vendor Review page 1
+./run.sh auth logout && ./run.sh auth login   # now as leo: the same question finds nothing, and says nothing about why
+./run.sh docs acl-refresh examples/one-pdf/input --dry-run   # after the source adds or removes a group
+./run.sh docs audit --action access_denied    # who was refused what, by id only
+```
+
+A removal from a group in Keycloak applies when the token expires (300 seconds in the demo realm), or on the next request
+with `KG_MEMBERSHIP=live`. The [sign-in walkthrough](docs/sign-in-walkthrough.md) runs all of it with real output, four
+users at once through the HTTP API.
+
 Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
 a spaCy name model (about 1 GB of libraries and 190 MB of model files, once, pinned in `uv.lock` and to model commits).
 Until you run it the hashing and word-overlap fallbacks are used; `KG_MODELS=offline` forces them (the saved guides were
@@ -376,6 +398,7 @@ captured that way). Every command is in the
 | One PDF through thirteen stages | [One PDF into a knowledge graph](docs/one-pdf-journey.md) | `docs/images/one-pdf/` |
 | The release workflow, step by step | [Walkthrough](docs/walkthrough.md) | `docs/images/walk-*` and `docs/images/walkthrough/` |
 | The document layer, every answer rung | [Document walkthrough](docs/document-walkthrough.md) | `docs/images/ingest-flow-*` and `docs/images/document-trace-*` |
+| Sign-in, four users, group and rights changes, the audit trail | [Sign-in walkthrough](docs/sign-in-walkthrough.md) | `docs/images/sign-in/` |
 | The use case, architecture and results | [The project in depth](docs/overview.md) | graph model, answer statuses, architecture |
 | Commands, settings, tests, layout, limits | [Project reference](docs/reference.md) | verify pipeline, test layers, extension points |
 | Everything, grouped by what you want to do | [Docs index](docs/README.md) | all of the above |

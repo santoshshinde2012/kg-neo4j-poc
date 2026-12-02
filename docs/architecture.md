@@ -27,6 +27,7 @@ All paths are under `src/kg_poc/`.
 | 6 Knowledge stores | `docint/memory_store.py`, `docint/integrity.py`, `docint/search/indexing.py`, `docint/graph/memory_store.py` and `adapters/` | the stores behind their ports, and the integrity rules |
 | 7 Use and operate | `docint/search/`, `docint/qa/`, `docint/access.py`, `docint/ops/` | retrievers and re-ranking, router, handlers, the answer ladder, the requester and the access scope of a question, audit, gaps, metrics, canary, re-ingest, the spend cap |
 | The pipeline | `docint/pipeline.py` | runs stages 1 to 4 for each entry and collects the result |
+| Who is asking | `auth/`, `adapters/auth/`, `api/`, `cli/auth.py`, `cli/requester.py`, `cli/serve.py` | token checks, the principal map, group freshness (token or live), sign-in on the command line, the HTTP API; `docint/access.py` never sees a token |
 
 ## The first slice
 
@@ -45,14 +46,14 @@ The appliance-manual slice has its own packages, which share the database and th
 
 | Layer | Packages | May import |
 |---|---|---|
-| Core | `domain/` (standard library only), `ports.py`, `ingest/`, `release/`, `answering/`, `docint/` | other core packages and the standard library |
-| Adapters | `adapters/`, `retrieval/` | the core, and the Neo4j driver |
+| Core | `domain/` (standard library only), `ports.py`, `ingest/`, `release/`, `answering/`, `docint/`, `auth/` | other core packages and the standard library; `docint/` and `auth/` open no network connection |
+| Adapters | `adapters/`, `retrieval/` | the core, the Neo4j driver, and for `adapters/auth/` PyJWT, keyring and HTTP to Keycloak |
 | Wiring | `wiring/`, `composition.py` | everything. `composition.py` is the only place that names a concrete adapter |
-| Entry points | `cli/` (`__init__.py`, `docs.py`, `ops.py`, `release.py`), `demo.py` | the wiring and the core |
+| Entry points | `cli/` (`__init__.py`, `docs.py`, `ops.py`, `release.py`, `auth.py`, `requester.py`, `serve.py`), `api/`, `demo.py` | the wiring and the core |
 
 Every external system sits behind a port: the database, the passage store, OCR, the malware scanner, the chart reader,
-the extraction model, the answer writer, the embedder, the re-ranker, the name detector, the community detector and the
-clock. A different implementation is one new class plus one line in
+the extraction model, the answer writer, the embedder, the re-ranker, the name detector, the community detector, the
+token verifier, the token store, the membership source and the clock. A different implementation is one new class plus one line in
 `composition.py`; the extension recipes in the [project reference](reference.md#extending-it) show five examples.
 
 ## Why it is split this way

@@ -82,7 +82,7 @@ so in its warning.
 | `./run.sh auth up` says a secret is empty | Run `./run.sh auth init` once; it fills every empty Keycloak secret in `.env` at random |
 | `not signed in; sign in with ./run.sh auth login` | No sign-in is stored, or the session ended (sign-out, or the refresh token expired). Run `./run.sh auth login` |
 | The device login waits and then fails with `expired_token` | The code was not approved within ten minutes. Run the login again and approve it in the browser |
-| `the macOS Keychain is not available` (or a plaintext keyring is refused) | The token store needs a real credential store. On a server, use the HTTP API with tokens from the caller instead of `auth login` |
+| `no secure credential store is available (...)`, or `the credential store could not be read` | The token store needs a real credential store. On a server, use the HTTP API with tokens from the caller instead of `auth login` |
 | `note: asking as 'NAME' as stated (not verified ...)` | `--user` or `KG_USER` was given, so the question is asked as a typed name. Leave them out to ask as the signed-in user, or set `KG_AUTH=oidc` to refuse typed names |
 | The API answers 401 `sign-in needed: no token` | The request has no `Authorization: Bearer` header |
 | The API answers 401 with another reason | The token failed a check; the reason names it (`expired`, `wrong audience`, `bad signature` and so on). The table in [sign-in.md](sign-in.md#how-a-token-is-checked) lists them |

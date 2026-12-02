@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- README: "The whole use case, signed in", one PDF from intake to a permission-scoped cited answer, a group change, a
+  rights refresh and the audit trail, and a row for the sign-in walkthrough in the walkthrough table.
 - Unmapped principals are reported at intake: with `KG_PRINCIPAL_MAP` set, `docs ingest` warns about every `group:`
   rule that no sign-in group grants and records them in the `ingest` audit event (`unresolved`), the same check
   `docs acl-refresh` makes. Such a document stays closed to that group.
@@ -101,6 +103,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Docs that had fallen behind the sign-in work: `docs/protection.md` still said who is asking comes only from typed
+  names and that rights change only on re-ingest; `docs/architecture.md` and the project layout in `docs/reference.md`
+  left out `auth/`, `api/`, `adapters/auth/`, the sign-in commands, `deploy/keycloak/` and the Keycloak profiles;
+  `docs/graph-views.md` counted 83 workflow sections instead of 93; a troubleshooting row quoted a credential store
+  message the code does not print.
 - An OCR engine that runs past its time limit (Tesseract 120 seconds, Apple Vision 300 seconds to compile its helper
   or to read a page) no longer stops the ingest with an unhandled error. It counts as unavailable: the picture is
   kept, a warning names the page, and the page goes to the review queue.
