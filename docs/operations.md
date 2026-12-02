@@ -90,6 +90,14 @@ export NEO4J_CA_FILE=.state/tls/ca.crt
 
 With `NEO4J_CA_FILE` the driver encrypts Bolt and checks the server certificate against that CA (keep `NEO4J_URI` as `bolt://` or `neo4j://`; the driver refuses a custom CA with the `+s` schemes). This is stronger than `bolt+ssc://`, which encrypts but checks nothing. For the API, `KG_API_TLS_CERT=.state/tls/server.crt` and `KG_API_TLS_KEY=.state/tls/server.key` make `./run.sh api` serve HTTPS; clients pass the CA, for example `curl --cacert .state/tls/ca.crt https://127.0.0.1:18000/healthz`. Checked live on a throwaway database: the CA-checked connection answers, while plain Bolt and a client that trusts only the system CAs are both refused; the API answered over HTTPS and refused plain HTTP and a client without the CA. Unset COMPOSE_FILE and run `./run.sh up` to go back to plain Bolt.
 
+### Query plans
+
+`tests/integration/test_query_plans.py` asks the golden questions on the test database through a tracing driver, then plans every distinct query the answer path ran with `EXPLAIN` and its own parameters. It fails when a query scans every node, joins a whole label scan in a Cartesian product, scans every mention to find a few, or looks up an id without an index. Loading a whole label on purpose (the entity graph for resolution) is allowed. Its first run found two counting queries that scanned every mention; the `mention_entity` index and a split visibility check fixed both. Run it after a schema change or a Neo4j upgrade:
+
+```bash
+./run.sh integration -k test_the_answer_path_queries_use_indexes
+```
+
 ### Metrics endpoint
 
 The API serves `GET /metrics` in the Prometheus text format, with no extra dependency: `kgpoc_http_requests_total` and the histogram `kgpoc_http_request_duration_seconds` per method, route template and status (a path no route serves counts as `other`, so labels stay few), and `kgpoc_answers_total` per rung. Neo4j Community has no metrics endpoint of its own (Prometheus metrics are an Enterprise feature), so this, `./run.sh health --json` and the logs are what a scraper reads. Point a Prometheus `scrape_configs` job at `127.0.0.1:18000`, or read it by hand:

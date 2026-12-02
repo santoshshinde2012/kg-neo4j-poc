@@ -28,6 +28,8 @@ SCHEMA: Final[tuple[LiteralString, ...]] = (
     "CREATE CONSTRAINT entity_id IF NOT EXISTS FOR (n:Entity) REQUIRE n.id IS UNIQUE",
     "CREATE CONSTRAINT mention_id IF NOT EXISTS FOR (n:Mention) REQUIRE n.id IS UNIQUE",
     "CREATE INDEX mention_chunk IF NOT EXISTS FOR (n:Mention) ON (n.chunk_id)",
+    # counting finds mentions by entity: without this it scans every mention (see test_query_plans.py)
+    "CREATE INDEX mention_entity IF NOT EXISTS FOR (n:Mention) ON (n.entity_id)",
     "CREATE FULLTEXT INDEX entity_names IF NOT EXISTS FOR (n:Entity) ON EACH [n.name, n.aliases]",
 )
 DROPS: Final[tuple[LiteralString, ...]] = (
