@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs/research/knowledge-graph-challenges.md`: the current challenges of a Neo4j knowledge graph in fourteen areas,
+  best practice with a source for each, how this POC covers it, and what is genuinely new in 2025-2026.
 - `./run.sh deps-audit` checks every package in `uv.lock` (all groups) for known vulnerabilities with a pinned
   pip-audit and exits non-zero when it finds one.
 - The HTTP API returns an `X-Request-ID` header on every response (the caller's own id when it is plain, otherwise a
