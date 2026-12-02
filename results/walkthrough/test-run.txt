@@ -1,14 +1,14 @@
 $ ./run.sh test
 $ uv lock --check
-Resolved 123 packages in 2.82s
+Resolved 123 packages in 182ms
 $ ruff check
 All checks passed!
 $ ruff format --check
-390 files already formatted
+393 files already formatted
 $ mypy (strict)
-Success: no issues found in 389 source files
+Success: no issues found in 392 source files
 coverage (unit)               95%
-1463 passed, 4 deselected in 86.21s (0:01:26)
+1474 passed, 4 deselected in 105.06s (0:01:45)
 ============================= test session starts ==============================
 
 test_a_count_over_the_graph_counts_only_what_the_requester_may_read PASSED [  2%]
@@ -16,48 +16,52 @@ test_a_list_over_the_graph_names_only_entities_a_readable_document_mentions PASS
 test_a_party_question_never_returns_a_contract_of_a_document_the_requester_cannot_read PASSED [  6%]
 test_vector_and_keyword_search_in_the_database_are_limited_to_readable_documents PASSED [  8%]
 test_summaries_and_walks_stay_inside_the_readable_documents_and_denials_leave_ids_only PASSED [ 10%]
-test_neo4j_answers_match_in_memory_answers PASSED [ 13%]
-test_full_flow_and_release_protocol_on_neo4j PASSED [ 15%]
-test_graph_in_neo4j_with_a_separate_file_passage_store PASSED [ 17%]
-test_cli_demo_against_neo4j PASSED [ 19%]
-test_all_golden_questions_pass_on_neo4j PASSED [ 21%]
-test_a_real_token_is_accepted_with_the_group_paths PASSED [ 23%]
-test_real_tokens_that_fail_a_check_are_refused PASSED [ 26%]
-test_the_realm_never_hands_out_a_token_for_a_password_on_the_cli_client PASSED [ 28%]
-test_browser_login_with_pkce_then_refresh_rotation_and_logout PASSED [ 30%]
-test_device_login_approved_in_a_browser PASSED [ 32%]
-test_the_sync_account_reads_memberships_and_can_change_nothing PASSED [ 34%]
-test_the_api_with_real_tokens_removal_mid_session_and_a_disabled_account PASSED [ 36%]
-test_the_installed_gds_supports_leiden PASSED [ 39%]
-test_leiden_separates_the_two_groups_and_is_repeatable PASSED [ 41%]
-test_the_projection_is_dropped_and_nothing_is_written PASSED [ 43%]
-test_the_stored_graph_becomes_communities_through_the_app PASSED [ 45%]
-test_neo4j_graph_store_meets_the_graph_contract PASSED [ 47%]
-test_neo4j_fulltext_store_meets_the_passage_contract PASSED [ 50%]
-test_neo4j_registry_meets_the_registry_contract PASSED [ 52%]
-test_schema_has_constraints_and_an_online_fulltext_index PASSED [ 54%]
-test_hostile_input_is_data_not_query PASSED [ 56%]
-test_failed_write_leaves_no_partial_release PASSED [ 58%]
-test_integrity_gate_catches_an_assertion_with_a_missing_endpoint PASSED [ 60%]
-test_reset_removes_nodes_left_by_an_older_schema PASSED [ 63%]
-test_neo4j_doc_store_meets_the_corpus_contract PASSED [ 65%]
-test_neo4j_entity_store_meets_the_entity_contract PASSED [ 67%]
-test_neo4j_chunk_search_meets_the_chunk_search_contract PASSED [ 69%]
-test_neo4j_vector_index_is_rebuilt_when_the_dimension_changes PASSED [ 71%]
-test_neo4j_vector_search_says_so_when_the_model_changed_and_the_chunks_were_not_embedded_again PASSED [ 73%]
-test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema PASSED [ 76%]
-test_neo4j_read_only_runner_reads_counts_and_refuses_a_write PASSED [ 78%]
-test_neo4j_community_store_meets_the_community_contract PASSED [ 80%]
-test_schema_creation_is_idempotent PASSED [ 82%]
-test_health_is_not_ready_before_a_release_and_ready_after PASSED [ 84%]
-test_repeating_a_graph_write_does_not_duplicate_anything PASSED [ 86%]
-test_seeding_twice_creates_two_immutable_releases PASSED [ 89%]
-test_a_failing_passage_write_leaves_a_failed_release_and_no_graph PASSED [ 91%]
-test_closing_a_driver_twice_is_harmless PASSED [ 93%]
-test_a_wrong_password_fails_at_once_without_retries PASSED [ 95%]
-test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 97%]
+test_neo4j_answers_match_in_memory_answers PASSED [ 12%]
+test_full_flow_and_release_protocol_on_neo4j PASSED [ 14%]
+test_graph_in_neo4j_with_a_separate_file_passage_store PASSED [ 16%]
+test_cli_demo_against_neo4j PASSED [ 18%]
+test_all_golden_questions_pass_on_neo4j PASSED [ 20%]
+test_a_real_token_is_accepted_with_the_group_paths PASSED [ 22%]
+test_real_tokens_that_fail_a_check_are_refused PASSED [ 24%]
+test_the_realm_never_hands_out_a_token_for_a_password_on_the_cli_client PASSED [ 26%]
+test_browser_login_with_pkce_then_refresh_rotation_and_logout PASSED [ 28%]
+test_device_login_approved_in_a_browser PASSED [ 30%]
+test_the_sync_account_reads_memberships_and_can_change_nothing PASSED [ 32%]
+test_the_api_with_real_tokens_removal_mid_session_and_a_disabled_account PASSED [ 34%]
+test_production_mode_publishes_the_realm_on_the_configured_hostname PASSED [ 36%]
+test_a_real_token_from_production_mode_passes_every_check PASSED [ 38%]
+test_the_sync_account_reads_live_membership_from_production_mode PASSED [ 40%]
+test_production_mode_runs_on_its_own_postgres_with_no_published_database_port PASSED [ 42%]
+test_the_installed_gds_supports_leiden PASSED [ 44%]
+test_leiden_separates_the_two_groups_and_is_repeatable PASSED [ 46%]
+test_the_projection_is_dropped_and_nothing_is_written PASSED [ 48%]
+test_the_stored_graph_becomes_communities_through_the_app PASSED [ 50%]
+test_neo4j_graph_store_meets_the_graph_contract PASSED [ 52%]
+test_neo4j_fulltext_store_meets_the_passage_contract PASSED [ 54%]
+test_neo4j_registry_meets_the_registry_contract PASSED [ 56%]
+test_schema_has_constraints_and_an_online_fulltext_index PASSED [ 58%]
+test_hostile_input_is_data_not_query PASSED [ 60%]
+test_failed_write_leaves_no_partial_release PASSED [ 62%]
+test_integrity_gate_catches_an_assertion_with_a_missing_endpoint PASSED [ 64%]
+test_reset_removes_nodes_left_by_an_older_schema PASSED [ 66%]
+test_neo4j_doc_store_meets_the_corpus_contract PASSED [ 68%]
+test_neo4j_entity_store_meets_the_entity_contract PASSED [ 70%]
+test_neo4j_chunk_search_meets_the_chunk_search_contract PASSED [ 72%]
+test_neo4j_vector_index_is_rebuilt_when_the_dimension_changes PASSED [ 74%]
+test_neo4j_vector_search_says_so_when_the_model_changed_and_the_chunks_were_not_embedded_again PASSED [ 76%]
+test_neo4j_doc_store_finds_a_broken_corpus_and_reset_removes_its_schema PASSED [ 78%]
+test_neo4j_read_only_runner_reads_counts_and_refuses_a_write PASSED [ 80%]
+test_neo4j_community_store_meets_the_community_contract PASSED [ 82%]
+test_schema_creation_is_idempotent PASSED [ 84%]
+test_health_is_not_ready_before_a_release_and_ready_after PASSED [ 86%]
+test_repeating_a_graph_write_does_not_duplicate_anything PASSED [ 88%]
+test_seeding_twice_creates_two_immutable_releases PASSED [ 90%]
+test_a_failing_passage_write_leaves_a_failed_release_and_no_graph PASSED [ 92%]
+test_closing_a_driver_twice_is_harmless PASSED [ 94%]
+test_a_wrong_password_fails_at_once_without_retries PASSED [ 96%]
+test_an_unreachable_server_fails_within_the_timeout_budget PASSED [ 98%]
 test_settings_used_by_integration_are_local PASSED [100%]
 
 coverage (unit + integration) 97%
-======================== 46 passed in 122.73s (0:02:02) ========================
-total elapsed: 322 s
+======================== 50 passed in 185.40s (0:03:05) ========================
+total elapsed: 414 s
