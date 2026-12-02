@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs acl-refresh --check`: changes nothing, lists the stored documents whose access rules differ from the source,
+  and exits with status 1 on drift (0 when in sync), for schedules and monitors. `docs/operations.md` has a cron line.
 - Tests for the `auth-prod` profile: static checks of the compose service, database and `run.sh` wiring, and an
   integration test that starts a throwaway copy of the profile (`<project>-authprodtest`, `KEYCLOAK_PROD_TEST_PORT`,
   default 18082) during `./run.sh integration`, checks discovery, a real token, live membership and the database,

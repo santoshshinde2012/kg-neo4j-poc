@@ -134,3 +134,18 @@ def test_a_map_file_turns_on_the_unresolved_check(tmp_path: Path) -> None:
     assert resolves is not None
     assert resolves("risk")
     assert not resolves("finance")
+
+
+def test_check_reports_drift_with_status_1_and_changes_nothing(
+    app: App, source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _run(_parser().parse_args(["docs", "acl-refresh", str(source), "--check"]), app) == 0
+    assert "in sync: the stored access rules match the source" in capsys.readouterr().out
+    set_rules(source, "vendor-risk-register.md", ["group:risk", "group:legal"])
+    assert _run(_parser().parse_args(["docs", "acl-refresh", str(source), "--check"]), app) == 1
+    out = capsys.readouterr().out
+    assert "would update VENDOR-RISKS@1" in out
+    assert "drift: 1 stored document(s) differ from the source" in out
+    assert sees_risk(app, "priya", "/procurement")  # nothing was applied
+    assert not sees_risk(app, "leo", "/legal")
+    assert app.docint.ops.auditor.events("acl_change") == []
