@@ -22,6 +22,7 @@ from kg_poc.auth.model import AuthError, SignInRequiredError, TokenRejectedError
 from kg_poc.auth.ports import TokenVerifier
 from kg_poc.auth.principals import PrincipalMap
 from kg_poc.auth.resolve import requester_for
+from kg_poc.config import ConfigError
 from kg_poc.docint.access import Requester
 from kg_poc.docint.qa.model import DocAnswer
 from kg_poc.docint.search.model import Hit
@@ -152,6 +153,9 @@ class Bounded:
             return await asyncio.wait_for(run_in_threadpool(run), timeout=self._timeout)
         except TimeoutError as exc:
             raise HTTPException(504, f"no answer within {self._timeout:g} seconds") from exc
+        except ConfigError as exc:  # a setup problem such as an index built with another model: say what to run
+            log.warning("setup problem: %s", exc)
+            raise HTTPException(503, f"the service is not ready: {exc}") from exc
 
 
 def _add_guard(api: FastAPI, max_body: int) -> None:

@@ -40,6 +40,8 @@ marked FAIL name the fix.
 | `evidence_unavailable` on every question | No release is active yet. Run `./run.sh seed` |
 | `Neo4j Graph Data Science is not installed` | Leiden needs Graph Data Science. `docker-compose.yml` turns it on; recreate the container with `./run.sh up`, or set `KG_COMMUNITIES=louvain` |
 | `the chunks were embedded with another model` | The embedding model changed since `docs index` ran. Run `./run.sh docs index` to embed the chunks again |
+| `the chunks were embedded with hashing-256, not ...; questions use hashing-256 until ./run.sh docs index embeds them again` | A warning, not an error: the index was built with the offline embedder and the local models are now installed. Questions are embedded with the index's model, so search keeps working. Run `./run.sh docs index` to embed the chunks with the local model |
+| HTTP 503 `the service is not ready:` from `/v1/ask` or `/v1/search` | A setup problem, such as an index built with a model that is not available now. The detail names the fix (usually `./run.sh docs index`). A reader who may see no document gets "could not answer", never an error |
 
 ## Documents that are held back
 

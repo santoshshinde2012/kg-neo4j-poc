@@ -34,6 +34,7 @@ class ModelKit:
     reranker: Reranker
     name_detectors: tuple[PiiDetector, ...]
     local: bool
+    fallbacks: tuple[ChunkEmbedder, ...] = ()  # embedders an older index may have been built with (offline)
 
 
 def offline_kit(settings: Settings) -> ModelKit:
@@ -70,6 +71,7 @@ def model_kit_for(settings: Settings, locator: LocalModels | None = None) -> Mod
         CrossEncoderReranker.from_folder(found.folder(RERANKER), f"cross-encoder:{RERANKER.label}"),
         (SpacyNameDetector.from_package(SPACY_PIPELINE),),
         local=True,
+        fallbacks=(_fallback_embedder(settings),),
     )
 
 
