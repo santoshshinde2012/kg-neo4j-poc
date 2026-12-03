@@ -177,7 +177,7 @@ uv run python scripts/flow_probe.py describe examples/one-pdf/input/vendor-revie
 
 <!-- output: s01-input -->
 ```text
-examples/one-pdf/input/vendor-review.pdf  (64,747 bytes, sha256 a4478adc0dc5)
+examples/one-pdf/input/vendor-review.pdf  (64,749 bytes, sha256 f8e1fa3efb04)
   binary file; the next step shows what is read from it
 examples/one-pdf/input/manifest.json  (263 bytes, sha256 9493f8fb1e42)
   | {
@@ -227,7 +227,7 @@ uv run python scripts/flow_probe.py intake examples/one-pdf/input/vendor-review.
 <!-- output: s02-intake -->
 ```text
 malware scanner: none installed (local signature check only)
-{"file": "vendor-review.pdf", "true_type": "pdf", "sha256": "a4478adc0dc5", "notes": [], "stopped": null}
+{"file": "vendor-review.pdf", "true_type": "pdf", "sha256": "f8e1fa3efb04", "notes": [], "stopped": null}
 ```
 
 `stopped: null` means nothing held the file back. The access rules of the file (its owner and mode on this disk) are
@@ -482,7 +482,7 @@ integrity: ok (4 rules)
 
 <!-- output: s04-chunks -->
 ```text
-VENDOR-REVIEW@1  Vendor Review  (valid 2026-11-01 to now, parser pdf, sha256 a4478adc0dc5)
+VENDOR-REVIEW@1  Vendor Review  (valid 2026-11-01 to now, parser pdf, sha256 f8e1fa3efb04)
   source access rules (enforced on every question): group:risk, group:procurement, fs-owner:santosh, fs-mode:-rw-r--r--
   c001 p.1 text  <Vendor Review > Vendor risk review (page 1)>
       This review covers the three vendors under the supply agreement. Spend is in USD millions.
@@ -633,7 +633,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format 
 <!-- output: s05-embedding -->
 ```text
 chunk, model, dimensions, first_values
-"VENDOR-REVIEW@1:c009", "hashing-256", 256, [0.079, 0.079, -0.159, 0.0, 0.0, 0.0]
+"VENDOR-REVIEW@1:c009", "hashing-256", 256, [0.08, 0.08, -0.16, 0.0, 0.0, 0.0]
 ```
 
 **Limits.** The embedder is a hashing stand-in that matches words and not meaning, so a question worded differently from the text can miss; the local embedding model of `./run.sh models` plugs in through the same port. The keyword index needs the exact word.
@@ -686,7 +686,7 @@ mentions are resolved to entities (stage 7), and entities that are linked by rel
 
 <!-- output: s06-build -->
 ```text
-graph run graph-f4e2708034 (extractor rules, cache hits 0)
+graph run graph-f8530ba7d6 (extractor rules, cache hits 0)
 entities: Amount 1, Location 2, Obligation 1, Organization 3, Person 1, Product 5, Regulation 1
 mentions 21, facts 5, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: Orion Limited = Orion Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:orion-limited>organization:orion-ltd]
@@ -1002,9 +1002,9 @@ label, properties
 "Chunk", ["id", "kind", "text", "doc_id", "context_line", "quality", "embedding", "hidden", "embedding_model", "page", "order", "box"]
 "Community", ["id", "title", "built_at", "size", "summary", "doc_ids"]
 "Document", ["id", "key", "title", "path", "parser", "valid_from", "metadata_json", "type", "version", "sha256"]
-"Entity", ["id", "name", "low_confidence", "clean_names", "ids_json", "mention_count", "merged_into", "type", "confidence", "aliases"]
+"Entity", ["id", "name", "ids_json", "low_confidence", "merged_into", "confidence", "mention_count", "type", "clean_names", "aliases"]
 "Figure", ["id", "doc_id", "quality", "data_json", "summary", "page", "box"]
-"Mention", ["id", "name", "doc_id", "type", "chunk_id", "extractor", "low_confidence", "ids_json", "sentence", "entity_id", "confidence", "run_id"]
+"Mention", ["id", "name", "doc_id", "type", "chunk_id", "entity_id", "run_id", "ids_json", "low_confidence", "confidence", "extractor", "sentence"]
 "Section", ["id", "doc_id", "title", "page_start", "order", "level"]
 "Table", ["id", "doc_id", "data_json", "page", "box", "summary"]
 ```
@@ -1070,7 +1070,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format 
 <!-- output: s08-document -->
 ```text
 id, type, parser, valid_from, sha256, path
-"VENDOR-REVIEW@1", "pdf", "pdf", "2026-11-01", "a4478adc0dc5", "examples/one-pdf/input/vendor-review.pdf"
+"VENDOR-REVIEW@1", "pdf", "pdf", "2026-11-01", "f8e1fa3efb04", "examples/one-pdf/input/vendor-review.pdf"
 ```
 
 Neo4j Community cannot enforce "must have" constraints, so the rules that Enterprise would enforce run as a check after
@@ -1517,9 +1517,10 @@ Orion Ltd carries the highest risk"
 
 <!-- output: s10-search-keyword -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (keyword)
 1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 1.4444
-   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Pri
+   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: San
 2. VENDOR-REVIEW@1 p.4  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 4)>  score 0.5107
    Disputes go to the buyer first. ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. 
 3. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.4518
@@ -1549,7 +1550,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format 
 ```text
 chunk, page, score, text
 "VENDOR-REVIEW@1:c010", 4, 1.0, "Disputes go to the buyer first. ADDENDUM 3 TO THE SUPPLY AGR"
-"VENDOR-REVIEW@1:c009", 3, 0.723, "Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders a"
+"VENDOR-REVIEW@1:c009", 3, 0.724, "Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders a"
 "VENDOR-REVIEW@1:c001", 1, 0.671, "This review covers the three vendors under the supply agreem"
 "VENDOR-REVIEW@1:c008", 2, 0.664, "Each vendor gets a score from spend and incidents.
 
@@ -1572,13 +1573,14 @@ Queries `examples/one-pdf/queries/retrieval-vector.cypher` (the table) and `exam
 
 <!-- output: s10-search-vector -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (vector)
-1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.5355
-   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Pri
-2. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review (page 1)>  score 0.5326
+1. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review (page 1)>  score 0.5326
    This review covers the three vendors under the supply agreement. Spend is in USD millions.
-3. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.5202
+2. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.5202
    Table 1. Spend and risk by vendor.  Orion Ltd carries the highest risk because it is a single source for sensors.¹ The n
+3. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.5178
+   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: San
 ```
 
 ### Hybrid and re-rank
@@ -1593,12 +1595,13 @@ neither list alone would have put it in the top three:
 
 <!-- output: s10-search-hybrid -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (hybrid)
-1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.0328
-   found by: vector #1, keyword #1
-   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Pri
-2. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.0317
-   found by: vector #3, keyword #3
+1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.0323
+   found by: vector #3, keyword #1
+   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: San
+2. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.0320
+   found by: vector #2, keyword #3
    Table 1. Spend and risk by vendor.  Orion Ltd carries the highest risk because it is a single source for sensors.¹ The n
 3. VENDOR-REVIEW@1 p.4  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 4)>  score 0.0304
    found by: vector #10, keyword #2
@@ -1615,12 +1618,13 @@ comparable with the fused ones:
 
 <!-- output: s10-search-rerank -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (rerank)
 1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.4333
-   found by: vector #1, keyword #1
-   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Pri
+   found by: vector #3, keyword #1
+   Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: San
 2. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review > 2. Spend by vendor (page 1)>  score 0.0500
-   found by: vector #3, keyword #3
+   found by: vector #2, keyword #3
    Table 1. Spend and risk by vendor.  Orion Ltd carries the highest risk because it is a single source for sensors.¹ The n
 3. VENDOR-REVIEW@1 p.4  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 4)>  score 0.0333
    found by: vector #10, keyword #2
@@ -1773,6 +1777,7 @@ One question for each route, in this order:
 
 <!-- output: s11-ask-fact -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 This review covers the three vendors under the supply agreement. [E1]
@@ -1787,6 +1792,7 @@ Sources:
 
 <!-- output: s11-ask-linked -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: linked (the answer needs links between things, so search is followed by a short graph walk)
 
 Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]
@@ -1803,6 +1809,7 @@ The `linked` answer cites page 3 and quotes the sentence the fact was taken from
 
 <!-- output: s11-ask-counting -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: counting (counting, listing or filtering is a query, not a reading)
 
 3 things of type Organization: ABC Ltd; Globex; Orion Ltd [E1, E2, E3, E4]
@@ -1820,6 +1827,7 @@ Sources:
 
 <!-- output: s11-ask-sheet -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (a value in a table is read from the table itself)
 
 Globex, Spend: 3.0 (table with columns Vendor, Region, Spend, Risk) [E1]
@@ -1834,6 +1842,7 @@ Sources:
 
 <!-- output: s11-ask-big -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: big_picture (a question about the whole collection, answered from community summaries)
 
 ABC Ltd / Widget-X / bearings: 3 linked entities across 1 document(s) (Vendor Review). Main entities: ABC Ltd (Organization), Widget-X (Product), bearings (Product). Links: 2 SUPPLIES. Evidence: ABC Ltd supplies Widget-X in the EU region. Evidence: - ABC Ltd supplies bearings. [E1] Orion Ltd / Sensor-Y / sensors: 3 linked entities across 1 document(s) (Vendor Review). Main entities: Orion Ltd (Organization), Sensor-Y (Product), sensors (Product). Links: 2 SUPPLIES. Evidence: Orion Ltd supplies Sensor-Y for the Rotterdam site. Evidence: - Orion Ltd supplies sensors. [E2]
@@ -1851,6 +1860,7 @@ The scanned page answers like any other page, because OCR text is searchable:
 
 <!-- output: s11-ask-scan -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Renewal notice must be given 90 days before expiry. [E1]
@@ -1870,6 +1880,7 @@ uv run python scripts/one_pdf_probe.py cite "Who supplies Sensor-Y?"
 
 <!-- output: s11-cite -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 question: Who supplies Sensor-Y?
 rung: ANSWER   path: linked
 answer: Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]
@@ -1890,6 +1901,7 @@ A question the documents do not answer gets a decline, not a guess:
 
 <!-- output: s11-ask-decline -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 I could not find this. I looked in documents (rerank search).
@@ -1908,6 +1920,7 @@ question below does not share enough words with it:
 
 <!-- output: s11-ask-missed -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 I could not find this. I looked in documents (rerank search).
@@ -1938,6 +1951,18 @@ uv run python scripts/one_pdf_probe.py by-type examples/one-pdf/gold/content-typ
 
 <!-- output: s11-by-type -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 content type            rung     path         cited                             question
 paragraph and heading   ANSWER   simple_fact  p.1 c001                          What does the vendor risk review cover?
 list                    WARNING  linked       p.1 c002                          Who supplies bearings?
@@ -2040,6 +2065,7 @@ Search: does the right chunk come in the top three, for each mode (with and with
 
 <!-- output: s12-search-eval -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 5 questions, right chunk in the top 3
 strategy                      recall    mrr
 keyword (no context)            1.00   0.90
@@ -2060,6 +2086,7 @@ Answers: the golden questions, each with the expected rung and route, and one th
 
 <!-- output: s12-ask-eval -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Answer evaluation (golden questions)
 
   ok   ANSWER   linked      Who supplies Sensor-Y?
@@ -2084,6 +2111,7 @@ asked again after every change to see that nothing moved:
 
 <!-- output: s12-quality -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Answer quality over 5 answered golden questions (3 name a document)
 
   faithfulness       1.00
@@ -2099,6 +2127,7 @@ Answer quality over 5 answered golden questions (3 name a document)
 
 <!-- output: s12-canary -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Canary: 2 of 2 as expected
 ```
 
@@ -2122,9 +2151,9 @@ Operations metrics
     partial               0 (0%)
     declined              5 (24%)
   thumbs-up rate          no votes yet
-  p95 answer time         200.0 ms
-  cost per 1,000 pages    $0.024236 (compute time at an assumed $0.10 per hour)
-  cost per question       $0.00000462 (ingest compute spread over the questions asked)
+  p95 answer time         380.8 ms
+  cost per 1,000 pages    $0.043875 (compute time at an assumed $0.10 per hour)
+  cost per question       $0.00000836 (ingest compute spread over the questions asked)
   graph health            Entity 15, Canonical 14, Mention 21, SAME_AS 1, Fact 5, REFERS_TO 0, Review 0
     duplicate-looking     0
     super nodes           0 (more than 50 facts)
@@ -2212,7 +2241,7 @@ embedded 20 chunks with hashing-256 (256 dimensions); 0 hidden chunks left out
 
 <!-- output: s13-graph -->
 ```text
-graph run graph-ee67cdf24d (extractor rules, cache hits 0)
+graph run graph-a0af82b9ec (extractor rules, cache hits 0)
 entities: Amount 1, Location 2, Obligation 2, Organization 3, Person 1, Product 5, Regulation 1
 mentions 42, facts 10, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: Orion Limited = Orion Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:orion-limited>organization:orion-ltd]
@@ -2261,6 +2290,7 @@ end date and so still applies. With `--as-of` before version 2 starts, only vers
 
 <!-- output: s13-ask-versions -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER WITH A WARNING]  route: simple_fact (a single fact is found by search and re-rank)
 
 Newest (Vendor Review 2, valid from 2026-12-01 onward): Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Santosh Shinde. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 60 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first. [E2]
@@ -2279,6 +2309,7 @@ Sources:
 
 <!-- output: s13-ask-as-of -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Either party may end the agreement with 90 days written notice. [E1]
@@ -2350,8 +2381,8 @@ Both deletes are in the audit trail (times are UTC):
 <!-- output: s13-audit -->
 ```text
 audit trail: 2 events
-  2026-12-01T13:52:37+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
-  2026-12-01T13:53:10+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-12-03T11:24:18+00:00  user     delete    VENDOR-REVIEW@2  {"removed": {"Chunk": 10, "Document": 1, "Entity": 1, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
+  2026-12-03T11:25:04+00:00  user     delete    VENDOR-REVIEW@1  {"removed": {"Chunk": 10, "Document": 1, "Entity": 15, "Fact": 5, "Figure": 1, "Mention": 21, "Section": 6, "Table": 1}}
 ```
 
 Loading the original folder again brings the graph back, the same as before:
@@ -2386,7 +2417,7 @@ embedded 10 chunks with hashing-256 (256 dimensions); 0 hidden chunks left out
 
 <!-- output: s13-rerun-graph -->
 ```text
-graph run graph-f4e2708034 (extractor rules, cache hits 0)
+graph run graph-f8530ba7d6 (extractor rules, cache hits 0)
 entities: Amount 1, Location 2, Obligation 1, Organization 3, Person 1, Product 5, Regulation 1
 mentions 21, facts 5, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: Orion Limited = Orion Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:orion-limited>organization:orion-ltd]

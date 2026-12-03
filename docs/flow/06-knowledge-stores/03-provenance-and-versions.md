@@ -57,7 +57,7 @@ The documents with their valid dates:
 <!-- output: s6-documents-cypher -->
 ```text
 id, type, parser, valid_from, valid_to, sha256
-"ACME-SUPPLY@2", "markdown", "markdown", "2026-07-01", NULL, "ca24ee627ddc"
+"ACME-SUPPLY@2", "markdown", "markdown", "2026-07-01", NULL, "3e54c8af301f"
 "VENDOR-RISK-REVIEW@1", "pdf", "pdf", "2026-11-01", NULL, "d7cff0c0ce44"
 ```
 

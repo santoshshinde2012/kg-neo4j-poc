@@ -1,2 +1,2 @@
 id, type, parser, valid_from, sha256, path
-"VENDOR-REVIEW@1", "pdf", "pdf", "2026-11-01", "a4478adc0dc5", "examples/one-pdf/input/vendor-review.pdf"
+"VENDOR-REVIEW@1", "pdf", "pdf", "2026-11-01", "f8e1fa3efb04", "examples/one-pdf/input/vendor-review.pdf"

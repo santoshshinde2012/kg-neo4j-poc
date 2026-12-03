@@ -44,7 +44,7 @@ The result of the graph build:
 
 <!-- output: s5-build -->
 ```text
-graph run graph-8adcf4896f (extractor rules, cache hits 0)
+graph run graph-1c23a0568e (extractor rules, cache hits 0)
 entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 4, Product 5
 mentions 31, facts 12, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: ABC Limited = ABC Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:abc-limited>organization:abc-ltd]
@@ -167,8 +167,9 @@ A vector search:
 
 <!-- output: s6-vector-search -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'notice period' (vector)
-1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 0.6604
+1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 0.6624
    Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A.
 2. VENDOR-RISK-REVIEW@1 p.3  <Vendor Risk Review > Vendor risk review > 3. Spend by region (page 3)>  score 0.5658
    ADDENDUM 3 TO THE SUPPLY AGREEMENT  Renewal notice must be given 90 days before expiry. Late notice renews the contract 
@@ -251,7 +252,7 @@ The documents with their valid dates:
 <!-- output: s6-documents-cypher -->
 ```text
 id, type, parser, valid_from, valid_to, sha256
-"ACME-SUPPLY@2", "markdown", "markdown", "2026-07-01", NULL, "ca24ee627ddc"
+"ACME-SUPPLY@2", "markdown", "markdown", "2026-07-01", NULL, "3e54c8af301f"
 "VENDOR-RISK-REVIEW@1", "pdf", "pdf", "2026-11-01", NULL, "d7cff0c0ce44"
 ```
 
@@ -343,6 +344,7 @@ The same through the CLI:
 
 <!-- output: s6-keyword-search -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 2 result(s) for 'notice period' (keyword)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 3.1546
    Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A.

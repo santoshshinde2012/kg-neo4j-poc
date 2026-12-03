@@ -1,3 +1,4 @@
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Either party may end the agreement with 90 days written notice. [E1]

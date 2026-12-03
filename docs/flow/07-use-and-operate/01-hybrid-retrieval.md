@@ -30,6 +30,7 @@ The top three chunks for `notice period`:
 
 <!-- output: s7-hybrid-out -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'notice period' (hybrid)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 0.0328
    found by: vector #1, keyword #1
@@ -46,6 +47,7 @@ The top three for `Widget-X price`; each shows which indexes found it and at whi
 
 <!-- output: t7-hybrid-widget -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'Widget-X price' (hybrid)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 2. Products and price (page 1)>  score 0.0328
    found by: vector #1, keyword #1

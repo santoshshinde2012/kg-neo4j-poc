@@ -1,3 +1,4 @@
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 5 questions, right chunk in the top 3
 strategy                      recall    mrr
 keyword (no context)            1.00   0.90

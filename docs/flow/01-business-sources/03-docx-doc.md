@@ -21,7 +21,7 @@ The raw view: a zip container and the text runs, before structure is added:
 
 <!-- output: t1-docx-in -->
 ```text
-data/docint/types/supply-agreement.docx  (2,443 bytes)
+data/docint/types/supply-agreement.docx  (2,448 bytes)
   a zip container with 7 parts, for example: word/document.xml, word/_rels/document.xml.rels, word/charts/chart1.xml, word/comments.xml
   raw text runs (16):
   | Supply agreement

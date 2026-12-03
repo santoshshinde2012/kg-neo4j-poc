@@ -1,4 +1,4 @@
-examples/one-pdf/input/vendor-review.pdf  (64,747 bytes, sha256 a4478adc0dc5)
+examples/one-pdf/input/vendor-review.pdf  (64,749 bytes, sha256 f8e1fa3efb04)
   binary file; the next step shows what is read from it
 examples/one-pdf/input/manifest.json  (263 bytes, sha256 9493f8fb1e42)
   | {

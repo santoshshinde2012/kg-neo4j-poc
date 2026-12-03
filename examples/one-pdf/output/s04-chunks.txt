@@ -1,4 +1,4 @@
-VENDOR-REVIEW@1  Vendor Review  (valid 2026-11-01 to now, parser pdf, sha256 a4478adc0dc5)
+VENDOR-REVIEW@1  Vendor Review  (valid 2026-11-01 to now, parser pdf, sha256 f8e1fa3efb04)
   source access rules (enforced on every question): group:risk, group:procurement, fs-owner:santosh, fs-mode:-rw-r--r--
   c001 p.1 text  <Vendor Review > Vendor risk review (page 1)>
       This review covers the three vendors under the supply agreement. Spend is in USD millions.

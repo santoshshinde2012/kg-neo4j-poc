@@ -1,4 +1,4 @@
-{"id": "ACME-SUPPLY@2", "title": "Acme Supply Agreement", "type": "markdown", "parser": "markdown", "valid_from": "2026-07-01", "valid_to": null, "sha256": "ca24ee627ddc", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {"email": 1, "phone": 1}}
+{"id": "ACME-SUPPLY@2", "title": "Acme Supply Agreement", "type": "markdown", "parser": "markdown", "valid_from": "2026-07-01", "valid_to": null, "sha256": "3e54c8af301f", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {"email": 1, "phone": 1}}
   ACME-SUPPLY@2:s1  level 2  page 1  1. Parties
   ACME-SUPPLY@2:s2  level 2  page 1  2. Products and price
   ACME-SUPPLY@2:s3  level 2  page 1  3. Notice period

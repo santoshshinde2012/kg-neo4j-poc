@@ -288,7 +288,8 @@ def test_only_person_entities_that_look_like_names_are_masked() -> None:
 def test_a_name_is_masked_but_an_email_that_contains_it_is_masked_as_an_email() -> None:
     text = "Write to Santosh Shinde at santosh.shinde@acme.example today."
     redactor = PatternRedactor(
-        [d() for d in DEFAULT_PII_DETECTORS], [_detector(text, ("Santosh Shinde", "PERSON"), ("santosh.shinde", "PERSON"))]
+        [d() for d in DEFAULT_PII_DETECTORS],
+        [_detector(text, ("Santosh Shinde", "PERSON"), ("santosh.shinde", "PERSON"))],
     )
     masked, found = redactor.redact(text)
     assert masked == "Write to [name] at [email]@acme.example today."
@@ -317,7 +318,11 @@ def test_names_are_looked_for_in_prose_and_in_person_columns_only() -> None:
     blocks = [
         Block(BlockKind.TABLE, table, rows=cells),
         Block(BlockKind.PARAGRAPH, "Ask Santosh Shinde"),
-        Block(BlockKind.FORM_FIELD, "Contact: Santosh Shinde", rows=(("Contact", "Santosh Shinde"), ("Part", "Omega Bolt"))),
+        Block(
+            BlockKind.FORM_FIELD,
+            "Contact: Santosh Shinde",
+            rows=(("Contact", "Santosh Shinde"), ("Part", "Omega Bolt")),
+        ),
     ]
     out, found = redactor.redact_blocks(blocks)
     assert out[0].rows == (("Product", "Contact"), (("Omega Bolt"), "[name]"))

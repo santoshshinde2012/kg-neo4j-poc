@@ -1,11 +1,7 @@
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Created 
  Volume kg-neo4j-poc_neo4j-data Created 
- Network kg-neo4j-poc_default Created 
- Network kg-neo4j-poc_default Created 
  Container kg-neo4j-poc-neo4j-1 Creating 
  Container kg-neo4j-poc-neo4j-1 Created 
  Container kg-neo4j-poc-neo4j-1 Starting 

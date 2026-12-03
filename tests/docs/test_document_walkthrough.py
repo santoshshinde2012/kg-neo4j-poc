@@ -37,10 +37,14 @@ def test_each_step_diagram_exists_in_both_themes() -> None:
                 assert (ROOT / "docs" / "images" / f"{name}-{theme}.{ext}").is_file(), (name, theme, ext)
 
 
+STATED_NOTE = "note: asking as "  # the command line names an identity it did not check (stderr, saved with the output)
+
+
 def test_the_four_rungs_are_each_shown_with_real_output() -> None:
     shown = dict.fromkeys(RUNGS, False)
     for name in re.findall(r"<!-- output: (s7-ask-[\w-]+) -->", TEXT):
-        first = (ROOT / "examples" / "flow" / "output" / f"{name}.txt").read_text(encoding="utf-8").splitlines()[0]
+        lines = (ROOT / "examples" / "flow" / "output" / f"{name}.txt").read_text(encoding="utf-8").splitlines()
+        first = next(line for line in lines if not line.startswith(STATED_NOTE))
         shown[first[1 : first.index("]")]] = True
     assert all(shown.values()), shown
 

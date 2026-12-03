@@ -27,7 +27,8 @@ HTML = """<!DOCTYPE html>
 """
 
 JSON = (
-    '{"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Santosh Shinde"}]},'
+    '{"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low",'
+    ' "contacts": [{"role": "Legal", "name": "Santosh Shinde"}]},'
     ' {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}\n'
 )
 XML = (
