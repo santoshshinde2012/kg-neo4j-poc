@@ -178,6 +178,17 @@ def test_every_name_in_the_readme_project_layout_exists_in_the_repo() -> None:
     assert not missing, missing
 
 
+def test_the_project_layout_names_every_script_and_every_docs_page() -> None:
+    text = project_text()
+    layout = text[text.index("## Project layout") :].split("\n## ", 1)[0]
+    scripts = sorted(p.name for p in (ROOT / "scripts").iterdir() if p.suffix in {".py", ".sh"})
+    pages = sorted(
+        p.name for p in (ROOT / "docs").iterdir() if p.suffix == ".md" or (p.is_dir() and p.name != "images")
+    )
+    missing = [n for n in [*scripts, *pages] if not re.search(rf"(?<![\w/]){re.escape(n)}(?![\w])", layout)]
+    assert not missing, f"name these in the Project layout of docs/reference.md: {missing}"
+
+
 def test_the_test_counts_and_manual_counts_in_the_layout_match_the_repo() -> None:
     layout = project_text()
     unit = re.search(r"(\d+) passed", json.loads((ROOT / "results/summary.json").read_text())["unit"])
