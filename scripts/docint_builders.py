@@ -94,7 +94,7 @@ def build_docx(path: Path) -> Path:
             ("rIdChart", "chart", "charts/chart1.xml"), ("rIdImg", "image", "media/i.png")
         ),
         "word/charts/chart1.xml": chart_xml("Spend by region", {"Q3": [("EU", 4.5), ("US", 3.0)]}),
-        "word/comments.xml": f'<w:comments {W}><w:comment w:id="0" w:author="Priya"><w:p><w:r><w:t>Check with legal</w:t></w:r></w:p></w:comment></w:comments>',
+        "word/comments.xml": f'<w:comments {W}><w:comment w:id="0" w:author="Santosh Shinde"><w:p><w:r><w:t>Check with legal</w:t></w:r></w:p></w:comment></w:comments>',
         "word/footnotes.xml": f'<w:footnotes {W}><w:footnote w:id="1"><w:p><w:r><w:t>Applies to EU only</w:t></w:r></w:p></w:footnote></w:footnotes>',
         "word/header1.xml": f"<w:hdr {W}><w:p><w:r><w:t>ACME confidential</w:t></w:r></w:p></w:hdr>",
         "word/footer1.xml": f"<w:ftr {W}><w:p><w:r><w:t>Page footer</w:t></w:r></w:p></w:ftr>",

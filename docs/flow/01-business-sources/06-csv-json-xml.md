@@ -29,7 +29,7 @@ data/docint/types/spend-export.csv  (85 bytes, sha256 45dc1e73bdb8)
   | Globex,US,3.0,Medium
   | Orion,APAC,1.2,High
 data/docint/types/vendor-catalog.json  (210 bytes, sha256 a5df39037129)
-  | {"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Priya"}]}, {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}
+  | {"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Santosh Shinde"}]}, {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}
 data/docint/types/vendor-feed.xml  (189 bytes, sha256 19fad3e6585e)
   | <?xml version="1.0" encoding="UTF-8"?>
   | <feed><vendor id="V1"><name>ABC Ltd</name><status>approved</status></vendor><vendor id="V2"><name>Orion</name><status>review</status></vendor></feed>
@@ -70,7 +70,7 @@ The JSON as `path | value` rows (the `text` field is cut for display; the rows a
 
 <!-- output: t1-json-out -->
 ```text
-{"kind": "table", "page": 1, "text": "path | value\nvendors[0].name | ABC Ltd\nvendors[0].region | EU\nvendors[0].risk | Low\nvendors[0].contacts[0]....", "rows": [["path", "value"], ["vendors[0].name", "ABC Ltd"], ["vendors[0].region", "EU"], ["vendors[0].risk", "Low"], ["vendors[0].contacts[0].role", "Legal"], ["vendors[0].contacts[0].name", "Priya"], ["vendors[1].name", "Orion"], ["vendors[1].region", "APAC"], ["vendors[1].risk", "High"], ["updated", "2026-11-01"]], "parser": "json"}
+{"kind": "table", "page": 1, "text": "path | value\nvendors[0].name | ABC Ltd\nvendors[0].region | EU\nvendors[0].risk | Low\nvendors[0].contacts[0]....", "rows": [["path", "value"], ["vendors[0].name", "ABC Ltd"], ["vendors[0].region", "EU"], ["vendors[0].risk", "Low"], ["vendors[0].contacts[0].role", "Legal"], ["vendors[0].contacts[0].name", "Santosh Shinde"], ["vendors[1].name", "Orion"], ["vendors[1].region", "APAC"], ["vendors[1].risk", "High"], ["updated", "2026-11-01"]], "parser": "json"}
 ```
 
 The XML in the same shape, with the attribute as `@id`:

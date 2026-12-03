@@ -11,5 +11,5 @@
 
 ## Notes
 
-ABC Ltd is registered under Tax ID GB123456789. Contact: Priya Nair for vendor onboarding questions.
+ABC Ltd is registered under Tax ID GB123456789. Contact: Santosh Shinde for vendor onboarding questions.
 GDPR applies to all contact data in this table. Delta Logistics GmbH ships packaging for Project Orion.

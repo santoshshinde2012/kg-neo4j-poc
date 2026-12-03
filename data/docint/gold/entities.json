@@ -71,7 +71,7 @@
     {"doc": "VENDOR-MASTER@1", "label": "Organization", "name": "ABC Ltd", "right": true},
     {"doc": "VENDOR-MASTER@1", "label": "Organization", "name": "Delta Logistics GmbH", "right": true},
     {"doc": "VENDOR-MASTER@1", "label": "Organization", "name": "Globex Incorporated", "right": true},
-    {"doc": "VENDOR-MASTER@1", "label": "Person", "name": "Priya Nair", "right": true},
+    {"doc": "VENDOR-MASTER@1", "label": "Person", "name": "Santosh Shinde", "right": true},
     {"doc": "VENDOR-MASTER@1", "label": "Project", "name": "Project Orion", "right": true},
     {"doc": "VENDOR-MASTER@1", "label": "Regulation", "name": "GDPR", "right": true},
     {"doc": "VENDOR-RISKS@1", "label": "Amount", "name": "USD 12.00", "right": true},

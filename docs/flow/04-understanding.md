@@ -268,7 +268,7 @@ The line in the thread's contract that holds personal data:
 **Reproduce**
 
 ```bash
-./run.sh docs redact "The contract owner is Priya Nair (priya.nair@acme.example, +91 98765 43210)."
+./run.sh docs redact "The contract owner is Santosh Shinde (santosh.shinde@acme.example, +91 98765 43210)."
 docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/pii-chunk.cypher
 ```
 
@@ -278,11 +278,11 @@ The masking on its own, then the chunk as it is stored. The name is not masked b
 
 <!-- output: s4-pii-out -->
 ```text
-The contract owner is Priya Nair ([email]@acme.example, [phone]).
+The contract owner is Santosh Shinde ([email]@acme.example, [phone]).
 masked: 1 email, 1 phone
 
 chunk, text_as_stored
-"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Priya Nair ([email]@acme.example, [phone])."
+"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Santosh Shinde ([email]@acme.example, [phone])."
 ```
 
 > With the local models (`./run.sh models`) a spaCy name model also masks the name as `[name]`. The offline fallback used for these captures finds the patterns only.

@@ -116,7 +116,7 @@ def test_the_rule_extractor_reads_parties_products_obligations_and_places() -> N
     text = (
         "This contract is between Acme Corp and A.B.C. Ltd for Project Orion. The Supplier provides Widget-X units "
         "at the Orion site in the EU region. Either party may end this contract with 30 days written notice. "
-        "Orders above USD 10,000 need approval. Contact: Priya Nair. GDPR applies."
+        "Orders above USD 10,000 need approval. Contact: Santosh Shinde. GDPR applies."
     )
     result = RuleExtractor().extract(text, "Supplier Services Contract > 2. Notice period (page 1)")
     found = {(e.label, e.name) for e in result.entities}
@@ -129,7 +129,7 @@ def test_the_rule_extractor_reads_parties_products_obligations_and_places() -> N
         ("Location", "EU"),
         ("Obligation", "30 days written notice"),
         ("Amount", "USD 10,000"),
-        ("Person", "Priya Nair"),
+        ("Person", "Santosh Shinde"),
         ("Regulation", "GDPR"),
         ("Clause", "Supplier Services Contract: Notice period"),
     } <= found
@@ -341,7 +341,7 @@ def test_the_five_layers_merge_by_name_by_id_by_judge_and_queue_the_unsure_ones(
         _mention(7, "Delta GmbH", chunk="c3"),
         _mention(8, "Delta Logistics GmbH", chunk="c3"),  # layer 5: unsure, goes to review
         _mention(9, "Acme Corp"),
-        _mention(10, "Priya Nair", "Person"),
+        _mention(10, "Santosh Shinde", "Person"),
     ]
     entities, same_as, review = LayeredResolver(default_resolution_layers()).resolve(mentions, [])
     by_id = {e.id: e for e in entities}

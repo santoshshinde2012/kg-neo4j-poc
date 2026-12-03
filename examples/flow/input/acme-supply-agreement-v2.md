@@ -18,7 +18,7 @@ The Supplier delivers the products below at these unit prices. Prices are in US 
 ## 3. Notice period
 
 Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in
-Annex A. The contract owner is Priya Nair (priya.nair@acme.example, +91 98765 43210).
+Annex A. The contract owner is Santosh Shinde (santosh.shinde@acme.example, +91 98765 43210).
 
 <!-- page 2 -->
 ## 4. Approval and vendor list

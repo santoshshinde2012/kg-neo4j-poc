@@ -715,7 +715,7 @@ type, name, mentions, merged_into
 "Organization", "Globex", 2, ""
 "Organization", "Orion Limited", 1, "organization:orion-ltd"
 "Organization", "Orion Ltd", 5, ""
-"Person", "Priya Nair", 1, ""
+"Person", "Santosh Shinde", 1, ""
 "Product", "Sensor-Y", 1, ""
 "Product", "Widget-X", 1, ""
 "Product", "bearings", 1, ""
@@ -754,7 +754,7 @@ rest. Stage 12 shows one such miss.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/one-pdf/one-pdf-entities-in-chunks-dark.png">
-    <img src="images/one-pdf/one-pdf-entities-in-chunks-light.png" alt="Neo4j Browser graph. The blue document node leads to gray sections, then to numbered yellow chunks, then to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd, Widget-X, Priya Nair, GDPR and USD 10,000." width="900">
+    <img src="images/one-pdf/one-pdf-entities-in-chunks-light.png" alt="Neo4j Browser graph. The blue document node leads to gray sections, then to numbered yellow chunks, then to small gray mention nodes, which resolve to purple entity nodes such as Orion Ltd, ABC Ltd, Widget-X, Santosh Shinde, GDPR and USD 10,000." width="900">
   </picture>
 </p>
 
@@ -1250,7 +1250,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format 
 <!-- output: s08-trace-columns-text -->
 ```text
 text
-"Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Priya Nair. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 90 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first."
+"Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Santosh Shinde. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 90 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first."
 ```
 
 ```bash
@@ -1266,7 +1266,7 @@ chunk, page, type, entity
 "VENDOR-REVIEW@1:c009", 3, "Obligation", "90 days written notice"
 "VENDOR-REVIEW@1:c009", 3, "Organization", "ABC Ltd"
 "VENDOR-REVIEW@1:c009", 3, "Organization", "Orion Ltd"
-"VENDOR-REVIEW@1:c009", 3, "Person", "Priya Nair"
+"VENDOR-REVIEW@1:c009", 3, "Person", "Santosh Shinde"
 "VENDOR-REVIEW@1:c009", 3, "Product", "Sensor-Y"
 "VENDOR-REVIEW@1:c009", 3, "Product", "Widget-X"
 "VENDOR-REVIEW@1:c009", 3, "Regulation", "GDPR"
@@ -2263,8 +2263,8 @@ end date and so still applies. With `--as-of` before version 2 starts, only vers
 ```text
 [ANSWER WITH A WARNING]  route: simple_fact (a single fact is found by search and re-rank)
 
-Newest (Vendor Review 2, valid from 2026-12-01 onward): Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Priya Nair. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 60 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first. [E2]
-Older (Vendor Review 1, valid from 2026-11-01 onward): Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Priya Nair. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 90 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first. [E1]
+Newest (Vendor Review 2, valid from 2026-12-01 onward): Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Santosh Shinde. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 60 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first. [E2]
+Older (Vendor Review 1, valid from 2026-11-01 onward): Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Santosh Shinde. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 90 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first. [E1]
   ! Vendor Review has versions that differ; the newest is 2
   Why: the documents disagree
 

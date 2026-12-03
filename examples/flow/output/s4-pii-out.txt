@@ -1,5 +1,5 @@
-The contract owner is Priya Nair ([email]@acme.example, [phone]).
+The contract owner is Santosh Shinde ([email]@acme.example, [phone]).
 masked: 1 email, 1 phone
 
 chunk, text_as_stored
-"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Priya Nair ([email]@acme.example, [phone])."
+"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Santosh Shinde ([email]@acme.example, [phone])."

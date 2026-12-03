@@ -54,7 +54,7 @@ COMMANDS: dict[str, tuple[str, ...]] = {
     "s4-chunking-out": ("./run.sh docs show --doc VENDOR-RISK-REVIEW@1",),
     "s4-pii-in": ('grep -n "contract owner" examples/flow/input/acme-supply-agreement-v2.md',),
     "s4-pii-out": (
-        './run.sh docs redact "The contract owner is Priya Nair (priya.nair@acme.example, +91 98765 43210)."',
+        './run.sh docs redact "The contract owner is Santosh Shinde (santosh.shinde@acme.example, +91 98765 43210)."',
         "docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain "
         "< examples/flow/queries/pii-chunk.cypher",
     ),
@@ -612,7 +612,7 @@ UNDERSTANDING = [
             "`[email]` and `[phone]` replace the values; the domain part `@acme.example` stays because only the "
             "address pattern is masked.",
             "The stored chunk is the masked text. A question about the owner's phone gets no number, by design.",
-            "The name `Priya Nair` is not masked: the captures run with the offline fallbacks, which use the "
+            "The name `Santosh Shinde` is not masked: the captures run with the offline fallbacks, which use the "
             "patterns only.",
         ),
         (
