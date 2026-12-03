@@ -122,7 +122,8 @@ The stages run in this order in the code: `docs ingest` does stages 2 to 4, `doc
 
 Every command that asks or searches needs to know who is asking: run `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance`
 once in your shell (the sample files are labeled for those groups; [protection](protection.md) says how the rules work).
-`scripts/capture_one_pdf.sh` sets it for you.
+`scripts/capture_one_pdf.sh` sets it for you. Because the name is stated and not checked, each such command first prints
+`note: asking as 'analyst' as stated (not verified ...)`; the saved outputs below leave that line out.
 
 ## How the thirteen stages map to the seven stages of the flow
 
@@ -1517,7 +1518,6 @@ Orion Ltd carries the highest risk"
 
 <!-- output: s10-search-keyword -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (keyword)
 1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 1.4444
    Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: San
@@ -1573,7 +1573,6 @@ Queries `examples/one-pdf/queries/retrieval-vector.cypher` (the table) and `exam
 
 <!-- output: s10-search-vector -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (vector)
 1. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review (page 1)>  score 0.5326
    This review covers the three vendors under the supply agreement. Spend is in USD millions.
@@ -1595,7 +1594,6 @@ neither list alone would have put it in the top three:
 
 <!-- output: s10-search-hybrid -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (hybrid)
 1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.0323
    found by: vector #3, keyword #1
@@ -1618,7 +1616,6 @@ comparable with the fused ones:
 
 <!-- output: s10-search-rerank -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (rerank)
 1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.4333
    found by: vector #3, keyword #1
@@ -1777,7 +1774,6 @@ One question for each route, in this order:
 
 <!-- output: s11-ask-fact -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 This review covers the three vendors under the supply agreement. [E1]
@@ -1792,7 +1788,6 @@ Sources:
 
 <!-- output: s11-ask-linked -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: linked (the answer needs links between things, so search is followed by a short graph walk)
 
 Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]
@@ -1809,7 +1804,6 @@ The `linked` answer cites page 3 and quotes the sentence the fact was taken from
 
 <!-- output: s11-ask-counting -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: counting (counting, listing or filtering is a query, not a reading)
 
 3 things of type Organization: ABC Ltd; Globex; Orion Ltd [E1, E2, E3, E4]
@@ -1827,7 +1821,6 @@ Sources:
 
 <!-- output: s11-ask-sheet -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (a value in a table is read from the table itself)
 
 Globex, Spend: 3.0 (table with columns Vendor, Region, Spend, Risk) [E1]
@@ -1842,7 +1835,6 @@ Sources:
 
 <!-- output: s11-ask-big -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: big_picture (a question about the whole collection, answered from community summaries)
 
 ABC Ltd / Widget-X / bearings: 3 linked entities across 1 document(s) (Vendor Review). Main entities: ABC Ltd (Organization), Widget-X (Product), bearings (Product). Links: 2 SUPPLIES. Evidence: ABC Ltd supplies Widget-X in the EU region. Evidence: - ABC Ltd supplies bearings. [E1] Orion Ltd / Sensor-Y / sensors: 3 linked entities across 1 document(s) (Vendor Review). Main entities: Orion Ltd (Organization), Sensor-Y (Product), sensors (Product). Links: 2 SUPPLIES. Evidence: Orion Ltd supplies Sensor-Y for the Rotterdam site. Evidence: - Orion Ltd supplies sensors. [E2]
@@ -1860,7 +1852,6 @@ The scanned page answers like any other page, because OCR text is searchable:
 
 <!-- output: s11-ask-scan -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Renewal notice must be given 90 days before expiry. [E1]
@@ -1880,7 +1871,6 @@ uv run python scripts/one_pdf_probe.py cite "Who supplies Sensor-Y?"
 
 <!-- output: s11-cite -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 question: Who supplies Sensor-Y?
 rung: ANSWER   path: linked
 answer: Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]
@@ -1901,7 +1891,6 @@ A question the documents do not answer gets a decline, not a guess:
 
 <!-- output: s11-ask-decline -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 I could not find this. I looked in documents (rerank search).
@@ -1920,7 +1909,6 @@ question below does not share enough words with it:
 
 <!-- output: s11-ask-missed -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 I could not find this. I looked in documents (rerank search).
@@ -1951,18 +1939,6 @@ uv run python scripts/one_pdf_probe.py by-type examples/one-pdf/gold/content-typ
 
 <!-- output: s11-by-type -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 content type            rung     path         cited                             question
 paragraph and heading   ANSWER   simple_fact  p.1 c001                          What does the vendor risk review cover?
 list                    WARNING  linked       p.1 c002                          Who supplies bearings?
@@ -2065,7 +2041,6 @@ Search: does the right chunk come in the top three, for each mode (with and with
 
 <!-- output: s12-search-eval -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 5 questions, right chunk in the top 3
 strategy                      recall    mrr
 keyword (no context)            1.00   0.90
@@ -2086,7 +2061,6 @@ Answers: the golden questions, each with the expected rung and route, and one th
 
 <!-- output: s12-ask-eval -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Answer evaluation (golden questions)
 
   ok   ANSWER   linked      Who supplies Sensor-Y?
@@ -2111,7 +2085,6 @@ asked again after every change to see that nothing moved:
 
 <!-- output: s12-quality -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Answer quality over 5 answered golden questions (3 name a document)
 
   faithfulness       1.00
@@ -2127,7 +2100,6 @@ Answer quality over 5 answered golden questions (3 name a document)
 
 <!-- output: s12-canary -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Canary: 2 of 2 as expected
 ```
 
@@ -2290,7 +2262,6 @@ end date and so still applies. With `--as-of` before version 2 starts, only vers
 
 <!-- output: s13-ask-versions -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER WITH A WARNING]  route: simple_fact (a single fact is found by search and re-rank)
 
 Newest (Vendor Review 2, valid from 2026-12-01 onward): Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. Contact: Santosh Shinde. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. Spare sensors are held at the site. ABC Ltd supplies Widget-X in the EU region. Either party may end the agreement with 60 days written notice. Personal data is handled under GDPR. Prices are fixed for one year. Invoices are paid within thirty days. Disputes go to the buyer first. [E2]
@@ -2309,7 +2280,6 @@ Sources:
 
 <!-- output: s13-ask-as-of -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Either party may end the agreement with 90 days written notice. [E1]

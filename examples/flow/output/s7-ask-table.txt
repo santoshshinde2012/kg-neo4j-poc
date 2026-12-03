@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (numbers in a table are read from the table itself)
 
 Widget-X, Unit price (USD): 13.50 (table with columns Product, Unit price (USD), Minimum order) [E1]

@@ -31,7 +31,6 @@ The answer's fields as JSON, a thumbs-up, and a report on the decline:
 
 <!-- output: s7-users-out -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 {
   "answer_id": "A0001-525000",
   "question": "Which vendor carries the highest risk?",
@@ -56,7 +55,6 @@ note: asking as 'analyst' as stated (not verified; offline and development use).
 
 $ ./run.sh docs feedback A0001-525000 up
 recorded a thumbs up for A0001-525000
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 $ ./run.sh docs report A0001-787000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```

@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: linked (the answer needs links between things, so search is followed by a short graph walk)
 
 Orion Ltd supplies Sensor-Y ("Orion Ltd supplies Sensor-Y for the Rotterdam site") [E1]

@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (rerank)
 1. VENDOR-REVIEW@1 p.3  <Vendor Review > Vendor risk review > 5. Terms in two columns (page 3)>  score 0.4333
    found by: vector #3, keyword #1

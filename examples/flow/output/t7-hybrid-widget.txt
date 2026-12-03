@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'Widget-X price' (hybrid)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 2. Products and price (page 1)>  score 0.0328
    found by: vector #1, keyword #1

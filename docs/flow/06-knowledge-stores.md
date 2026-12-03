@@ -167,7 +167,6 @@ A vector search:
 
 <!-- output: s6-vector-search -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'notice period' (vector)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 0.6624
    Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A.
@@ -344,7 +343,6 @@ The same through the CLI:
 
 <!-- output: s6-keyword-search -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 2 result(s) for 'notice period' (keyword)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 3.1546
    Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A.
