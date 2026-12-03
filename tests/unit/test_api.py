@@ -242,6 +242,11 @@ def test_bodies_are_limited_and_validated(app: App, idp: FakeIssuer) -> None:
     reply = c.get("/healthz")
     assert reply.headers["Cache-Control"] == "no-store"
     assert reply.headers["X-Content-Type-Options"] == "nosniff"
+    assert reply.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert reply.headers["X-Frame-Options"] == "DENY"
+    assert "Strict-Transport-Security" not in reply.headers  # plain HTTP on loopback: HSTS would mean nothing
+    secure = TestClient(c.app, base_url="https://testserver").get("/healthz")
+    assert secure.headers["Strict-Transport-Security"] == "max-age=31536000"
 
 
 def test_a_slow_answer_times_out_with_504(idp: FakeIssuer) -> None:

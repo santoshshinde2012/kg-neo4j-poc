@@ -121,7 +121,10 @@ class OidcLogin:
         """Open the login page in the browser and wait for the one redirect back to 127.0.0.1."""
         verifier, challenge = pkce_pair()
         state = secrets.token_urlsafe(24)
-        catcher = _Callback(state)
+        authorize = self.endpoint("authorization_endpoint")
+        # RFC 9207: an issuer that says it sends ``iss`` must send its own; any ``iss`` must be this issuer's
+        iss_required = bool((self._endpoints or {}).get("authorization_response_iss_parameter_supported"))
+        catcher = _Callback(state, self._issuer, iss_required=iss_required)
         server = http.server.HTTPServer(("127.0.0.1", 0), catcher.handler())
         redirect = f"http://127.0.0.1:{server.server_address[1]}{CALLBACK_PATH}"
         query = {
@@ -133,7 +136,7 @@ class OidcLogin:
             "code_challenge": challenge,
             "code_challenge_method": "S256",
         }
-        url = f"{self.endpoint('authorization_endpoint')}?{urllib.parse.urlencode(query)}"
+        url = f"{authorize}?{urllib.parse.urlencode(query)}"
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True)
         thread.start()
         try:
@@ -212,8 +215,9 @@ def _error(reply: Reply, what: str) -> str:
 class _Callback:
     """Catches the one redirect of the browser login."""
 
-    def __init__(self, state: str) -> None:
+    def __init__(self, state: str, issuer: str = "", *, iss_required: bool = False) -> None:
         self.state = state
+        self.issuer, self.iss_required = issuer, iss_required
         self.code = ""
         self.error = ""
         self.done = threading.Event()
@@ -231,6 +235,8 @@ class _Callback:
                 first = {k: v[0] for k, v in query.items() if v}
                 if not secrets.compare_digest(first.get("state", ""), catcher.state):
                     catcher.error = "the login answer did not match this login (state); run the login again"
+                elif ("iss" in first or catcher.iss_required) and first.get("iss") != catcher.issuer:
+                    catcher.error = "the login answer came from another issuer (iss); run the login again"
                 elif "error" in first:
                     catcher.error = f"the login failed: {first['error']}"
                 elif not first.get("code"):

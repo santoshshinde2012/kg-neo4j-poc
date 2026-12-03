@@ -33,6 +33,7 @@ def run_serve(args: argparse.Namespace, app: App) -> int:
         server_header=False,
         proxy_headers=False,
         timeout_keep_alive=5,
+        timeout_graceful_shutdown=10,  # on SIGTERM or Ctrl-C: finish in-flight requests for 10 s, then stop
         limit_concurrency=64,
         ssl_certfile=s.api_tls_cert or None,
         ssl_keyfile=s.api_tls_key or None,

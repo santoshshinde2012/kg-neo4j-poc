@@ -212,6 +212,11 @@ def _add_guard(api: FastAPI, max_body: int, measured: ApiMetrics) -> None:
             response.headers["Cache-Control"] = "no-store"
             response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["Referrer-Policy"] = "no-referrer"
+            # a JSON API: nothing may load, frame or run it in a page (OWASP REST Security Cheat Sheet)
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+            response.headers["X-Frame-Options"] = "DENY"
+            if request.url.scheme == "https":
+                response.headers["Strict-Transport-Security"] = "max-age=31536000"
             response.headers[REQUEST_ID] = rid
             measured.request(request.method, _route_of(request), response.status_code, time.perf_counter() - started)
             access_log.info(

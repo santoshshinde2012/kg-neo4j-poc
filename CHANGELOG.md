@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- API responses add a `Content-Security-Policy` and `X-Frame-Options` that let nothing load or frame them, and
+  `Strict-Transport-Security` over HTTPS; the server finishes requests in flight for 10 s on shutdown; the browser
+  login refuses a redirect whose `iss` is not the issuer (RFC 9207 mix-up defense).
 - `.editorconfig` and `.gitattributes` (LF everywhere, binary formats marked), read-only pre-commit checks pinned by
   commit (large files, private keys, merge markers, YAML, TOML, JSON, line endings), and a test that no private key,
   signed token or cloud token is committed.
