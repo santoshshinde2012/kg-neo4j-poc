@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: big_picture (a question about the whole collection, answered from community summaries)
 
 ABC Ltd / Widget-X / bearings: 3 linked entities across 1 document(s) (Vendor Review). Main entities: ABC Ltd (Organization), Widget-X (Product), bearings (Product). Links: 2 SUPPLIES. Evidence: ABC Ltd supplies Widget-X in the EU region. Evidence: - ABC Ltd supplies bearings. [E1] Orion Ltd / Sensor-Y / sensors: 3 linked entities across 1 document(s) (Vendor Review). Main entities: Orion Ltd (Organization), Sensor-Y (Product), sensors (Product). Links: 2 SUPPLIES. Evidence: Orion Ltd supplies Sensor-Y for the Rotterdam site. Evidence: - Orion Ltd supplies sensors. [E2]

@@ -55,7 +55,6 @@ The top three chunks:
 
 <!-- output: s7-hybrid-out -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'notice period' (hybrid)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 0.0328
    found by: vector #1, keyword #1
@@ -124,7 +123,6 @@ ANSWER, from the PDF's text (page 1):
 
 <!-- output: s7-ask-answer -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Orion carries the highest risk because it is a single source for sensors. [E1]
@@ -137,7 +135,6 @@ ANSWER, from the contract's price table:
 
 <!-- output: s7-ask-table -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (numbers in a table are read from the table itself)
 
 Widget-X, Unit price (USD): 13.50 (table with columns Product, Unit price (USD), Minimum order) [E1]
@@ -150,7 +147,6 @@ ANSWER, from the scanned page that OCR read (page 3):
 
 <!-- output: s7-ask-scan -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Renewal notice must be given 90 days before expiry. [E1]
@@ -163,7 +159,6 @@ ANSWER, read from the risk table's Orion row (the router sends an attribute ques
 
 <!-- output: s7-ask-orion -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (a value in a table is read from the table itself)
 
 Orion, Risk: High (table with columns Vendor, Region, Spend, Risk) [E1]
@@ -176,7 +171,6 @@ ANSWER WITH A WARNING: the table row is found, but only part of the question's w
 
 <!-- output: s7-ask-warning -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER WITH A WARNING]  route: simple_fact (a single fact is found by search and re-rank)
 
 Columns: Vendor, Region, Spend, Risk. [E3]
@@ -190,7 +184,6 @@ PARTIAL ANSWER: the price is found, the payment terms are not in the documents:
 
 <!-- output: s7-ask-partial -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [PARTIAL ANSWER]  route: sheet (numbers in a table are read from the table itself)
 
 Widget-X, Unit price (USD): 13.50 (table with columns Product, Unit price (USD), Minimum order) [E1]
@@ -204,7 +197,6 @@ COULD NOT ANSWER: the contract does not state a penalty, so the system says so a
 
 <!-- output: s7-ask-decline -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 I could not find this. I looked in documents (rerank search).
@@ -223,7 +215,6 @@ The whole-collection path, answered from the community report:
 
 <!-- output: s7-ask-whole -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: big_picture (a question about the whole collection, answered from community summaries)
 
 Acme Supply Agreement / Acme Corp: 6 linked entities across 1 document(s) (Acme Supply Agreement). Main entities: Acme Supply Agreement (Contract), Acme Corp (Organization). Links: 5 HAS_CLAUSE, 1 PARTY_TO. Evidence: This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). Evidence: The Supplier delivers the products below at these unit prices. [E1]
@@ -287,7 +278,6 @@ The answer's fields, a thumbs-up, and a report on the decline:
 
 <!-- output: s7-users-out -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 {
   "answer_id": "A0001-525000",
   "question": "Which vendor carries the highest risk?",
@@ -312,7 +302,6 @@ note: asking as 'analyst' as stated (not verified; offline and development use).
 
 $ ./run.sh docs feedback A0001-525000 up
 recorded a thumbs up for A0001-525000
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 $ ./run.sh docs report A0001-787000 "the contract should say"
 thank you: G0003 is in the gap log (reported by a person)
 ```

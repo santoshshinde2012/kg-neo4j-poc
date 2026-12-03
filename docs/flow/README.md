@@ -171,6 +171,7 @@ The step guides go one level deeper, one page per box: a diagram with the box li
 ```bash
 ./run.sh up
 export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance   # who is asking; the sample files are labeled for these groups
+# each question then prints "note: asking as 'analyst' as stated"; the saved outputs in these guides leave it out
 ./run.sh docs ingest examples/flow/input
 ./run.sh docs graph build
 ./run.sh docs index

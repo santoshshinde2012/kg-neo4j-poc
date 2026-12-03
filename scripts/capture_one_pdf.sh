@@ -34,8 +34,11 @@ step() {
   shift
   { printf '%s' "$name"; printf '\t%s' "$@"; printf '\n'; } >>"$OUT/steps.tsv"
   echo "==> $name"
-  "$@" >"$OUT/$name.txt" 2>&1
+  "$@" >"$OUT/$name.raw" 2>&1
   printf '%s\t%s\n' "$name" "$?" >>"$OUT/exit-codes.tsv"
+  # KG_USER is a stated name, so every question prints the same one-line note; the guide says it once instead
+  grep -v "^note: asking as '" "$OUT/$name.raw" >"$OUT/$name.txt"
+  rm -f "$OUT/$name.raw"
 }
 
 P() { uv run python scripts/flow_probe.py "$@"; }

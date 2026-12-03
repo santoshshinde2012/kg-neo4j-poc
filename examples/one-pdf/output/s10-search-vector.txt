@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'approval limit for orders' (vector)
 1. VENDOR-REVIEW@1 p.1  <Vendor Review > Vendor risk review (page 1)>  score 0.5326
    This review covers the three vendors under the supply agreement. Spend is in USD millions.

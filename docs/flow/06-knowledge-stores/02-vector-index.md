@@ -58,7 +58,6 @@ A vector search for `notice period`:
 
 <!-- output: s6-vector-search -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'notice period' (vector)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 3. Notice period (page 1)>  score 0.6624
    Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A.
@@ -72,7 +71,6 @@ A search that uses other words, `terminate the agreement`; the notice clause is 
 
 <!-- output: t6-vector-miss -->
 ```text
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 3 result(s) for 'terminate the agreement' (vector)
 1. ACME-SUPPLY@2 p.1  <Acme Supply Agreement > 1. Parties (page 1)>  score 0.6238
    This agreement is made between Acme Corp ("the Customer") and ABC Limited ("the Supplier"). It covers the supply of Widg

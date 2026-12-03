@@ -1,4 +1,3 @@
-note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (a value in a table is read from the table itself)
 
 Orion, Risk: High (table with columns Vendor, Region, Spend, Risk) [E1]
