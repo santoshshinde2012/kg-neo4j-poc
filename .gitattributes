@@ -1,0 +1,22 @@
+# Line endings are LF in the repository and in every checkout, so hashes and byte-for-byte docs checks match on
+# every machine (https://git-scm.com/docs/gitattributes).
+* text=auto eol=lf
+
+# Binary formats: never converted, never diffed as text
+*.png binary
+*.jpg binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+*.odt binary
+*.ods binary
+*.odp binary
+*.epub binary
+
+# Generated files: collapsed in reviews
+uv.lock linguist-generated=true
+docs/images/**/*.svg linguist-generated=true
