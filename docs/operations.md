@@ -307,7 +307,8 @@ reading the source on every question would slow every answer. The stored rules a
 
 ### Monitoring
 
-There is no metrics server. Everything an alert needs is a command with an exit code or a line of output:
+There is no separate metrics server. The HTTP API serves `GET /metrics` in the Prometheus text format
+([sign-in](sign-in.md)); everything else an alert needs is a command with an exit code or a line of output:
 
 - `./run.sh health` exits 1 when the server, the schema or the active release is missing.
 - `./run.sh docs canary` exits 1 when a canary question changes rung or loses its source.

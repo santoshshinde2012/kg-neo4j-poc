@@ -62,7 +62,7 @@ A chunk that says "as per Policy 4.2" or "see Annex B" gets a `REFERS_TO` link t
 
 ## What is stored in Neo4j
 
-```
+```text
 (:Chunk)-[:HAS_MENTION]->(:Mention)-[:RESOLVES_TO]->(:Entity)
 (:Entity)-[:SAME_AS {layer, method, confidence, decided_by, status}]->(:Entity)
 (:Entity)-[:PARTY_TO|SUPPLIES|HAS_CLAUSE|HAS_OBLIGATION|GOVERNED_BY|RELATED_TO {confidence, sentence, chunk_id, doc_id, run_id}]->(:Entity)

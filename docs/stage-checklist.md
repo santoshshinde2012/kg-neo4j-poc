@@ -47,7 +47,7 @@ box in [flow/README.md](flow/README.md).
 | 6 Knowledge stores | Keyword index | covered | `src/kg_poc/docint/search/retrievers.py` | `./run.sh docs search "payment terms" --mode keyword` | `tests/unit/test_docint_search.py` | - |
 | 7 Use and operate | Hybrid retrieval | covered | `src/kg_poc/docint/search/service.py` | `./run.sh docs search "payment terms" --mode hybrid` | `tests/unit/test_docint_search.py` | - |
 | 7 Use and operate | LLM answers with citations | covered | `src/kg_poc/docint/qa/service.py` | `./run.sh docs ask "What are the payment terms?"` | `tests/unit/test_docint_qa.py` | Ollama writer tested with a fake post only |
-| 7 Use and operate | Business users | partial | `src/kg_poc/docint/ops/feedback.py` | `./run.sh docs feedback` | `tests/unit/test_docint_operate.py` | Command line only; no web screen |
+| 7 Use and operate | Business users | partial | `src/kg_poc/docint/ops/feedback.py` | `./run.sh docs feedback` | `tests/unit/test_docint_operate.py` | Command line and HTTP API (`./run.sh api`); no web screen |
 | 7 Use and operate | Monitoring and re-ingest | covered | `src/kg_poc/docint/ops/metrics.py`, `src/kg_poc/docint/ops/reingest.py` | `./run.sh docs reingest --dry-run` | `tests/unit/test_docint_stages.py` | - |
 
 ## Scope notes
