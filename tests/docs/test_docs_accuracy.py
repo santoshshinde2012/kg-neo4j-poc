@@ -23,6 +23,7 @@ CLI_COMMANDS = {"seed", "ask", "release", "ingest-report", "health", "docs"}
 # Paths that are created by running something (or are the user's own file), so they need not exist in a clone.
 GENERATED = (
     ".env",
+    ".models",  # written by ./run.sh models, absent in a fresh clone
     ".state",
     "backups",
     "results/verify",

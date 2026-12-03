@@ -154,7 +154,8 @@ def _otlp_span_exporter() -> SpanExporter | None:
     except ImportError:
         log.warning("KG_OTEL=otlp needs the observability group (uv sync --group observability); telemetry stays off")
         return None
-    return OTLPSpanExporter()
+    exporter: SpanExporter = OTLPSpanExporter()  # typed here: without the group installed mypy sees Any
+    return exporter
 
 
 def configure(mode: str, service: str = "kg-poc") -> bool:
