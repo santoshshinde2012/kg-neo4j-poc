@@ -21,10 +21,10 @@ A local proof of concept: runs on a laptop, needs no API keys.</p>
 </p>
 
 <p>
+<a href="#run-it">Run it</a> ·
 <a href="#the-workflow-at-a-glance">Workflow</a> ·
 <a href="#the-workflow-stage-by-stage">Stages</a> ·
 <a href="#the-release-workflow-around-it">Release</a> ·
-<a href="#run-it">Run it</a> ·
 <a href="#every-walkthrough-and-diagram">Walkthroughs and diagrams</a> ·
 <a href="docs/README.md">Docs index</a> ·
 <a href="docs/research/knowledge-graph-challenges.md">Research</a> ·
@@ -44,10 +44,77 @@ Read the articles:
 
 ## What it does
 
+Teams keep their knowledge in PDFs, Word files, sheets and slides, and a question about it often needs facts from more
+than one file. A plain search finds words, not answers; a chat model can mix up versions, show a passage to someone who
+should not see it, or say something no source says. This project tries one careful way to handle that on a laptop.
+
 Files of many types go in; a question gets a cited answer, or an honest "could not answer". A Neo4j graph says what is
 connected, document passages say what the sources state, and an answer is shown only when its passage supports it.
-New content becomes a numbered release that is checked beside the live one, switched on in one step and rolled back in
-one step. Everything runs on a laptop and needs no API keys.
+Every question reads only the documents its asker may see. New content becomes a numbered release that is checked
+beside the live one, switched on in one step and rolled back in one step. Everything runs on a laptop and needs no API
+keys.
+
+## Run it
+
+Needs Docker with Compose, [uv](https://docs.astral.sh/uv/) and bash, and the free local ports 17474 and 17687. uv
+installs Python 3.12 and the locked dependencies. The sample data is in the repository; the
+[prerequisites](docs/reference.md#prerequisites) list the tested versions.
+
+```bash
+./run.sh check     # lint, format and type checks, no Docker
+./run.sh unit      # the unit and docs tests, no Docker
+./run.sh up        # start Neo4j in Docker
+./run.sh demo      # seed the first release, ask the sample questions, switch and roll back
+./run.sh verify    # the whole thing from a clean slate, with saved results
+```
+
+Then try the documents with the one-PDF sample. Without a sign-in you state who is asking; every question reads only the
+documents its access rules allow ([protection](docs/protection.md)):
+
+```bash
+export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance
+./run.sh docs ingest examples/one-pdf/input   # read, chunk, mask and store one PDF
+./run.sh docs index                           # the keyword and vector indexes
+./run.sh docs graph build                     # entities, facts and communities
+./run.sh docs ask "Who supplies Sensor-Y?"   # Orion Ltd, cited to Vendor Review 1, page 3
+```
+
+Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random secrets in `.env`) and
+`./run.sh auth up` start Keycloak with the demo realm, `./run.sh auth login` signs you in, and `./run.sh api` serves
+the same questions over HTTP to callers with a Keycloak access token ([sign-in](docs/sign-in.md)).
+
+The other extras are off by default too: local models, the HHEM judge, tracing to Jaeger, `GET /metrics`, TLS for
+Bolt and the API, and a vision model for scanned pages. The [project reference](docs/reference.md#prerequisites) lists
+how to turn each one on, and [troubleshooting](docs/troubleshooting.md) covers what goes wrong with them.
+
+### The whole use case, signed in
+
+One PDF from the file to a permission-scoped, cited answer, then a group change, a rights change and the audit trail.
+The sample `examples/one-pdf/input/vendor-review.pdf` is labeled for the groups `risk` and `procurement`; the demo
+realm has `santosh` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `dana` (`/finance/ap`).
+
+```bash
+./run.sh up && ./run.sh auth init && ./run.sh auth up
+./run.sh docs ingest examples/one-pdf/input   # scan, read, chunk, mask, store, with the source's access rules
+./run.sh docs index                           # the keyword and vector indexes
+./run.sh docs graph build                     # entities, facts and communities in Neo4j
+./run.sh auth login                           # approve the code in the browser, for example as santosh
+./run.sh docs ask "What does the vendor risk review cover?"   # an answer cited to Vendor Review page 1
+./run.sh auth logout && ./run.sh auth login   # now as leo: the same question finds nothing, and says nothing about why
+./run.sh docs acl-refresh examples/one-pdf/input --dry-run   # after the source adds or removes a group
+./run.sh docs audit --action access_denied    # who was refused what, by id only
+```
+
+A removal from a group in Keycloak applies when the token expires (300 seconds in the demo realm), or on the next request
+with `KG_MEMBERSHIP=live`. The [sign-in walkthrough](docs/sign-in-walkthrough.md) runs all of it with real output, four
+users at once through the HTTP API.
+
+Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
+a spaCy name model (about 1 GB of libraries and 190 MB of model files, once, pinned in `uv.lock` and to model commits).
+Until you run it the hashing and word-overlap fallbacks are used; `KG_MODELS=offline` forces them (the saved guides were
+captured that way). Every command is in the
+[CLI reference](docs/cli.md), every setting in the [configuration reference](docs/configuration.md), and the full
+[quick start](docs/reference.md#quick-start) has the prerequisites and the other ways in.
 
 ## The workflow at a glance
 
@@ -90,10 +157,6 @@ the part of it that the stage inserts, with the Cypher query that draws it and a
 The same sample goes through every stage in the [document flow](docs/flow/README.md), with the real input, command and
 output of each step. [One PDF into a knowledge graph](docs/one-pdf-journey.md) follows a single file through all thirteen
 steps. The [stage checklist](docs/stage-checklist.md) maps every box to its code, command and test, and [design steps and the POC stages](docs/design-mapping.md) maps the seven steps of the production design to them.
-Altogether there are 93 workflow sections: the seven README stages, the [docs index](docs/README.md), the seven stage
-guides and 33 step guides in the document flow, the 13 one-PDF stages, the 11 steps of the
-[release walkthrough](docs/walkthrough.md), the nine steps of the [document walkthrough](docs/document-walkthrough.md),
-the ten steps of the [sign-in walkthrough](docs/sign-in-walkthrough.md), the release section of this README and the [stage checklist](docs/stage-checklist.md).
 
 ### How the seven stages and the thirteen steps line up
 
@@ -335,7 +398,7 @@ Candidate, gates, switch and rollback are walked through with real output and Ne
 - **Real input and output:** [the walkthrough](docs/walkthrough.md), steps 5 to 10.
 - **In Neo4j:** The graph of release R0001: the appliance, its feature, food and mode, the manual and two instructions. Query `examples/walkthrough/queries/view-full-graph.cypher`; counted from it, the picture draws 7 nodes and 10 relationships.
 - **Limits:** The gates check the sample's contract and golden questions only, and the review queue gate reports without blocking. More in [the walkthrough](docs/walkthrough.md#13-what-this-shows).
-- Previous: [Use and operate](#7-use-and-operate). Next: [Run it](#run-it).
+- Previous: [Use and operate](#7-use-and-operate). Next: [Every walkthrough and diagram](#every-walkthrough-and-diagram).
 
 <p align="center">
   <picture>
@@ -344,59 +407,6 @@ Candidate, gates, switch and rollback are walked through with real output and Ne
   </picture>
 </p>
 <!-- release:end -->
-
-## Run it
-
-Needs Docker and [uv](https://docs.astral.sh/uv/). The sample data is in the repository.
-
-```bash
-./run.sh check     # lint, format and type checks, no Docker
-./run.sh unit      # the unit and docs tests, no Docker
-./run.sh up        # start Neo4j in Docker
-./run.sh demo      # seed the first release, ask the sample questions, switch and roll back
-./run.sh verify    # the whole thing from a clean slate, with saved results
-```
-
-Then try the documents: `export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance` (who is asking; every question reads
-only the documents its access rules allow, see [protection](docs/protection.md)), then `./run.sh docs ingest` and
-`./run.sh docs ask "..."`.
-
-Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random secrets in `.env`) and
-`./run.sh auth up` start Keycloak with the demo realm, `./run.sh auth login` signs you in, and `./run.sh api` serves
-the same questions over HTTP to callers with a Keycloak access token ([sign-in](docs/sign-in.md)).
-
-The other extras are off by default too: local models, the HHEM judge, tracing to Jaeger, `GET /metrics`, TLS for
-Bolt and the API, and a vision model for scanned pages. The [project reference](docs/reference.md#prerequisites) lists
-how to turn each one on, and [troubleshooting](docs/troubleshooting.md) covers what goes wrong with them.
-
-### The whole use case, signed in
-
-One PDF from the file to a permission-scoped, cited answer, then a group change, a rights change and the audit trail.
-The sample `examples/one-pdf/input/vendor-review.pdf` is labeled for the groups `risk` and `procurement`; the demo
-realm has `santosh` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `dana` (`/finance/ap`).
-
-```bash
-./run.sh up && ./run.sh auth init && ./run.sh auth up
-./run.sh docs ingest examples/one-pdf/input   # scan, read, chunk, mask, store, with the source's access rules
-./run.sh docs index                           # the keyword and vector indexes
-./run.sh docs graph build                     # entities, facts and communities in Neo4j
-./run.sh auth login                           # approve the code in the browser, for example as santosh
-./run.sh docs ask "What does the vendor risk review cover?"   # an answer cited to Vendor Review page 1
-./run.sh auth logout && ./run.sh auth login   # now as leo: the same question finds nothing, and says nothing about why
-./run.sh docs acl-refresh examples/one-pdf/input --dry-run   # after the source adds or removes a group
-./run.sh docs audit --action access_denied    # who was refused what, by id only
-```
-
-A removal from a group in Keycloak applies when the token expires (300 seconds in the demo realm), or on the next request
-with `KG_MEMBERSHIP=live`. The [sign-in walkthrough](docs/sign-in-walkthrough.md) runs all of it with real output, four
-users at once through the HTTP API.
-
-Better search and name masking are optional: `./run.sh models` installs a small embedding model, a cross-encoder re-ranker and
-a spaCy name model (about 1 GB of libraries and 190 MB of model files, once, pinned in `uv.lock` and to model commits).
-Until you run it the hashing and word-overlap fallbacks are used; `KG_MODELS=offline` forces them (the saved guides were
-captured that way). Every command is in the
-[CLI reference](docs/cli.md), every setting in the [configuration reference](docs/configuration.md), and the full
-[quick start](docs/reference.md#quick-start) has the prerequisites and the other ways in.
 
 ## Every walkthrough and diagram
 
