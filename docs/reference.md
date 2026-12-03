@@ -179,6 +179,7 @@ version.
 | `./run.sh auth init\|up\|down\|reset\|status\|logs\|login\|whoami\|logout` | optional sign-in with Keycloak in Docker Compose (`auth-dev` or `auth-prod` profile); see [sign-in](sign-in.md) |
 | `./run.sh api [--host H] [--port P]` | the HTTP API on 127.0.0.1:18000: `POST /v1/ask`, `POST /v1/search` and `GET /v1/whoami` with a bearer token, `GET /healthz`, and `GET /metrics` for a metrics scraper (no token, no user or question in the labels); see [sign-in](sign-in.md) and [operations](operations.md#metrics-endpoint) |
 | `./run.sh deps-audit` | check every locked package for known vulnerabilities with pip-audit (needs the network) |
+| `./run.sh sbom [FILE]` | write a CycloneDX 1.5 software bill of materials of the runtime packages pinned in `uv.lock` |
 | `./run.sh models [install\|status\|test]` | optional local models: install the libraries and download the pinned embedding, re-ranking and name models, show what is in place, or run the tests that load them |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
 | `./run.sh tls-certs [folder]` | make a local CA and a localhost certificate and key for the optional TLS profile ([operations guide](operations.md#tls-for-bolt-and-the-api-optional)) |

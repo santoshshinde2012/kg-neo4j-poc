@@ -220,6 +220,8 @@ Local models (optional; without them the offline fallbacks are used, see KG_MODE
 Verify
   check                   ruff lint, ruff format check, mypy --strict
   deps-audit              check every locked package for known vulnerabilities with pip-audit (needs the network)
+  sbom [FILE]             write the software bill of materials of the runtime packages, CycloneDX 1.5 JSON
+                          (default results/sbom.cdx.json; no network)
   unit                    unit tests with in-memory fakes (no Docker) and a coverage report with a minimum
   integration             start throwaway neo4j-test, keycloak-test and an auth-prod pair (keycloak-prod on PostgreSQL),
                           run the integration tests, remove them
@@ -416,6 +418,15 @@ case "$cmd" in
       && echo "\$ ruff format --check" && uv run --locked ruff format --check src tests scripts \
       && echo "\$ mypy (strict)" && uv run --locked mypy; } 2>&1 | tee results/check-output.txt
     exit "${PIPESTATUS[0]}"
+    ;;
+  sbom)
+    # The runtime packages exactly as uv.lock pins them (versions and hashes), as a CycloneDX 1.5 document.
+    command -v uv >/dev/null || die "uv not found."
+    out="${1:-results/sbom.cdx.json}"
+    mkdir -p "$(dirname "$out")"
+    uv export --locked --no-dev --format cyclonedx1.5 --quiet -o "$out" \
+      || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
+    echo "wrote $out (CycloneDX 1.5, runtime packages from uv.lock)"
     ;;
   deps-audit)
     # Checks every locked package (all groups) against the public advisory databases. Needs the network; pip-audit is

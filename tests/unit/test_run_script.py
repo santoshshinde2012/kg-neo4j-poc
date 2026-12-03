@@ -365,3 +365,10 @@ def test_deps_audit_exports_the_lock_and_runs_a_pinned_pip_audit(sandbox: Sandbo
 
 def test_deps_audit_fails_when_pip_audit_finds_a_vulnerability(sandbox: Sandbox) -> None:
     assert sandbox.run("deps-audit", uv_fail="pip-audit").returncode == 1
+
+
+def test_sbom_exports_the_locked_runtime_packages_as_cyclonedx(sandbox: Sandbox) -> None:
+    result = sandbox.run("sbom", "out/bom.json")
+    assert result.returncode == 0, result.stderr
+    assert "uv export --locked --no-dev --format cyclonedx1.5 --quiet -o out/bom.json" in sandbox.calls()
+    assert "wrote out/bom.json" in result.stdout

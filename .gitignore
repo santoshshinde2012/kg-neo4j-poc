@@ -8,6 +8,7 @@ __pycache__/
 .models/
 .scratch/
 results/*.txt
+results/sbom.cdx.json
 !results/sample-*.txt
 .env
 .DS_Store
