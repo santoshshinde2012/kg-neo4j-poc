@@ -1,3 +1,4 @@
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: counting (counting, listing or filtering is a query, not a reading)
 
 3 things of type Organization: ABC Ltd; Globex; Orion Ltd [E1, E2, E3, E4]

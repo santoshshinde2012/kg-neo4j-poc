@@ -7,7 +7,7 @@ type, name, mentions, merged_into
 "Organization", "Globex", 2, ""
 "Organization", "Orion Limited", 1, "organization:orion-ltd"
 "Organization", "Orion Ltd", 5, ""
-"Person", "Priya Nair", 1, ""
+"Person", "Santosh Shinde", 1, ""
 "Product", "Sensor-Y", 1, ""
 "Product", "Widget-X", 1, ""
 "Product", "bearings", 1, ""

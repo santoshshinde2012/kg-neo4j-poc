@@ -21,7 +21,7 @@ Every output below was captured from a real run (`scripts/capture_flow.sh`), and
 
 <!-- output: s5-build -->
 ```text
-graph run graph-8adcf4896f (extractor rules, cache hits 0)
+graph run graph-1c23a0568e (extractor rules, cache hits 0)
 entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 4, Product 5
 mentions 31, facts 12, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: ABC Limited = ABC Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:abc-limited>organization:abc-ltd]

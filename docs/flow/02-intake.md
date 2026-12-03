@@ -61,7 +61,7 @@ True type, a short hash and any note for three files; the third is the PDF under
 ```text
 malware scanner: none installed (local signature check only)
 {"file": "vendor-risk-review.pdf", "true_type": "pdf", "sha256": "d7cff0c0ce44", "notes": [], "stopped": null}
-{"file": "acme-supply-agreement-v2.md", "true_type": "markdown", "sha256": "ca24ee627ddc", "notes": [], "stopped": null}
+{"file": "acme-supply-agreement-v2.md", "true_type": "markdown", "sha256": "3e54c8af301f", "notes": [], "stopped": null}
 {"file": "renamed-scan.png", "true_type": "pdf", "sha256": "d7cff0c0ce44", "notes": ["the extension says '.png' but the content is pdf"], "stopped": null}
 ```
 

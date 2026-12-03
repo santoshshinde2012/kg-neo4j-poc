@@ -52,14 +52,10 @@ The containers starting:
 
 <!-- output: 00-up -->
 ```text
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
  Volume kg-neo4j-poc_neo4j-data Creating 
- Network kg-neo4j-poc_default Creating 
  Volume kg-neo4j-poc_neo4j-data Created 
  Volume kg-neo4j-poc_neo4j-data Created 
- Network kg-neo4j-poc_default Created 
- Network kg-neo4j-poc_default Created 
  Container kg-neo4j-poc-neo4j-1 Creating 
  Container kg-neo4j-poc-neo4j-1 Created 
  Container kg-neo4j-poc-neo4j-1 Starting 
@@ -145,7 +141,7 @@ The build summary:
 
 <!-- output: s5-build -->
 ```text
-graph run graph-8adcf4896f (extractor rules, cache hits 0)
+graph run graph-1c23a0568e (extractor rules, cache hits 0)
 entities: Amount 1, Clause 5, Contract 1, Location 1, Obligation 1, Organization 4, Product 5
 mentions 31, facts 12, SAME_AS 1, REFERS_TO 0, waiting for review 0
   same: ABC Limited = ABC Ltd (layer 4, judge: same name apart from the legal suffix, 1.00, by judge)  [sameas:organization:abc-limited>organization:abc-ltd]
@@ -254,6 +250,7 @@ From the PDF's text:
 
 <!-- output: s7-ask-answer -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Orion carries the highest risk because it is a single source for sensors. [E1]
@@ -266,6 +263,7 @@ From the contract's price table:
 
 <!-- output: s7-ask-table -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (numbers in a table are read from the table itself)
 
 Widget-X, Unit price (USD): 13.50 (table with columns Product, Unit price (USD), Minimum order) [E1]
@@ -278,6 +276,7 @@ From the scanned page (page 3):
 
 <!-- output: s7-ask-scan -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 Renewal notice must be given 90 days before expiry. [E1]
@@ -290,6 +289,7 @@ From the risk table's Orion row:
 
 <!-- output: s7-ask-orion -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER]  route: sheet (a value in a table is read from the table itself)
 
 Orion, Risk: High (table with columns Vendor, Region, Spend, Risk) [E1]
@@ -331,6 +331,7 @@ The warning is printed under the claim:
 
 <!-- output: s7-ask-warning -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [ANSWER WITH A WARNING]  route: simple_fact (a single fact is found by search and re-rank)
 
 Columns: Vendor, Region, Spend, Risk. [E3]
@@ -373,6 +374,7 @@ One part answered, one part named as missing:
 
 <!-- output: s7-ask-partial -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [PARTIAL ANSWER]  route: sheet (numbers in a table are read from the table itself)
 
 Widget-X, Unit price (USD): 13.50 (table with columns Product, Unit price (USD), Minimum order) [E1]
@@ -416,6 +418,7 @@ The decline, with related items labeled as not an answer:
 
 <!-- output: s7-ask-decline -->
 ```text
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 [COULD NOT ANSWER]  route: simple_fact (a single fact is found by search and re-rank)
 
 I could not find this. I looked in documents (rerank search).

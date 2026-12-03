@@ -56,7 +56,7 @@ sources_data_out() { P source "$TYPES/spend-export.csv" "$TYPES/vendor-catalog.j
 sources_md_out() { P source "$IN/acme-supply-agreement-v2.md" "$TYPES/vendor-onboarding.html" "$TYPES/risk-scoring.md"; }
 pii_in() { lines "contract owner" "$IN/acme-supply-agreement-v2.md" 1; }
 pii_out() {
-  ./run.sh docs redact "The contract owner is Priya Nair (priya.nair@acme.example, +91 98765 43210)."
+  ./run.sh docs redact "The contract owner is Santosh Shinde (santosh.shinde@acme.example, +91 98765 43210)."
   echo
   cypher "$Q/pii-chunk.cypher"
 }

@@ -28,7 +28,7 @@ The line in the contract:
 
 ```bash
 grep -n "contract owner" examples/flow/input/acme-supply-agreement-v2.md
-./run.sh docs redact "The contract owner is Priya Nair (priya.nair@acme.example, +91 98765 43210)."
+./run.sh docs redact "The contract owner is Santosh Shinde (santosh.shinde@acme.example, +91 98765 43210)."
 docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/pii-chunk.cypher
 ```
 
@@ -38,11 +38,11 @@ The masking on its own, then the chunk as it is stored in Neo4j:
 
 <!-- output: s4-pii-out -->
 ```text
-The contract owner is Priya Nair ([email]@acme.example, [phone]).
+The contract owner is Santosh Shinde ([email]@acme.example, [phone]).
 masked: 1 email, 1 phone
 
 chunk, text_as_stored
-"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Priya Nair ([email]@acme.example, [phone])."
+"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Santosh Shinde ([email]@acme.example, [phone])."
 ```
 
 ## In the graph
@@ -53,7 +53,7 @@ Not applicable: The masking changes the text of a chunk before it is written, so
 
 - `[email]` and `[phone]` replace the values; the domain part `@acme.example` stays because only the address pattern is masked.
 - The stored chunk is the masked text. A question about the owner's phone gets no number, by design.
-- The name `Priya Nair` is not masked: the captures run with the offline fallbacks, which use the patterns only.
+- The name `Santosh Shinde` is not masked: the captures run with the offline fallbacks, which use the patterns only.
 
 ## Limits
 

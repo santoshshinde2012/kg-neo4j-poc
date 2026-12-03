@@ -5,7 +5,7 @@ chunk, page, type, entity
 "VENDOR-REVIEW@1:c009", 3, "Obligation", "90 days written notice"
 "VENDOR-REVIEW@1:c009", 3, "Organization", "ABC Ltd"
 "VENDOR-REVIEW@1:c009", 3, "Organization", "Orion Ltd"
-"VENDOR-REVIEW@1:c009", 3, "Person", "Priya Nair"
+"VENDOR-REVIEW@1:c009", 3, "Person", "Santosh Shinde"
 "VENDOR-REVIEW@1:c009", 3, "Product", "Sensor-Y"
 "VENDOR-REVIEW@1:c009", 3, "Product", "Widget-X"
 "VENDOR-REVIEW@1:c009", 3, "Regulation", "GDPR"

@@ -141,7 +141,7 @@ The sample contract in Word format:
 
 <!-- output: s1-docx-in -->
 ```text
-data/docint/types/supply-agreement.docx  (2,443 bytes, sha256 208b6e8f26dc)
+data/docint/types/supply-agreement.docx  (2,448 bytes, sha256 784585cd64ab)
   binary file; the next step shows what is read from it
 ```
 
@@ -289,8 +289,8 @@ data/docint/types/spend-export.csv  (85 bytes, sha256 45dc1e73bdb8)
   | ABC Ltd,EU,4.5,Low
   | Globex,US,3.0,Medium
   | Orion,APAC,1.2,High
-data/docint/types/vendor-catalog.json  (210 bytes, sha256 a5df39037129)
-  | {"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Priya"}]}, {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}
+data/docint/types/vendor-catalog.json  (219 bytes, sha256 a94ff696479c)
+  | {"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Santosh Shinde"}]}, {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}
 data/docint/types/vendor-feed.xml  (189 bytes, sha256 19fad3e6585e)
   | <?xml version="1.0" encoding="UTF-8"?>
   | <feed><vendor id="V1"><name>ABC Ltd</name><status>approved</status></vendor><vendor id="V2"><name>Orion</name><status>review</status></vendor></feed>
@@ -338,7 +338,7 @@ The thread's contract and a vendor web page:
 
 <!-- output: s1-md-in -->
 ```text
-examples/flow/input/acme-supply-agreement-v2.md  (1,034 bytes, sha256 ca24ee627ddc)
+examples/flow/input/acme-supply-agreement-v2.md  (1,042 bytes, sha256 3e54c8af301f)
   | # Acme Supply Agreement
   | 
   | <!-- page 1 -->

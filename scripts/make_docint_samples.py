@@ -27,7 +27,8 @@ HTML = """<!DOCTYPE html>
 """
 
 JSON = (
-    '{"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low", "contacts": [{"role": "Legal", "name": "Priya"}]},'
+    '{"vendors": [{"name": "ABC Ltd", "region": "EU", "risk": "Low",'
+    ' "contacts": [{"role": "Legal", "name": "Santosh Shinde"}]},'
     ' {"name": "Orion", "region": "APAC", "risk": "High", "contacts": []}], "updated": "2026-11-01"}\n'
 )
 XML = (
@@ -75,7 +76,7 @@ def main(out: Path = OUT) -> None:
         out / "bundle.zip",
         {
             "email.txt": "Please send the insurance certificate before the first order.\n",
-            "contacts.csv": "Name,Role\nPriya,Legal\nSam,IT\n",
+            "contacts.csv": "Name,Role\nSantosh Shinde,Legal\nSam,IT\n",
         },
     )
     print(f"wrote {len(list(out.iterdir()))} files to {out}")

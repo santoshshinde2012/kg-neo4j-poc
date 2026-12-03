@@ -1,4 +1,4 @@
-ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown, sha256 ca24ee627ddc)
+ACME-SUPPLY@2  Acme Supply Agreement  (valid 2026-07-01 to now, parser markdown, sha256 3e54c8af301f)
   source access rules (enforced on every question): group:procurement, group:legal, fs-owner:santosh, fs-mode:-rw-r--r--
   masked before indexing: 1 email, 1 phone
   c001 p.1 text  <Acme Supply Agreement > 1. Parties (page 1)>

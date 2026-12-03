@@ -295,7 +295,7 @@ def _page_three(pdf: FPDF, notice_days: int) -> None:
     pdf.set_font("Helvetica", "", 11)
     left = (
         "Orion Ltd supplies Sensor-Y for the Rotterdam site. Orders above USD 10,000 need approval from Procurement. "
-        "Contact: Priya Nair. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. "
+        "Contact: Santosh Shinde. Deliveries arrive on Tuesday and Friday. Damaged goods are reported within five days. "
         "Spare sensors are held at the site."
     )
     right = (

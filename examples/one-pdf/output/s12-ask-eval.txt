@@ -1,3 +1,4 @@
+note: asking as 'analyst' as stated (not verified; offline and development use). Sign in with ./run.sh auth login for a checked identity.
 Answer evaluation (golden questions)
 
   ok   ANSWER   linked      Who supplies Sensor-Y?

@@ -109,7 +109,7 @@ Two documents, their sections, the access rules and the masked-data counts:
 
 <!-- output: s4-unified-out -->
 ```text
-{"id": "ACME-SUPPLY@2", "title": "Acme Supply Agreement", "type": "markdown", "parser": "markdown", "valid_from": "2026-07-01", "valid_to": null, "sha256": "ca24ee627ddc", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {"email": 1, "phone": 1}}
+{"id": "ACME-SUPPLY@2", "title": "Acme Supply Agreement", "type": "markdown", "parser": "markdown", "valid_from": "2026-07-01", "valid_to": null, "sha256": "3e54c8af301f", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {"email": 1, "phone": 1}}
   ACME-SUPPLY@2:s1  level 2  page 1  1. Parties
   ACME-SUPPLY@2:s2  level 2  page 1  2. Products and price
   ACME-SUPPLY@2:s3  level 2  page 1  3. Notice period
@@ -166,7 +166,7 @@ The documents and sections from the unified model, read from the folder by `docs
 
 <!-- output: s4-unified-out -->
 ```text
-{"id": "ACME-SUPPLY@2", "title": "Acme Supply Agreement", "type": "markdown", "parser": "markdown", "valid_from": "2026-07-01", "valid_to": null, "sha256": "ca24ee627ddc", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {"email": 1, "phone": 1}}
+{"id": "ACME-SUPPLY@2", "title": "Acme Supply Agreement", "type": "markdown", "parser": "markdown", "valid_from": "2026-07-01", "valid_to": null, "sha256": "3e54c8af301f", "access_rules": ["group:procurement", "group:legal", "fs-owner:santosh", "fs-mode:-rw-r--r--"], "personal_data_masked": {"email": 1, "phone": 1}}
   ACME-SUPPLY@2:s1  level 2  page 1  1. Parties
   ACME-SUPPLY@2:s2  level 2  page 1  2. Products and price
   ACME-SUPPLY@2:s3  level 2  page 1  3. Notice period
@@ -268,7 +268,7 @@ The line in the thread's contract that holds personal data:
 **Reproduce**
 
 ```bash
-./run.sh docs redact "The contract owner is Priya Nair (priya.nair@acme.example, +91 98765 43210)."
+./run.sh docs redact "The contract owner is Santosh Shinde (santosh.shinde@acme.example, +91 98765 43210)."
 docker compose exec -T neo4j cypher-shell -u neo4j -p kgpoc-local-only --format plain < examples/flow/queries/pii-chunk.cypher
 ```
 
@@ -278,11 +278,11 @@ The masking on its own, then the chunk as it is stored. The name is not masked b
 
 <!-- output: s4-pii-out -->
 ```text
-The contract owner is Priya Nair ([email]@acme.example, [phone]).
+The contract owner is Santosh Shinde ([email]@acme.example, [phone]).
 masked: 1 email, 1 phone
 
 chunk, text_as_stored
-"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Priya Nair ([email]@acme.example, [phone])."
+"ACME-SUPPLY@2:c004", "Either party may end this agreement with 90 days written notice. Notice is given to the contract owner named in Annex A. The contract owner is Santosh Shinde ([email]@acme.example, [phone])."
 ```
 
 > With the local models (`./run.sh models`) a spaCy name model also masks the name as `[name]`. The offline fallback used for these captures finds the patterns only.

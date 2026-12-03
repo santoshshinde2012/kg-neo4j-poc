@@ -116,6 +116,11 @@ def _saved(name: str) -> str:
     return (OUTPUT / f"{name}.txt").read_text("utf-8")
 
 
+def _answer(name: str) -> str:
+    """A saved ask without the note that the asker is stated, not signed in (stderr, saved with the output)."""
+    return "".join(line for line in _saved(name).splitlines(keepends=True) if not line.startswith("note: asking as "))
+
+
 def test_the_document_shows_exactly_what_the_last_run_saved() -> None:
     assert sync_one_pdf.render(_doc()) == _doc(), "run scripts/sync_one_pdf.py"
 
@@ -235,11 +240,11 @@ def test_the_retrieval_and_answer_claims_are_the_saved_ones() -> None:
     assert "vector #10, keyword #2" in hybrid
     assert "ranked chunk `c010` tenth" in _doc()
     assert "p.3 c009" in _saved("s11-cite")
-    assert _saved("s11-ask-decline").startswith("[COULD NOT ANSWER]")
-    assert _saved("s11-ask-missed").startswith("[COULD NOT ANSWER]")
+    assert _answer("s11-ask-decline").startswith("[COULD NOT ANSWER]")
+    assert _answer("s11-ask-missed").startswith("[COULD NOT ANSWER]")
     for route in ("simple_fact", "linked", "counting", "sheet", "big_picture"):
         assert any(f"route: {route}" in _saved(n) for n in _steps() if n.startswith("s11-ask-")), route
-    rows = {line.split("  ")[0].strip(): line for line in _saved("s11-by-type").splitlines()[1:]}
+    rows = {line.split("  ")[0].strip(): line for line in _answer("s11-by-type").splitlines()[1:]}
     assert list(rows) == [t.lower() for t in TYPES_BY_QUESTION]
     for kind in ("link", "equation", "header and footer"):
         assert " DECLINE " in rows[kind], kind

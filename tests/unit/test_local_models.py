@@ -269,10 +269,10 @@ def _detector(text: str, *found: tuple[str, str]) -> SpacyNameDetector:
 
 
 def test_only_person_entities_that_look_like_names_are_masked() -> None:
-    text = "Contact Priya Nair at Globex Inc. See Annex B. Ask the Supplier. Code X1 is Acme."
+    text = "Contact Santosh Shinde at Globex Inc. See Annex B. Ask the Supplier. Code X1 is Acme."
     detector = _detector(
         text,
-        ("Priya Nair", "PERSON"),
+        ("Santosh Shinde", "PERSON"),
         ("Globex Inc", "PERSON"),  # a company the small model took for a person
         ("Annex B", "PERSON"),  # a document part
         ("Supplier", "PERSON"),  # a defined term, after an article
@@ -280,15 +280,16 @@ def test_only_person_entities_that_look_like_names_are_masked() -> None:
         ("Acme", "ORG"),  # not a person at all
     )
     spans = detector.find(text)
-    assert [text[s.start : s.end] for s in spans] == ["Priya Nair"]
+    assert [text[s.start : s.end] for s in spans] == ["Santosh Shinde"]
     assert spans[0].replacement == "[name]"
     assert detector.kind == "name"
 
 
 def test_a_name_is_masked_but_an_email_that_contains_it_is_masked_as_an_email() -> None:
-    text = "Write to Priya Nair at priya.nair@acme.example today."
+    text = "Write to Santosh Shinde at santosh.shinde@acme.example today."
     redactor = PatternRedactor(
-        [d() for d in DEFAULT_PII_DETECTORS], [_detector(text, ("Priya Nair", "PERSON"), ("priya.nair", "PERSON"))]
+        [d() for d in DEFAULT_PII_DETECTORS],
+        [_detector(text, ("Santosh Shinde", "PERSON"), ("santosh.shinde", "PERSON"))],
     )
     masked, found = redactor.redact(text)
     assert masked == "Write to [name] at [email]@acme.example today."
@@ -296,28 +297,32 @@ def test_a_name_is_masked_but_an_email_that_contains_it_is_masked_as_an_email() 
 
 
 def test_the_redactor_for_the_settings_adds_the_name_detectors_after_the_patterns() -> None:
-    text = "Priya Nair"
-    names = [_detector(text, ("Priya Nair", "PERSON"))]
+    text = "Santosh Shinde"
+    names = [_detector(text, ("Santosh Shinde", "PERSON"))]
     assert redactor_for(Settings(pii="on"), names).redact(text)[0] == "[name]"
     assert redactor_for(Settings(pii="on")).redact(text)[0] == text  # without the model there is no name detection
     assert redactor_for(Settings(pii="off"), names).redact(text)[0] == text
 
 
 def test_names_are_looked_for_in_prose_and_in_person_columns_only() -> None:
-    table = "Table with 2 rows. Columns: Product, Contact. Omega Bolt | Priya Nair"
-    cells = (("Product", "Contact"), ("Omega Bolt", "Priya Nair"))
+    table = "Table with 2 rows. Columns: Product, Contact. Omega Bolt | Santosh Shinde"
+    cells = (("Product", "Contact"), ("Omega Bolt", "Santosh Shinde"))
     text_names = {
-        table: [("Omega Bolt", "PERSON"), ("Priya Nair", "PERSON")],
+        table: [("Omega Bolt", "PERSON"), ("Santosh Shinde", "PERSON")],
         "Omega Bolt": [("Omega Bolt", "PERSON")],
-        "Priya Nair": [("Priya Nair", "PERSON")],
-        "Ask Priya Nair": [("Priya Nair", "PERSON")],
+        "Santosh Shinde": [("Santosh Shinde", "PERSON")],
+        "Ask Santosh Shinde": [("Santosh Shinde", "PERSON")],
     }
     names = SpacyNameDetector(lambda: _pipeline(text_names))
     redactor = PatternRedactor([d() for d in DEFAULT_PII_DETECTORS], [names])
     blocks = [
         Block(BlockKind.TABLE, table, rows=cells),
-        Block(BlockKind.PARAGRAPH, "Ask Priya Nair"),
-        Block(BlockKind.FORM_FIELD, "Contact: Priya Nair", rows=(("Contact", "Priya Nair"), ("Part", "Omega Bolt"))),
+        Block(BlockKind.PARAGRAPH, "Ask Santosh Shinde"),
+        Block(
+            BlockKind.FORM_FIELD,
+            "Contact: Santosh Shinde",
+            rows=(("Contact", "Santosh Shinde"), ("Part", "Omega Bolt")),
+        ),
     ]
     out, found = redactor.redact_blocks(blocks)
     assert out[0].rows == (("Product", "Contact"), (("Omega Bolt"), "[name]"))
