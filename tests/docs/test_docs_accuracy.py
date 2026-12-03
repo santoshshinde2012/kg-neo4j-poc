@@ -60,7 +60,7 @@ def _cli_args(line: str) -> list[str]:
     return tokens
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_documented_run_sh_command_line_is_accepted_by_the_cli(doc: Path) -> None:
     parser = _parser()
     rejected: list[str] = []
@@ -86,7 +86,7 @@ def _repo_paths(doc: Path) -> set[str]:
     return found
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_file_path_named_in_the_docs_exists(doc: Path) -> None:
     missing = sorted(
         p
@@ -110,7 +110,7 @@ def test_the_readme_lists_exactly_the_gates_the_code_has() -> None:
     assert documented == _gate_names()
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_gate_names_in_the_docs_are_real_gates(doc: Path) -> None:
     gates = _gate_names()
     unknown = sorted(
@@ -139,7 +139,7 @@ def test_the_readme_documents_every_answer_status_and_the_docs_name_no_other() -
         assert named <= statuses, (doc.name, named - statuses)
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_setting_named_in_the_docs_is_a_real_setting(doc: Path) -> None:
     sources = "".join(
         p.read_text(encoding="utf-8")
@@ -239,7 +239,7 @@ def test_the_output_blocks_in_the_readme_are_real_saved_output() -> None:
     assert not stale, stale[:5]
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_class_and_constant_named_in_the_docs_exists_in_the_code(doc: Path) -> None:
     code = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").rglob("*.py")))
     code += "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "tests").rglob("*.py")))
@@ -286,7 +286,7 @@ def test_the_keyword_arguments_in_the_readme_extension_recipes_exist() -> None:
     assert DEFAULT_RULES
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_citation_in_the_docs_appears_in_a_saved_real_output(doc: Path) -> None:
     saved = "".join(
         p.read_text(encoding="utf-8")

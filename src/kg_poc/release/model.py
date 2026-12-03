@@ -13,8 +13,6 @@ from kg_poc.ingest.pipeline import BuildResult
 class ReleaseError(RuntimeError):
     """Raised for release."""
 
-    pass
-
 
 class Builder(Protocol):
     """Port for the builder that turns a dataset folder into release data."""

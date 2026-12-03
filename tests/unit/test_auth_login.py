@@ -284,6 +284,7 @@ def test_urllib_http_reads_json_and_error_bodies_and_sends_forms() -> None:
         assert seen == ["x=1+2"]
     finally:
         server.shutdown()
+        server.server_close()
     assert _json(b"") == {}
     assert _json(b"not json") == {}
     assert _json(b'"text"') == {}

@@ -60,7 +60,7 @@ class FilePageCounter:
                 with zipfile.ZipFile(path) as archive:
                     slides = [n for n in archive.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml")]
                 return max(1, len(slides))
-        except Exception:
+        except Exception:  # noqa: BLE001 - a file that cannot be counted is estimated as one page, never an error
             return 1
         return 1
 

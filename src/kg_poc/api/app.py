@@ -257,7 +257,7 @@ def create_api(
         return Response(counts.render(), media_type=CONTENT_TYPE)
 
     @api.get("/v1/whoami")
-    def whoami(who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008
+    def whoami(who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008, FAST002 - a closure dependency; Annotated would be a string under postponed annotations
         return {
             "user": who.user,
             "groups": sorted(who.groups),
@@ -267,13 +267,13 @@ def create_api(
         }
 
     @api.post("/v1/ask")
-    async def ask(body: AskBody, who: Requester = Depends(requester)) -> Response:  # noqa: B008
+    async def ask(body: AskBody, who: Requester = Depends(requester)) -> Response:  # noqa: B008, FAST002 - a closure dependency; Annotated would be a string under postponed annotations
         answer: DocAnswer = await bounded(lambda: corpus.ask(body.question, body.as_of, who))
         counts.answer(answer.rung.name.lower())
         return Response(json.dumps(asdict(answer), default=str), media_type="application/json")
 
     @api.post("/v1/search")
-    async def search(body: SearchBody, who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008
+    async def search(body: SearchBody, who: Requester = Depends(requester)) -> dict[str, object]:  # noqa: B008, FAST002 - a closure dependency; Annotated would be a string under postponed annotations
         hits: list[Hit] = await bounded(lambda: corpus.search(body.query, body.mode, body.limit, body.as_of, who))
         return {"query": body.query, "hits": [json.loads(json.dumps(asdict(h), default=str)) for h in hits]}
 

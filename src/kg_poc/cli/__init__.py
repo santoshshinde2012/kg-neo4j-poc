@@ -159,5 +159,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError("--trace shows Neo4j queries, so it cannot be used with --offline")
         with build_app(settings, trace=trace) as app:
             return _run(args, app, trace)
-    except (KeyboardInterrupt, Exception) as exc:
+    except (KeyboardInterrupt, Exception) as exc:  # noqa: BLE001 - every failure becomes one line and an exit status
         return report_failure(exc, uri)

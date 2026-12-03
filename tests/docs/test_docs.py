@@ -50,7 +50,7 @@ def _commands() -> set[str]:
     return {name for label in labels for name in label.split("|")}
 
 
-@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_relative_link_and_image_resolves(doc: Path) -> None:
     broken: list[str] = []
     for link in _links(doc):

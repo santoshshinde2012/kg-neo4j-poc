@@ -189,6 +189,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stricter gates: the unit coverage floor is 95% (was 90%); pytest runs in strict mode and turns every warning into
+  a failure (it found two test servers that were never closed and duplicate test ids); ruff adds the blind-except,
+  pathlib, timezone, logging, async, FastAPI, dead-code, builtin-shadowing and import rules; the build backend and
+  the optional `models` group have upper bounds like the runtime dependencies.
 - The docs cover every new piece: the project reference lists every command (sign-in, the API with `GET /metrics`,
   `deps-audit`, `docs answer-baseline`, `docs ocr-quality`, `docs vector-recall`, `docs acl-refresh`) and how to turn
   on each optional extra; troubleshooting covers the HHEM and vision models, tracing, TLS certificates and a machine

@@ -58,7 +58,7 @@ def wrap_term(lines: list[str], width: int) -> list[str]:
         if len(line) <= width:
             out.append(line)
             continue
-        indent = "    " if line.startswith(("    ", "  - ", "$ ")) or line.startswith("    --") else "  "
+        indent = "    " if line.startswith(("    ", "  - ", "$ ", "    --")) else "  "
         buf = line
         first = True
         while len(buf) > width:
@@ -230,11 +230,7 @@ def parse_demo(text: str) -> dict[str, object]:
             if block and "Home Oven 600:" in line:
                 m = re.search(r"Home Oven 600: ([\d.]+ °C)", line)
                 return m.group(1) if m else None
-            if (
-                block
-                and (line.startswith("-- ") or line.startswith("==>") or line.startswith("Q: "))
-                and "Home Oven 600:" not in line
-            ):
+            if block and line.startswith(("-- ", "==>", "Q: ")) and "Home Oven 600:" not in line:
                 block = False
         return None
 
