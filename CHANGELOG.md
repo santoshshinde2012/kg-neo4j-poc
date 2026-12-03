@@ -186,6 +186,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The docs cover every new piece: the project reference lists every command (sign-in, the API with `GET /metrics`,
+  `deps-audit`, `docs answer-baseline`, `docs ocr-quality`, `docs vector-recall`, `docs acl-refresh`) and how to turn
+  on each optional extra; troubleshooting covers the HHEM and vision models, tracing, TLS certificates and a machine
+  that sleeps mid-run; the production pages no longer call TLS and metrics missing; a docs test checks that every page
+  under docs/, subfolders included, is reachable from the docs index.
 - Search traces through a small `RetrievalTracer` port (no tracing by default) and the wiring passes `Telemetry`, so
   the search core no longer imports OpenTelemetry; the architecture test now forbids it in every core package.
 - Named faithfulness judges are registered in `NAMED_JUDGES`, like the OCR engines in `OCR_ENGINES`. The Ollama and

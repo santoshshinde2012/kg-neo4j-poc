@@ -94,6 +94,37 @@ so in its warning.
 | A rights change at the source is not seen | Run `./run.sh docs acl-refresh FOLDER --check` to list the drift, then `./run.sh docs acl-refresh FOLDER` to apply it; ingest keeps the rights of a document whose text did not change |
 | A member of `/finance/ap` does not see a `group:finance` document | Groups do not inherit. List the subgroup in the source, or map both paths to the source name in a `KG_PRINCIPAL_MAP` file |
 
+## Optional models, tracing and TLS
+
+| Symptom | Cause and fix |
+|---|---|
+| `HHEM could not be loaded, the lexical judge is used instead` | `KG_JUDGE_MODEL=hhem` needs the `models` group: run `uv sync --group models`. The first claim downloads about 440 MB into the Hugging Face cache, so the first run needs the network; later runs work offline. The report names the judge that decided, so a fallback is never silent |
+| `HHEM failed on a claim, the lexical judge is used instead` | The model loaded but failed on one claim (often memory). That claim is judged lexically and counted; close other heavy programs and run again |
+| `fell back to OCR` in the log, or `the page reader` model `failed and no OCR engine is available` | The `KG_PAGE_VLM` model did not answer: start Ollama, pull the model (for example `ollama pull qwen2.5vl:3b`) and check `KG_OLLAMA_URL`. Without a working OCR engine as well the page goes to review. A vision model takes about 20 seconds a page on a laptop, so large scans are slow |
+| `KG_OTEL=otlp needs the observability group` | Run `uv sync --group observability`. Until then tracing stays off and every command still works |
+| No spans in Jaeger | Start it with `docker compose --profile observability up -d jaeger`, set `KG_OTEL=otlp`, and open http://127.0.0.1:16686. Spans are sent in batches, so wait a few seconds after the command ends. Metrics are not sent to Jaeger; read them from `GET /metrics` |
+| `is not a file (make one with ./run.sh tls-certs)` | `NEO4J_CA_FILE`, `KG_API_TLS_CERT` or `KG_API_TLS_KEY` points at a missing file. Run `./run.sh tls-certs` (it writes to `.state/tls`), or fix the path |
+| `NEO4J_CA_FILE needs NEO4J_URI with bolt:// or neo4j://` | The driver turns encryption on itself when a CA file is given, so it refuses the `+s` and `+ssc` schemes with it. Use `bolt://localhost:17687` with `NEO4J_CA_FILE` |
+| `KG_API_TLS_CERT and KG_API_TLS_KEY go together` | Set both to serve the API over HTTPS, or neither for plain HTTP on 127.0.0.1 |
+| Neo4j stops answering, or the driver reports a certificate check failure, some weeks after TLS worked | The local certificates last 90 days. Run `./run.sh tls-certs` again and restart Neo4j with the TLS overlay. A certificate made for another host name also fails the check: the local one covers `localhost` and 127.0.0.1 only |
+
+## When the machine sleeps or goes offline
+
+| Symptom | Cause and fix |
+|---|---|
+| Token tests such as "not yet valid" or "issued in the future" fail once, right after the laptop wakes | The clock jumped while the tests ran. Run `./run.sh unit` again; they pass when the clock is steady |
+| `./run.sh integration` was cut off (sleep, lost connection) and the next run cannot start its containers | The throwaway test containers were left behind. Remove them (this never touches the demo volume or the `auth-dev` and `auth-prod` data) with the commands below, then run the tests again |
+| A model download stopped halfway | Run the same command again when the network is back: `./run.sh models` and the Hugging Face cache resume or start the file again. Offline, the fallbacks are used and the reports say so |
+
+```bash
+docker compose -p kg-neo4j-poc-authtest --profile auth-test down -v
+docker compose --profile test rm -sfv neo4j-test
+KEYCLOAK_ADMIN_PASSWORD=x KG_SYNC_CLIENT_SECRET=x KEYCLOAK_DB_PASSWORD=x docker compose -p kg-neo4j-poc-authprodtest --profile auth-prod down -v
+```
+
+With another `COMPOSE_PROJECT_NAME`, use that name in place of `kg-neo4j-poc`. The placeholder values only satisfy the
+compose file; the command removes the throwaway pair and its volumes.
+
 ## Tests and checks
 
 | Symptom | Cause and fix |
