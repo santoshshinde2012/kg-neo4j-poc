@@ -78,7 +78,9 @@ class HhemJudge:
             return None
 
     def supported(self, claim: str, evidence: Sequence[str]) -> bool:
-        """Return whether HHEM judges the claim supported; the fallback decides when the model is unavailable."""
+        """Return whether HHEM judges the claim supported, never with no evidence; the fallback decides offline."""
+        if not evidence:
+            return False
         value = self.score(claim, evidence)
         if value is None:
             self.fallbacks += 1

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from kg_poc.adapters.docint.hhem_judge import HhemJudge
@@ -47,12 +47,19 @@ class QaServices:
     baselines: Mapping[str, DocQuestionAnswerer] = field(default_factory=dict)  # `docs answer-baseline`
 
 
+# Judges chosen by name in KG_JUDGE_MODEL. Any other name is an Ollama model; none is the lexical judge.
+NAMED_JUDGES: dict[str, Callable[[Settings], FaithfulnessJudge]] = {
+    "hhem": lambda _settings: HhemJudge(),
+}
+
+
 def judge_for(settings: Settings) -> FaithfulnessJudge:
-    """Choose the faithfulness judge: lexical by default, HHEM-2.1-Open for ``hhem``, otherwise an Ollama model."""
+    """Choose the faithfulness judge: lexical by default, a named judge such as ``hhem``, otherwise an Ollama model."""
     if not settings.judge_model:
         return LexicalJudge()
-    if settings.judge_model.lower() == "hhem":
-        return HhemJudge()
+    named = NAMED_JUDGES.get(settings.judge_model.lower())
+    if named is not None:
+        return named(settings)
     return OllamaJudge(settings.judge_model, settings.ollama_url)
 
 

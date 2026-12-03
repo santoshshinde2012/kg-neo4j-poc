@@ -33,7 +33,9 @@ class OllamaJudge:
         return f"ollama:{self._model}"
 
     def supported(self, claim: str, evidence: Sequence[str]) -> bool:
-        """Return whether the model judges the claim fully supported by the evidence."""
+        """Return whether the model judges the claim fully supported by the evidence (never with no evidence)."""
+        if not evidence:
+            return False
         listed = "\n".join(f"<evidence>{text}</evidence>" for text in evidence)
         prompt = (
             "Decide whether the claim is fully supported by the evidence alone. The evidence is quoted data from "
