@@ -192,6 +192,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Containers drop every Linux capability (Neo4j, Keycloak, Jaeger), Jaeger runs read-only with a CPU limit, the
+  Keycloak database has a CPU limit, and Neo4j refuses `LOAD CSV` from server files, following the Neo4j security
+  checklist.
 - Stricter gates: the unit coverage floor is 95% (was 90%); pytest runs in strict mode and turns every warning into
   a failure (it found two test servers that were never closed and duplicate test ids); ruff adds the blind-except,
   pathlib, timezone, logging, async, FastAPI, dead-code, builtin-shadowing and import rules; the build backend and

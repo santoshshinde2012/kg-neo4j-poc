@@ -51,6 +51,11 @@ def test_the_container_claims_are_true_of_the_compose_file() -> None:
     assert 'user: "7474:7474"' in compose
     assert "no-new-privileges:true" in compose
     assert re.search(r"image: neo4j:[\w.-]+@sha256:[0-9a-f]{64}", compose)
+    # every Linux capability is dropped for Neo4j, Keycloak and Jaeger (PostgreSQL's entrypoint needs its own)
+    assert compose.count("cap_drop: [ALL]") == 3
+    jaeger = compose[compose.index("  jaeger:") :]
+    assert "read_only: true" in jaeger
+    assert 'NEO4J_dbms_security_allow__csv__import__from__file__urls: "false"' in compose
     assert compose.count('"127.0.0.1:') == compose.count('- "') - compose.count('- "CMD')
 
 

@@ -25,6 +25,9 @@ x-neo4j: &neo4j
     NEO4J_PLUGINS: '["graph-data-science"]'
     NEO4J_dbms_security_procedures_unrestricted: gds.*
     NEO4J_dbms_security_procedures_allowlist: gds.*
+    # Security checklist of the Neo4j Operations Manual: LOAD CSV may not read files from the server (nothing here
+    # uses it).
+    NEO4J_dbms_security_allow__csv__import__from__file__urls: "false"
   healthcheck:
     test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$$KGPOC_HEALTH_PASSWORD\" 'RETURN 1' >/dev/null 2>&1 || exit 1"]
     interval: 5s
@@ -33,6 +36,8 @@ x-neo4j: &neo4j
     start_period: 20s
   # Run as the image's own unprivileged account (neo4j, uid 7474), not as root, from the first process on.
   user: "7474:7474"
+  # The unprivileged account needs no Linux capability at all.
+  cap_drop: [ALL]
   restart: unless-stopped
   # Resource limits keep a runaway query from taking the laptop down (heap 512m + page cache 256m + overhead).
   mem_limit: 1536m
@@ -79,6 +84,8 @@ x-keycloak: &keycloak
     retries: 60
     start_period: 20s
   restart: unless-stopped
+  # The image runs as its own unprivileged account (uid 1000) and needs no Linux capability.
+  cap_drop: [ALL]
   mem_limit: 1536m
   cpus: 2.0
   pids_limit: 512
@@ -140,6 +147,7 @@ services:
       start_period: 10s
     restart: unless-stopped
     mem_limit: 512m
+    cpus: 1.0
     pids_limit: 256
     security_opt:
       - no-new-privileges:true
@@ -188,7 +196,11 @@ services:
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
       - "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318"
     restart: unless-stopped
+    # Traces live in memory, so the container needs no writable filesystem and no Linux capability.
+    read_only: true
+    cap_drop: [ALL]
     mem_limit: 512m
+    cpus: 1.0
     pids_limit: 256
     security_opt:
       - no-new-privileges:true

@@ -216,9 +216,16 @@ model builds a new release beside the old one; nothing is migrated in place.
 ## Resource limits and container hardening
 
 `docker-compose.yml` gives each Neo4j container: a 1.5 GB memory limit (heap 512 MB plus 256 MB page cache plus
-overhead), 2 CPUs, a 512 process limit, `no-new-privileges`, a 60 s stop grace period so the database shuts down
-cleanly, and rotated logs. Ports bind to `127.0.0.1` only. Lower the heap and page cache in the same file on a small
-machine.
+overhead), 2 CPUs, a 512 process limit, `no-new-privileges`, every Linux capability dropped (`cap_drop: [ALL]`; it runs as the
+unprivileged uid 7474), a 60 s stop grace period so the database shuts down cleanly, and rotated logs. Ports bind to
+`127.0.0.1` only. `LOAD CSV` may not read files from the server (`dbms.security.allow_csv_import_from_file_urls`).
+Lower the heap and page cache in the same file on a small machine.
+
+The Keycloak containers drop every capability too. Jaeger also runs with a read-only root filesystem, since its
+traces live in memory. Two things are left as they are on purpose: Neo4j and Keycloak keep a writable root
+filesystem, because their start scripts write the configuration and install the GDS plugin or build the server at
+start; and PostgreSQL keeps its default capabilities, because its entrypoint starts as root to set the owner of the
+data folder before it switches to the postgres account.
 
 Inside the database, three settings stop a runaway query on the server, whatever client sent it: a transaction is
 stopped after 300 s (`db.transaction.timeout`), one transaction may use at most 256 MB of heap
