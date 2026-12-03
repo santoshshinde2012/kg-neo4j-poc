@@ -126,6 +126,7 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 | `./run.sh offline-demo` | the same walkthrough on in-memory adapters (no Docker) |
 | `./run.sh check` | ruff lint, ruff format check, mypy strict |
 | `./run.sh deps-audit` | every locked package checked for known vulnerabilities with pip-audit (needs the network) |
+| `./run.sh sbom [FILE]` | the software bill of materials of the runtime packages from `uv.lock`, as CycloneDX 1.5 JSON (written to results/sbom.cdx.json by default, ignored by git) |
 | `./run.sh unit` | unit tests with in-memory fakes, with a coverage minimum |
 | `./run.sh integration` | start the throwaway test container, run the integration tests, remove it |
 | `./run.sh test` | check, unit and integration in one go |

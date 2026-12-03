@@ -113,7 +113,7 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | Metrics, dashboards and alerting | partial | `GET /metrics` on the API and commands with exit codes; no metrics server, dashboards or alerts |
 | High availability | not built | one container, `restart: unless-stopped` |
 | Hosted automation | by design none | `./run.sh verify` runs every gate locally |
-| Software bill of materials and signed images | not built | |
+| Software bill of materials and signed images | partial | `./run.sh sbom` writes a CycloneDX 1.5 bill of materials of the runtime packages from `uv.lock`; images are pinned by digest but not signed or attested here |
 
 ## What changed in this pass
 
