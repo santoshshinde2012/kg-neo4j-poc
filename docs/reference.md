@@ -752,9 +752,10 @@ hidden. The details of each "does" cell are in the [operations guide](operations
   [protection](protection.md)), time validity of a manual version, withdrawal and correction
   propagation, answer caches, the separate documents a manual can refer to, and a reviewed merge workflow for entity
   resolution.
-- **A CLI, not a service.** Each request resolves the active pointer once and passes that release id to every read,
-  which is the property the design needs. There is no API server, load testing or pool tuning, and two people
-  publishing at the same moment are not coordinated beyond the unique constraint on the release id.
+- **A CLI and one small API process, not a scaled service.** Each request resolves the active pointer once and passes
+  that release id to every read, which is the property the design needs. `./run.sh api` serves questions over HTTP from
+  one process with a concurrency limit; there is no load testing or pool tuning, and two people publishing at the same
+  moment are not coordinated beyond the unique constraint on the release id.
 
 ## Cleanup
 

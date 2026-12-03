@@ -452,7 +452,7 @@ Relationships drawn: 0
 
 - Router and writer are rule-based by default; a language model would handle more phrasings, and is tested with fake posts only.
 - These captures use the word-overlap re-ranker, the offline fallback; after `./run.sh models` a cross-encoder re-ranks instead.
-- No web screen: business users reach it through the CLI here.
+- No web screen: business users reach it through the CLI or the HTTP API (`./run.sh api`, [sign-in](../sign-in.md)).
 - Re-ingest is manual or scheduled by you; there is no file watcher.
 
 ## Next steps
