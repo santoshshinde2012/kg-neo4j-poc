@@ -1,6 +1,22 @@
 # Optional local hooks. Install once with: uvx pre-commit install
 # They call the project's own pinned tools through uv, so hook versions never drift from uv.lock.
 repos:
+  # Checks that only read: a large file, a private key, a merge marker, a broken YAML, TOML or JSON file, mixed line
+  # endings. Pinned by commit (the tag is in the comment), so the hook code cannot change under the same name.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+        exclude: ^tests/unit/test_tls\.py$  # asserts the PEM header of a key it generates
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: mixed-line-ending
+        args: ["--fix=no"]
   - repo: local
     hooks:
       - id: ruff-check

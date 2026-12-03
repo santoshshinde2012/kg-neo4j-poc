@@ -13,7 +13,7 @@ keep every gate green. Everyone taking part agrees to the [Code of Conduct](CODE
 
 ```bash
 ./run.sh verify    # the whole POC from a clean slate: check, unit, up, seed, demo, health, offline demo, integration
-uvx pre-commit install                      # optional: lint, format and type checks on commit
+uvx pre-commit install                      # optional: lint, format, type and secret checks on commit
 uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 ```
 

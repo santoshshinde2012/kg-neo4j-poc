@@ -585,7 +585,8 @@ kg-neo4j-poc/
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
   .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/ and pull_request_template.md
   SECURITY.md                how to report a security problem
-  .pre-commit-config.yaml    optional local hooks
+  .pre-commit-config.yaml    optional local hooks: ruff, mypy, unit tests, and read-only checks (large files, private keys, merge markers, YAML, TOML and JSON) pinned by commit
+  .editorconfig, .gitattributes  UTF-8, LF line endings and indentation for every editor and checkout; binary formats marked binary
   backups/                   volume backups from ./run.sh backup (ignored by git)
   examples/one-pdf/          the sample PDF, its second version, the gold files, the Cypher queries and the real output of docs/one-pdf-journey.md
   examples/walkthrough/      the small sample set for docs/walkthrough.md: toaster-v1/, toaster-v2/, queries/, output/ (real output of every step)

@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `.editorconfig` and `.gitattributes` (LF everywhere, binary formats marked), read-only pre-commit checks pinned by
+  commit (large files, private keys, merge markers, YAML, TOML, JSON, line endings), and a test that no private key,
+  signed token or cloud token is committed.
 - A plan regression test plans every answer-path query with EXPLAIN; it found two counting queries scanning every
   mention, fixed with the `mention_entity` index and a visibility check split into two indexed EXISTS.
 - `docs ask-eval` reports citation precision (ALCE): the share of citations each claim needs, pooled over the run.
