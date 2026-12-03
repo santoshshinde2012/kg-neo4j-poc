@@ -16,6 +16,17 @@ Quick start, commands, configuration, the test suite, design, project layout, tr
 Free ports on the host, bound to 127.0.0.1: **17474** (Neo4j HTTP / Browser) and **17687** (Bolt). The throwaway
 test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-community-trixie`, pinned in
 `docker-compose.yml`. No API keys, accounts or network access are needed after the image pull.
+Optional extras, all off by default:
+
+| Extra | Turn it on | Read more |
+| --- | --- | --- |
+| Local embedding, re-ranking and name models | `./run.sh models` | [local models](infrastructure.md#local-models) |
+| HHEM faithfulness judge | `uv sync --group models`, then `KG_JUDGE_MODEL=hhem` | [answers](answers.md) |
+| Tracing to Jaeger | `uv sync --group observability`, `docker compose --profile observability up -d jaeger`, then `KG_OTEL=otlp` | [traces and metrics](operations.md#traces-and-metrics) |
+| TLS for Bolt and the API | `./run.sh tls-certs`, then the `deploy/tls/compose.tls.yml` overlay | [TLS](operations.md#tls-for-bolt-and-the-api-optional) |
+| Sign-in with Keycloak | `./run.sh auth init`, `./run.sh auth up` | [sign-in](sign-in.md) |
+| A vision model for scanned pages | an Ollama vision model in `KG_PAGE_VLM` | [document types](document-types.md) |
+
 To use other ports, copy `.env.example` to `.env` and change them. Rough timings on an Apple-silicon laptop with the
 image already pulled: `check` 5 s, `unit` 25 to 45 s, `up` 30 s, `demo` 40 s and `verify` 2 to 5 minutes. The first
 `up` also downloads the image.
@@ -159,11 +170,15 @@ version.
 | `./run.sh health [--json]` | readiness: server, database, schema, active release; exit 1 when not ready |
 | `./run.sh docs ingest [<folder>]`, `docs show [--as-of DATE] [--doc ID]`, `docs check` | the document corpus (contracts, vendors, policies): sections, chunks with a where-am-I line, tables, versions with valid dates, and its integrity rules. `docs ingest data/docint/types` reads one file of every type (PDF with text, a table, a chart picture and a scanned page, Word, PowerPoint, Excel, HTML, CSV and more); see [docs/document-types.md](document-types.md) for what each type gives and where it stops, and [docs/stage-checklist.md](stage-checklist.md) for the box-by-box checklist |
 | `./run.sh docs graph build`, `graph show [--name NAME]`, `graph review`, `graph decide PAIR same\|different`, `graph undo SAMEAS`, `graph eval`, `graph check`, `graph prune`, `graph communities [--refresh] [--full]` | the entity graph over the stored corpus: a checked extraction, mentions, layered entity resolution with a review queue and undo, `REFERS_TO` links between sections, evidence on every fact, and community reports for whole-collection questions; see [docs/entity-graph.md](entity-graph.md) and [docs/communities.md](communities.md) |
-| `./run.sh docs index`, `docs search QUERY [--mode keyword\|vector\|hybrid\|rerank] [--as-of DATE]`, `docs search-eval` | embed the chunks into the vector index, search them by keyword, vector, rank fusion or re-rank, and measure what the where-am-I line adds; see [docs/search.md](search.md) |
-| `./run.sh docs ask QUESTION [--as-of DATE] [--json] [--user NAME] [--group NAME]`, `docs ask-eval` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); see [docs/answers.md](answers.md) |
+| `./run.sh docs index`, `docs search QUERY [--mode keyword\|vector\|hybrid\|rerank] [--as-of DATE]`, `docs search-eval`, `docs vector-recall` | embed the chunks into the vector index, search them by keyword, vector, rank fusion or re-rank, measure what the where-am-I line adds, and measure the recall of the quantized vector index against exact search; see [docs/search.md](search.md) |
+| `./run.sh docs ask QUESTION [--as-of DATE] [--json] [--user NAME] [--group NAME]`, `docs ask-eval`, `docs answer-baseline` | route a question to one of five paths, gather evidence, write cited claims, check them and say how far the system may commit (answer, warning, partial, decline); `ask-eval` scores faithfulness and citation precision, and `answer-baseline` asks the golden questions with the graph off and on; see [docs/answers.md](answers.md) |
+| `./run.sh docs ocr-quality [--strict]`, `docs acl-refresh [FOLDER] [--dry-run\|--check]` | score the OCR confidence of every page read from a picture and mark the weak ones for review ([document types](document-types.md)); copy changed access rules from the source manifest to the stored documents, or with `--check` exit 1 when they differ ([protection](protection.md)) |
 | `./run.sh docs redact TEXT` | show what personal-data masking does to a text; ingest masks personal data before any index, captures the source's access rules, which every question then enforces, and scans files for malware; see [docs/protection.md](protection.md) |
 | `./run.sh docs reingest [<folder>] [--dry-run] [--prune]` | compare the folder with what is stored (by file hash, archives by their members), re-read only what changed, then rebuild the entity graph, communities and search index and write an audit event; `--prune` also removes documents whose file is gone; see [docs/running.md](running.md) |
 | `./run.sh docs audit`, `gaps`, `gap-close`, `report`, `feedback`, `metrics`, `quality`, `canary`, `compare`, `delete` | the audit trail, the gap log with a weekly review, one-tap reports, metrics, answer quality, canary questions, compare with the last good run, and a delete that removes what only that file supported; see [docs/running.md](running.md) |
+| `./run.sh auth init\|up\|down\|reset\|status\|logs\|login\|whoami\|logout` | optional sign-in with Keycloak in Docker Compose (`auth-dev` or `auth-prod` profile); see [sign-in](sign-in.md) |
+| `./run.sh api [--host H] [--port P]` | the HTTP API on 127.0.0.1:18000: `POST /v1/ask`, `POST /v1/search` and `GET /v1/whoami` with a bearer token, `GET /healthz`, and `GET /metrics` for a metrics scraper (no token, no user or question in the labels); see [sign-in](sign-in.md) and [operations](operations.md#metrics-endpoint) |
+| `./run.sh deps-audit` | check every locked package for known vulnerabilities with pip-audit (needs the network) |
 | `./run.sh models [install\|status\|test]` | optional local models: install the libraries and download the pinned embedding, re-ranking and name models, show what is in place, or run the tests that load them |
 | `./run.sh status` / `logs` / `down` / `reset` | operations |
 | `./run.sh tls-certs [folder]` | make a local CA and a localhost certificate and key for the optional TLS profile ([operations guide](operations.md#tls-for-bolt-and-the-api-optional)) |
@@ -556,7 +571,8 @@ driver or the composition root.
 ```text
 kg-neo4j-poc/
   run.sh                     entry point for every command
-  docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test"); Keycloak in the profiles auth-dev, auth-prod (with PostgreSQL) and auth-test; images pinned by digest, limits, health checks
+  docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test"); Keycloak in the profiles auth-dev, auth-prod (with PostgreSQL) and auth-test; Jaeger in the profile observability; images pinned by digest, limits, health checks
+  deploy/tls/                compose.tls.yml: the optional overlay that requires TLS on Bolt (certificates from ./run.sh tls-certs)
   deploy/keycloak/           kgpoc-realm.json: the realm, its groups, made-up demo users, the kgpoc-cli and kgpoc-sync clients
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
   .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/ and pull_request_template.md
@@ -581,13 +597,15 @@ kg-neo4j-poc/
     composition.py           composition root: picks the adapters (Neo4j or in-memory) and builds the App
     config.py                validated settings (one error lists every problem)
     logging_config.py        stderr logging, text or JSON
+    telemetry.py             OpenTelemetry spans and metrics: off, console or otlp (KG_OTEL)
+    tls.py                   the local CA and certificate behind ./run.sh tls-certs
     auth/                    who is asking: token checks, the principal map, group freshness, the requester (no network)
     api/                     the HTTP API: bearer tokens, limits, the same access guard
     wiring/                  builders per area (document intake, graph, search, answers, operations, sign-in, the HTTP API, first slice)
     cli/                     the command line: __init__.py (parser and dispatch), release.py, docs.py, ops.py, auth.py, requester.py, serve.py, args.py, failure.py
     presenters.py, demo.py
   tests/
-    contracts/               shared adapter contracts (graph, passages, registry, document store, entity store, chunk search, community store)
+    contracts/               shared contracts (graph, passages, registry, document store, entity store, chunk search, community store, faithfulness judge, OCR engine)
     unit/, docs/             1539 tests, no Docker (unit/ includes test_extension_points.py, test_architecture.py, test_run_script.py and test_production_readiness.py; docs/ holds the docs checks test_docs.py, test_docs_accuracy.py, test_figures.py and test_walkthrough.py)
     integration/             53 tests against neo4j-test, keycloak-test and a throwaway auth-prod pair (includes test_production.py, test_keycloak.py and test_keycloak_prod.py)
   scripts/
@@ -680,10 +698,10 @@ hidden. The details of each "does" cell are in the [operations guide](operations
 | Area | What the POC does | What a real deployment still needs |
 |---|---|---|
 | Configuration and secrets | Settings are validated at start and every problem is listed at once; ports, project name and password length are checked before Docker starts; the development password is refused for any non-local Neo4j; `.env` is git-ignored; secrets are never logged | A secret manager or orchestrator secrets, rotation, and a separate configuration per environment |
-| Authentication and permissions | One Neo4j user (Community edition has no roles); containers bind to 127.0.0.1; `no-new-privileges` | Per-service identities, a read-only role for answering and a publisher role for releases (Enterprise or Aura), SSO, and per-manual access control applied before retrieval |
-| Transport security | Plain Bolt on the loopback interface; a warning for a non-local URI without TLS | `bolt+s://` or `neo4j+s://` with certificates for every hop, and network policy around the database |
-| Logging and tracing | Leveled logs on stderr, text or JSON, with release lifecycle events; request ids on the API; OpenTelemetry spans and token metrics to the console or an OTLP collector such as the Jaeger profile (`KG_OTEL`); one-line errors with a stable exit status | Central log shipping, an OTLP collector for the spans, retention policy, and audit logging of who published or rolled back |
-| Monitoring and alerting | `./run.sh health` (server, database, schema, active release) and a Docker healthcheck | Metrics (latency, error rate, release age), dashboards, alerting and on-call, and a synthetic question that runs on a schedule |
+| Authentication and permissions | One Neo4j user (Community edition has no roles), so answers run read-only through `Neo4jReadOnlyRunner` (a tested driver and application rule); containers bind to 127.0.0.1; `no-new-privileges` | Per-service identities, a read-only role for answering and a publisher role for releases (Enterprise or Aura), SSO, and per-manual access control applied before retrieval |
+| Transport security | Plain Bolt on the loopback interface by default; an optional TLS profile (`./run.sh tls-certs`, Bolt with TLS required, the API over HTTPS); a warning for a non-local URI without TLS | `bolt+s://` or `neo4j+s://` with certificates for every hop, and network policy around the database |
+| Logging and tracing | Leveled logs on stderr, text or JSON, with release lifecycle events; request ids on the API; OpenTelemetry spans and token metrics to the console, or spans to an OTLP collector such as the Jaeger profile (`KG_OTEL`); one-line errors with a stable exit status | Central log shipping, an OTLP collector for the spans, retention policy, and audit logging of who published or rolled back |
+| Monitoring and alerting | `./run.sh health` (server, database, schema, active release), a Docker healthcheck, and `GET /metrics` on the API (requests, durations and answers per rung, in the Prometheus text format) | A metrics server that scrapes `/metrics`, release age, dashboards, alerting and on-call, and a synthetic question that runs on a schedule |
 | Connection handling | Timeouts, a connection lifetime, start-up retries with backoff, managed transactions that retry transient errors, drivers closed on every path | Pool sizing from load tests, circuit breaking, and a request deadline |
 | Data integrity | Unique constraints, idempotent `MERGE` writes, a failed build is marked failed and cleaned, six release gates, a pointer switch in one transaction, rollback | Concurrent-publisher locking (release ids come from a count today), and a reconciliation job that finds orphaned artifacts |
 | Injection and input | Parameterized Cypher only (a test enforces it), full-text input reduced to plain terms, length and format limits on every CLI argument | The same limits at an API boundary, rate limiting, and a review of any query added later |
