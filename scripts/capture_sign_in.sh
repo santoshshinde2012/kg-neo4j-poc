@@ -60,7 +60,7 @@ step s02-graph ./run.sh docs graph build
 
 # ---- 3 Sign in on the command line -------------------------------------------------------------------------------
 ./run.sh auth logout >/dev/null 2>&1
-P approve "$OUT/s03-login.txt" priya &
+P approve "$OUT/s03-login.txt" santosh &
 step s03-login ./run.sh auth login
 wait
 step s03-whoami ./run.sh auth whoami
@@ -81,12 +81,12 @@ done
 step s05-health curl -s "http://127.0.0.1:${KG_API_PORT:-18000}/healthz"
 step s05-no-token P raw-ask "" "$RISK"
 step s05-bad-token P raw-ask "not-a-token" "$RISK"
-step s05-sign-in P token priya leo ravi dana
+step s05-sign-in P token santosh leo ravi dana
 step s05-whoami P whoami ravi
 
 # ---- 6 The same question, four users -----------------------------------------------------------------------------
-step s06-risk P ask "$RISK" priya leo ravi dana
-step s06-master P ask "$MASTER" priya dana
+step s06-risk P ask "$RISK" santosh leo ravi dana
+step s06-master P ask "$MASTER" santosh dana
 
 # ---- 7 A user is removed from a group mid-session ----------------------------------------------------------------
 step s07-remove P group ravi remove /risk

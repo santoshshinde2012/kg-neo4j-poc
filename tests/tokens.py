@@ -48,7 +48,7 @@ class FakeIssuer:
         return self.keys.get(kid)
 
     @staticmethod
-    def claims(user: str = "priya", groups: tuple[str, ...] = ("/procurement",), **extra: Any) -> dict[str, Any]:
+    def claims(user: str = "santosh", groups: tuple[str, ...] = ("/procurement",), **extra: Any) -> dict[str, Any]:
         """Access-token claims for a user, valid for five minutes."""
         now = int(time.time())
         base: dict[str, Any] = {

@@ -44,16 +44,16 @@
   ],
   "users": [
     {
-      "username": "priya",
+      "username": "santosh",
       "enabled": true,
-      "email": "priya@kgpoc.example",
+      "email": "santosh@kgpoc.example",
       "emailVerified": true,
-      "firstName": "Priya",
+      "firstName": "Santosh",
       "lastName": "Demo",
       "credentials": [
         {
           "type": "password",
-          "value": "priya-demo-Pass-2026",
+          "value": "santosh-demo-Pass-2026",
           "temporary": false
         }
       ],

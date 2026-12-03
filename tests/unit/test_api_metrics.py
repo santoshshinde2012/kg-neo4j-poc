@@ -51,7 +51,7 @@ def test_the_api_counts_requests_and_answers(app: App, idp: FakeIssuer) -> None:
     verifier = JwtVerifier(idp, issuer=ISSUER, audience=AUDIENCE)
     api = create_api(corpus_of(app), verifier, TokenMembership(), PrincipalMap(), ApiLimits(), measured=measured)
     client = TestClient(api)
-    token = idp.token(idp.claims("priya", ("procurement",)))
+    token = idp.token(idp.claims("santosh", ("procurement",)))
     assert (
         client.post(
             "/v1/ask", json={"question": "Who supplies Sensor-Y?"}, headers={"Authorization": f"Bearer {token}"}
@@ -70,6 +70,6 @@ def test_the_api_counts_requests_and_answers(app: App, idp: FakeIssuer) -> None:
     assert 'route="/v1/ask",status="401"} 1' in text
     assert 'route="other",status="404"} 1' in text  # never the raw path
     assert "kgpoc_answers_total{rung=" in text
-    assert "priya" not in text
+    assert "santosh" not in text
     assert "Sensor-Y" not in text
     assert token not in text

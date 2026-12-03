@@ -1,4 +1,4 @@
 question: What is the single-source risk for Widget-X?
-ravi   HTTP 200  COULD NOT ANSWER
-       sources: (none)
-       answer:  I could not find this. I looked in documents (rerank search).
+ravi    HTTP 200  COULD NOT ANSWER
+        sources: (none)
+        answer:  I could not find this. I looked in documents (rerank search).

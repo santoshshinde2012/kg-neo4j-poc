@@ -2,7 +2,7 @@
 
 This page signs real users in through Keycloak and shows, with the real output of each command, that the same question gets different answers for different people, that removing someone from a group takes effect on their next request, and that a change of rights at the source is picked up without reading the documents again. The setup and every setting are in [sign-in.md](sign-in.md).
 
-Every output below was saved by `./scripts/capture_sign_in.sh`. The demo users (priya, leo, ravi, dana) and their passwords are made-up values of the local realm file.
+Every output below was saved by `./scripts/capture_sign_in.sh`. The demo users (santosh, leo, ravi, dana) and their passwords are made-up values of the local realm file.
 
 ## Before you start
 
@@ -135,7 +135,7 @@ Previous: [Step 2: Load the documents](#step-2-load-the-documents). Next: [Step 
   </picture>
 </p>
 
-`auth login` asks Keycloak for a device code and prints where to approve it. The user opens the page, signs in and approves; the program never sees the password. The new access token is checked like any other (signature, issuer, audience, expiry), then the tokens go to the macOS Keychain. In the capture, a scripted browser approves the login as priya with the realm's made-up demo password.
+`auth login` asks Keycloak for a device code and prints where to approve it. The user opens the page, signs in and approves; the program never sees the password. The new access token is checked like any other (signature, issuer, audience, expiry), then the tokens go to the macOS Keychain. In the capture, a scripted browser approves the login as santosh with the realm's made-up demo password.
 
 **Input**
 
@@ -156,7 +156,7 @@ To sign in, open this page in a browser and approve the login:
   http://127.0.0.1:18080/realms/kgpoc/device?user_code=YXTV-WLKI
 and check that it shows the code YXTV-WLKI (valid for 10 minutes).
 Waiting for approval...
-signed in as priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
+signed in as santosh (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
 groups:  /procurement
 issuer:  http://127.0.0.1:18080/realms/kgpoc
 client:  kgpoc-cli
@@ -165,7 +165,7 @@ access token valid until 2026-12-02 00:25:46 IST (renewed on use while the sessi
 
 <!-- output: s03-whoami -->
 ```text
-signed in as priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
+signed in as santosh (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
 groups:  /procurement
 issuer:  http://127.0.0.1:18080/realms/kgpoc
 client:  kgpoc-cli
@@ -187,7 +187,7 @@ Previous: [Step 3: Sign in on the command line](#step-3-sign-in-on-the-command-l
   </picture>
 </p>
 
-With no `--user`, a question is asked as the signed-in user: priya's group `/procurement` becomes `group:procurement`, which may read the Vendor Risk Register. A name typed with `--user` still works for offline and development use, but it is labeled as stated (not verified), and the audit trail records it that way. After `auth logout` there is no identity left, so the question is refused.
+With no `--user`, a question is asked as the signed-in user: santosh's group `/procurement` becomes `group:procurement`, which may read the Vendor Risk Register. A name typed with `--user` still works for offline and development use, but it is labeled as stated (not verified), and the audit trail records it that way. After `auth logout` there is no identity left, so the question is refused.
 
 **Input**
 
@@ -271,7 +271,7 @@ KG_MEMBERSHIP=live KG_MEMBERSHIP_TTL=0 ./run.sh api &
 curl -s http://127.0.0.1:18000/healthz
 uv run python scripts/sign_in_probe.py raw-ask "" "What is the single-source risk for Widget-X?"
 uv run python scripts/sign_in_probe.py raw-ask not-a-token "What is the single-source risk for Widget-X?"
-uv run python scripts/sign_in_probe.py token priya leo ravi dana
+uv run python scripts/sign_in_probe.py token santosh leo ravi dana
 uv run python scripts/sign_in_probe.py whoami ravi
 ```
 
@@ -294,7 +294,7 @@ HTTP 401  sign-in needed: malformed
 
 <!-- output: s05-sign-in -->
 ```text
-priya: signed in with a device login, approved in the browser (the token is kept for this run only)
+santosh: signed in with a device login, approved in the browser (the token is kept for this run only)
 leo: signed in with a device login, approved in the browser (the token is kept for this run only)
 ravi: signed in with a device login, approved in the browser (the token is kept for this run only)
 dana: signed in with a device login, approved in the browser (the token is kept for this run only)
@@ -329,7 +329,7 @@ Previous: [Step 5: Start the HTTP API](#step-5-start-the-http-api). Next: [Step 
   </picture>
 </p>
 
-priya (procurement) and ravi (risk) get the answer from the Vendor Risk Register. leo (legal) and dana (finance/ap) are told the information is not in the documents they may read: nothing from the register reaches their answers, not even as a related item. The second question shows that groups do not inherit: dana is in `/finance/ap`, and the vendor master data is for `group:finance`, so she does not see it, while priya does.
+santosh (procurement) and ravi (risk) get the answer from the Vendor Risk Register. leo (legal) and dana (finance/ap) are told the information is not in the documents they may read: nothing from the register reaches their answers, not even as a related item. The second question shows that groups do not inherit: dana is in `/finance/ap`, and the vendor master data is for `group:finance`, so she does not see it, while santosh does.
 
 **Input**
 
@@ -338,8 +338,8 @@ The four tokens of the previous step and two questions.
 **Run**
 
 ```bash
-uv run python scripts/sign_in_probe.py ask "What is the single-source risk for Widget-X?" priya leo ravi dana
-uv run python scripts/sign_in_probe.py ask "What is the Tax ID of Delta Logistics GmbH?" priya dana
+uv run python scripts/sign_in_probe.py ask "What is the single-source risk for Widget-X?" santosh leo ravi dana
+uv run python scripts/sign_in_probe.py ask "What is the Tax ID of Delta Logistics GmbH?" santosh dana
 ```
 
 **Output**
@@ -347,29 +347,29 @@ uv run python scripts/sign_in_probe.py ask "What is the Tax ID of Delta Logistic
 <!-- output: s06-risk -->
 ```text
 question: What is the single-source risk for Widget-X?
-priya  HTTP 200  ANSWER
-       sources: VENDOR-RISKS@1
-       answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
-leo    HTTP 200  COULD NOT ANSWER
-       sources: (none)
-       answer:  I could not find this. I looked in documents (rerank search).
-ravi   HTTP 200  ANSWER
-       sources: VENDOR-RISKS@1
-       answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
-dana   HTTP 200  COULD NOT ANSWER
-       sources: (none)
-       answer:  I could not find this. I looked in documents (rerank search).
+santosh HTTP 200  ANSWER
+        sources: VENDOR-RISKS@1
+        answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
+leo     HTTP 200  COULD NOT ANSWER
+        sources: (none)
+        answer:  I could not find this. I looked in documents (rerank search).
+ravi    HTTP 200  ANSWER
+        sources: VENDOR-RISKS@1
+        answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
+dana    HTTP 200  COULD NOT ANSWER
+        sources: (none)
+        answer:  I could not find this. I looked in documents (rerank search).
 ```
 
 <!-- output: s06-master -->
 ```text
 question: What is the Tax ID of Delta Logistics GmbH?
-priya  HTTP 200  ANSWER
-       sources: VENDOR-MASTER@1
-       answer:  Delta Logistics GmbH, Tax ID: DE811234567 (table with columns Vendor, Tax ID, Contact) [E1]
-dana   HTTP 200  COULD NOT ANSWER
-       sources: (none)
-       answer:  I could not find this. I looked in documents (rerank search).
+santosh HTTP 200  ANSWER
+        sources: VENDOR-MASTER@1
+        answer:  Delta Logistics GmbH, Tax ID: DE811234567 (table with columns Vendor, Tax ID, Contact) [E1]
+dana    HTTP 200  COULD NOT ANSWER
+        sources: (none)
+        answer:  I could not find this. I looked in documents (rerank search).
 ```
 
 Not applicable: the questions read the graph and write nothing to it.
@@ -413,9 +413,9 @@ Keycloak: ravi is now in (no groups)
 <!-- output: s07-ask -->
 ```text
 question: What is the single-source risk for Widget-X?
-ravi   HTTP 200  COULD NOT ANSWER
-       sources: (none)
-       answer:  I could not find this. I looked in documents (rerank search).
+ravi    HTTP 200  COULD NOT ANSWER
+        sources: (none)
+        answer:  I could not find this. I looked in documents (rerank search).
 ```
 
 <!-- output: s07-add -->
@@ -427,9 +427,9 @@ Keycloak: ravi is now in /risk
 <!-- output: s07-ask-again -->
 ```text
 question: What is the single-source risk for Widget-X?
-ravi   HTTP 200  ANSWER
-       sources: VENDOR-RISKS@1
-       answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
+ravi    HTTP 200  ANSWER
+        sources: VENDOR-RISKS@1
+        answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
 ```
 
 Not applicable: group membership lives in Keycloak, not in Neo4j.
@@ -482,9 +482,9 @@ updated VENDOR-RISKS@1: group:risk, group:procurement, fs-owner:santosh, fs-mode
 <!-- output: s08-ask -->
 ```text
 question: What is the single-source risk for Widget-X?
-leo    HTTP 200  ANSWER
-       sources: VENDOR-RISKS@1
-       answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
+leo     HTTP 200  ANSWER
+        sources: VENDOR-RISKS@1
+        answer:  Replace single source for Widget-X | Procurement | 2026-12-15 [E1] - Single-source supply: Widget...
 ```
 
 <!-- output: s08-restore -->
@@ -497,9 +497,9 @@ updated VENDOR-RISKS@1: group:risk, group:procurement, group:legal, fs-owner:san
 <!-- output: s08-ask-again -->
 ```text
 question: What is the single-source risk for Widget-X?
-leo    HTTP 200  COULD NOT ANSWER
-       sources: (none)
-       answer:  I could not find this. I looked in documents (rerank search).
+leo     HTTP 200  COULD NOT ANSWER
+        sources: (none)
+        answer:  I could not find this. I looked in documents (rerank search).
 ```
 
 Not applicable: only the `acl` property of one Document node changes; the nodes and relationships the views draw stay the same.
@@ -536,13 +536,13 @@ The questions and changes of the steps above.
 <!-- output: s09-audit-ask -->
 ```text
 audit trail: 12 events
-  2026-12-01T18:51:00+00:00  priya    ask       A0001-927000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session v4b4EOtfoEzYFXUgGXKtyFg6)", "cause": "", "claims": 2, "elapsed_ms": 775.63, "groups": ["procurement"], "membership": "token", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:51:00+00:00  santosh  ask       A0001-927000  {"basis": "token", "caller": "santosh (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session v4b4EOtfoEzYFXUgGXKtyFg6)", "cause": "", "claims": 2, "elapsed_ms": 775.63, "groups": ["procurement"], "membership": "token", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
   2026-12-01T18:51:07+00:00  leo      ask       A0001-699000  {"basis": "stated", "caller": "local account santosh", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 257.3, "groups": ["legal"], "membership": "", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T18:52:02+00:00  priya    ask       A0001-902000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session Xt25N8klfqGLKl66cQBX8z89)", "cause": "", "claims": 2, "elapsed_ms": 313.74, "groups": ["procurement"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
+  2026-12-01T18:52:02+00:00  santosh  ask       A0001-902000  {"basis": "token", "caller": "santosh (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session Xt25N8klfqGLKl66cQBX8z89)", "cause": "", "claims": 2, "elapsed_ms": 313.74, "groups": ["procurement"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
   2026-12-01T18:52:03+00:00  leo      ask       A0002-863000  {"basis": "token", "caller": "leo (id b5191f30-5406-4489-818c-d5c4e61d1e53, client kgpoc-cli, session I9iwZUn6o_rIlhkMtS7YlGK8)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 562.05, "groups": ["legal"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
   2026-12-01T18:52:03+00:00  ravi     ask       A0003-320000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "cause": "", "claims": 2, "elapsed_ms": 202.75, "groups": ["risk"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}
   2026-12-01T18:52:03+00:00  dana     ask       A0004-705000  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 272.4, "groups": ["finance/ap"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
-  2026-12-01T18:52:06+00:00  priya    ask       A0005-578000  {"basis": "token", "caller": "priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session Xt25N8klfqGLKl66cQBX8z89)", "cause": "", "claims": 1, "elapsed_ms": 383.68, "groups": ["procurement"], "membership": "live", "path": "sheet", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "ANSWER", "sources": ["VENDOR-MASTER@1"], "unsupported": 0}
+  2026-12-01T18:52:06+00:00  santosh  ask       A0005-578000  {"basis": "token", "caller": "santosh (id 9fa093fb-c563-433c-a760-4f5db16a42f8, client kgpoc-cli, session Xt25N8klfqGLKl66cQBX8z89)", "cause": "", "claims": 1, "elapsed_ms": 383.68, "groups": ["procurement"], "membership": "live", "path": "sheet", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "ANSWER", "sources": ["VENDOR-MASTER@1"], "unsupported": 0}
   2026-12-01T18:52:07+00:00  dana     ask       A0006-789000  {"basis": "token", "caller": "dana (id 0617e1b2-861d-4be5-a6eb-97044e066332, client kgpoc-cli, session IztqVRf7-vQeKe862Dm9VWvj)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 273.04, "groups": ["finance/ap"], "membership": "live", "path": "simple_fact", "question": "What is the Tax ID of Delta Logistics GmbH?", "rung": "DECLINE", "sources": [], "unsupported": 0}
   2026-12-01T18:52:12+00:00  ravi     ask       A0007-781000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "cause": "NOT_IN_DOCUMENTS", "claims": 0, "elapsed_ms": 181.46, "groups": [], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "DECLINE", "sources": [], "unsupported": 0}
   2026-12-01T18:52:18+00:00  ravi     ask       A0008-249000  {"basis": "token", "caller": "ravi (id f5869ab0-f26b-4a0b-afbd-c89f8d7db08d, client kgpoc-cli, session hkcHQGbbK8pPsrFmsQ5X2Zx-)", "cause": "", "claims": 2, "elapsed_ms": 75.83, "groups": ["risk"], "membership": "live", "path": "simple_fact", "question": "What is the single-source risk for Widget-X?", "rung": "ANSWER", "sources": ["VENDOR-RISKS@1"], "unsupported": 0}

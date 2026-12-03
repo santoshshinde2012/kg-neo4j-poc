@@ -153,10 +153,11 @@ def test_users_asking_the_same_question_get_different_answers_and_nothing_carrie
     app: App, idp: FakeIssuer
 ) -> None:
     c = client_for(app, idp)
-    priya, ravi = bearer(idp, "priya", "/procurement"), bearer(idp, "ravi", "/risk")
+    santosh, ravi = bearer(idp, "santosh", "/procurement"), bearer(idp, "ravi", "/risk")
     leo, dana = bearer(idp, "leo", "/legal"), bearer(idp, "dana", "/finance/ap")
     for _ in range(2):
-        for headers, sees in ((priya, True), (leo, False), (ravi, True), (dana, False), (leo, False), (priya, True)):
+        order = ((santosh, True), (leo, False), (ravi, True), (dana, False), (leo, False), (santosh, True))
+        for headers, sees in order:
             answer = ask(c, headers, RISK)
             assert ("VENDOR-RISKS@1" in doc_ids(answer)) is sees
             if not sees:
@@ -201,7 +202,7 @@ def test_a_user_removed_from_a_group_loses_access_on_the_next_request(app: App, 
     assert reply.status_code == 403
     assert "disabled" in reply.text
     live.down = True
-    assert c.post("/v1/ask", json={"question": RISK}, headers=bearer(idp, "priya")).status_code == 503
+    assert c.post("/v1/ask", json={"question": RISK}, headers=bearer(idp, "santosh")).status_code == 503
 
 
 def test_an_unreadable_key_set_refuses_with_503(app: App) -> None:
@@ -212,7 +213,7 @@ def test_an_unreadable_key_set_refuses_with_503(app: App) -> None:
     idp = FakeIssuer()
     verifier = JwtVerifier(NoKeys(), issuer=ISSUER, audience=AUDIENCE)
     c = TestClient(create_api(corpus_of(app), verifier, TokenMembership(), PrincipalMap()))
-    assert c.post("/v1/ask", json={"question": RISK}, headers=bearer(idp, "priya")).status_code == 503
+    assert c.post("/v1/ask", json={"question": RISK}, headers=bearer(idp, "santosh")).status_code == 503
 
 
 # --- limits -----------------------------------------------------------------------------------------------------------
@@ -231,7 +232,7 @@ def test_rate_limits_per_user_and_for_failed_tokens(app: App, idp: FakeIssuer) -
 
 def test_bodies_are_limited_and_validated(app: App, idp: FakeIssuer) -> None:
     c = client_for(app, idp, max_body=512)
-    h = bearer(idp, "priya", "/procurement")
+    h = bearer(idp, "santosh", "/procurement")
     assert c.post("/v1/ask", json={"question": "x" * 600}, headers=h).status_code == 413
     assert c.post("/v1/ask", json={"question": ""}, headers=h).status_code == 422
     assert c.post("/v1/ask", json={"question": "q", "as_of": "soon"}, headers=h).status_code == 422
@@ -256,7 +257,7 @@ def test_a_slow_answer_times_out_with_504(idp: FakeIssuer) -> None:
 
     verifier = JwtVerifier(idp, issuer=ISSUER, audience=AUDIENCE)
     api = create_api(Corpus(ask=slow, search=slow), verifier, TokenMembership(), PrincipalMap(), ApiLimits(timeout=0.1))
-    reply = TestClient(api).post("/v1/ask", json={"question": RISK}, headers=bearer(idp, "priya"))
+    reply = TestClient(api).post("/v1/ask", json={"question": RISK}, headers=bearer(idp, "santosh"))
     assert reply.status_code == 504
 
 

@@ -119,7 +119,7 @@ def test_a_setup_problem_is_a_503_with_the_command_to_run_not_a_500() -> None:
     corpus = Corpus(ask=broken, search=broken_search)
     verifier = JwtVerifier(idp, issuer=ISSUER, audience=AUDIENCE)
     client = TestClient(create_api(corpus, verifier, TokenMembership(), PrincipalMap(), ApiLimits()))
-    headers = {"Authorization": f"Bearer {idp.token(idp.claims('priya', ('/procurement',)))}"}
+    headers = {"Authorization": f"Bearer {idp.token(idp.claims('santosh', ('/procurement',)))}"}
     reply = client.post("/v1/ask", json={"question": "What does the vendor risk review cover?"}, headers=headers)
     assert reply.status_code == 503
     assert "./run.sh docs index" in reply.json()["detail"]

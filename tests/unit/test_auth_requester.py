@@ -79,9 +79,9 @@ def test_a_bad_map_file_is_a_config_error(tmp_path: Path, body: str) -> None:
 
 
 def test_a_checked_identity_becomes_a_requester_labeled_token() -> None:
-    r = requester_for(who("priya", "/procurement", sub="u-1", session="s-9"), PrincipalMap.by_group_path())
-    assert (r.user, r.groups, r.basis) == ("priya", frozenset({"procurement"}), TOKEN)
-    assert r.caller == "priya (id u-1, session s-9)"
+    r = requester_for(who("santosh", "/procurement", sub="u-1", session="s-9"), PrincipalMap.by_group_path())
+    assert (r.user, r.groups, r.basis) == ("santosh", frozenset({"procurement"}), TOKEN)
+    assert r.caller == "santosh (id u-1, session s-9)"
     assert requester_for(who("leo", session=""), PrincipalMap(), groups=["/legal"]).groups == {"legal"}
     assert requester_for(who("leo", session=""), PrincipalMap()).caller == "leo (id id-leo)"
 
@@ -100,7 +100,7 @@ def test_auto_uses_a_stated_name_when_given_and_the_sign_in_otherwise(
 ) -> None:
     monkeypatch.delenv("KG_USER", raising=False)
     monkeypatch.delenv("KG_GROUPS", raising=False)
-    signed = Requester.of("priya", ["procurement"], basis=TOKEN)
+    signed = Requester.of("santosh", ["procurement"], basis=TOKEN)
     args = ns()
     attach_sign_in(args, "auto", lambda: signed)
     assert requester_from(args) is signed
@@ -113,12 +113,12 @@ def test_auto_uses_a_stated_name_when_given_and_the_sign_in_otherwise(
 def test_oidc_refuses_a_stated_name_and_stated_refuses_the_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("KG_USER", "lena")
     args = ns()
-    attach_sign_in(args, "oidc", lambda: Requester.of("priya"))
+    attach_sign_in(args, "oidc", lambda: Requester.of("santosh"))
     with pytest.raises(ConfigError, match="KG_AUTH=oidc accepts only a signed-in identity"):
         requester_from(args)
     monkeypatch.delenv("KG_USER")
-    assert requester_from(args).user == "priya"
-    attach_sign_in(args, "stated", lambda: Requester.of("priya"))
+    assert requester_from(args).user == "santosh"
+    attach_sign_in(args, "stated", lambda: Requester.of("santosh"))
     with pytest.raises(ConfigError, match="who is asking"):
         requester_from(args)
 
@@ -164,16 +164,16 @@ def _ask_as(app: App, identity: Identity, question: str) -> tuple[str, set[str]]
 
 
 def test_two_users_asking_the_same_question_get_only_their_own_documents_with_no_carry_over(app: App) -> None:
-    priya = who("priya", "/procurement")
+    santosh = who("santosh", "/procurement")
     leo = who("leo", "/legal")
     ravi = who("ravi", "/risk")
     dana = who("dana", "/finance/ap")
     results = {}
     for _round in range(2):  # interleaved and repeated: nothing one user saw may reach the next
-        for identity in (priya, ravi, leo, dana, ravi, priya):
+        for identity in (santosh, ravi, leo, dana, ravi, santosh):
             results[(identity.username, _round)] = _ask_as(app, identity, RISK)
     for r in range(2):
-        assert "VENDOR-RISKS@1" in results[("priya", r)][1]
+        assert "VENDOR-RISKS@1" in results[("santosh", r)][1]
         assert "VENDOR-RISKS@1" in results[("ravi", r)][1]
         assert not any(d.startswith("VENDOR-RISKS") for d in results[("leo", r)][1])
         assert not any(d.startswith("VENDOR-RISKS") for d in results[("dana", r)][1])

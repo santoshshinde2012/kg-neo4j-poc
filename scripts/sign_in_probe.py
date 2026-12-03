@@ -141,12 +141,12 @@ def _short(text: str, width: int = 100) -> str:
 
 def _describe(user: str, status: int, body: Any) -> list[str]:
     if status != 200:
-        return [f"{user:<6} HTTP {status}  {body.get('detail', body)}"]
+        return [f"{user:<7} HTTP {status}  {body.get('detail', body)}"]
     sources = sorted({e["doc_id"] for e in body.get("evidence", []) if e.get("doc_id")})
     return [
-        f"{user:<6} HTTP 200  {body['rung'].upper()}",
-        f"       sources: {', '.join(sources) or '(none)'}",
-        f"       answer:  {_short(body['text'])}",
+        f"{user:<7} HTTP 200  {body['rung'].upper()}",
+        f"        sources: {', '.join(sources) or '(none)'}",
+        f"        answer:  {_short(body['text'])}",
     ]
 
 

@@ -18,14 +18,14 @@ from kg_poc.config import ConfigError, Settings
 from kg_poc.wiring import auth as wiring_auth
 from tests.tokens import ISSUER
 
-PRIYA = Identity(subject="u-priya", username="priya", groups=frozenset({"/procurement"}))
+SANTOSH = Identity(subject="u-santosh", username="santosh", groups=frozenset({"/procurement"}))
 BASE = "http://127.0.0.1:18080/admin/realms/kgpoc"
 
 
 class FakeAdmin:
     def __init__(self) -> None:
-        self.groups: dict[str, list[str]] = {"u-priya": ["/procurement"]}
-        self.enabled = {"u-priya": True}
+        self.groups: dict[str, list[str]] = {"u-santosh": ["/procurement"]}
+        self.enabled = {"u-santosh": True}
         self.token_calls = 0
         self.reads = 0
         self.status = 200
@@ -71,28 +71,28 @@ def live(admin: FakeAdmin, clock: Clock | None = None) -> KeycloakMembership:
 
 
 def test_token_mode_uses_the_groups_in_the_token() -> None:
-    assert TokenMembership().membership(PRIYA) == Membership(True, frozenset({"/procurement"}))
+    assert TokenMembership().membership(SANTOSH) == Membership(True, frozenset({"/procurement"}))
 
 
 def test_live_mode_reads_the_current_groups_and_reuses_the_service_token() -> None:
     admin, clock = FakeAdmin(), Clock()
     source = live(admin, clock)
-    assert source.membership(PRIYA).groups == {"/procurement"}
-    admin.groups["u-priya"] = []  # removed from the group in Keycloak
-    assert source.membership(PRIYA).groups == frozenset()
+    assert source.membership(SANTOSH).groups == {"/procurement"}
+    admin.groups["u-santosh"] = []  # removed from the group in Keycloak
+    assert source.membership(SANTOSH).groups == frozenset()
     assert admin.token_calls == 1
     assert set(admin.auth_headers) == {"Bearer svc-1"}
     clock.now += 280  # within 30 seconds of the service token's expiry
-    source.membership(PRIYA)
+    source.membership(SANTOSH)
     assert admin.token_calls == 2
 
 
 def test_a_removed_or_disabled_user_has_no_groups_and_is_refused() -> None:
     admin = FakeAdmin()
     source = live(admin)
-    admin.enabled["u-priya"] = False
+    admin.enabled["u-santosh"] = False
     with pytest.raises(SignInRequiredError, match="disabled"):
-        current_membership(PRIYA, source)
+        current_membership(SANTOSH, source)
     ghost = Identity(subject="u-gone", username="gone")
     assert source.membership(ghost) == Membership(False, frozenset(), mode="live")
 
@@ -101,36 +101,36 @@ def test_a_failed_live_read_refuses_the_question() -> None:
     admin = FakeAdmin()
     admin.status = 403
     with pytest.raises(AuthError, match="HTTP 403"):
-        live(admin).membership(PRIYA)
+        live(admin).membership(SANTOSH)
     admin.status = 401
     source = live(admin)
     with pytest.raises(AuthError, match="HTTP 401"):
-        source.membership(PRIYA)
+        source.membership(SANTOSH)
     admin.status = 200
-    source.membership(PRIYA)
+    source.membership(SANTOSH)
     assert admin.token_calls == 3  # a 401 drops the cached service token
     admin.down = True
     with pytest.raises(AuthError, match="did not answer"):
-        live(admin).membership(PRIYA)
+        live(admin).membership(SANTOSH)
     with pytest.raises(AuthError, match="did not answer"):
-        source.membership(PRIYA)
+        source.membership(SANTOSH)
 
 
 def test_a_refused_sync_account_says_to_check_its_secret() -> None:
     admin = FakeAdmin()
     admin.token_status = 401
     with pytest.raises(AuthError, match="check KG_SYNC_CLIENT_SECRET"):
-        live(admin).membership(PRIYA)
+        live(admin).membership(SANTOSH)
 
 
 def test_the_cache_keeps_a_membership_for_its_ttl_only() -> None:
     admin, clock = FakeAdmin(), Clock()
     cached = CachedMembership(live(admin), ttl=30, clock=clock)
-    cached.membership(PRIYA)
-    admin.groups["u-priya"] = ["/legal"]
-    assert cached.membership(PRIYA).groups == {"/procurement"}
+    cached.membership(SANTOSH)
+    admin.groups["u-santosh"] = ["/legal"]
+    assert cached.membership(SANTOSH).groups == {"/procurement"}
     clock.now += 31
-    assert cached.membership(PRIYA).groups == {"/legal"}
+    assert cached.membership(SANTOSH).groups == {"/legal"}
     assert admin.reads == 4
 
 
@@ -156,13 +156,13 @@ def test_settings_for_live_membership() -> None:
 def test_the_signed_in_requester_uses_the_live_groups() -> None:
     class Session:
         def identity(self) -> Identity:
-            return PRIYA
+            return SANTOSH
 
     class Kit:
         session = Session()
 
     admin = FakeAdmin()
-    admin.groups["u-priya"] = ["/legal"]
+    admin.groups["u-santosh"] = ["/legal"]
     r = wiring_auth.signed_in_requester(Settings(), Kit(), live(admin))  # type: ignore[arg-type]
     assert r.groups == frozenset({"legal"})
 
@@ -170,10 +170,10 @@ def test_the_signed_in_requester_uses_the_live_groups() -> None:
 def test_the_current_requester_uses_the_live_groups_and_refuses_a_disabled_account() -> None:
     admin = FakeAdmin()
     source = live(admin)
-    who = current_requester(PRIYA, source, PrincipalMap())
-    assert (who.user, who.groups, who.membership, who.basis) == ("priya", frozenset({"procurement"}), "live", "token")
-    admin.groups["u-priya"] = []
-    assert current_requester(PRIYA, source, PrincipalMap()).groups == frozenset()
-    admin.enabled["u-priya"] = False
+    who = current_requester(SANTOSH, source, PrincipalMap())
+    assert (who.user, who.groups, who.membership, who.basis) == ("santosh", frozenset({"procurement"}), "live", "token")
+    admin.groups["u-santosh"] = []
+    assert current_requester(SANTOSH, source, PrincipalMap()).groups == frozenset()
+    admin.enabled["u-santosh"] = False
     with pytest.raises(SignInRequiredError, match="disabled"):
-        current_requester(PRIYA, source, PrincipalMap())
+        current_requester(SANTOSH, source, PrincipalMap())

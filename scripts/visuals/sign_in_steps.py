@@ -57,7 +57,7 @@ SIGN_IN_SPECS: dict[str, StageSpec] = {
     "sign-in-users": StageSpec(
         "Four users",
         (Card("Same question", "question"),),
-        (Card("priya, leo, ravi, dana", "roles"), Card("Each one's rights", "capture-acl")),
+        (Card("santosh, leo, ravi, dana", "roles"), Card("Each one's rights", "capture-acl")),
         (Card("Different answers", "cited-answer", "ok"),),
         True,
         "Four users ask the same question; each answer is built only from the documents that user may read.",

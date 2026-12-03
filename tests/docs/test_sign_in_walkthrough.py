@@ -44,8 +44,8 @@ def test_the_outputs_are_what_the_last_run_saved_and_every_step_succeeded_or_was
 
 def test_the_saved_run_shows_different_answers_removal_and_a_rights_change() -> None:
     for name, doc, seen in (
-        ("s06-risk", "VENDOR-RISKS@1", {"priya": True, "leo": False, "ravi": True, "dana": False}),
-        ("s06-master", "VENDOR-MASTER@1", {"priya": True, "dana": False}),  # /finance/ap is not /finance
+        ("s06-risk", "VENDOR-RISKS@1", {"santosh": True, "leo": False, "ravi": True, "dana": False}),
+        ("s06-master", "VENDOR-MASTER@1", {"santosh": True, "dana": False}),  # /finance/ap is not /finance
     ):
         for user, sees in seen.items():
             sources = saved(name).split(f"\n{user} ")[1].split("\n")[1]

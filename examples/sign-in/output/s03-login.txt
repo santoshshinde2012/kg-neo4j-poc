@@ -2,7 +2,7 @@ To sign in, open this page in a browser and approve the login:
   http://127.0.0.1:18080/realms/kgpoc/device?user_code=YXTV-WLKI
 and check that it shows the code YXTV-WLKI (valid for 10 minutes).
 Waiting for approval...
-signed in as priya (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
+signed in as santosh (id 9fa093fb-c563-433c-a760-4f5db16a42f8)
 groups:  /procurement
 issuer:  http://127.0.0.1:18080/realms/kgpoc
 client:  kgpoc-cli

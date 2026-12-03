@@ -193,6 +193,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The procurement demo user is now `santosh` (display name Santosh, same `/procurement` group and rights);
+  it was `priya`. The realm file, tests, sign-in snapshots, figures and docs use the new name.
 - Containers drop every Linux capability (Neo4j, Keycloak, Jaeger), Jaeger runs read-only with a CPU limit, the
   Keycloak database has a CPU limit, and Neo4j refuses `LOAD CSV` from server files, following the Neo4j security
   checklist.

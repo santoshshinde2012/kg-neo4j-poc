@@ -373,14 +373,14 @@ how to turn each one on, and [troubleshooting](docs/troubleshooting.md) covers w
 
 One PDF from the file to a permission-scoped, cited answer, then a group change, a rights change and the audit trail.
 The sample `examples/one-pdf/input/vendor-review.pdf` is labeled for the groups `risk` and `procurement`; the demo
-realm has `priya` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `dana` (`/finance/ap`).
+realm has `santosh` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `dana` (`/finance/ap`).
 
 ```bash
 ./run.sh up && ./run.sh auth init && ./run.sh auth up
 ./run.sh docs ingest examples/one-pdf/input   # scan, read, chunk, mask, store, with the source's access rules
 ./run.sh docs index                           # the keyword and vector indexes
 ./run.sh docs graph build                     # entities, facts and communities in Neo4j
-./run.sh auth login                           # approve the code in the browser, for example as priya
+./run.sh auth login                           # approve the code in the browser, for example as santosh
 ./run.sh docs ask "What does the vendor risk review cover?"   # an answer cited to Vendor Review page 1
 ./run.sh auth logout && ./run.sh auth login   # now as leo: the same question finds nothing, and says nothing about why
 ./run.sh docs acl-refresh examples/one-pdf/input --dry-run   # after the source adds or removes a group
