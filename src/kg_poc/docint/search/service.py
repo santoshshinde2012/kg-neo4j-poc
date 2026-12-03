@@ -7,8 +7,7 @@ from collections.abc import Mapping
 from kg_poc.docint.access import Scope
 from kg_poc.docint.ports import DocReader
 from kg_poc.docint.search.model import Hit, SearchFilter
-from kg_poc.docint.search.ports import Retriever
-from kg_poc.telemetry import Telemetry
+from kg_poc.docint.search.ports import NoTracing, RetrievalTracer, Retriever
 
 
 class SearchService:
@@ -19,13 +18,13 @@ class SearchService:
         docs: DocReader,
         retrievers: Mapping[str, Retriever],
         default: str = "rerank",
-        telemetry: Telemetry | None = None,
+        telemetry: RetrievalTracer | None = None,
     ) -> None:
-        """Create the search service; every search is traced through ``telemetry`` (a no-op unless KG_OTEL is on)."""
+        """Create the search service; every search is traced through ``telemetry`` (none by default)."""
         self._docs = docs
         self._retrievers = dict(retrievers)
         self._default = default
-        self._telemetry = telemetry or Telemetry()
+        self._telemetry = telemetry or NoTracing()
 
     @property
     def modes(self) -> list[str]:
