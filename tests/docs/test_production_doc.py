@@ -78,3 +78,12 @@ def test_neo4j_stops_a_runaway_transaction_on_the_server() -> None:
     operations = (ROOT / "docs" / "operations.md").read_text(encoding="utf-8")
     for name in ("db.transaction.timeout", "db.memory.transaction.max", "db.memory.transaction.total.max"):
         assert f"`{name}`" in operations, name
+
+
+def test_every_audit_row_cites_a_source_and_has_an_allowed_status() -> None:
+    section = DOC.split("## Best-practice audit", 1)[1]
+    rows = re.findall(r"^\| (?!Practice|---)([^|]+) \| ([^|]+) \| ([^|]+) \|", section, flags=re.M)
+    assert len(rows) >= 20
+    for practice, source, status in rows:
+        assert "](https://" in source, practice
+        assert status.strip() in {"present", "fixed", "partial", "not applicable"}, practice
