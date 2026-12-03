@@ -11,8 +11,6 @@ from kg_poc.ports import Clock
 class UnknownReleaseError(KeyError):
     """Raised for unknown release."""
 
-    pass
-
 
 class InMemoryReleaseRegistry:
     """In-memory release registry, for tests and the offline demo."""

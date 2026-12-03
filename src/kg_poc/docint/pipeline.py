@@ -159,7 +159,7 @@ class DocIntPipeline:
         except UnsupportedFormatError as exc:
             run.out.reject(entry.path, str(exc), "reader")
             return
-        except Exception as exc:  # a broken file must be rejected with a reason, not stop the whole batch
+        except Exception as exc:  # noqa: BLE001 - a broken file is rejected with a reason, not the whole batch
             run.out.reject(entry.path, f"reader failed: {exc.__class__.__name__}: {exc}", "reader")
             return
         blocks = list(result.blocks)

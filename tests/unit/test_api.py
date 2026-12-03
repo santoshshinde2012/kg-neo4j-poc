@@ -125,6 +125,7 @@ def test_health_needs_no_token_and_every_other_route_does(app: App, idp: FakeIss
         (lambda i: i.token(kid="no-such-key"), "unknown signing key"),
         (lambda i: i.token(i.claims(typ="Refresh")), "wrong token type"),
     ],
+    ids=["bad signature", "wrong issuer", "wrong audience", "expired", "unsigned", "hmac", "unknown key", "refresh"],
 )
 def test_bad_tokens_are_refused_with_401_and_the_reason(app: App, idp: FakeIssuer, make: Any, reason: str) -> None:
     token = make(idp)

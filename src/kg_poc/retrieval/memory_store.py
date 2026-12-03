@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections.abc import Sequence
 from pathlib import Path
@@ -115,7 +114,7 @@ class FilePassageStore:
         final = self._path(release_id)
         tmp = final.with_suffix(".tmp")
         tmp.write_text(json.dumps([passage_to_json(p) for p in passages], indent=1), encoding="utf-8")
-        os.replace(tmp, final)
+        tmp.replace(final)
 
     def delete_release(self, release_id: str) -> None:
         """Delete everything stored for one release."""

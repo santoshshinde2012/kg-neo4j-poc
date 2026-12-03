@@ -149,7 +149,7 @@ def _measure(font: Any, text: str, size: float) -> float:
     """Width in page units from the font's character widths; 0 when the font cannot say."""
     try:
         return float(Font.from_font_resource(font).get_text_width(text)) / 1000 * size
-    except Exception:  # pypdf raises many types for odd fonts; a missing width only skips a layout hint
+    except Exception:  # noqa: BLE001 - pypdf raises many types for odd fonts; a missing width only skips a hint
         return 0.0
 
 

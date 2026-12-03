@@ -266,3 +266,4 @@ def test_http_fetch_reads_a_local_server_and_refuses_an_oversized_body() -> None
             jwks.http_fetch(f"{base}/big", 5)
     finally:
         server.shutdown()
+        server.server_close()

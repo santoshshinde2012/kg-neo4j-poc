@@ -21,8 +21,6 @@ class DeletionReport:
 class DocumentNotFoundError(ValueError):
     """Raised for document not found."""
 
-    pass
-
 
 class DeletionService:
     """Deletes a document and everything derived from it, prunes the graph and refreshes the community reports."""

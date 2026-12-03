@@ -33,7 +33,7 @@ def _child(
         if sys.platform.startswith("linux"):
             resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
         conn.send(("ok", reader.read(path)))
-    except BaseException as exc:  # the child must report every failure (even SystemExit) to the parent
+    except BaseException as exc:  # noqa: BLE001 - the child must report every failure (even SystemExit) to the parent
         conn.send(("error", f"{exc.__class__.__name__}: {exc}"))
     finally:
         conn.close()

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import datetime as dt
 import ipaddress
-import os
 import sys
 from pathlib import Path
 
@@ -76,7 +75,7 @@ def make_dev_certs(folder: Path, now: dt.datetime | None = None) -> tuple[Path, 
     )
     key_path.write_bytes(key_bytes)
     # readable by the Neo4j container's own account through the bind mount; the folder is ignored by git
-    os.chmod(key_path, 0o644)
+    key_path.chmod(0o644)
     return ca_path, cert_path, key_path
 
 
