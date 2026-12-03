@@ -81,6 +81,7 @@ def test_serve_speaks_https_when_given_a_certificate(monkeypatch: pytest.MonkeyP
 
     assert serve.run_serve(argparse.Namespace(host=None, port=None), FakeApp()) == 0  # type: ignore[arg-type]
     assert (seen["ssl_certfile"], seen["ssl_keyfile"]) == (str(cert), str(key))
+    assert seen["timeout_graceful_shutdown"] == 10  # in-flight requests finish on SIGTERM, then the server stops
     FakeApp.settings = Settings()
     serve.run_serve(argparse.Namespace(host=None, port=None), FakeApp())  # type: ignore[arg-type]
     assert seen["ssl_certfile"] is None

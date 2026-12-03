@@ -54,7 +54,7 @@ class FakeKeycloak:
         self.revoked: list[str] = []
         self.forms: list[dict[str, str]] = []
         self.challenge = ""
-        self.discovery = dict(ENDPOINTS)
+        self.discovery: dict[str, object] = dict(ENDPOINTS)
         self.serial = 0
 
     def get(self, url: str, *, headers: Mapping[str, str] | None = None) -> Reply:
@@ -332,6 +332,7 @@ def test_browser_login_catches_the_redirect_and_exchanges_the_code(idp: FakeIssu
         ({"code": "the-code", "state": "forged"}, "did not match this login"),
         ({"error": "access_denied", "state": "<state>"}, "access_denied"),
         ({}, "did not match"),
+        ({"code": "the-code", "state": "<state>", "iss": "http://127.0.0.1:18080/realms/other"}, "another issuer"),
     ],
 )
 def test_browser_login_refuses_a_forged_or_failed_redirect(
@@ -582,3 +583,17 @@ def test_whoami_without_a_sign_in_exits_2_with_the_hint(
     monkeypatch.setattr(cli_auth, "build_sign_in", lambda settings: build_sign_in(settings, http=kc, store=store))
     assert main(["auth", "whoami"]) == 2
     assert "not signed in; sign in with ./run.sh auth login" in capsys.readouterr().err
+
+
+def test_an_issuer_that_sends_iss_must_send_its_own(idp: FakeIssuer) -> None:
+    # RFC 9207 (mix-up defense): when discovery says iss is sent, a redirect without it is refused
+    kc = FakeKeycloak(idp)
+    kc.discovery["authorization_response_iss_parameter_supported"] = True
+    login = login_for(kc, open_browser=browser_that(kc), browser_timeout=10)
+    with pytest.raises(LoginError, match="another issuer"):
+        login.browser(lambda _u: None)
+    kc = FakeKeycloak(idp)
+    kc.discovery["authorization_response_iss_parameter_supported"] = True
+    good = {"code": "the-code", "state": "<state>", "iss": ISSUER}
+    tokens = login_for(kc, open_browser=browser_that(kc, good), browser_timeout=10).browser(lambda _u: None)
+    assert tokens.refresh_token == "r-1"

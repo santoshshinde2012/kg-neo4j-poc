@@ -62,7 +62,9 @@ overwritten). It holds:
 ./run.sh auth logout           # end the session at Keycloak and forget the tokens
 ```
 
-Both logins use PKCE (S256), which the realm requires, and neither sends a password to this program. The tokens are
+Both logins use PKCE (S256), which the realm requires, and neither sends a password to this program. The browser
+login also checks `state`, and the `iss` of the redirect against the issuer (RFC 9207), so an answer from another
+identity provider is refused. The tokens are
 kept in the system credential store (the macOS Keychain, service `kgpoc`), never in `.env`, a file or the environment;
 a plaintext or missing credential store is refused. An access token lives five minutes and is renewed from the refresh
 token when it is within 30 seconds of expiry. The refresh token rotates on every use, so a copied one stops working.
@@ -110,7 +112,10 @@ on every request (as described below) and the requester is built again each time
 another request. A refused token gets 401 with a `WWW-Authenticate: Bearer` header naming the reason. Other limits:
 429 over `KG_API_RATE` per user or 30 failed tokens per minute per address, 413 over `KG_API_MAX_BODY`, 422 for a
 malformed body, 504 after `KG_API_TIMEOUT`, 403 for a disabled account, and 503 when the keys or the live
-membership cannot be read (never a fallback). There is no OpenAPI page, and responses carry `Cache-Control: no-store`.
+membership cannot be read (never a fallback). There is no OpenAPI page, and responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: no-referrer`, a `Content-Security-Policy` that lets nothing load or frame them, and over HTTPS
+`Strict-Transport-Security`. On Ctrl-C or SIGTERM the server finishes requests in flight for up to 10 seconds, then
+stops and closes the database driver.
 
 Every response, a refusal included, carries an `X-Request-ID` header. A caller may send its own id (up to 64 letters,
 digits, `.`, `_` or `-`); anything else is replaced by a new random id. With `KG_LOG_LEVEL=INFO` the API logs one
