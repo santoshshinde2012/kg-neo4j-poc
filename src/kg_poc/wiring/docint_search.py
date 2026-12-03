@@ -13,6 +13,7 @@ from kg_poc.docint.search.ports import ChunkBackend, ChunkEmbedder, ChunkVectors
 from kg_poc.docint.search.recall import VectorRecall
 from kg_poc.docint.search.retrievers import FusedRetriever, KeywordRetriever, RerankedRetriever, VectorRetriever
 from kg_poc.docint.search.service import SearchService
+from kg_poc.telemetry import Telemetry
 from kg_poc.wiring.docint_models import ModelKit
 
 
@@ -54,7 +55,7 @@ def build_search_services(docs: DocStore, backend: ChunkBackend, kit: ModelKit) 
     questions = IndexMatchedEmbedder(embedder, kit.fallbacks, indexed_model(docs))
     return SearchServices(
         ChunkIndexer(docs, vectors, embedder),
-        SearchService(docs, retrievers_for(backend, questions, kit.reranker)),
+        SearchService(docs, retrievers_for(backend, questions, kit.reranker), telemetry=Telemetry()),
         variants,
         docs,
         VectorRecall(questions, backend, backend),

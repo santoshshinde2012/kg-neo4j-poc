@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from typing import Protocol
 
 from kg_poc.docint.search.model import Hit, SearchFilter
@@ -83,3 +84,18 @@ class Reranker(Protocol):
 
     def rerank(self, query: str, hits: Sequence[Hit]) -> list[Hit]:
         """Reorder the hits for the query."""
+
+
+class RetrievalTracer(Protocol):
+    """Port for tracing searches: a span and a duration per search, never the query text."""
+
+    def retrieval(self, top_k: int, mode: str) -> AbstractContextManager[None]:
+        """Trace one search while the context is open."""
+
+
+class NoTracing:
+    """The default tracer: records nothing."""
+
+    def retrieval(self, top_k: int, mode: str) -> AbstractContextManager[None]:  # noqa: ARG002 - the port's signature
+        """Do nothing for the length of the search."""
+        return nullcontext()
