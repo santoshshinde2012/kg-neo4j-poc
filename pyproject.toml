@@ -47,7 +47,7 @@ dev = [
     "fpdf2>=2.9",
     "pytest-cov>=7",
     "fonttools>=4.55",
-    "httpx>=0.28",
+    "httpx2>=2.17,<3",  # Starlette's TestClient; plain httpx is deprecated there and warnings are errors
 ]
 observability = [
     "opentelemetry-exporter-otlp-proto-http>=1.45,<2",
@@ -133,6 +133,7 @@ module = [
     "fontTools.*",
     "sentence_transformers",
     "spacy",
+    "transformers",
     "huggingface_hub",
 ]
 ignore_missing_imports = true

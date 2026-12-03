@@ -158,6 +158,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A fresh clone passes `./run.sh check` and `./run.sh unit` with only the development group: mypy no longer needs
+  `transformers` or the tracing exporter installed, the test client uses `httpx2` (plain `httpx` raised a deprecation
+  warning, which is an error), and the docs may name `.models/` before `./run.sh models` creates it.
 - Text chunks read by OCR now keep the confidence of their blocks. Only tables, figures and forms kept it before, so
   an answer citing a weak scan did not warn that the page was read from a picture.
 - With `KG_MODELS=auto` and the local models installed, a question against an index built offline (256 numbers per
