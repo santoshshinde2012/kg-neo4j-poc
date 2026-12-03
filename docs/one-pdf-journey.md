@@ -984,6 +984,7 @@ name, type, on, properties, state
 "figure_id", "RANGE", ["Figure"], ["id"], "ONLINE"
 "form_id", "RANGE", ["Form"], ["id"], "ONLINE"
 "mention_chunk", "RANGE", ["Mention"], ["chunk_id"], "ONLINE"
+"mention_entity", "RANGE", ["Mention"], ["entity_id"], "ONLINE"
 "mention_id", "RANGE", ["Mention"], ["id"], "ONLINE"
 "section_id", "RANGE", ["Section"], ["id"], "ONLINE"
 "table_id", "RANGE", ["Table"], ["id"], "ONLINE"
