@@ -186,6 +186,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Search traces through a small `RetrievalTracer` port (no tracing by default) and the wiring passes `Telemetry`, so
+  the search core no longer imports OpenTelemetry; the architecture test now forbids it in every core package.
+- Named faithfulness judges are registered in `NAMED_JUDGES`, like the OCR engines in `OCR_ENGINES`. The Ollama and
+  HHEM judges, like the lexical one, never support a claim with no evidence, and skip the model call for it.
+- Shared contract tests run every faithfulness judge and every OCR engine (the page reader included) through the same
+  checks, with their models answering, missing or failing.
 - Neo4j now stops a runaway transaction on the server: a 300 s transaction timeout, 256 MB of heap per transaction
   and 384 MB for all running transactions together (`docker-compose.yml`, see docs/operations.md).
 - `docs index` writes vectors to Neo4j 1,000 per transaction instead of all in one, so memory per transaction stays
