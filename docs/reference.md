@@ -622,9 +622,21 @@ kg-neo4j-poc/
     render_walkthrough_document.py  the manual as a page image, with and without the evidence lines marked
     sync_walkthrough.py      copies saved outputs and generated tables into docs/walkthrough.md
     localenv.py              reads ports and credentials from the environment, then .env, as run.sh does
+    capture_flow.sh          run the document flow of docs/flow/ on one real sample and save every step's output (flow_probe.py, flow_steps.py, flow_steps_content.py, flow_views.py, sync_flow.py)
+    capture_one_pdf.sh       run the journey of docs/one-pdf-journey.md on one PDF and save every step's output (one_pdf_probe.py, sync_one_pdf.py)
+    capture_flow_browser.py, capture_one_pdf_browser.py, capture_walkthrough_browser.py  Neo4j Browser screenshots from the live database, in one style (browser_style.py) with node and relationship counts (view_counts.py)
+    make_docint_samples.py   the sample file of every document type in data/docint/types/ (docint_builders.py, docint_pdf_builders.py)
+    make_one_pdf_sample.py   the one-PDF sample and its second version, reproducible bytes
+    make_one_pdf_pages_image.py  the four pages of the one-PDF sample side by side, light and dark
+    make_flow_step_sample.py  the one-page PDF of the content-extraction step guides
+    render_walkthrough_terminals.py  the walkthrough's key terminal steps as images, from the saved output
+    section_checklist.py     checks that every section of every workflow document is complete and prints the checklist
+    restore_drill.sh         proves a backup brings the data back (back up, change, restore, check); its output is in production-readiness.md
   assets/vendor/             Tabler Icons (MIT), Inter and JetBrains Mono (SIL OFL) with their licenses
   docs/
     README.md                the documentation index: every page below, grouped by what you want to do
+    reference.md             this page: quick start, commands, configuration, tests, layout, troubleshooting and production readiness
+    research/                knowledge-graph-challenges.md: the problems teams report and how this proof of concept covers each
     walkthrough.md           one small use case end to end, step by step, with real output
     use-case.md              the use case in full: problem, data, demo questions, release story, real-domain mapping
     design-notes.md          why this example, scope decisions, coverage, technical findings
