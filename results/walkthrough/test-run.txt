@@ -1,6 +1,6 @@
 $ ./run.sh test
 $ uv lock --check
-Resolved 132 packages in 150ms
+Resolved 132 packages in 231ms
 $ ruff check
 All checks passed!
 $ ruff format --check
@@ -8,7 +8,7 @@ $ ruff format --check
 $ mypy (strict)
 Success: no issues found in 423 source files
 coverage (unit)               95%
-1622 passed, 4 deselected in 90.75s (0:01:30)
+1623 passed, 4 deselected in 94.79s (0:01:34)
 ============================= test session starts ==============================
 
 test_a_count_over_the_graph_counts_only_what_the_requester_may_read PASSED [  1%]
@@ -67,5 +67,5 @@ test_settings_used_by_integration_are_local PASSED [ 98%]
 test_the_answer_path_queries_use_indexes PASSED [100%]
 
 coverage (unit + integration) 97%
-======================== 54 passed in 116.84s (0:01:56) ========================
-total elapsed: 305 s
+======================== 54 passed in 149.52s (0:02:29) ========================
+total elapsed: 358 s
