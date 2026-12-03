@@ -48,8 +48,9 @@ The appliance-manual slice has its own packages, which share the database and th
 |---|---|---|
 | Core | `domain/` (standard library only), `ports.py`, `ingest/`, `release/`, `answering/`, `docint/`, `auth/` | other core packages and the standard library; `docint/` and `auth/` open no network connection |
 | Adapters | `adapters/`, `retrieval/` | the core, the Neo4j driver, and for `adapters/auth/` PyJWT, keyring and HTTP to Keycloak |
-| Wiring | `wiring/`, `composition.py` | everything. `composition.py` is the only place that names a concrete adapter |
-| Entry points | `cli/` (`__init__.py`, `docs.py`, `ops.py`, `release.py`, `auth.py`, `requester.py`, `serve.py`), `api/`, `demo.py` | the wiring and the core |
+| Cross-cutting | `config.py`, `logging_config.py`, `telemetry.py`, `tls.py` | the standard library and their own libraries (OpenTelemetry, cryptography). The core reaches tracing only through the `RetrievalTracer` port, which the wiring fills with `Telemetry` |
+| Wiring | `wiring/`, `composition.py` | everything. `composition.py` is the only place that names a concrete adapter; registries such as `OCR_ENGINES` and `NAMED_JUDGES` name the choosable ones |
+| Entry points | `cli/` (`__init__.py`, `docs.py`, `ops.py`, `release.py`, `auth.py`, `requester.py`, `serve.py`), `api/` (including `metrics.py` behind `GET /metrics`), `demo.py` | the wiring and the core |
 
 Every external system sits behind a port: the database, the passage store, OCR, the malware scanner, the chart reader,
 the extraction model, the answer writer, the embedder, the re-ranker, the name detector, the community detector, the

@@ -563,6 +563,14 @@ driver or the composition root.
   `build_pipeline(validator=ContractValidator([*DEFAULT_RULES, rule]))`. Rows that break it are held with the reason.
 - **A new gate:** write a class with `name` and `run(release_id) -> CheckResult`, then pass a factory:
   `build_app(settings, extra_checks=[lambda build, dataset_dir: MyGate()])`. A failing blocking gate stops activation.
+- **A new faithfulness judge:** write a class with `name` and `supported(claim, evidence) -> bool`, register
+  `"myjudge": lambda settings: MyJudge()` in `NAMED_JUDGES` (`wiring/docint_qa.py`), then set `KG_JUDGE_MODEL=myjudge`.
+  The shared checks in `tests/contracts/judge_contract.py` are the ones the built-in judges pass.
+- **A new OCR engine:** implement `OcrEngine` (`name`, `available`, `read(png) -> list[OcrLine]`), add it to
+  `OCR_ENGINES` (`wiring/docint_ingest.py`) and its name to the accepted `KG_OCR` values in `config.py`. The
+  `KG_PAGE_VLM` page reader wraps any engine; `tests/contracts/ocr_engine_contract.py` checks both.
+- **Another tracer:** implement `RetrievalTracer` (`retrieval(top_k, mode)`, a context manager around one search) and
+  pass it to `SearchService`. The wiring passes `Telemetry`, so the search core never imports OpenTelemetry.
 - **A new domain:** the domain words live in `domain/` and `ontology.py`; the release, evidence and answering
   machinery does not depend on cooking.
 
