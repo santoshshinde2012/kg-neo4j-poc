@@ -41,6 +41,34 @@ def test_the_docs_index_links_every_page_in_docs() -> None:
     assert "flow/README.md" in linked
 
 
+def _linked_pages(page: Path) -> set[Path]:
+    text = re.sub(r"```.*?```", "", page.read_text(encoding="utf-8"), flags=re.DOTALL)
+    found = set()
+    for match in LINK.finditer(text):
+        file_part = match.group(1).partition("#")[0]
+        if file_part.endswith(".md") and not file_part.startswith(("http://", "https://")):
+            found.add((page.parent / file_part).resolve())
+    return found
+
+
+def test_every_page_under_docs_is_reachable_from_the_docs_index() -> None:
+    # pages in subfolders (flow/, research/) count too: each must be one or more links away from docs/README.md
+    seen = {(DOCS / "README.md").resolve()}
+    todo = list(seen)
+    while todo:
+        for target in _linked_pages(todo.pop()):
+            if target not in seen and target.is_relative_to(DOCS.resolve()) and target.exists():
+                seen.add(target)
+                todo.append(target)
+    pages = {p.resolve() for p in DOCS.rglob("*.md")}
+    unreachable = sorted(p.relative_to(DOCS.resolve()).as_posix() for p in pages - seen)
+    assert not unreachable, f"link these from docs/README.md or a page it links: {unreachable}"
+
+
+def test_the_readme_links_the_docs_index() -> None:
+    assert "docs/README.md" in (ROOT / "README.md").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("doc", MARKDOWN, ids=lambda p: p.relative_to(ROOT).as_posix())
 def test_every_relative_link_and_anchor_resolves(doc: Path) -> None:
     text = re.sub(r"```.*?```", "", doc.read_text(encoding="utf-8"), flags=re.DOTALL)
