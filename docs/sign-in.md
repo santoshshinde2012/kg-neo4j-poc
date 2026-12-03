@@ -42,7 +42,7 @@ Neo4j demo volume only; Keycloak data is kept until `./run.sh auth reset`.
 overwritten). It holds:
 
 - the groups `/procurement`, `/legal`, `/risk` and `/finance` with its child `/finance/ap`;
-- four demo users: `priya` (`/procurement`), `leo` (`/legal`), `ravi` (`/risk`) and `dana` (`/finance/ap`). Their
+- four demo users: `santosh` (`/procurement`), `leo` (`/legal`), `ravi` (`/risk`) and `dana` (`/finance/ap`). Their
   passwords in the file are made-up demo values for this local realm only;
 - the public client `kgpoc-cli`: the device code grant and the authorization code flow with PKCE (S256 required) on a
   `http://127.0.0.1` loopback redirect. The password grant is off. Its tokens carry a `groups` claim with full group

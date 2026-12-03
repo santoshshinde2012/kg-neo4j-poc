@@ -92,7 +92,7 @@ def test_the_sync_service_account_has_only_view_users() -> None:
 def test_the_demo_users_have_the_groups_the_docs_name() -> None:
     people = {u["username"]: u["groups"] for u in REALM["users"] if "groups" in u}
     assert people == {
-        "priya": ["/procurement"],
+        "santosh": ["/procurement"],
         "leo": ["/legal"],
         "ravi": ["/risk"],
         "dana": ["/finance/ap"],

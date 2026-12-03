@@ -49,9 +49,9 @@ def test_production_mode_publishes_the_realm_on_the_configured_hostname(prod: Th
 
 
 def test_a_real_token_from_production_mode_passes_every_check(prod: ThrowawayKeycloak) -> None:
-    token = prod.password_token("priya")["access_token"]
+    token = prod.password_token("santosh")["access_token"]
     who = _verifier(prod).verify(token)
-    assert (who.username, who.groups, who.issuer) == ("priya", frozenset({"/procurement"}), prod.issuer)
+    assert (who.username, who.groups, who.issuer) == ("santosh", frozenset({"/procurement"}), prod.issuer)
 
 
 def test_the_sync_account_reads_live_membership_from_production_mode(prod: ThrowawayKeycloak) -> None:

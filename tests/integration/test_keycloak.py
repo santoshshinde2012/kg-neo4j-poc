@@ -66,7 +66,7 @@ def test_a_real_token_is_accepted_with_the_group_paths(keycloak: ThrowawayKeyclo
 
 def test_real_tokens_that_fail_a_check_are_refused(keycloak: ThrowawayKeycloak) -> None:  # noqa: F811
     v = verifier_for(keycloak)
-    token = keycloak.password_token("priya")["access_token"]
+    token = keycloak.password_token("santosh")["access_token"]
     head, _body, sig = token.split(".")
     forged = base64.urlsafe_b64encode(json.dumps({**claims(token), "groups": ["/risk"]}).encode()).rstrip(b"=")
     with pytest.raises(TokenRejectedError, match="bad signature"):
@@ -79,14 +79,14 @@ def test_real_tokens_that_fail_a_check_are_refused(keycloak: ThrowawayKeycloak) 
     late = JwtVerifier(v._keys, issuer=keycloak.issuer, audience="kgpoc-api", clock=lambda: time.time() + 3600)
     with pytest.raises(TokenRejectedError, match="expired"):
         late.verify(token)
-    id_token = keycloak.password_token("priya")["id_token"]
+    id_token = keycloak.password_token("santosh")["id_token"]
     with pytest.raises(TokenRejectedError):
         v.verify(id_token)
 
 
 def test_the_realm_never_hands_out_a_token_for_a_password_on_the_cli_client(keycloak: ThrowawayKeycloak) -> None:  # noqa: F811
-    form = {"grant_type": "password", "client_id": "kgpoc-cli", "username": "priya"}
-    form["password"] = keycloak.passwords["priya"]
+    form = {"grant_type": "password", "client_id": "kgpoc-cli", "username": "santosh"}
+    form["password"] = keycloak.passwords["santosh"]
     reply = keycloak.http.post(f"{keycloak.issuer}/protocol/openid-connect/token", form)
     assert reply.status in (400, 401)
     assert reply.body.get("error") == "unauthorized_client"
@@ -133,8 +133,8 @@ def test_device_login_approved_in_a_browser(keycloak: ThrowawayKeycloak) -> None
 
 def test_the_sync_account_reads_memberships_and_can_change_nothing(keycloak: ThrowawayKeycloak) -> None:  # noqa: F811
     live = KeycloakMembership(keycloak.issuer, "kgpoc-sync", keycloak.sync_secret)
-    priya = verifier_for(keycloak).verify(keycloak.password_token("priya")["access_token"])
-    assert live.membership(priya).groups == {"/procurement"}
+    santosh = verifier_for(keycloak).verify(keycloak.password_token("santosh")["access_token"])
+    assert live.membership(santosh).groups == {"/procurement"}
     token = live._service_token()
     http = UrllibHttp()
     import urllib.error
@@ -153,7 +153,7 @@ def test_the_sync_account_reads_memberships_and_can_change_nothing(keycloak: Thr
         except urllib.error.HTTPError as err:
             return err.code
 
-    uid = keycloak.user_id("priya")
+    uid = keycloak.user_id("santosh")
     gid = keycloak.group_id("/risk")
     assert http.get(f"{keycloak.admin}/users/{uid}", headers={"Authorization": f"Bearer {token}"}).status == 200
     assert status("PUT", f"/users/{uid}", b'{"enabled": false}') == 403

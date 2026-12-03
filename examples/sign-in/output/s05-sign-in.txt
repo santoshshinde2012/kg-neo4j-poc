@@ -1,4 +1,4 @@
-priya: signed in with a device login, approved in the browser (the token is kept for this run only)
+santosh: signed in with a device login, approved in the browser (the token is kept for this run only)
 leo: signed in with a device login, approved in the browser (the token is kept for this run only)
 ravi: signed in with a device login, approved in the browser (the token is kept for this run only)
 dana: signed in with a device login, approved in the browser (the token is kept for this run only)

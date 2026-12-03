@@ -43,7 +43,7 @@ def test_a_valid_token_gives_the_user_and_the_group_paths(idp: FakeIssuer) -> No
 
 
 def test_an_ec_signed_token_is_accepted_when_the_key_set_has_the_ec_key(idp: FakeIssuer) -> None:
-    assert verifier(idp).verify(idp.token(kid="e1", alg="ES256")).username == "priya"
+    assert verifier(idp).verify(idp.token(kid="e1", alg="ES256")).username == "santosh"
 
 
 def test_a_token_signed_by_another_key_is_refused_as_a_bad_signature(idp: FakeIssuer) -> None:
@@ -53,7 +53,7 @@ def test_a_token_signed_by_another_key_is_refused_as_a_bad_signature(idp: FakeIs
 
 def test_a_token_with_a_changed_payload_is_refused(idp: FakeIssuer) -> None:
     header, _, sig = idp.token().split(".")
-    forged_body = idp.token(idp.claims("priya", ("/legal",))).split(".")[1]
+    forged_body = idp.token(idp.claims("santosh", ("/legal",))).split(".")[1]
     assert rejected(verifier(idp), f"{header}.{forged_body}.{sig}") == "bad signature"
 
 
@@ -105,7 +105,7 @@ def test_claims_that_fail_a_check_are_refused(idp: FakeIssuer, change: dict[str,
 def test_clock_skew_is_allowed_up_to_the_leeway_and_no_further(idp: FakeIssuer) -> None:
     token = idp.token()
     exp = json.loads(__import__("base64").urlsafe_b64decode(token.split(".")[1] + "==").decode())["exp"]
-    assert verifier(idp, leeway=30, clock=lambda: exp + 29).verify(token).username == "priya"
+    assert verifier(idp, leeway=30, clock=lambda: exp + 29).verify(token).username == "santosh"
     assert rejected(verifier(idp, leeway=30, clock=lambda: exp + 31), token) == "expired"
     assert rejected(verifier(idp, leeway=0, clock=lambda: exp + 1), token) == "expired"
 
@@ -178,7 +178,7 @@ def test_a_rotated_key_is_picked_up_and_unknown_ids_cannot_flood_the_provider() 
     server, clock = Server(idp), Clock()
     keys, v = keyset(server, clock), None
     v = verifier(keys)
-    assert v.verify(idp.token()).username == "priya"
+    assert v.verify(idp.token()).username == "santosh"
     new = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     idp.add_rsa("k2", new)
     del idp.keys["k1"]
@@ -189,7 +189,7 @@ def test_a_rotated_key_is_picked_up_and_unknown_ids_cannot_flood_the_provider() 
         keys.key_for("made-up")
     assert server.calls == 1
     clock.now += 31
-    assert v.verify(rotated).username == "priya"
+    assert v.verify(rotated).username == "santosh"
     assert server.calls == 2
     assert rejected(v, idp.token()) == "unknown signing key"  # the retired key is gone
 

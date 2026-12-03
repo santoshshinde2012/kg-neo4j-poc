@@ -54,7 +54,7 @@ def sees_risk(app: App, user: str, path: str) -> bool:
 
 
 def test_a_rights_change_at_the_source_applies_to_the_next_question(app: App, source: Path) -> None:
-    assert sees_risk(app, "priya", "/procurement")
+    assert sees_risk(app, "santosh", "/procurement")
     assert not sees_risk(app, "leo", "/legal")
     set_rules(source, "vendor-risk-register.md", ["group:risk", "group:legal"])
     result = app.docint.ops.acl.refresh(source, actor="santosh")
@@ -62,7 +62,7 @@ def test_a_rights_change_at_the_source_applies_to_the_next_question(app: App, so
     change = result.changes[0]
     assert change.added == ("group:legal",)
     assert change.removed == ("group:procurement",)
-    assert not sees_risk(app, "priya", "/procurement")  # no re-ingest, no restart
+    assert not sees_risk(app, "santosh", "/procurement")  # no re-ingest, no restart
     assert sees_risk(app, "leo", "/legal")
     assert sees_risk(app, "ravi", "/risk")
     events = app.docint.ops.auditor.events("acl_change")
@@ -78,7 +78,7 @@ def test_a_dry_run_shows_the_change_and_changes_nothing(app: App, source: Path) 
     result = app.docint.ops.acl.refresh(source, dry_run=True)
     assert len(result.changes) == 1
     assert "would update VENDOR-RISKS@1" in render(result)
-    assert sees_risk(app, "priya", "/procurement")
+    assert sees_risk(app, "santosh", "/procurement")
     assert app.docint.ops.auditor.events("acl_change") == []
 
 
@@ -149,6 +149,6 @@ def test_check_reports_drift_with_status_1_and_changes_nothing(
     out = capsys.readouterr().out
     assert "would update VENDOR-RISKS@1" in out
     assert "drift: 1 stored document(s) differ from the source" in out
-    assert sees_risk(app, "priya", "/procurement")  # nothing was applied
+    assert sees_risk(app, "santosh", "/procurement")  # nothing was applied
     assert not sees_risk(app, "leo", "/legal")
     assert app.docint.ops.auditor.events("acl_change") == []

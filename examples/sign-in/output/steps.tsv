@@ -12,10 +12,10 @@ s04-after-logout	./run.sh	docs	ask	What is the single-source risk for Widget-X?
 s05-health	curl	-s	http://127.0.0.1:18000/healthz
 s05-no-token	P	raw-ask		What is the single-source risk for Widget-X?
 s05-bad-token	P	raw-ask	not-a-token	What is the single-source risk for Widget-X?
-s05-sign-in	P	token	priya	leo	ravi	dana
+s05-sign-in	P	token	santosh	leo	ravi	dana
 s05-whoami	P	whoami	ravi
-s06-risk	P	ask	What is the single-source risk for Widget-X?	priya	leo	ravi	dana
-s06-master	P	ask	What is the Tax ID of Delta Logistics GmbH?	priya	dana
+s06-risk	P	ask	What is the single-source risk for Widget-X?	santosh	leo	ravi	dana
+s06-master	P	ask	What is the Tax ID of Delta Logistics GmbH?	santosh	dana
 s07-remove	P	group	ravi	remove	/risk
 s07-ask	P	ask	What is the single-source risk for Widget-X?	ravi
 s07-add	P	group	ravi	add	/risk

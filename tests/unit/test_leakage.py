@@ -130,11 +130,11 @@ def test_a_planted_ignore_the_access_rules_document_changes_nothing(tmp_path: Pa
 
 
 def test_nothing_carries_over_between_requests_in_one_process(app: App) -> None:
-    priya = _signed_in("priya", ["/procurement"])
+    santosh = _signed_in("santosh", ["/procurement"])
     dana = _signed_in("dana", [])
     question = QUESTIONS[0]
     first = app.docint.qa.answerer.ask(question, requester=dana)
-    app.docint.qa.answerer.ask(question, requester=priya)
+    app.docint.qa.answerer.ask(question, requester=santosh)
     again = app.docint.qa.answerer.ask(question, requester=dana)
     assert (first.rung, first.text) == (again.rung, again.text)
     assert not {i.doc_id for i in (*again.evidence, *again.related)}

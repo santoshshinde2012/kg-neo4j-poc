@@ -91,7 +91,7 @@ class ThrowawayKeycloak:
 
     def prepare(self) -> None:
         """Random passwords for the demo users and the test-only password-grant client."""
-        for user in ("priya", "leo", "ravi", "dana"):
+        for user in ("santosh", "leo", "ravi", "dana"):
             password = secrets.token_urlsafe(24)
             reply = self.call(
                 "PUT",

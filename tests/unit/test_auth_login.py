@@ -45,7 +45,7 @@ ENDPOINTS = {
 class FakeKeycloak:
     """Answers the OIDC endpoints the way Keycloak does, for one user."""
 
-    def __init__(self, idp: FakeIssuer, user: str = "priya", groups: tuple[str, ...] = ("/procurement",)) -> None:
+    def __init__(self, idp: FakeIssuer, user: str = "santosh", groups: tuple[str, ...] = ("/procurement",)) -> None:
         self.idp, self.user, self.groups = idp, user, groups
         self.pending = 2  # polls answered with authorization_pending before approval
         self.slow_down_once = True
