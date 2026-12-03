@@ -4,13 +4,22 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
 from kg_poc.adapters.clock import FixedClock
 from kg_poc.composition import PASSAGE_STORES, App, build_app
 from kg_poc.config import Settings
+from kg_poc.docint.memory_store import InMemoryDocStore
+from kg_poc.docint.ocr.ports import OcrLine
+from kg_poc.docint.search.embedding import HashingChunkEmbedder
+from kg_poc.docint.search.indexing import ChunkIndexer
+from kg_poc.docint.search.memory_index import InMemoryChunkIndex
+from kg_poc.docint.search.retrievers import KeywordRetriever
+from kg_poc.docint.search.service import SearchService
 from kg_poc.domain.answers import AnswerStatus
 from kg_poc.domain.extraction import InstructionDraft, TableFragment
 from kg_poc.domain.model import Manual, Page
@@ -23,7 +32,12 @@ from kg_poc.ingest.validate import DEFAULT_RULES, ContractValidator
 from kg_poc.ports import DocumentReader
 from kg_poc.retrieval.memory_store import FilePassageStore, InMemoryPassageStore
 from kg_poc.retrieval.scoring import EmbeddingScorer, HashingEmbedder, KeywordScorer
+from kg_poc.wiring.docint_ingest import OCR_ENGINES, ocr_for
+from kg_poc.wiring.docint_qa import NAMED_JUDGES, judge_for
 from kg_poc.wiring.v1 import build_pipeline
+from tests.contracts.docstore_contract import sample_build
+from tests.contracts.judge_contract import check_judge_contract
+from tests.contracts.ocr_engine_contract import check_ocr_engine_contract
 from tests.helpers import V1
 
 WHICH = "Which appliances can cook Chicken wings in Convection mode?"
@@ -154,3 +168,61 @@ def test_a_new_gate_is_one_factory_and_a_failing_one_blocks_activation() -> None
         assert names[-1] == "always-failing"
         assert not result.activated
         assert app.registry.active() is None
+
+
+class QuoteJudge:
+    """A stand-in for a hosted judge: supported when the claim is quoted from the evidence."""
+
+    name = "quote"
+
+    def supported(self, claim: str, evidence: Sequence[str]) -> bool:
+        return any(claim.rstrip(".") in text for text in evidence)
+
+
+def test_a_new_faithfulness_judge_is_one_registry_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(NAMED_JUDGES, "quote", lambda _settings: QuoteJudge())
+    judge = judge_for(Settings(judge_model="quote"))
+    assert isinstance(judge, QuoteJudge)
+    check_judge_contract(judge)  # the same checks the built-in judges pass
+
+
+class LinesOcr:
+    """A stand-in for a cloud OCR service."""
+
+    name = "lines"
+
+    def available(self) -> bool:
+        return True
+
+    def read(self, png: bytes) -> list[OcrLine]:  # noqa: ARG002 - the port's signature
+        return [OcrLine("Orion Ltd supplies Sensor-Y", 0.95, (0.1, 0.1, 0.6, 0.15))]
+
+
+def test_a_new_ocr_engine_is_one_registry_entry_and_keeps_the_contract(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(OCR_ENGINES, "lines", LinesOcr)
+    engine = ocr_for(Settings(ocr_engine=cast("Any", "lines")))  # a real engine also adds its name to KG_OCR's values
+    assert isinstance(engine, LinesOcr)
+    assert check_ocr_engine_contract(engine, b"png")
+    # the vision page reader wraps any engine, and keeps the same contract
+    wrapped = ocr_for(Settings(ocr_engine=cast("Any", "lines"), page_vlm="vlm"))
+    assert wrapped.name == "vlm:vlm+lines"
+
+
+class CountingTracer:
+    def __init__(self) -> None:
+        self.searches: list[tuple[int, str]] = []
+
+    def retrieval(self, top_k: int, mode: str) -> AbstractContextManager[None]:
+        self.searches.append((top_k, mode))
+        return nullcontext()
+
+
+def test_a_new_tracer_is_passed_to_the_search_service() -> None:
+    docs = InMemoryDocStore()
+    docs.write(sample_build())
+    index = InMemoryChunkIndex(docs)
+    ChunkIndexer(docs, index, HashingChunkEmbedder()).index_all()
+    tracer = CountingTracer()
+    service = SearchService(docs, {"keyword": KeywordRetriever(index)}, "keyword", tracer)
+    assert service.search("notice period", limit=3)
+    assert tracer.searches == [(3, "keyword")]

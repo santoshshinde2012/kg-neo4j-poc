@@ -20,9 +20,13 @@ from opentelemetry.trace import SpanKind, StatusCode
 from kg_poc import telemetry
 from kg_poc.adapters.docint import ollama_http
 from kg_poc.config import ConfigError, Settings
+from kg_poc.docint.memory_store import InMemoryDocStore
+from kg_poc.docint.search.memory_index import InMemoryChunkIndex
 from kg_poc.docint.search.model import Hit, SearchFilter
 from kg_poc.docint.search.service import SearchService
 from kg_poc.telemetry import Telemetry
+from kg_poc.wiring import docint_search
+from kg_poc.wiring.docint_models import offline_kit
 from tests.contracts.docstore_contract import sample_build
 
 QUESTION = "Who supplies Sensor-Y to the secret project?"
@@ -219,3 +223,19 @@ def test_otlp_without_the_exporter_stays_off(monkeypatch: pytest.MonkeyPatch, ca
 def test_the_otlp_exporter_is_built_when_installed() -> None:
     pytest.importorskip("opentelemetry.exporter.otlp.proto.http.trace_exporter")
     assert type(telemetry._otlp_span_exporter()).__name__ == "OTLPSpanExporter"
+
+
+def test_the_wiring_gives_the_search_service_its_telemetry(recorder: Recorder, monkeypatch: pytest.MonkeyPatch) -> None:
+    # the search core only knows the RetrievalTracer port; the wiring passes the real Telemetry
+    monkeypatch.setattr(docint_search, "Telemetry", lambda: recorder.telemetry)
+    docs = InMemoryDocStore()
+    docs.write(sample_build())
+    services = docint_search.build_search_services(docs, InMemoryChunkIndex(docs), offline_kit(Settings()))
+    services.service.search(QUESTION, mode="keyword", limit=2)
+    assert [s.name for s in recorder.spans.get_finished_spans()] == ["retrieval"]
+
+
+def test_a_search_service_with_no_tracer_records_nothing(recorder: Recorder) -> None:
+    service = SearchService(_Docs(), {"keyword": _Retriever()}, "keyword")  # type: ignore[arg-type]
+    service.search(QUESTION)
+    assert recorder.spans.get_finished_spans() == ()
