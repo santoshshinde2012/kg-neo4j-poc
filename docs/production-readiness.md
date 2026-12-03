@@ -122,3 +122,37 @@ means a deployment must add it; **separate task** means it is planned work outsi
 - The Neo4j container starts as an unprivileged user from the first process, not only after the entrypoint drops privileges.
 - `scripts/restore_drill.sh` and its recorded run: backup and restore were documented and tested with a fake Docker; now a real round trip is on record.
 - The runtime dependency `pillow` has an upper bound.
+
+## Best-practice audit (December 2026)
+
+A pass over the repository against the sources below. **present** was already there; **fixed** was added in this
+audit; **partial** and **not applicable** give the reason.
+
+| Practice | Source | Status | Detail |
+|---|---|---|---|
+| Locked, reproducible dependencies | [uv locking](https://docs.astral.sh/uv/concepts/projects/sync/) | present | `uv.lock` with hashes, `uv lock --check` in `./run.sh check`, `--locked` everywhere |
+| Bounded build backend and optional extras | [PyPA pyproject guide](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/) | fixed | `hatchling` and the `models` group have upper bounds |
+| Typed public API and docstrings | [mypy strict](https://mypy.readthedocs.io/en/stable/command_line.html#cmdoption-mypy-strict) | present | mypy strict, `py.typed`, ruff `D` with the Google style |
+| Wider lint rules | [ruff rules](https://docs.astral.sh/ruff/rules/) | fixed | adds blind except, pathlib, timezone, logging, async, FastAPI, commented-out code, builtins shadowing and others; `PERF` left out because its hits are style only |
+| Strict test runner | [pytest strict mode](https://docs.pytest.org/en/stable/reference/reference.html#confval-strict) | fixed | `strict = true` and warnings are errors; this found duplicate test ids and two unclosed test servers |
+| Coverage floor in the tool itself | [coverage.py fail_under](https://coverage.readthedocs.io/en/latest/config.html#report-fail-under) | fixed | `fail_under = 95`, so a plain `pytest` run fails below the floor too |
+| Software bill of materials | [uv export](https://docs.astral.sh/uv/reference/cli/#uv-export) | fixed | `./run.sh sbom`, CycloneDX 1.5 from the lock file, no network |
+| Local pre-commit hooks | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks) | fixed | private keys, large files, merge markers, case clashes, YAML, TOML, JSON and line endings; revisions pinned by commit |
+| Editor and line-ending settings | [EditorConfig](https://editorconfig.org/), [gitattributes](https://git-scm.com/docs/gitattributes) | fixed | `.editorconfig` and `.gitattributes` (LF, binary types, generated files) |
+| Community health files | [GitHub community health files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file) | present | license, security policy, contributing guide, code of conduct, citation, issue and pull request templates; a test keeps them |
+| No secrets in git | [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) | fixed | a test scans tracked files for keys and tokens and keeps `.env.example` secret values empty |
+| Configuration in the environment | [Twelve-Factor config](https://12factor.net/config) | present | `KG_*` settings validated at start, `.env` ignored by git |
+| Structured logs without secrets | [OWASP Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) | present | JSON lines with request ids; secrets never logged |
+| Authentication and token checks | [OWASP API Top 10 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/), [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) | present | algorithm allow list, `kid`, `typ`, issuer, audience, expiry and subject required |
+| OAuth flows | [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700), [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) | present | PKCE S256, loopback redirect, no implicit or password grant, refresh token rotation |
+| Issuer in the login answer | [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207) | fixed | the `iss` parameter is checked when the server says it sends one |
+| Sender-constrained tokens | [RFC 9449 DPoP](https://www.rfc-editor.org/rfc/rfc9449) | not applicable | bearer tokens on loopback in a proof of concept; a deployment with remote clients should add DPoP or mTLS |
+| Resource limits on the API | [OWASP API4:2023](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/) | present | rate limits per user and per failed token, body size limit, concurrency limit, request timeout |
+| Security response headers | [OWASP REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | fixed | adds `Content-Security-Policy`, `X-Frame-Options` and, over HTTPS, `Strict-Transport-Security` |
+| CORS | [OWASP REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) | not applicable | no browser clients, so no CORS headers are sent and browsers deny cross-origin calls |
+| Graceful shutdown | [uvicorn settings](https://uvicorn.dev/settings/) | fixed | open requests get 10 seconds to finish on stop |
+| Neo4j hardening | [Neo4j security checklist](https://neo4j.com/docs/operations-manual/current/security/checklist/) | fixed | `LOAD CSV` from server files refused; procedures allow-listed, auth on, parameterized Cypher, transaction limits were already there |
+| Container hardening | [OWASP Docker Security](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html) | partial | every capability dropped for Neo4j, Keycloak and Jaeger; Jaeger read-only; PostgreSQL keeps its capabilities and Neo4j and Keycloak keep a writable root filesystem because their start scripts need them |
+| Signed images and attestations | [OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) | not applicable | no registry or hosted pipeline; images are pinned by digest |
+| Branch protection, code review and signed releases | [OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) | not applicable | repository settings for a team; one maintainer and no releases here |
+| Fuzzing | [OpenSSF Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md) | partial | the parsers have red-team and malformed-input tests but no fuzzer |
