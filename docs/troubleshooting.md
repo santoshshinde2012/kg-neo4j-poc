@@ -105,6 +105,7 @@ so in its warning.
 | No spans in Jaeger | Start it with `docker compose --profile observability up -d jaeger`, set `KG_OTEL=otlp`, and open http://127.0.0.1:16686. Spans are sent in batches, so wait a few seconds after the command ends. Metrics are not sent to Jaeger; read them from `GET /metrics` |
 | `is not a file (make one with ./run.sh tls-certs)` | `NEO4J_CA_FILE`, `KG_API_TLS_CERT` or `KG_API_TLS_KEY` points at a missing file. Run `./run.sh tls-certs` (it writes to `.state/tls`), or fix the path |
 | `NEO4J_CA_FILE needs NEO4J_URI with bolt:// or neo4j://` | The driver turns encryption on itself when a CA file is given, so it refuses the `+s` and `+ssc` schemes with it. Use `bolt://localhost:17687` with `NEO4J_CA_FILE` |
+| `auth-prod serves HTTPS and needs a certificate` or `KG_OIDC_CA_FILE ... is not a file` | Run `./run.sh auth init`: it writes the local CA and certificate to `.state/keycloak-tls`. A certificate check failure some weeks later means the 90 days are over: delete `.state/keycloak-tls`, run `./run.sh auth init`, then `./run.sh auth down` and `./run.sh auth up` |
 | `KG_API_TLS_CERT and KG_API_TLS_KEY go together` | Set both to serve the API over HTTPS, or neither for plain HTTP on 127.0.0.1 |
 | Neo4j stops answering, or the driver reports a certificate check failure, some weeks after TLS worked | The local certificates last 90 days. Run `./run.sh tls-certs` again and restart Neo4j with the TLS overlay. A certificate made for another host name also fails the check: the local one covers `localhost` and 127.0.0.1 only |
 

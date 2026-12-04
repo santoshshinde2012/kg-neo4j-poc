@@ -11,6 +11,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   by digest, no capabilities), failing on HIGH or CRITICAL findings that have a fix. `deploy/scan/trivyignore.yaml`
   accepts the 42 findings in today's pinned images, each with the fixing version and an expiry of 2027-01-04. A
   separate gate (it needs the network), not part of `verify` or CI.
+- HTTPS for the `auth-prod` profile: `./run.sh auth init` makes a local CA and a certificate in `.state/keycloak-tls`
+  (ignored by git), Keycloak serves HTTPS only, and the app checks the https issuer against `KG_OIDC_CA_FILE`. The
+  integration test runs a throwaway copy with its own CA and checks HTTPS, the CA bundle and that plain HTTP is not
+  served. `auth-dev` stays plain HTTP and is labeled development only.
 
 ### Fixed
 

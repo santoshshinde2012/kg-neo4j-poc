@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import ssl
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any
@@ -29,7 +30,11 @@ class ThrowawayKeycloak:
     admin_password: str = field(repr=False)
     sync_secret: str = field(repr=False)
     passwords: dict[str, str] = field(default_factory=dict, repr=False)
-    http: UrllibHttp = field(default_factory=lambda: UrllibHttp(timeout=15))
+    ca_file: str | None = None  # the local CA of an https server (the auth-prod copy)
+    http: UrllibHttp = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.http = UrllibHttp(timeout=15, ca_file=self.ca_file)
 
     @property
     def issuer(self) -> str:
@@ -64,7 +69,8 @@ class ThrowawayKeycloak:
             headers={"Authorization": f"Bearer {self._admin_token()}", "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310
+            context = ssl.create_default_context(cafile=self.ca_file) if self.ca_file else None
+            with urllib.request.urlopen(request, timeout=15, context=context) as response:  # noqa: S310
                 raw = response.read().strip()
                 parsed = json.loads(raw) if raw else {}
                 return Reply(response.status, parsed if isinstance(parsed, dict) else {"items": parsed})

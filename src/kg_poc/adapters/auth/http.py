@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -35,11 +36,16 @@ class Http(Protocol):
 
 
 class UrllibHttp:
-    """``Http`` on the standard library. Every call has a timeout; OSError is raised when nothing answers."""
+    """``Http`` on the standard library. Every call has a timeout; OSError is raised when nothing answers.
 
-    def __init__(self, timeout: float = 10.0) -> None:
+    ``ca_file`` is a PEM bundle that https certificates are checked against instead of the system trust store, for an
+    issuer with a local certificate authority (the auth-prod profile). The host name is always checked.
+    """
+
+    def __init__(self, timeout: float = 10.0, ca_file: str | None = None) -> None:
         """Create the client."""
         self._timeout = timeout
+        self._context = ssl.create_default_context(cafile=ca_file) if ca_file else None
 
     def get(self, url: str, *, headers: Mapping[str, str] | None = None) -> Reply:
         """GET a URL."""
@@ -57,7 +63,7 @@ class UrllibHttp:
 
     def _send(self, request: urllib.request.Request) -> Reply:
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310 - URLs are checked
+            with urllib.request.urlopen(request, timeout=self._timeout, context=self._context) as response:  # noqa: S310
                 return Reply(response.status, _json(response.read(MAX_BODY_BYTES)))
         except urllib.error.HTTPError as err:
             with err:

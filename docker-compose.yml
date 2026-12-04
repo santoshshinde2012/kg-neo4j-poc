@@ -55,8 +55,10 @@ x-neo4j: &neo4j
 # Keycloak (sign-in, users and groups) for the access rules. Opt-in through profiles, so `./run.sh up` still starts
 # only Neo4j. Image versions are pinned by digest (multi-architecture indexes of keycloak 26.8.2 and postgres
 # 18.7-trixie). Secrets come only from .env or the shell (see .env.example); none is written in this file.
-#   auth-dev   : keycloak in development mode, realm imported on first start, data in the keycloak-dev-data volume
-#   auth-prod  : keycloak in production mode on PostgreSQL (keycloak-db), started only after the database is healthy
+#   auth-dev   : keycloak in development mode over plain HTTP (development on this machine only), realm imported on
+#                first start, data in the keycloak-dev-data volume
+#   auth-prod  : keycloak in production mode on PostgreSQL (keycloak-db), started only after the database is healthy,
+#                HTTPS only with the local CA certificate of ./run.sh auth init
 #   auth-test  : a throwaway keycloak for integration tests, run under its own project name and port by run.sh
 x-keycloak: &keycloak
   image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
@@ -169,8 +171,18 @@ services:
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
       KC_HOSTNAME_STRICT: "true"
+      # HTTPS only, with the certificate from ./run.sh auth init (a local CA in .state/keycloak-tls, ignored by git).
+      # The management port (health, inside the container only) stays plain HTTP for the health check.
+      KC_HOSTNAME: https://127.0.0.1:${KEYCLOAK_PORT:-18080}
+      KC_HTTP_ENABLED: "false"
+      KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/conf/tls/server.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/conf/tls/server.key
+      KC_HTTP_MANAGEMENT_SCHEME: http
     ports:
-      - "127.0.0.1:${KEYCLOAK_PORT:-18080}:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT:-18080}:8443"
+    volumes:
+      - ./deploy/keycloak/kgpoc-realm.json:/opt/keycloak/data/import/kgpoc-realm.json:ro
+      - ${KEYCLOAK_TLS_DIR:-./.state/keycloak-tls}:/opt/keycloak/conf/tls:ro
     depends_on:
       keycloak-db:
         condition: service_healthy

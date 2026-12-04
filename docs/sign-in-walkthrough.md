@@ -55,7 +55,7 @@ issuer: http://127.0.0.1:18080/realms/kgpoc
 
 Not applicable: Keycloak keeps its users and groups in its own store; nothing is written to Neo4j.
 
-**Limits.** This is the development profile on one machine (http on 127.0.0.1). The production profile runs Keycloak on PostgreSQL and needs https in front of it; see [sign-in.md](sign-in.md#run-keycloak-with-docker-compose).
+**Limits.** This is the development profile on one machine (http on 127.0.0.1). The production profile runs Keycloak on PostgreSQL over HTTPS with a local CA; see [sign-in.md](sign-in.md#https-for-auth-prod).
 
 ## Step 2: Load the documents
 

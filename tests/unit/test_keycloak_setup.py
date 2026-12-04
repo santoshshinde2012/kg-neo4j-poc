@@ -119,6 +119,26 @@ def test_the_production_profile_runs_production_mode_on_a_private_postgres() -> 
     assert re.search(r"depends_on:\s+keycloak-db:\s+condition: service_healthy", kc)
 
 
+def test_the_production_profile_serves_https_only_with_the_local_ca_certificate() -> None:
+    kc, dev = _service("keycloak-prod"), _service("keycloak-dev")
+    for setting in (
+        'KC_HTTP_ENABLED: "false"',
+        "KC_HOSTNAME: https://127.0.0.1:${KEYCLOAK_PORT:-18080}",
+        "KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/conf/tls/server.crt",
+        "KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/conf/tls/server.key",
+        "KC_HTTP_MANAGEMENT_SCHEME: http",
+        '- "127.0.0.1:${KEYCLOAK_PORT:-18080}:8443"',
+        "- ${KEYCLOAK_TLS_DIR:-./.state/keycloak-tls}:/opt/keycloak/conf/tls:ro",
+    ):
+        assert setting in kc, setting
+    assert ":8080" not in kc
+    assert "start-dev" in dev, "auth-dev stays plain HTTP, for development only"
+    assert ".state/" in (ROOT / ".gitignore").read_text(encoding="utf-8").split(), "the certificates stay out of git"
+    assert 'KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-https://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"' in RUN
+    assert 'KG_OIDC_CA_FILE="${KG_OIDC_CA_FILE:-${KEYCLOAK_TLS_DIR}/ca.crt}"' in RUN
+    assert "python -m kg_poc.tls" in RUN.split("auth_init() {", 1)[1].split("\n}", 1)[0]
+
+
 def test_the_production_profile_needs_its_database_password_before_it_starts() -> None:
     assert (
         '[ "$(auth_profile)" = prod ] && [ -z "${KEYCLOAK_DB_PASSWORD:-}" ] && missing+=(KEYCLOAK_DB_PASSWORD)' in RUN
@@ -138,7 +158,11 @@ def test_the_integration_run_tests_a_throwaway_copy_of_the_production_profile() 
         assert f'{name}="$KEYCLOAK_PROD_TEST_' in env, name
     integration = RUN.split("  integration)\n", 1)[1].split("\n    ;;", 1)[0]
     assert "trap 'auth_test_down; auth_prod_test_down' EXIT" in integration
-    assert 'wait_for_realm "$KEYCLOAK_PROD_TEST_URL"' in integration
+    assert 'wait_for_realm "$KEYCLOAK_PROD_TEST_URL" 150 "$KEYCLOAK_PROD_TEST_CA"' in integration
+    assert 'KEYCLOAK_PROD_TEST_URL="https://127.0.0.1:' in integration
+    assert 'KEYCLOAK_TLS_DIR="$AUTH_PROD_TEST_TLS_DIR"' in env
+    assert "python -m kg_poc.tls" in start
+    assert 'rm -rf "$AUTH_PROD_TEST_TLS_DIR"' in down
 
 
 def test_jaeger_is_opt_in_and_bound_to_loopback() -> None:

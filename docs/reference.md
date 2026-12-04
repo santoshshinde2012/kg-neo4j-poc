@@ -413,13 +413,14 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers). At least 8 characters; the default is refused for any Neo4j that is not on this machine |
 | `NEO4J_CA_FILE` | empty | a CA certificate: Bolt is encrypted and the server certificate checked against it |
 | `NEO4J_CONNECT_TIMEOUT` / `NEO4J_CONNECT_RETRIES` / `NEO4J_RETRY_SECONDS` | `10` / `3` / `15` | seconds to open a connection, start-up attempts with backoff, seconds a transaction is retried after a transient error |
-| `KG_AUTH_PROFILE` | `dev` | which Keycloak setup `./run.sh auth` uses: `dev` (development mode) or `prod` (production mode on PostgreSQL) |
+| `KG_AUTH_PROFILE` | `dev` | which Keycloak setup `./run.sh auth` uses: `dev` (development mode, plain HTTP, this machine only) or `prod` (production mode on PostgreSQL, HTTPS with a local CA) |
 | `KEYCLOAK_PORT` / `KEYCLOAK_TEST_PORT` / `KEYCLOAK_PROD_TEST_PORT` | `18080` / `18081` / `18082` | host ports of Keycloak, of the throwaway `keycloak-test` and of the throwaway `auth-prod` copy, bound to 127.0.0.1 |
 | `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` | `kgpoc-admin` / empty | the bootstrap administrator of Keycloak; `./run.sh auth init` writes a random password to `.env` |
 | `KG_SYNC_CLIENT_SECRET` | empty | the secret of the `kgpoc-sync` service account; `./run.sh auth init` writes a random value |
 | `KEYCLOAK_DB_PASSWORD` | empty | PostgreSQL password of the `auth-prod` profile; `./run.sh auth init` writes a random value |
 | `KEYCLOAK_LOG_LEVEL` | `info` | Keycloak server log level |
 | `KG_OIDC_ISSUER` / `KG_OIDC_CLIENT` / `KG_OIDC_AUDIENCE` | the local realm / `kgpoc-cli` / `kgpoc-api` | the realm whose tokens are accepted, the login client, and the audience a token must name |
+| `KG_OIDC_CA_FILE` / `KEYCLOAK_TLS_DIR` | empty (`.state/keycloak-tls/ca.crt` with `KG_AUTH_PROFILE=prod`) / `./.state/keycloak-tls` | the CA bundle the https issuer is checked against, and the folder of the local CA and certificate that `./run.sh auth init` writes for `auth-prod` |
 | `KG_LOG_LEVEL` / `KG_LOG_FORMAT` | `WARNING` / `text` | stderr logs: `DEBUG`, `INFO`, `WARNING`, `ERROR`; `text` or `json` (the CLI also takes `--log-level`) |
 | `KG_READ_GUARD` | `process` | how document readers run: `process` (a child process with a time and CPU limit, so one bad file fails alone) or `direct` |
 | `KG_OCR` | `auto` | text from scans and pictures: `auto` picks Apple Vision on a Mac, else Tesseract, else none; or name `tesseract`, `apple-vision` (macOS) or `none` |
