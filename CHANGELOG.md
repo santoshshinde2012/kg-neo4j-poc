@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-04
+
 ### Added
 
 - Saved `docs ask-eval` and `docs answer-baseline` runs in `results/eval/` for the sample and one-PDF corpora, linked
