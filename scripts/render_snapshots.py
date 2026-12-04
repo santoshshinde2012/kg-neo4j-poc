@@ -21,8 +21,8 @@ from visuals.canvas import Canvas
 from visuals.theme import DARK
 
 ROOT = Path(__file__).resolve().parent.parent
-# The last line of a pytest run, with or without deselected tests: "1286 passed, 4 deselected in 71.32s".
-PYTEST_RESULT = re.compile(r"\d+ passed(?:, \d+ deselected)? in ")
+# The last line of a pytest run, with or without deselected or skipped tests: "1286 passed, 4 deselected in 71.32s".
+PYTEST_RESULT = re.compile(r"\d+ passed(?:, \d+ (?:deselected|skipped))* in ")
 RESULTS = ROOT / "results"
 WALK = RESULTS / "walkthrough"
 OUT = ROOT / "docs" / "images"
@@ -170,10 +170,11 @@ def test_summary_lines(elapsed: int) -> list[str]:
             continue
         if line.startswith("...."):
             continue  # unit-test dots; the summary line below is enough
-        if line.startswith("tests/") and " PASSED" in line:
-            name, _, rest = line.rpartition(" PASSED")
+        if line.startswith("tests/") and (" PASSED" in line or " SKIPPED" in line):
+            word = " PASSED" if " PASSED" in line else " SKIPPED"
+            name, _, rest = line.partition(word)
             short = name.rsplit("::", 1)[-1]
-            keep.append(f"{short} PASSED{rest}")
+            keep.append(f"{short}{word}{rest}")
             continue
         keep.append(line)
     # drop trailing blanks
@@ -347,7 +348,12 @@ def main() -> None:
     tests = [
         re.sub(r"=+", "", line).strip() if line.startswith("=") else line
         for line in test_summary_lines(elapsed_s)
-        if " PASSED" not in line and "test session starts" not in line and line.strip()
+        if " PASSED" not in line
+        and " SKIPPED" not in line
+        and "SKIPPED [" not in line
+        and "short test summary info" not in line
+        and "test session starts" not in line
+        and line.strip()
     ]
     written = terminal(tests, "test-summary", "./run.sh test", 76)
     written += terminal(release_terminal(), "ask-output", "./run.sh ask", 112)

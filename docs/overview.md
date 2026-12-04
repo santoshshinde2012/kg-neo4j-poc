@@ -270,7 +270,7 @@ The whole release story in one picture: the first release goes live, a bad build
 - R0003 (v2): all 6 gates PASS, activated; Home Oven 600 convection is 190 °C
 - Rollback restored R0001 (was R0003) and the 200 °C answer
 - Ingest of v1: 3 manuals read, 1 unsupported PNG, 3 rows held, 1 catalog/manual name warning
-- Tests: 1623 unit and docs in 95 s and 54 integration in 150 s, 348 s for the whole `./run.sh verify` on a busy machine; coverage 95% (unit) and 97% (with integration); ruff clean on 424 files and mypy strict on 423
+- Tests: 1646 unit and docs in 91 s and 59 integration in 116 s (5 opt-in Ollama tests skipped), 390 s for the whole `./run.sh verify` on a busy machine; coverage 95% (unit) and 97% (with integration); ruff clean on 430 files and mypy strict on 429
 
 ### Release gates
 
@@ -322,7 +322,7 @@ The whole release story in one picture: the first release goes live, a bad build
 | R0003 v2 | All 6 PASS, activated (previous: R0001). Home Oven 600 convection is 190 °C. MAN-600@3 sha256 `b5f3ce933c2e` |
 | Rollback | `active release: R0001 (was R0003)`. Home Oven 600 convection is 200 °C again |
 | Offline demo | Exit 0, empty stderr, same walkthrough on in-memory adapters |
-| Quality gates | `ruff check` all passed; `ruff format --check` 424 files already formatted; `mypy --strict` no issues in 423 source files; 1623 unit and docs passed in 95 s; 54 integration passed in 150 s; coverage 95% (unit) and 97% (unit plus integration); total elapsed 358 s |
+| Quality gates | `ruff check` all passed; `ruff format --check` 430 files already formatted; `mypy --strict` no issues in 429 source files; 1646 unit and docs passed in 91 s; 59 integration passed in 116 s (5 opt-in Ollama tests skipped); coverage 95% (unit) and 97% (unit plus integration); total elapsed 317 s |
 
 </details>
 
