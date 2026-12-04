@@ -878,7 +878,9 @@ USE = [
         (
             "The default writer and router are rule-based. A question phrased with words the page does not use can "
             "decline even when the page has the answer: that is the checker being strict.",
-            "A real language model writer is possible (`KG_ANSWER_MODEL`) but is tested with a fake post only.",
+            "A real language model writer is possible (`KG_ANSWER_MODEL`). It is tested with a fake post in the unit "
+            "tests and with a real small model (`llama3.2:3b`) in the opt-in `./run.sh ollama-test` "
+            "([answers](../../answers.md#real-ollama-tests)).",
         ),
         ("src/kg_poc/docint/qa/service.py", "src/kg_poc/docint/qa/policy.py"),
         ("tests/unit/test_docint_qa.py",),

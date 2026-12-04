@@ -271,6 +271,8 @@ Local models (optional; without them the offline fallbacks are used, see KG_MODE
   models [install]        install the model libraries (about 1 GB) and download the pinned models (about 190 MB)
   models status           which local models are installed and downloaded
   models test             run the tests that load the real models
+  ollama-test             the Ollama writer and KG_PAGE_VLM reader against a real local Ollama (llama3.2:3b about
+                          2.0 GB, qwen2.5vl:3b about 3.2 GB, pulled by you); skipped when Ollama or a model is missing
 
 Verify
   check                   ruff lint, ruff format check, mypy --strict
@@ -530,6 +532,11 @@ case "$cmd" in
     uv tool run pip-audit@2.10.1 --disable-pip --progress-spinner off -r results/deps-audit-requirements.txt 2>&1 \
       | tee results/deps-audit-output.txt
     exit "${PIPESTATUS[0]}"
+    ;;
+  ollama-test)
+    # opt-in: the Ollama writer and the KG_PAGE_VLM reader against a real local Ollama. Nothing is pulled here; a
+    # missing model or a stopped Ollama skips its tests with the reason (ollama pull llama3.2:3b qwen2.5vl:3b).
+    KG_OLLAMA_IT=1 uv run --locked pytest -m ollama -v -p no:cacheprovider --no-cov tests/integration/test_ollama_real.py "$@"
     ;;
   unit)
     mkdir -p results

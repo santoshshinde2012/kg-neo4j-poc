@@ -70,6 +70,7 @@ filterwarnings = ["error"]
 markers = [
     "integration: tests that need the throwaway Neo4j test container (./run.sh integration)",
     "models: tests that run the real local models (./run.sh models test); skipped unless the models are downloaded",
+    "ollama: tests against a real local Ollama (./run.sh ollama-test, KG_OLLAMA_IT=1); skipped without it",
 ]
 
 [tool.coverage.run]
