@@ -116,7 +116,7 @@ issues and forums, and where this POC stands on each.
 |---|---|---|---|---|
 | No ground truth | Golden question sets per question type, run on every change | https://graphrag-bench.github.io/ | covered | `docs ask-eval`, `docs search-eval`, `docs graph eval` with a floor |
 | Faithfulness and context metrics | RAGAS-style judge scores (faithfulness, context precision and recall) | https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/third-party-scorers/ragas.md | covered | `docs quality` and `docs ask-eval` judge every claim against its cited evidence: a deterministic lexical judge by default, HHEM-2.1-Open (`KG_JUDGE_MODEL=hhem`) or a local model at temperature 0, and `--min-faithfulness` as a gate |
-| Is the graph worth it | Compare against plain RAG on the same questions | https://dl.acm.org/doi/pdf/10.1145/3770855.3817575 | covered | `docs answer-baseline` asks the golden questions with the graph off (vector only, hybrid) and on: 9 of 13 against 13 of 13 on the sample corpus, 4 of 6 against 6 of 6 on the one-PDF corpus, faithfulness 1.00 in all. The graph wins only on counting, overview and linked questions; simple facts tie |
+| Is the graph worth it | Compare against plain RAG on the same questions | https://dl.acm.org/doi/pdf/10.1145/3770855.3817575 | covered | `docs answer-baseline` asks the golden questions with the graph off (vector only, hybrid) and on: 31 of 43 against 43 of 43 on the sample corpus, 4 of 6 against 6 of 6 on the one-PDF corpus, faithfulness 1.00 in all (saved in `results/eval/`). The graph and router win only on counting, overview, linked and table-cell questions; simple facts tie |
 
 ## (k) Security: prompt injection and PII
 

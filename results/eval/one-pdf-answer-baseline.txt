@@ -1,0 +1,16 @@
+Answer baseline: 6 golden questions, path not checked
+
+  configuration     as expected  answered  faithfulness
+  vector only          4 of 6           3         1.000
+  hybrid search        4 of 6           3         1.000
+  graph and search     6 of 6           5         1.000
+
+Questions where the configurations differ:
+  How many organizations are in the documents?
+    vector only       DECLINE  rung DECLINE, wanted ANSWER; missing 'ABC Ltd'; missing 'Globex'; missing 'Orion Ltd'
+    hybrid search     DECLINE  rung DECLINE, wanted ANSWER; missing 'ABC Ltd'; missing 'Globex'; missing 'Orion Ltd'
+    graph and search  ANSWER   ok
+  Give an overview across all documents
+    vector only       DECLINE  rung DECLINE, wanted ANSWER; missing 'Orion Ltd'
+    hybrid search     DECLINE  rung DECLINE, wanted ANSWER; missing 'Orion Ltd'
+    graph and search  ANSWER   ok

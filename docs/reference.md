@@ -683,6 +683,7 @@ kg-neo4j-poc/
     findings.md              the findings tables shown in the project reference (generated, checked by a test)
     r0001-convection-graph.json  live query used to redraw the release graph
     walkthrough/             per-command excerpts used by the snapshots
+    eval/                    saved `docs ask-eval` and `docs answer-baseline` runs on the sample and one-PDF corpora
 ```
 
 ## Troubleshooting
