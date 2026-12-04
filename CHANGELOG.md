@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-04
+
 ### Added
 
 - `./run.sh scan-images`: every Compose image, by its pinned digest, scanned with Trivy 0.77.0 run in Docker (pinned
@@ -28,6 +30,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `./run.sh reset` keeps `.state/keycloak-tls` (the auth-prod certificate); it still deletes the rest of `.state`.
+- Test counts and the verify table refreshed: 1646 unit and docs, 59 integration (5 opt-in Ollama tests skipped),
+  verify 8 of 8 in 390 s. `scripts/render_snapshots.py` reads a pytest result line with skipped tests.
 
 ### Fixed
 
