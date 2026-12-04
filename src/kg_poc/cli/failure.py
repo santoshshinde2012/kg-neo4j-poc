@@ -40,7 +40,8 @@ def _auth(_exc: BaseException, _uri: str) -> str:
     """Neo4j refused the credentials."""
     return (
         "Neo4j rejected the user and password (check NEO4J_USER and NEO4J_PASSWORD; "
-        "after changing the password run ./run.sh reset to recreate the demo volume)."
+        "after changing the password run ./run.sh reset to recreate the demo volume; "
+        "./run.sh ask and ./run.sh api sign in as NEO4J_APP_USER, which ./run.sh up creates)."
     )
 
 

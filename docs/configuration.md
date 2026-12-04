@@ -14,6 +14,9 @@ Docker, and the command line prints every problem in one message and exits with 
 |---|---|---|
 | `NEO4J_URI` | `bolt://localhost:17687` | where the CLI connects. A non-local address without `bolt+s://` or `neo4j+s://` logs a warning |
 | `NEO4J_USER` | `neo4j` | login name |
+| `NEO4J_APP_USER` | `kgpoc_app` | the Neo4j account of the answering commands (`ask`, `docs ask`, `docs search`, `api`); `./run.sh up` creates or replaces it. Letters, digits and `_` |
+| `NEO4J_APP_PASSWORD` | empty | its password. Empty: `./run.sh up` makes a random one in `.state/neo4j-app-password` (mode 600) |
+| `KG_NEO4J_READ_ONLY` | empty | `1`: every Neo4j query runs in read access mode and writes are refused. `run.sh` sets it for the answering commands |
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | at least 8 characters. The development default is accepted only for a Neo4j on this machine. For anything shared, set it in the environment, not in a file |
 | `NEO4J_DATABASE` | `neo4j` | database name the CLI uses |
 | `NEO4J_CONNECT_TIMEOUT` | `10` | seconds to open one connection; must be above 0 |

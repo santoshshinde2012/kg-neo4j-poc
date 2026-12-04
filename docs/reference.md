@@ -410,6 +410,7 @@ it, and `./run.sh status` while the database is stopped, print the command list 
 | `COMPOSE_PROJECT_NAME` | `kg-neo4j-poc` | names the containers, network and demo volume; set a unique value (and different ports) to run a second clone side by side |
 | `NEO4J_URI` | `bolt://localhost:17687` | demo database (follows `NEO4J_BOLT_PORT` when unset) |
 | `NEO4J_USER` / `NEO4J_DATABASE` | `neo4j` / `neo4j` | login and database name the CLI uses |
+| `NEO4J_APP_USER` / `NEO4J_APP_PASSWORD` / `KG_NEO4J_READ_ONLY` | `kgpoc_app` / empty (random, in `.state/neo4j-app-password`) / empty | the account, password and read access mode of `ask`, `docs ask`, `docs search` and `api` (`./run.sh up` creates the account) |
 | `NEO4J_PASSWORD` | `kgpoc-local-only` | local container password (read by `docker-compose.yml` for both containers). At least 8 characters; the default is refused for any Neo4j that is not on this machine |
 | `NEO4J_CA_FILE` | empty | a CA certificate: Bolt is encrypted and the server certificate checked against it |
 | `NEO4J_CONNECT_TIMEOUT` / `NEO4J_CONNECT_RETRIES` / `NEO4J_RETRY_SECONDS` | `10` / `3` / `15` | seconds to open a connection, start-up attempts with backoff, seconds a transaction is retried after a transient error |
@@ -768,7 +769,7 @@ hidden. The details of each "does" cell are in the [operations guide](operations
 ## Cleanup
 
 > [!WARNING]
-> `./run.sh reset` deletes the demo volume and `.state/`. Back up first with `./run.sh backup` if you want to keep it.
+> `./run.sh reset` deletes the demo volume and `.state/` (it keeps `.state/keycloak-tls`). Back up first with `./run.sh backup` if you want to keep it.
 
 <p align="center">
   <picture>

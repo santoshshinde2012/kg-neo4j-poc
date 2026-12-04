@@ -171,3 +171,17 @@ def test_jaeger_is_opt_in_and_bound_to_loopback() -> None:
     ports = re.findall(r'- "([^"]+)"', body)
     assert ports
     assert all(port.startswith("127.0.0.1:") for port in ports)
+
+
+def test_every_published_port_of_every_service_is_bound_to_loopback() -> None:
+    """Bolt, the HTTP API, Neo4j Browser, Keycloak and Jaeger: nothing in the compose file listens on the network.
+
+    These are the paths around the application's access filter (Neo4j Community has no roles), so only this machine
+    may reach them. The database of auth-prod publishes no port at all.
+    """
+    published = re.findall(r'^\s+- "([^"]*:\d+)"\s*$', COMPOSE, flags=re.MULTILINE)
+    assert len(published) >= 8, published
+    assert all(port.startswith("127.0.0.1:") for port in published), published
+    assert "network_mode: host" not in COMPOSE
+    for internal in (":7474", ":7687"):
+        assert any(p.startswith("127.0.0.1:") and p.endswith(internal) for p in published), internal
