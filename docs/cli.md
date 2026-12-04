@@ -125,6 +125,7 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 | `./run.sh logs` | follow the Neo4j log |
 | `./run.sh offline-demo` | the same walkthrough on in-memory adapters (no Docker) |
 | `./run.sh check` | ruff lint, ruff format check, mypy strict |
+| `./run.sh scan-images` | every image in `docker-compose.yml` scanned with Trivy (pinned, run in Docker): exit 1 on a HIGH or CRITICAL finding that has a fix, unless `deploy/scan/trivyignore.yaml` accepts it with a reason and an expiry (needs the network; output in results/scan-images.txt, ignored by git) |
 | `./run.sh deps-audit` | every locked package checked for known vulnerabilities with pip-audit (needs the network) |
 | `./run.sh sbom [FILE]` | the software bill of materials of the runtime packages from `uv.lock`, as CycloneDX 1.5 JSON (written to results/sbom.cdx.json by default, ignored by git) |
 | `./run.sh unit` | unit tests with in-memory fakes, with a coverage minimum |

@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `./run.sh scan-images`: every Compose image, by its pinned digest, scanned with Trivy 0.77.0 run in Docker (pinned
+  by digest, no capabilities), failing on HIGH or CRITICAL findings that have a fix. `deploy/scan/trivyignore.yaml`
+  accepts the 42 findings in today's pinned images, each with the fixing version and an expiry of 2027-01-04. A
+  separate gate (it needs the network), not part of `verify` or CI.
+
 ### Fixed
 
 - Docs from a fresh-clone run: the README lists every port (Keycloak and the integration tests too) and how to run a

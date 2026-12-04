@@ -97,7 +97,7 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | Timeouts and retries on Ollama | done | added in this pass; tested with scripted replies; no circuit breaker |
 | Idempotent writes and re-ingest | done | `MERGE` writes; unchanged files skipped by hash |
 | Pinned dependencies | done | `uv.lock` with hashes, enforced; upper bounds on runtime dependencies. Development tools have lower bounds only, held by the lock |
-| Dependency and image vulnerability scan | partial | `./run.sh deps-audit` checks every locked Python package with pip-audit (pinned); the Neo4j and Keycloak images are not scanned, so run an image scanner in the team's pipeline |
+| Dependency and image vulnerability scan | done | `./run.sh deps-audit` checks every locked Python package with pip-audit (pinned); `./run.sh scan-images` scans every Compose image by its digest with Trivy (pinned, in Docker) and fails on HIGH or CRITICAL findings with a fix. The findings in the pinned images on 2026-12-04 are accepted in `deploy/scan/trivyignore.yaml`, each with the fixing version and an expiry of 2027-01-04. Both need the network, so they are separate gates, not part of `verify` or CI |
 | Image pinned by digest | done | tag and digest in `docker-compose.yml` |
 | Non-root container | done | `user: "7474:7474"` and every capability dropped; checked with `ps`; the root filesystem stays writable because the start script writes the configuration and installs GDS (Jaeger's is read-only) |
 | Backup and restore documented and tested | done | the restore drill above; off-site copies and recovery objectives not built |

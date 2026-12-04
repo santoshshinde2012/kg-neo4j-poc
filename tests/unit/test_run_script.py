@@ -21,8 +21,10 @@ echo "docker $* project=$COMPOSE_PROJECT_NAME" >> "$FAKE_LOG"
 case "$1" in
   info) exit 0 ;;
   ps) [ -n "$FAKE_OWNER" ] && echo "$FAKE_OWNER"; exit 0 ;;
+  run) [ -n "$FAKE_SCAN_FAIL" ] && case "$*" in *"$FAKE_SCAN_FAIL"*) exit 1 ;; esac; exit 0 ;;
   compose)
     case "$*" in
+      *"config --images"*) printf '%s\n' ${FAKE_IMAGES:-db:1@sha256:aa web:2@sha256:bb} ;;
       *" up "*) touch "$FAKE_LOG.up" ;;
       *" down "*) rm -f "$FAKE_LOG.up" ;;
       *"ps "*"--services"*) [ -f "$FAKE_LOG.up" ] && printf 'neo4j\nkeycloak-dev\n' ;;
@@ -372,3 +374,32 @@ def test_sbom_exports_the_locked_runtime_packages_as_cyclonedx(sandbox: Sandbox)
     assert result.returncode == 0, result.stderr
     assert "uv export --locked --no-dev --format cyclonedx1.5 --quiet -o out/bom.json" in sandbox.calls()
     assert "wrote out/bom.json" in result.stdout
+
+
+def test_scan_images_scans_every_compose_image_with_the_pinned_scanner(sandbox: Sandbox) -> None:
+    ignore = sandbox.project / "deploy" / "scan" / "trivyignore.yaml"
+    ignore.parent.mkdir(parents=True)
+    ignore.write_text("vulnerabilities: []\n")
+    result = sandbox.run("scan-images")
+    assert result.returncode == 0, result.stderr
+    scans = [line for line in sandbox.calls().splitlines() if line.startswith("docker run")]
+    assert len(scans) == 2
+    for line, image in zip(scans, ("db:1@sha256:aa", "web:2@sha256:bb"), strict=True):
+        assert re.search(r"aquasec/trivy:\d+\.\d+\.\d+@sha256:[0-9a-f]{64} image ", line)
+        assert "--severity HIGH,CRITICAL --ignore-unfixed --ignorefile /scan/ignore.yaml --exit-code 1" in line
+        assert "--cap-drop ALL" in line
+        assert line.split(" project=")[0].endswith(image)
+    assert "scan-images: PASS" in result.stdout
+
+
+def test_scan_images_fails_on_a_finding_or_an_image_without_a_digest(sandbox: Sandbox) -> None:
+    ignore = sandbox.project / "deploy" / "scan" / "trivyignore.yaml"
+    ignore.parent.mkdir(parents=True)
+    ignore.write_text("vulnerabilities: []\n")
+    found = sandbox.run("scan-images", extra_env={"FAKE_SCAN_FAIL": "web:2"})
+    assert found.returncode == 1
+    assert "FAIL  web:2@sha256:bb" in found.stdout
+    assert "PASS  db:1@sha256:aa" in found.stdout
+    unpinned = sandbox.run("scan-images", extra_env={"FAKE_IMAGES": "db:latest"})
+    assert unpinned.returncode == 1
+    assert "db:latest is not pinned by digest" in unpinned.stdout
