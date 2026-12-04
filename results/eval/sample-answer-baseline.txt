@@ -1,0 +1,56 @@
+Answer baseline: 43 golden questions, path not checked
+
+  configuration     as expected  answered  faithfulness
+  vector only         31 of 43         21         1.000
+  hybrid search       31 of 43         22         1.000
+  graph and search    43 of 43         26         1.000
+
+Questions where the configurations differ:
+  What is the unit price of Widget-X?
+    vector only       ANSWER   missing '13.50'
+    hybrid search     ANSWER   missing '13.50'
+    graph and search  ANSWER   ok
+  What is the unit price of Widget-X?
+    vector only       ANSWER   missing '12.00'
+    hybrid search     ANSWER   missing '12.00'
+    graph and search  ANSWER   ok
+  Who is party to the Acme supply agreement?
+    vector only       ANSWER   missing 'is party to'
+    hybrid search     ANSWER   missing 'is party to'
+    graph and search  ANSWER   ok
+  Give me the big picture across all contracts
+    vector only       DECLINE  rung DECLINE, wanted ANSWER/WARNING; missing 'linked entities'
+    hybrid search     DECLINE  rung DECLINE, wanted ANSWER/WARNING; missing 'linked entities'
+    graph and search  ANSWER   ok
+  How many contracts is Acme Corp party to?
+    vector only       WARNING  rung WARNING, wanted ANSWER; missing '3 contracts'
+    hybrid search     WARNING  rung WARNING, wanted ANSWER; missing '3 contracts'
+    graph and search  ANSWER   ok
+  Which contracts with ABC Ltd also mention Widget-X?
+    vector only       DECLINE  rung DECLINE, wanted ANSWER; missing 'Supplier Services Contract'
+    hybrid search     DECLINE  rung DECLINE, wanted ANSWER; missing 'Supplier Services Contract'
+    graph and search  ANSWER   ok
+  What is the minimum order for Sensor-Y?
+    vector only       ANSWER   missing '100'
+    hybrid search     ANSWER   missing '100'
+    graph and search  ANSWER   ok
+  What is the unit price of Sensor-Y?
+    vector only       ANSWER   missing '38.00'
+    hybrid search     ANSWER   missing '38.00'
+    graph and search  ANSWER   ok
+  What is the unit price of Sensor-Y?
+    vector only       ANSWER   missing '40.00'
+    hybrid search     ANSWER   missing '40.00'
+    graph and search  ANSWER   ok
+  What is the tax id of Globex Incorporated?
+    vector only       ANSWER   missing 'US98-7654321'
+    hybrid search     ANSWER   missing 'US98-7654321'
+    graph and search  ANSWER   ok
+  What is the unit price of Widget-X?
+    vector only       WARNING  ACME-SUPPLY@2 not cited
+    hybrid search     WARNING  ACME-SUPPLY@2 not cited
+    graph and search  WARNING  ok
+  What is the tax id of ABC Limited?
+    vector only       ANSWER   missing 'GB123456789'
+    hybrid search     ANSWER   missing 'GB123456789'
+    graph and search  ANSWER   ok

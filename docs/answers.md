@@ -61,7 +61,7 @@ General knowledge is off unless a model is configured (`OllamaGeneral`); when it
 
 ## Golden questions
 
-`docs ask-eval` runs `data/docint/gold/answers.json`: 15 questions with the rung, path, words and document each must give, including questions that have no answer on purpose (declining is a result). All 15 pass on this corpus.
+`docs ask-eval` runs `data/docint/gold/answers.json`: 43 questions with the rung, path, words and document each must give, including 14 that have no answer on purpose (declining is a result). All 43 pass on this corpus, and all 6 of `examples/one-pdf/gold/answers.json` pass on the one-PDF corpus. The saved runs are [`results/eval/sample-ask-eval.txt`](../results/eval/sample-ask-eval.txt) and [`results/eval/one-pdf-ask-eval.txt`](../results/eval/one-pdf-ask-eval.txt).
 
 ### Faithfulness
 
@@ -77,7 +77,7 @@ Model judges vary from run to run and with the prompt (see [the research notes](
 
 ### Citation precision
 
-Faithfulness asks whether a claim's citations together support it. Citation precision asks whether each citation is needed, as ALCE and CiteEval score it: a citation counts when it alone supports its claim, or when the claim's other citations no longer do without it. A citation of an unsupported claim never counts. `docs ask-eval` prints it under faithfulness, pooled over every citation. On the one-PDF corpus it is 0.667 over 9 citations: the counting answer cites the count row and also each counted organization, and those three name citations add detail but are not needed for the claim. Every other citation is needed.
+Faithfulness asks whether a claim's citations together support it. Citation precision asks whether each citation is needed, as ALCE and CiteEval score it: a citation counts when it alone supports its claim, or when the claim's other citations no longer do without it. A citation of an unsupported claim never counts. `docs ask-eval` prints it under faithfulness, pooled over every citation. On the sample corpus it is 0.878 over 41 citations (faithfulness 1.000 over 36 claims). On the one-PDF corpus it is 0.667 over 9 citations: the counting answer cites the count row and also each counted organization, and those three name citations add detail but are not needed for the claim. Every other citation is needed.
 
 ### Is the graph worth it
 
@@ -85,14 +85,20 @@ Faithfulness asks whether a claim's citations together support it. Citation prec
 
 | Corpus | Vector only | Hybrid search | Graph and search |
 |---|---|---|---|
-| Sample corpus, 13 questions that run in memory | 9 of 13 | 9 of 13 | 13 of 13 |
+| Sample corpus, 43 questions | 31 of 43 | 31 of 43 | 43 of 43 |
 | One-PDF corpus, 6 questions | 4 of 6 | 4 of 6 | 6 of 6 |
 
-Faithfulness is 1.00 in every configuration. Plain search ties on simple facts. The graph wins only where it adds something search cannot: counting with a query, the overview from communities, and facts that need a link between entities. That matches GraphRAG-Bench (gains on reasoning and summary questions, not on simple lookups) and is why the router sends simple facts to search. These are small sample sets; run the command on your own questions before relying on the graph.
+Faithfulness is 1.00 in every configuration. Plain search ties on simple facts. The router wins only where it adds something search cannot: counting with a query, the overview from communities, facts that need a link between entities, and values read straight from a stored table (prices, tax ids, minimum orders), where plain search finds the passage but not the cell. That matches GraphRAG-Bench (gains on reasoning and summary questions, not on simple lookups) and is why the router sends simple facts to search. These are small sample sets; run the command on your own questions before relying on the graph.
 
 ```bash
 ./run.sh docs answer-baseline examples/one-pdf/gold/answers.json
 ```
+
+The saved runs are [`results/eval/sample-answer-baseline.txt`](../results/eval/sample-answer-baseline.txt) and
+[`results/eval/one-pdf-answer-baseline.txt`](../results/eval/one-pdf-answer-baseline.txt), each list naming the
+questions where the configurations differ. They were taken on a fresh Neo4j (`./run.sh reset && ./run.sh up`) with
+`KG_MODELS=offline` and `KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance`, after `docs ingest`, `docs index`
+and `docs graph build` (with `examples/one-pdf/input` for the one-PDF corpus).
 
 ## Limits
 

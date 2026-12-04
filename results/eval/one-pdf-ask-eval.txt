@@ -1,0 +1,13 @@
+Answer evaluation (golden questions)
+
+  ok   ANSWER   linked      Who supplies Sensor-Y?
+  ok   ANSWER   counting    How many organizations are in the documents?
+  ok   ANSWER   sheet       What is the spend of Globex?
+  ok   ANSWER   simple_fact How many days before expiry must renewal notice be given?
+  ok   ANSWER   big_picture Give an overview across all documents
+  ok   DECLINE  simple_fact What is the capital of France?
+
+6 of 6 as expected
+1 declined (the set holds questions with no answer on purpose)
+faithfulness 1.000 over 6 claims (judge: lexical)
+citation precision 0.667 over 9 citations (each needed for its claim)

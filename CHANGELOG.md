@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Saved `docs ask-eval` and `docs answer-baseline` runs in `results/eval/` for the sample and one-PDF corpora, linked
+  from `docs/answers.md`, whose counts now match them (43 sample questions, not 15; the baseline is 31, 31 and 43 of 43).
 - A Keycloak use-case map in `docs/sign-in.md` and the README (light and dark, drawn by
   `scripts/visuals/keycloak_map.py`): four people, the token check, the documents each may read, and why the same
   question ends in a cited answer or in the reply a missing document gets.
