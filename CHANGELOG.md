@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A Keycloak use-case map in `docs/sign-in.md` and the README (light and dark, drawn by
+  `scripts/visuals/keycloak_map.py`): four people, the token check, the documents each may read, and why the same
+  question ends in a cited answer or in the reply a missing document gets.
 - `./run.sh sbom` writes a CycloneDX 1.5 software bill of materials of the runtime packages pinned in `uv.lock`.
 - API responses add a `Content-Security-Policy` and `X-Frame-Options` that let nothing load or frame them, and
   `Strict-Transport-Security` over HTTPS; the server finishes requests in flight for 10 s on shutdown; the browser

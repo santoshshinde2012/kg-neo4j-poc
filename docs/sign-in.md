@@ -4,6 +4,22 @@ Access control already decides, on every question, which documents a requester m
 other half: proving who the requester is. Keycloak signs people in, holds the users and groups, and issues tokens that
 the command line and the API check before any question reaches the corpus. Back to the [docs index](README.md).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/keycloak-map-dark.svg">
+    <img src="images/keycloak-map-light.svg" alt="The sign-in use case as a map: Santosh, Ravi, Leo and Dana ask the same question, Keycloak turns their groups into token claims, a token check lets them onto the knowledge graph, and each route only enters the documents its groups may read, so Santosh and Ravi get a cited answer while Leo and Dana get the same refusal as missing data; a caller with no valid token is turned back with HTTP 401." width="900">
+  </picture>
+</p>
+
+The same question, four people. Keycloak holds the users and their groups (`/procurement`, `/risk`, `/legal`,
+`/finance/ap`) and puts the group paths in the token. The token check accepts only a token signed by the realm, for
+the right audience and not expired; anything else is refused with HTTP 401 before a document is read. Each document
+keeps the access rules its source gave it, so a route enters only the documents its groups may read. Santosh and Ravi
+reach the Risk register and get a cited answer. Leo and Dana get the same reply a missing document gets, so a refusal
+never hints that something exists. `./run.sh docs acl-refresh` applies a rights change at the source (here, Legal
+added to the Risk register), and a group removed in Keycloak applies at the next token or, with `KG_MEMBERSHIP=live`,
+on the next question.
+
 ## Run Keycloak with Docker Compose
 
 Keycloak is a set of services in `docker-compose.yml`, chosen by Compose profiles. `./run.sh up` still starts only
