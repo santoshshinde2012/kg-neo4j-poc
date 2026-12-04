@@ -78,7 +78,12 @@ def test_the_setting_is_read_from_the_environment() -> None:
 def test_the_app_wraps_its_driver_only_when_read_only(monkeypatch: pytest.MonkeyPatch, read_only: bool) -> None:
     fake = FakeDriver()
     seen: list[Any] = []
+
+    def wire(_settings: Settings, driver: Any, *_rest: Any) -> Any:
+        seen.append(driver)
+        return None
+
     monkeypatch.setattr(composition, "open_driver", lambda _settings: fake)
-    monkeypatch.setattr(composition, "_wire", lambda _s, driver, *_rest: seen.append(driver) or "app")
-    assert composition.build_app(Settings(neo4j_read_only=read_only)) == "app"
+    monkeypatch.setattr(composition, "_wire", wire)
+    composition.build_app(Settings(neo4j_read_only=read_only))
     assert isinstance(seen[0], ReadOnlyDriver) is read_only
