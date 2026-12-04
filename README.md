@@ -83,6 +83,13 @@ Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random
 `./run.sh auth up` start Keycloak with the demo realm, `./run.sh auth login` signs you in, and `./run.sh api` serves
 the same questions over HTTP to callers with a Keycloak access token ([sign-in](docs/sign-in.md)).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/keycloak-map-dark.svg">
+    <img src="docs/images/keycloak-map-light.svg" alt="The sign-in use case as a map: Santosh, Ravi, Leo and Dana ask the same question, Keycloak turns their groups into token claims, a token check lets them onto the knowledge graph, and each route only enters the documents its groups may read, so Santosh and Ravi get a cited answer while Leo and Dana get the same refusal as missing data; a caller with no valid token is turned back with HTTP 401." width="900">
+  </picture>
+</p>
+
 The other extras are off by default too: local models, the HHEM judge, tracing to Jaeger, `GET /metrics`, TLS for
 Bolt and the API, and a vision model for scanned pages. The [project reference](docs/reference.md#prerequisites) lists
 how to turn each one on, and [troubleshooting](docs/troubleshooting.md) covers what goes wrong with them.

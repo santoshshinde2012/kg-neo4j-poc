@@ -12,6 +12,7 @@ from .approach import approach
 from .canvas import Canvas
 from .flow_stage import FLOW_FIGURES, STEP_FIGURES
 from .journey import journey
+from .keycloak_map import keycloak_map
 from .model_figures import (
     answer_statuses,
     graph_model,
@@ -51,6 +52,7 @@ FIGURES: dict[str, Callable[[Theme], Canvas]] = {
     "stage-map": stage_map,
     "one-pdf-journey": journey,
     "approach": approach,
+    "keycloak-map": keycloak_map,
     **FLOW_FIGURES,
     **STEP_FIGURES,
     **WALK_FIGURES,
