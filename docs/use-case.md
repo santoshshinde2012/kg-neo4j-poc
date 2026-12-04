@@ -178,10 +178,12 @@ that carry their proof, and releases that can be undone.
 
 ## 7. What this does not claim
 
-The extraction is rule-based and handles only tables whose header matches the contract. There is no OCR, no model call,
-no permissions layer in this slice (the document corpus has one, see [protection](protection.md)) and no scale testing. Section "Limits" and "Production readiness" in the
-[README](../README.md) list what a real deployment still needs, and [design-notes.md](design-notes.md) records the
-scope decisions.
+The appliance sample on this page is deliberately small: its extraction is rule based and handles only tables whose
+header matches the contract, it reads no scanned pages, makes no model call and has no access lists. The document
+corpus is where OCR, the optional local models and access control live (see [document types](document-types.md) and
+[protection](protection.md)). Neither has been tested at scale. [Limits](reference.md#limits) in the project reference
+and [production readiness](production-readiness.md) list what a real deployment still needs, and
+[design-notes.md](design-notes.md) records the scope decisions.
 
 ## Where to go next
 
