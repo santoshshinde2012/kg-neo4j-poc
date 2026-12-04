@@ -95,7 +95,9 @@ Keycloak runs from `docker-compose.yml` through profiles: `auth-dev` (developmen
 | `KG_SYNC_CLIENT_SECRET` | empty | required, at least 16 characters: the secret of the `kgpoc-sync` service account, put into the realm when it is imported. `./run.sh auth init` writes a random value |
 | `KEYCLOAK_DB_PASSWORD` | empty | the PostgreSQL password of the `auth-prod` profile (required for `KG_AUTH_PROFILE=prod`). `./run.sh auth init` writes a random value |
 | `KEYCLOAK_LOG_LEVEL` | `info` | the Keycloak server log level |
-| `KG_OIDC_ISSUER` | `http://127.0.0.1:<KEYCLOAK_PORT>/realms/kgpoc` | the issuer every token must name exactly. An https address, or http on 127.0.0.1 only |
+| `KG_OIDC_ISSUER` | `http://127.0.0.1:<KEYCLOAK_PORT>/realms/kgpoc`; `https://...` with `KG_AUTH_PROFILE=prod` | the issuer every token must name exactly. An https address, or http on 127.0.0.1 only |
+| `KG_OIDC_CA_FILE` | empty; `.state/keycloak-tls/ca.crt` with `KG_AUTH_PROFILE=prod` | a CA bundle (PEM) that the https calls to the issuer are checked against, in place of the system trust store. `./run.sh auth init` makes the local one ([sign-in](sign-in.md#https-for-auth-prod)) |
+| `KEYCLOAK_TLS_DIR` | `./.state/keycloak-tls` | the folder with `ca.crt`, `server.crt` and `server.key` that `./run.sh auth init` writes and the `auth-prod` profile mounts read-only |
 | `KG_OIDC_CLIENT` | `kgpoc-cli` | the public client `kgpoc auth login` uses; tokens issued to another client are refused by the command line |
 | `KG_OIDC_AUDIENCE` | `kgpoc-api` | the audience every accepted access token must contain |
 

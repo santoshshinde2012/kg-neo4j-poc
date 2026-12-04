@@ -314,6 +314,8 @@ def test_auth_init_writes_random_secrets_to_a_private_env_file_and_prints_none(s
     assert all(len(v) >= 32 for v in secrets)
     assert len(set(secrets)) == 3
     assert not any(v in result.stdout + result.stderr for v in secrets)
+    assert "uv run --locked python -m kg_poc.tls ./.state/keycloak-tls" in sandbox.calls()
+    assert "auth-prod serves HTTPS" in result.stdout
     again = sandbox.run("auth", "init")
     assert "already has every Keycloak secret" in again.stdout
     assert env.read_text().count("KEYCLOAK_ADMIN_PASSWORD=") == 1
@@ -325,11 +327,25 @@ def test_auth_up_with_secrets_starts_the_chosen_profile_and_waits_for_the_realm(
     assert result.returncode == 0, result.stderr
     assert "--profile auth-dev up -d --wait keycloak-dev" in sandbox.calls()
     assert "/realms/kgpoc/.well-known/openid-configuration" in sandbox.calls()
+    assert "curl -fsS -o /dev/null http://127.0.0.1:18080/realms/kgpoc/" in sandbox.calls()
+    assert "auth-dev is plain HTTP for development" in result.stdout
     sandbox.log.write_text("")
+    no_cert = sandbox.run("auth", "up", extra_env={**secrets, "KG_AUTH_PROFILE": "prod"})
+    assert no_cert.returncode != 0
+    assert "auth-prod serves HTTPS and needs a certificate" in no_cert.stderr
+    assert "up -d" not in sandbox.calls()
+    tls = sandbox.project / ".state" / "keycloak-tls"
+    tls.mkdir(parents=True)
+    for name in ("ca.crt", "server.crt", "server.key"):
+        (tls / name).write_text("x")
     prod = sandbox.run("auth", "up", extra_env={**secrets, "KG_AUTH_PROFILE": "prod"})
     assert prod.returncode == 0, prod.stderr
     assert "--profile auth-prod up -d --wait keycloak-prod" in sandbox.calls()
     assert "stop keycloak-dev" in sandbox.calls()
+    assert (
+        "curl -fsS --cacert ./.state/keycloak-tls/ca.crt -o /dev/null https://127.0.0.1:18080/realms/kgpoc/"
+        in sandbox.calls()
+    )
 
 
 def test_reset_deletes_the_neo4j_volume_only(sandbox: Sandbox) -> None:

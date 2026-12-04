@@ -27,22 +27,24 @@ Neo4j; Keycloak starts when you ask for it.
 
 | Profile | Services | What it is for |
 |---|---|---|
-| `auth-dev` | `keycloak-dev` | development mode, data in the `keycloak-dev-data` volume. The default (`KG_AUTH_PROFILE=dev`) |
-| `auth-prod` | `keycloak-db` (PostgreSQL), `keycloak-prod` | production mode on PostgreSQL; Keycloak starts only after the database is healthy (`depends_on` with `service_healthy`) |
+| `auth-dev` | `keycloak-dev` | development mode over plain HTTP on 127.0.0.1, for development on this machine only; data in the `keycloak-dev-data` volume. The default (`KG_AUTH_PROFILE=dev`) |
+| `auth-prod` | `keycloak-db` (PostgreSQL), `keycloak-prod` | production mode on PostgreSQL, HTTPS only, with a certificate from a local CA; Keycloak starts only after the database is healthy (`depends_on` with `service_healthy`) |
 | `auth-test` | `keycloak-test` | a throwaway server for `./run.sh integration`, run under its own compose project (`<project>-authtest`) and port (`KEYCLOAK_TEST_PORT`), in memory, removed after the run |
 
 `./run.sh integration` also starts a throwaway copy of the `auth-prod` profile under its own compose project
 (`<project>-authprodtest`) on `KEYCLOAK_PROD_TEST_PORT`, with random secrets, and removes it with its volumes after the
-run. `tests/integration/test_keycloak_prod.py` checks realm discovery in production mode, a real token through every
-check, live membership through the sync account, and that the database is healthy and publishes no port. The demo
+run, with its own throwaway CA. `tests/integration/test_keycloak_prod.py` checks realm discovery over HTTPS in
+production mode, that the certificate is trusted only through the CA bundle, that plain HTTP gets no answer, a real
+token through every check, live membership through the sync account, and that the database is healthy and publishes no
+port. The demo
 project's `keycloak-prod`, `keycloak-db` and `keycloak-db-data` are never touched by it.
 
 Every Keycloak container is pinned by image digest, publishes its port on 127.0.0.1 only, has a health check on the
 management port (`/health/ready`), memory, CPU and process limits, and `no-new-privileges`.
 
 ```bash
-./run.sh auth init      # create .env from .env.example if needed, fill each empty secret with a random value
-./run.sh auth up        # start Keycloak (KG_AUTH_PROFILE=prod for the PostgreSQL setup) and wait for the realm
+./run.sh auth init      # fill each empty secret in .env with a random value, and make the auth-prod certificate
+./run.sh auth up        # start Keycloak (KG_AUTH_PROFILE=prod for the PostgreSQL and HTTPS setup) and wait for the realm
 ./run.sh auth status    # container health and the issuer URL
 ./run.sh auth down      # stop it, keep its data
 ./run.sh auth reset     # delete its data; the realm is imported again on the next up
@@ -51,6 +53,34 @@ management port (`/health/ready`), memory, CPU and process limits, and `no-new-p
 The secrets (`KEYCLOAK_ADMIN_PASSWORD`, `KG_SYNC_CLIENT_SECRET`, `KEYCLOAK_DB_PASSWORD`) live only in `.env`, which is
 gitignored and kept at mode 600, or in your shell. `./run.sh auth init` never prints them. `./run.sh reset` deletes the
 Neo4j demo volume only; Keycloak data is kept until `./run.sh auth reset`.
+
+### HTTPS for auth-prod
+
+`./run.sh auth init` also writes a local certificate authority and a certificate for `127.0.0.1` and `localhost` to
+`.state/keycloak-tls` (`ca.crt`, `server.crt`, `server.key`; ignored by git, valid 90 days). The `auth-prod` profile
+mounts that folder read-only and serves HTTPS only (`KC_HTTP_ENABLED=false`); the health check uses the management port
+inside the container. With `KG_AUTH_PROFILE=prod`, `run.sh` sets:
+
+| Setting | Value |
+|---|---|
+| `KG_OIDC_ISSUER` | `https://127.0.0.1:<KEYCLOAK_PORT>/realms/kgpoc` |
+| `KG_OIDC_CA_FILE` | `.state/keycloak-tls/ca.crt` |
+
+Every call the app makes to Keycloak (discovery, logins, the key set, live membership) checks the server certificate and
+the host name against that CA bundle. Only the CA is trusted for it; the system trust store is not used when a bundle is
+set. `./run.sh auth up` refuses to start `auth-prod` without the certificate. To make a new one (for example after 90
+days), delete `.state/keycloak-tls`, run `./run.sh auth init` again and restart with `./run.sh auth down` and
+`./run.sh auth up`. Sign in again afterward: tokens are stored per issuer, so the https issuer has its own.
+
+```bash
+export KG_AUTH_PROFILE=prod
+./run.sh auth init
+./run.sh auth up        # Keycloak (prod) is up: issuer https://127.0.0.1:18080/realms/kgpoc
+./run.sh auth login
+```
+
+`auth-dev` stays on plain HTTP and is for development on this machine only. It listens on 127.0.0.1, and the app accepts
+an http issuer only on a loopback address.
 
 ## The realm
 
@@ -200,8 +230,10 @@ at all, every token is refused.
 
 - The realm is a local demo: no email, no identity brokering and no LDAP. A real deployment points Keycloak at its
   directory (LDAP or Active Directory federation, or a SCIM feed) and keeps the same group paths.
-- The `auth-prod` profile serves plain HTTP on 127.0.0.1. It runs Keycloak's production mode (`start`, strict hostname,
-  PostgreSQL), but it is not a hardened deployment: there is no TLS, the hostname is 127.0.0.1, there is one node and
-  one database with no backups. Anything shared needs TLS in front of it (a proxy, with Keycloak's proxy-headers option
-  set for that proxy) or Keycloak's own certificate settings, and a real hostname. The integration tests prove the
-  profile starts and issues tokens that pass every check; they do not test TLS, because none is set up.
+- The `auth-prod` profile serves HTTPS on 127.0.0.1 with a certificate from a local CA. It runs Keycloak's production
+  mode (`start`, strict hostname, PostgreSQL, HTTPS only), but it is not a hardened deployment: the CA is a local one
+  made on this machine, the hostname is 127.0.0.1, there is one node and one database with no backups. Anything shared
+  needs a certificate from the team's CA for a real hostname (in Keycloak or in a proxy with Keycloak's proxy-headers
+  option set for it). The integration tests prove the profile starts over HTTPS, refuses plain HTTP and issues tokens
+  that pass every check.
+- `auth-dev` is plain HTTP and for development on this machine only.

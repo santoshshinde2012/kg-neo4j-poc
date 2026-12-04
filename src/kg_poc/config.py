@@ -100,6 +100,7 @@ class Settings:
     oidc_issuer: str = "http://127.0.0.1:18080/realms/kgpoc"  # the Keycloak realm that signs access tokens
     oidc_client: str = "kgpoc-cli"  # the public client the command line logs in with
     oidc_audience: str = "kgpoc-api"  # the audience every accepted access token must name
+    oidc_ca_file: str = ""  # a PEM bundle that https calls to the issuer trust; empty means the system trust store
     auth_mode: AuthMode = "auto"  # who is asking: auto (--user if given, else the sign-in), oidc (sign-in only), stated
     principal_map: str = ""  # a JSON file mapping source group names to group paths; empty maps a path to itself
     membership: MembershipMode = "token"  # token: groups as the token says; live: read from Keycloak, cached briefly
@@ -152,6 +153,7 @@ class Settings:
             oidc_issuer=e.get("KG_OIDC_ISSUER", d.oidc_issuer).rstrip("/"),
             oidc_client=e.get("KG_OIDC_CLIENT", d.oidc_client),
             oidc_audience=e.get("KG_OIDC_AUDIENCE", d.oidc_audience),
+            oidc_ca_file=e.get("KG_OIDC_CA_FILE", d.oidc_ca_file),
             auth_mode=cast("AuthMode", e.get("KG_AUTH", d.auth_mode).lower()),
             principal_map=e.get("KG_PRINCIPAL_MAP", d.principal_map),
             membership=cast("MembershipMode", e.get("KG_MEMBERSHIP", d.membership).lower()),
@@ -231,6 +233,8 @@ class Settings:
         local_http = issuer.scheme == "http" and (issuer.hostname or "") in LOCAL_HOSTS
         if not issuer.hostname or not (issuer.scheme == "https" or local_http):
             found.append(f"KG_OIDC_ISSUER is '{self.oidc_issuer}'; use an https address, or http on 127.0.0.1")
+        if self.oidc_ca_file and not Path(self.oidc_ca_file).is_file():
+            found.append(f"KG_OIDC_CA_FILE {self.oidc_ca_file} is not a file (./run.sh auth init makes one)")
         if not self.oidc_client.strip():
             found.append("KG_OIDC_CLIENT must not be empty")
         if not self.oidc_audience.strip():

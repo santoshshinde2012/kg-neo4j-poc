@@ -23,7 +23,14 @@ auth_profiles=(--profile auth-dev --profile auth-prod)
 export KEYCLOAK_PORT="${KEYCLOAK_PORT:-18080}"
 export KEYCLOAK_TEST_PORT="${KEYCLOAK_TEST_PORT:-18081}"
 export KEYCLOAK_PROD_TEST_PORT="${KEYCLOAK_PROD_TEST_PORT:-18082}"
-export KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-http://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"
+# auth-prod serves HTTPS with a local CA made by ./run.sh auth init; auth-dev stays plain HTTP (development only).
+export KEYCLOAK_TLS_DIR="${KEYCLOAK_TLS_DIR:-./.state/keycloak-tls}"
+if [ "${KG_AUTH_PROFILE:-dev}" = prod ]; then
+  export KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-https://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"
+  export KG_OIDC_CA_FILE="${KG_OIDC_CA_FILE:-${KEYCLOAK_TLS_DIR}/ca.crt}"
+else
+  export KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-http://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"
+fi
 # The image scanner, run in Docker so nothing is installed on the host (./run.sh scan-images). Pinned by digest.
 TRIVY_IMAGE="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
 SCAN_IGNORE="deploy/scan/trivyignore.yaml"
@@ -131,6 +138,13 @@ auth_init() {
     fi
   done
   [ "$changed" -eq 1 ] || echo "  .env already has every Keycloak secret (not shown)"
+  if [ -f "$KEYCLOAK_TLS_DIR/server.crt" ]; then
+    echo "  Keycloak TLS: $KEYCLOAK_TLS_DIR already has a certificate (delete the folder to make a new one)"
+  else
+    uv run --locked python -m kg_poc.tls "$KEYCLOAK_TLS_DIR" >/dev/null \
+      || die "could not make the Keycloak certificate in $KEYCLOAK_TLS_DIR."
+    echo "  Keycloak TLS: a local CA and a certificate for 127.0.0.1 in $KEYCLOAK_TLS_DIR (auth-prod serves HTTPS)"
+  fi
 }
 
 need_auth_secrets() {
@@ -150,10 +164,11 @@ need_keycloak() {
 }
 
 # The container is healthy before its first start has imported the realm: wait until the realm answers.
-wait_for_realm() {  # $1 base URL, $2 tries two seconds apart (default 60)
-  local i
+wait_for_realm() {  # $1 base URL, $2 tries two seconds apart (default 60), $3 a CA file for an https URL
+  local i ca=()
+  [ -z "${3:-}" ] || ca=(--cacert "$3")
   for i in $(seq 1 "${2:-60}"); do
-    curl -fsS -o /dev/null "$1/realms/kgpoc/.well-known/openid-configuration" 2>/dev/null && return 0
+    curl -fsS ${ca[@]+"${ca[@]}"} -o /dev/null "$1/realms/kgpoc/.well-known/openid-configuration" 2>/dev/null && return 0
     sleep 2
   done
   return 1
@@ -172,15 +187,19 @@ auth_test_down() { docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test do
 # project, volumes, port and random secrets, removed after. The demo project's keycloak-prod, keycloak-db and their
 # volume are never touched.
 AUTH_PROD_TEST_PROJECT="${COMPOSE_PROJECT_NAME}-authprodtest"
+AUTH_PROD_TEST_TLS_DIR="./.state/keycloak-prod-test-tls"  # a throwaway CA for the throwaway auth-prod copy
 auth_prod_test_env() {
-  KEYCLOAK_PORT="$KEYCLOAK_PROD_TEST_PORT" KEYCLOAK_ADMIN_PASSWORD="$KEYCLOAK_PROD_TEST_ADMIN_PASSWORD" \
+  KEYCLOAK_TLS_DIR="$AUTH_PROD_TEST_TLS_DIR" KEYCLOAK_PORT="$KEYCLOAK_PROD_TEST_PORT" KEYCLOAK_ADMIN_PASSWORD="$KEYCLOAK_PROD_TEST_ADMIN_PASSWORD" \
     KG_SYNC_CLIENT_SECRET="$KEYCLOAK_PROD_TEST_SYNC_SECRET" KEYCLOAK_DB_PASSWORD="$KEYCLOAK_PROD_TEST_DB_PASSWORD" "$@"
 }
-auth_prod_test_start() {  # starts the database and Keycloak; does not wait for the realm
+auth_prod_test_start() {  # makes a throwaway certificate, starts the database and Keycloak; does not wait for the realm
+  rm -rf "$AUTH_PROD_TEST_TLS_DIR"
+  uv run --locked python -m kg_poc.tls "$AUTH_PROD_TEST_TLS_DIR" >/dev/null || return 1
   auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod up -d keycloak-prod
 }
 auth_prod_test_down() {
   auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod down -v >/dev/null 2>&1 || true
+  rm -rf "$AUTH_PROD_TEST_TLS_DIR"
 }
 
 usage() {
@@ -498,14 +517,15 @@ case "$cmd" in
     KEYCLOAK_PROD_TEST_SYNC_SECRET=$(random_secret)
     KEYCLOAK_PROD_TEST_DB_PASSWORD=$(random_secret)
     export KEYCLOAK_PROD_TEST_ADMIN_PASSWORD KEYCLOAK_PROD_TEST_SYNC_SECRET KEYCLOAK_PROD_TEST_DB_PASSWORD
-    export KEYCLOAK_PROD_TEST_URL="http://127.0.0.1:${KEYCLOAK_PROD_TEST_PORT}" KEYCLOAK_PROD_TEST_PROJECT="$AUTH_PROD_TEST_PROJECT"
+    export KEYCLOAK_PROD_TEST_URL="https://127.0.0.1:${KEYCLOAK_PROD_TEST_PORT}" KEYCLOAK_PROD_TEST_PROJECT="$AUTH_PROD_TEST_PROJECT"
+    export KEYCLOAK_PROD_TEST_CA="$AUTH_PROD_TEST_TLS_DIR/ca.crt"
     trap 'auth_test_down; auth_prod_test_down' EXIT
     # Production mode builds itself on first start, so it starts first and is waited for after the others.
     auth_prod_test_start || { auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod logs --tail 40 >&2; die "keycloak-prod (throwaway) did not start."; }
     auth_test_up || { docker compose -p "$AUTH_TEST_PROJECT" --profile auth-test logs --tail 40 keycloak-test >&2; die "keycloak-test did not become healthy."; }
     docker compose --profile test up -d --wait neo4j-test \
       || { docker compose --profile test logs --tail 40 neo4j-test >&2; die "neo4j-test did not become healthy."; }
-    wait_for_realm "$KEYCLOAK_PROD_TEST_URL" 150 \
+    wait_for_realm "$KEYCLOAK_PROD_TEST_URL" 150 "$KEYCLOAK_PROD_TEST_CA" \
       || { auth_prod_test_env docker compose -p "$AUTH_PROD_TEST_PROJECT" --profile auth-prod logs --tail 40 keycloak-prod >&2; die "keycloak-prod (throwaway) did not serve the realm."; }
     set +e
     # Appends to the unit run's coverage data, so the report is the combined unit plus integration coverage.
@@ -551,11 +571,15 @@ case "$cmd" in
         [ "$other" = keycloak-prod ] && other="keycloak-prod keycloak-db"
         # shellcheck disable=SC2086
         docker compose "${auth_profiles[@]}" stop $other >/dev/null 2>&1 || true
+        [ "$(auth_profile)" = dev ] || [ -f "$KEYCLOAK_TLS_DIR/server.crt" ] \
+          || die "auth-prod serves HTTPS and needs a certificate in $KEYCLOAK_TLS_DIR. Run ./run.sh auth init first."
         port_free_or_ours "$KEYCLOAK_PORT" "$(auth_service)" KEYCLOAK_PORT
         docker compose --profile "auth-$(auth_profile)" up -d --wait "$(auth_service)" \
           || { docker compose "${auth_profiles[@]}" logs --tail 40 "$(auth_service)" >&2; die "keycloak did not become healthy (see the log above)."; }
-        wait_for_realm "http://127.0.0.1:${KEYCLOAK_PORT}" || die "keycloak is up but the kgpoc realm does not answer (./run.sh auth logs)."
-        echo "Keycloak ($(auth_profile)) is up: issuer $KG_OIDC_ISSUER  (admin console: http://127.0.0.1:${KEYCLOAK_PORT}/admin/)"
+        base="${KG_OIDC_ISSUER%/realms/*}"
+        wait_for_realm "$base" 60 "${KG_OIDC_CA_FILE:-}" || die "keycloak is up but the kgpoc realm does not answer (./run.sh auth logs)."
+        echo "Keycloak ($(auth_profile)) is up: issuer $KG_OIDC_ISSUER  (admin console: $base/admin/)"
+        [ "$(auth_profile)" = prod ] || echo "  auth-dev is plain HTTP for development on this machine; KG_AUTH_PROFILE=prod serves HTTPS"
         ;;
       down) guard_project; docker compose "${auth_profiles[@]}" stop -t 30 keycloak-dev keycloak-prod keycloak-db ;;
       reset)

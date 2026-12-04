@@ -22,6 +22,11 @@ from kg_poc.config import ConfigError, Settings
 from kg_poc.docint.access import Requester
 
 
+def issuer_http(settings: Settings) -> UrllibHttp:
+    """The HTTP client for the issuer: it trusts KG_OIDC_CA_FILE when one is set (auth-prod's local CA)."""
+    return UrllibHttp(ca_file=settings.oidc_ca_file or None)
+
+
 @dataclass(frozen=True, slots=True)
 class SignInKit:
     """The parts the command line and the API need."""
@@ -51,7 +56,7 @@ def build_verifier(settings: Settings, login: OidcLogin, http: Http, *, clients:
 
 def build_sign_in(settings: Settings, *, http: Http | None = None, store: TokenStore | None = None) -> SignInKit:
     """The command line's sign-in: device or browser login, tokens in the system credential store."""
-    client = http or UrllibHttp()
+    client = http or issuer_http(settings)
     login = OidcLogin(settings.oidc_issuer, settings.oidc_client, http=client)
     verifier = build_verifier(settings, login, client, clients=(settings.oidc_client,))
     tokens = store or KeyringTokenStore(settings.oidc_issuer, settings.oidc_client)
@@ -80,7 +85,9 @@ def membership_source(settings: Settings, http: Http | None = None) -> Membershi
     """Token groups, or live groups from Keycloak with a short cache (KG_MEMBERSHIP)."""
     if settings.membership == "token":
         return TokenMembership()
-    live = KeycloakMembership(settings.oidc_issuer, settings.sync_client, settings.sync_secret, http=http)
+    live = KeycloakMembership(
+        settings.oidc_issuer, settings.sync_client, settings.sync_secret, http=http or issuer_http(settings)
+    )
     return CachedMembership(live, settings.membership_ttl)
 
 
@@ -94,6 +101,6 @@ def signed_in_requester(
 
 def build_api_verifier(settings: Settings, http: Http | None = None) -> JwtVerifier:
     """The API's verifier: the realm's tokens for the kgpoc-api audience, from any client of the realm."""
-    client = http or UrllibHttp()
+    client = http or issuer_http(settings)
     login = OidcLogin(settings.oidc_issuer, settings.oidc_client, http=client)
     return build_verifier(settings, login, client)
