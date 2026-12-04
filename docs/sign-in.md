@@ -59,7 +59,7 @@ overwritten). It holds:
 
 - the groups `/procurement`, `/legal`, `/risk` and `/finance` with its child `/finance/ap`;
 - four demo users: `santosh` (`/procurement`), `leo` (`/legal`), `ravi` (`/risk`) and `dana` (`/finance/ap`). Their
-  passwords in the file are made-up demo values for this local realm only;
+  passwords are made-up demo values for this local realm only, in each user's `credentials` in that file;
 - the public client `kgpoc-cli`: the device code grant and the authorization code flow with PKCE (S256 required) on a
   `http://127.0.0.1` loopback redirect. The password grant is off. Its tokens carry a `groups` claim with full group
   paths and the audience `kgpoc-api`;
@@ -77,6 +77,9 @@ overwritten). It holds:
 ./run.sh auth whoami           # the user and the group paths, read from a checked access token
 ./run.sh auth logout           # end the session at Keycloak and forget the tokens
 ```
+
+With the default `KG_AUTH=auto`, a stated `--user` or `KG_USER` wins over the sign-in. If you exported `KG_USER` and
+`KG_GROUPS` for the stated examples, run `unset KG_USER KG_GROUPS` before asking as the signed-in user.
 
 Both logins use PKCE (S256), which the realm requires, and neither sends a password to this program. The browser
 login also checks `state`, and the `iss` of the redirect against the issuer (RFC 9207), so an answer from another

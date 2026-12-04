@@ -56,9 +56,14 @@ keys.
 
 ## Run it
 
-Needs Docker with Compose, [uv](https://docs.astral.sh/uv/) and bash, and the free local ports 17474 and 17687. uv
-installs Python 3.12 and the locked dependencies. The sample data is in the repository; the
-[prerequisites](docs/reference.md#prerequisites) list the tested versions.
+Needs Docker with Compose, [uv](https://docs.astral.sh/uv/) and bash, and the free local ports 17474 and 17687 (sign-in
+adds 18080, and the integration tests use 17475, 17688, 18081 and 18082). uv installs Python 3.12 and the locked
+dependencies on the first run. The sample data is in the repository; the [prerequisites](docs/reference.md#prerequisites)
+list the tested versions. To run a second clone beside this one, copy `.env.example` to `.env` and set a unique
+`COMPOSE_PROJECT_NAME` and other ports; `run.sh` refuses to touch a project another folder owns.
+
+Until you run `./run.sh models`, commands print a `local models not ready ... using the offline fallbacks` warning. That
+is expected: the offline fallbacks are what the saved guides use. `KG_MODELS=offline` turns the warning off.
 
 ```bash
 ./run.sh check     # lint, format and type checks, no Docker
@@ -101,6 +106,7 @@ The sample `examples/one-pdf/input/vendor-review.pdf` is labeled for the groups 
 realm has `santosh` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `dana` (`/finance/ap`).
 
 ```bash
+unset KG_USER KG_GROUPS                       # a stated user wins over the sign-in, so clear the one set above
 ./run.sh up && ./run.sh auth init && ./run.sh auth up
 ./run.sh docs ingest examples/one-pdf/input   # scan, read, chunk, mask, store, with the source's access rules
 ./run.sh docs index                           # the keyword and vector indexes
@@ -111,6 +117,9 @@ realm has `santosh` (`/procurement`), `ravi` (`/risk`), `leo` (`/legal`) and `da
 ./run.sh docs acl-refresh examples/one-pdf/input --dry-run   # after the source adds or removes a group
 ./run.sh docs audit --action access_denied    # who was refused what, by id only
 ```
+
+The demo users' passwords are made-up values in `deploy/keycloak/kgpoc-realm.json` (each user's `credentials`), for
+example `jq -r '.users[] | select(.username=="santosh") | .credentials[0].value' deploy/keycloak/kgpoc-realm.json`.
 
 A removal from a group in Keycloak applies when the token expires (300 seconds in the demo realm), or on the next request
 with `KG_MEMBERSHIP=live`. The [sign-in walkthrough](docs/sign-in-walkthrough.md) runs all of it with real output, four

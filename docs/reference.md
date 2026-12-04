@@ -13,8 +13,9 @@ Quick start, commands, configuration, the test suite, design, project layout, tr
 | Python | 3.12 | `uv` fetches it if missing (`requires-python >= 3.12`) |
 | bash | macOS or Linux default | Runs `run.sh` |
 
-Free ports on the host, bound to 127.0.0.1: **17474** (Neo4j HTTP / Browser) and **17687** (Bolt). The throwaway
-test container uses **17688**. Image pulled on first run: `neo4j:2026.10.2-community-trixie`, pinned in
+Free ports on the host, bound to 127.0.0.1: **17474** (Neo4j HTTP / Browser) and **17687** (Bolt). Sign-in adds
+**18080** (Keycloak). The integration tests use **17475** and **17688** (a throwaway Neo4j) and **18081** and **18082**
+(throwaway Keycloak servers). Image pulled on first run: `neo4j:2026.10.2-community-trixie`, pinned in
 `docker-compose.yml`. No API keys, accounts or network access are needed after the image pull.
 Optional extras, all off by default:
 
@@ -27,9 +28,11 @@ Optional extras, all off by default:
 | Sign-in with Keycloak | `./run.sh auth init`, `./run.sh auth up` | [sign-in](sign-in.md) |
 | A vision model for scanned pages | an Ollama vision model in `KG_PAGE_VLM` | [document types](document-types.md) |
 
-To use other ports, copy `.env.example` to `.env` and change them. Rough timings on an Apple-silicon laptop with the
-image already pulled: `check` 5 s, `unit` 25 to 45 s, `up` 30 s, `demo` 40 s and `verify` 2 to 5 minutes. The first
-`up` also downloads the image.
+To use other ports, copy `.env.example` to `.env` and change them; a second clone beside this one also needs its own
+`COMPOSE_PROJECT_NAME`. Rough timings from a fresh clone on an Apple-silicon laptop with the images already pulled:
+`check` 10 s, `unit` 75 s, `up` 20 to 30 s, `demo` 15 s, the one-PDF ingest, index and graph build 15 s together,
+`auth up` 30 s, and `verify` about 8 minutes (most of it the integration tests). The first run also downloads the
+dependencies and the images. A fresh clone without the `observability` group skips one unit test (the OTLP exporter).
 
 > [!WARNING]
 > The default password `kgpoc-local-only` is for this local container only. The settings check refuses it for any

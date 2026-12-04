@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+
+- Docs from a fresh-clone run: the README lists every port (Keycloak and the integration tests too) and how to run a
+  second clone beside the first, says the `local models not ready` warning is expected, clears `KG_USER` and
+  `KG_GROUPS` before the signed-in example (a stated user wins over the sign-in), and says where the demo passwords
+  are. The reference has the same ports and timings measured from a fresh clone.
+
 ## 1.3.0 - 2026-12-04
 
 ### Added
