@@ -112,7 +112,7 @@ means a deployment must add it; **separate task** means it is planned work outsi
 | Cost limit | done | `KG_SPEND_CAP` stops `docs ingest` and `docs reingest` before they start (exit status 3); the first run has no estimate |
 | Metrics, dashboards and alerting | partial | `GET /metrics` on the API and commands with exit codes; no metrics server, dashboards or alerts |
 | High availability | not built | one container, `restart: unless-stopped` |
-| Hosted automation | by design none | `./run.sh verify` runs every gate locally |
+| Hosted automation | partial | `.github/workflows/ci.yml` runs `./run.sh check` and `./run.sh unit` on Linux for pull requests and `main` (no Docker, docs-only changes skipped); `./run.sh verify` runs every gate, integration included, locally |
 | Software bill of materials and signed images | partial | `./run.sh sbom` writes a CycloneDX 1.5 bill of materials of the runtime packages from `uv.lock`; images are pinned by digest but not signed or attested here |
 
 ## What changed in this pass
