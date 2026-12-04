@@ -45,6 +45,7 @@ git clone https://github.com/santoshshinde2012/kg-neo4j-poc.git && cd kg-neo4j-p
 uv sync                 # create .venv and install dependencies, once
 ./run.sh check          # ruff, ruff format, mypy strict
 ./run.sh deps-audit     # known vulnerabilities in the locked packages (pip-audit, needs the network)
+./run.sh scan-images    # known vulnerabilities in every Compose image (Trivy in Docker, needs the network)
 ./run.sh unit           # unit tests with a coverage report, under a minute
 ./run.sh offline-demo   # the full walkthrough on in-memory adapters
 ```
@@ -181,6 +182,7 @@ version.
 | `./run.sh docs audit`, `gaps`, `gap-close`, `report`, `feedback`, `metrics`, `quality`, `canary`, `compare`, `delete` | the audit trail, the gap log with a weekly review, one-tap reports, metrics, answer quality, canary questions, compare with the last good run, and a delete that removes what only that file supported; see [docs/running.md](running.md) |
 | `./run.sh auth init\|up\|down\|reset\|status\|logs\|login\|whoami\|logout` | optional sign-in with Keycloak in Docker Compose (`auth-dev` or `auth-prod` profile); see [sign-in](sign-in.md) |
 | `./run.sh api [--host H] [--port P]` | the HTTP API on 127.0.0.1:18000: `POST /v1/ask`, `POST /v1/search` and `GET /v1/whoami` with a bearer token, `GET /healthz`, and `GET /metrics` for a metrics scraper (no token, no user or question in the labels); see [sign-in](sign-in.md) and [operations](operations.md#metrics-endpoint) |
+| `./run.sh scan-images` | scan every Compose image with Trivy in Docker; fail on HIGH or CRITICAL findings that have a fix, except those accepted in `deploy/scan/trivyignore.yaml` |
 | `./run.sh deps-audit` | check every locked package for known vulnerabilities with pip-audit (needs the network) |
 | `./run.sh sbom [FILE]` | write a CycloneDX 1.5 software bill of materials of the runtime packages pinned in `uv.lock` |
 | `./run.sh models [install\|status\|test]` | optional local models: install the libraries and download the pinned embedding, re-ranking and name models, show what is in place, or run the tests that load them |
@@ -585,6 +587,7 @@ kg-neo4j-poc/
   run.sh                     entry point for every command
   docker-compose.yml         neo4j (demo volume) and neo4j-test (tmpfs, profile "test"); Keycloak in the profiles auth-dev, auth-prod (with PostgreSQL) and auth-test; Jaeger in the profile observability; images pinned by digest, limits, health checks
   deploy/tls/                compose.tls.yml: the optional overlay that requires TLS on Bolt (certificates from ./run.sh tls-certs)
+  deploy/scan/               trivyignore.yaml: image findings ./run.sh scan-images accepts, each with a reason and an expiry
   deploy/keycloak/           kgpoc-realm.json: the realm, its groups, made-up demo users, the kgpoc-cli and kgpoc-sync clients
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
   .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/, pull_request_template.md and workflows/ci.yml (check and unit)

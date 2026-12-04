@@ -258,7 +258,12 @@ path has a tighter limit of its own (5 s and 100 rows). Raise the two memory set
   certificate.
 - **Supply chain.** The image is pinned by digest and the Python packages by `uv.lock` with hashes.
   `./run.sh deps-audit` checks every locked package against the public advisory databases and exits non-zero on a
-  known vulnerability.
+  known vulnerability. `./run.sh scan-images` does the same for the container images: Trivy, run in Docker and pinned
+  by digest, reads each Compose image from its registry by digest and fails on a HIGH or CRITICAL finding that has a
+  fix. A finding that cannot be fixed yet goes in `deploy/scan/trivyignore.yaml` with the package, the fixing version,
+  the reason and an `expired_at` date, so the scan fails again on that date. The first run downloads the vulnerability
+  database (about a minute); later runs take about 10 seconds. It needs the network, so it is a separate gate and not
+  part of `verify`.
 - **Data.** The manuals are sample files without access lists. The document corpus has them: every question reads only
   the documents its requester may read, deny by default, and denials are audited by id ([protection](protection.md)).
   The requester comes from a Keycloak sign-in: `auth login` on the command line, a bearer token on the HTTP API, both

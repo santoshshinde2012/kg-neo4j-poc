@@ -1,0 +1,132 @@
+# Findings that ./run.sh scan-images accepts for now (Trivy's ignore file format).
+# Every entry says which image and package it is in, the version that fixes it, and why it is accepted, and it expires,
+# so the scan fails again on the expiry date and the decision is made again. On 2026-12-04 none of the pinned images
+# had a rebuilt release with these fixes (the same tags resolve to the same digests, except a Neo4j rebuild with the
+# same findings). Update an image digest when a fixed build is published, then delete its entries here.
+vulnerabilities:
+  - id: CVE-2025-61726
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.24.12). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2025-61729
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.24.11). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2025-68121
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.24.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-102554
+    statement: "keycloak 26.8.2: com.google.guava:guava (fixed in 33.7.2-android). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-107494
+    statement: "jaeger 2.23.0: libcrypto3 (fixed in 3.5.10-r0), libssl3 (fixed in 3.5.10-r0); neo4j 2026.10.2: libssl3t64 (fixed in 3.5.10-1~deb13u1), openssl (fixed in 3.5.10-1~deb13u1), openssl-provider-legacy (fixed in 3.5.10-1~deb13u1); postgres 18.7: libssl3t64 (fixed in 3.5.10-1~deb13u1), openssl (fixed in 3.5.10-1~deb13u1), openssl-provider-legacy (fixed in 3.5.10-1~deb13u1). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-107891
+    statement: "jaeger 2.23.0: musl (fixed in 1.2.6-r3), musl-utils (fixed in 1.2.6-r3). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-111943
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.26.10). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-119373
+    statement: "keycloak 26.8.2: sqlite-libs (fixed in 3.34.1-12.el9_9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-119379
+    statement: "keycloak 26.8.2: sqlite-libs (fixed in 3.34.1-12.el9_9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-119586
+    statement: "keycloak 26.8.2: sqlite-libs (fixed in 3.34.1-12.el9_9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-124709
+    statement: "jaeger 2.23.0: libcrypto3 (fixed in 3.5.9-r2), libssl3 (fixed in 3.5.9-r2); neo4j 2026.10.2: libssl3t64 (fixed in 3.5.10-1~deb13u1), openssl (fixed in 3.5.10-1~deb13u1), openssl-provider-legacy (fixed in 3.5.10-1~deb13u1); postgres 18.7: libssl3t64 (fixed in 3.5.10-1~deb13u1), openssl (fixed in 3.5.10-1~deb13u1), openssl-provider-legacy (fixed in 3.5.10-1~deb13u1). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-124851
+    statement: "neo4j 2026.10.2: libzstd1 (fixed in 1.5.7+dfsg-1+deb13u1); postgres 18.7: libzstd1 (fixed in 1.5.7+dfsg-1+deb13u1), zstd (fixed in 1.5.7+dfsg-1+deb13u1). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-140044
+    statement: "jaeger 2.23.0: busybox (fixed in 1.37.0-r32), busybox-binsh (fixed in 1.37.0-r32), ssl_client (fixed in 1.37.0-r32). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-25679
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.8). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-27145
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.11). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-32280
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-32281
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-32283
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-33811
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.10). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-33814
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.10). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-33818
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-39820
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.10). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-39821
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-39822
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.12). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-39836
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.10). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-42499
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.10). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-42504
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.11). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-56853
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-56858
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-56859
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-56860
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-56862
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.25.13). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-78661
+    statement: "jaeger 2.23.0: net (fixed in 0.62.0). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-78667
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.26.9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-78669
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.26.9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-85091
+    statement: "jaeger 2.23.0: zlib (fixed in 1.3.2-r1). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-89407
+    statement: "neo4j 2026.10.2: com.fasterxml.jackson.core:jackson-core (fixed in 2.18.11). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-89425
+    statement: "neo4j 2026.10.2: com.fasterxml.jackson.core:jackson-core (fixed in 2.21.7). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-91776
+    statement: "neo4j 2026.10.2: com.fasterxml.jackson.core:jackson-databind (fixed in 2.18.11). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-91777
+    statement: "neo4j 2026.10.2: com.fasterxml.jackson.core:jackson-databind (fixed in 2.21.7). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: CVE-2026-97031
+    statement: "postgres 18.7: Go stdlib in gosu (fixed in 1.26.9). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04
+  - id: GHSA-vf52-ppm4-c35w
+    statement: "jaeger 2.23.0: configgrpc (fixed in 1.71.0), confighttp (fixed in 1.71.0). Upstream image not yet rebuilt with the fix; the services listen on 127.0.0.1 only."
+    expired_at: 2027-01-04

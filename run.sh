@@ -24,6 +24,9 @@ export KEYCLOAK_PORT="${KEYCLOAK_PORT:-18080}"
 export KEYCLOAK_TEST_PORT="${KEYCLOAK_TEST_PORT:-18081}"
 export KEYCLOAK_PROD_TEST_PORT="${KEYCLOAK_PROD_TEST_PORT:-18082}"
 export KG_OIDC_ISSUER="${KG_OIDC_ISSUER:-http://127.0.0.1:${KEYCLOAK_PORT}/realms/kgpoc}"
+# The image scanner, run in Docker so nothing is installed on the host (./run.sh scan-images). Pinned by digest.
+TRIVY_IMAGE="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+SCAN_IGNORE="deploy/scan/trivyignore.yaml"
 
 die() { echo "error: $*" >&2; exit 1; }
 # Neo4j is not reachable: the same status (2) that the command line uses when it cannot connect.
@@ -220,6 +223,8 @@ Local models (optional; without them the offline fallbacks are used, see KG_MODE
 Verify
   check                   ruff lint, ruff format check, mypy --strict
   deps-audit              check every locked package for known vulnerabilities with pip-audit (needs the network)
+  scan-images             scan every Compose image with Trivy in Docker; fail on HIGH or CRITICAL with a fix
+                          (ignores with reasons in deploy/scan/trivyignore.yaml; needs the network)
   sbom [FILE]             write the software bill of materials of the runtime packages, CycloneDX 1.5 JSON
                           (default results/sbom.cdx.json; no network)
   unit                    unit tests with in-memory fakes (no Docker) and a coverage report with a minimum
@@ -276,6 +281,33 @@ verify_stage() {  # $1 name, $2 "docker" or "local", rest: command
     echo "  --- last lines of $log" >&2; tail -n 12 "$log" >&2
   fi
   VERIFY_DETAILS+=("$detail")
+}
+
+# Every image in docker-compose.yml (all profiles) through Trivy: HIGH and CRITICAL findings that have a fix fail the
+# scan unless deploy/scan/trivyignore.yaml lists them with a reason and an expiry. Images are read from the registry by
+# their pinned digest; the vulnerability database is cached in a Docker volume. Needs the network.
+scan_images() {
+  local img images failed=0 rc
+  images=$(docker compose --profile test "${auth_profiles[@]}" --profile auth-test --profile observability \
+    config --images 2>/dev/null | sort -u)
+  [ -n "$images" ] || die "no images found in docker-compose.yml."
+  for img in $images; do
+    case "$img" in *@sha256:*) ;; *) echo "FAIL  $img is not pinned by digest"; failed=1; continue ;; esac
+    printf '\n==> %s\n' "$img"
+    rc=0
+    docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+      -v "${COMPOSE_PROJECT_NAME}_trivy-cache:/root/.cache/trivy" -v "$PWD/$SCAN_IGNORE:/scan/ignore.yaml:ro" \
+      "$TRIVY_IMAGE" image --quiet --image-src remote --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+      --ignorefile /scan/ignore.yaml --exit-code 1 "$img" || rc=$?
+    if [ "$rc" -eq 0 ]; then echo "PASS  $img"; else echo "FAIL  $img"; failed=1; fi
+  done
+  if [ "$failed" -eq 0 ]; then
+    printf '\nscan-images: PASS (no HIGH or CRITICAL finding with a fix, beyond the ones in %s)\n' "$SCAN_IGNORE"
+  else
+    printf '\nscan-images: FAIL. Update the image digest, or list the finding in %s with a reason and expired_at.\n' \
+      "$SCAN_IGNORE"
+  fi
+  return "$failed"
 }
 
 verify_all() {
@@ -427,6 +459,13 @@ case "$cmd" in
     uv export --locked --no-dev --format cyclonedx1.5 --quiet -o "$out" \
       || die "uv.lock does not match pyproject.toml. Run 'uv lock' and commit the result."
     echo "wrote $out (CycloneDX 1.5, runtime packages from uv.lock)"
+    ;;
+  scan-images)
+    command -v docker >/dev/null || die "docker not found."
+    [ -f "$SCAN_IGNORE" ] || die "$SCAN_IGNORE is missing."
+    mkdir -p results
+    scan_images 2>&1 | tee results/scan-images.txt
+    exit "${PIPESTATUS[0]}"
     ;;
   deps-audit)
     # Checks every locked package (all groups) against the public advisory databases. Needs the network; pip-audit is
