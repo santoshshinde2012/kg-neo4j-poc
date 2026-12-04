@@ -18,10 +18,11 @@ already exported in your shell wins over `.env`. [`.env.example`](../.env.exampl
 | Secrets are not logged or echoed | the CLI never prints the password, and an authentication failure says which variables to check without repeating them |
 | Remote servers use TLS | a non-local `NEO4J_URI` without `bolt+s://` or `neo4j+s://` logs a warning |
 | Keycloak secrets are generated, not written by hand | `./run.sh auth init` fills `KEYCLOAK_ADMIN_PASSWORD`, `KG_SYNC_CLIENT_SECRET` and `KEYCLOAK_DB_PASSWORD` in `.env` with random values, sets the file to mode 600 and prints none of them; `./run.sh auth up` refuses to start when one is missing or shorter than 16 characters |
+| The answering processes hold no administrator secret | `./run.sh ask`, `docs ask`, `docs search` and `api` sign in to Neo4j as `NEO4J_APP_USER` (`kgpoc_app`, created by `./run.sh up`, its random password in `.state/neo4j-app-password` at mode 600) with every query in read access mode; the Neo4j administrator password and the Keycloak administrator and database secrets are removed from their environment |
 | No secret in the repository | `docker-compose.yml` and the realm file only refer to variables; the realm reads the service-account secret through a `${KG_SYNC_CLIENT_SECRET}` placeholder when it is imported |
 
 For anything shared, put the password in the environment of the process (or a secret manager), not in a file in the
-repository. Neo4j Community has a single user; see "What a real deployment still needs" below.
+repository. Neo4j Community has no roles, so every account it knows can do everything; see "Least privilege" below.
 
 <p align="center">
   <picture>
@@ -247,12 +248,24 @@ path has a tighter limit of its own (5 s and 100 rows). Raise the two memory set
   formatted string. Free text that reaches the full-text index is reduced to plain alphanumeric terms first (an
   integration test sends hostile input). Command-line input is length-limited and checked (release ids, dataset names,
   question text) before anything runs.
-- **Least privilege.** Answering only reads. Publishing writes nodes and creates schema. Neo4j Community has no roles:
-  every user it knows is an administrator, so a second "read-only" user would not be read-only. The Community
-  equivalent here is enforced by the driver and the application: answers run in read access mode through
-  `Neo4jReadOnlyRunner` (template Cypher, a time and row limit, only `gds.*` procedures), and an integration test
-  proves a write, a write in a subquery and a write procedure are all refused. With Neo4j Enterprise or Aura, also
-  create a read-only role for the answering path and a publisher role for `seed` and `release`.
+- **Least privilege.** Answering only reads. Publishing writes nodes and creates schema, so `seed`, `release`,
+  `docs ingest` and the other publishing commands use the administrator account. The answering commands (`ask`,
+  `docs ask`, `docs search`, `api`) use their own account, `NEO4J_APP_USER`, which `./run.sh up` creates with a random
+  password, and run with `KG_NEO4J_READ_ONLY=1`: every query is routed as a read and every session opens in read access
+  mode, so Neo4j itself refuses a write ("Writing in read access mode not allowed"), and `execute_write` is refused
+  before it is sent. Their environment carries no administrator secret. Template Cypher runs through
+  `Neo4jReadOnlyRunner` (a time and row limit, only `gds.*` procedures). Integration tests prove that the answering
+  account answers questions, cannot publish, reset or create schema, and that a write, a write in a subquery and a write
+  procedure are all refused.
+- **Paths around the access filter.** Document access rules are enforced by the application, not by Neo4j. Bolt, the
+  HTTP API and Neo4j Browser are published on 127.0.0.1 only (the auth-prod database publishes no port at all), and an
+  integration test proves the Bolt and HTTP ports do not answer on this machine's network address.
+  **Residual risk:** Neo4j Community has no role-based access control. The `kgpoc_app` account is not limited inside
+  the database: the read access mode is a property of each transaction the app opens, so anyone on this machine who
+  has that password (or the administrator password) can open a write transaction or read every document in Neo4j
+  Browser, past the access rules. The full fix is Neo4j Enterprise or Aura: a reader role for the answering account
+  (`GRANT MATCH` and `TRAVERSE` only, no write), a publisher role for ingest, and, for per-document rules inside the
+  database, property-based access control or one database per audience.
 - **Network.** Bolt is plain text on the loopback interface by default. The optional TLS profile below encrypts Bolt
   and the API with a local certificate authority; any other host needs `bolt+s://` or `neo4j+s://` with a real
   certificate.

@@ -15,6 +15,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (ignored by git), Keycloak serves HTTPS only, and the app checks the https issuer against `KG_OIDC_CA_FILE`. The
   integration test runs a throwaway copy with its own CA and checks HTTPS, the CA bundle and that plain HTTP is not
   served. `auth-dev` stays plain HTTP and is labeled development only.
+- A least-privilege path for answering: `./run.sh up` creates the Neo4j account `kgpoc_app` (random password in
+  `.state/neo4j-app-password`), and `ask`, `docs ask`, `docs search` and `api` use it with `KG_NEO4J_READ_ONLY=1`
+  (every query in read access mode, `execute_write` refused) and without the Neo4j or Keycloak administrator secrets in
+  their environment. Tests prove the account answers but cannot write, and that Bolt and Browser do not answer on the
+  network address. The residual risk on Neo4j Community (no roles) is documented; Enterprise or Aura roles are the full
+  fix.
+
+### Changed
+
+- `./run.sh reset` keeps `.state/keycloak-tls` (the auth-prod certificate); it still deletes the rest of `.state`.
 
 ### Fixed
 

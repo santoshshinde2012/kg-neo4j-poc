@@ -74,6 +74,8 @@ validate_env() {
   seen=$(printf '%s\n' "$KEYCLOAK_PORT" "$KEYCLOAK_TEST_PORT" "$KEYCLOAK_PROD_TEST_PORT" | sort | uniq -d | tr '\n' ' ')
   [ -z "$seen" ] || [ "${KEYCLOAK_PORT}" = "${KEYCLOAK_TEST_PORT}" ] \
     || problems+=("KEYCLOAK_PORT, KEYCLOAK_TEST_PORT and KEYCLOAK_PROD_TEST_PORT must all differ (repeated: ${seen% })")
+  [[ "${NEO4J_APP_USER:-kgpoc_app}" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] \
+    || problems+=("NEO4J_APP_USER='${NEO4J_APP_USER}' must start with a letter and use only letters, digits and _")
   case "${KG_AUTH_PROFILE:-dev}" in dev|prod) ;; *) problems+=("KG_AUTH_PROFILE='${KG_AUTH_PROFILE}' must be dev or prod") ;; esac
   if [ -n "${NEO4J_PASSWORD+x}" ] && [ "${#NEO4J_PASSWORD}" -lt 8 ]; then
     problems+=("NEO4J_PASSWORD must be at least 8 characters (Neo4j refuses shorter ones)")
@@ -112,6 +114,37 @@ need_neo4j() {
 }
 
 kg() { uv run --locked kgpoc "$@"; }
+
+# ---- The answering account. ./run.sh ask, docs ask, docs search and api sign in to Neo4j as NEO4J_APP_USER with every
+# query in read access mode, and the Neo4j and Keycloak administrator secrets are removed from their environment.
+# Neo4j Community has no roles, so the account is not limited inside the database (docs/operations.md, residual risk).
+export NEO4J_APP_USER="${NEO4J_APP_USER:-kgpoc_app}"
+APP_PASSWORD_FILE=".state/neo4j-app-password"  # made by ./run.sh up when NEO4J_APP_PASSWORD is not set; mode 600
+
+app_password() {
+  if [ -n "${NEO4J_APP_PASSWORD:-}" ]; then printf '%s' "$NEO4J_APP_PASSWORD"; return; fi
+  if [ ! -s "$APP_PASSWORD_FILE" ]; then
+    mkdir -p "$(dirname "$APP_PASSWORD_FILE")"
+    (umask 077 && openssl rand -hex 24 >"$APP_PASSWORD_FILE")
+  fi
+  cat "$APP_PASSWORD_FILE"
+}
+
+# Create or replace the answering account in Neo4j's system database (the password never appears in a command line).
+ensure_app_account() {
+  KGPOC_APP_USER="$NEO4J_APP_USER" KGPOC_APP_PASSWORD="$(app_password)" \
+    docker compose exec -T -e KGPOC_APP_USER -e KGPOC_APP_PASSWORD neo4j sh -c \
+    'printf "%s" "CREATE OR REPLACE USER $KGPOC_APP_USER SET PLAINTEXT PASSWORD \$pw CHANGE NOT REQUIRED;" |
+     cypher-shell -u neo4j -p "$KGPOC_HEALTH_PASSWORD" -d system --param "pw => \"$KGPOC_APP_PASSWORD\""' >/dev/null \
+    || die "could not create the Neo4j account $NEO4J_APP_USER for ask and api (./run.sh logs)."
+}
+
+kg_app() {  # an answering command: the app account, read access mode, no administrator secret in its environment
+  local password
+  password="$(app_password)"
+  env -u KEYCLOAK_ADMIN_PASSWORD -u KEYCLOAK_DB_PASSWORD -u NEO4J_APP_PASSWORD \
+    NEO4J_USER="$NEO4J_APP_USER" NEO4J_PASSWORD="$password" KG_NEO4J_READ_ONLY=1 uv run --locked kgpoc "$@"
+}
 
 # ---- Keycloak (sign-in). Secrets live only in .env (gitignored, mode 600) or the shell; nothing prints them.
 random_secret() { openssl rand -hex 24; }
@@ -363,7 +396,8 @@ case "$cmd" in
     docker compose up -d --wait neo4j \
       || { docker compose logs --tail 40 neo4j >&2; die "neo4j did not become healthy (see the log above)."; }
     kg schema
-    echo "Neo4j is up: $NEO4J_URI  (browser: http://localhost:${NEO4J_HTTP_PORT:-17474})"
+    ensure_app_account
+    echo "Neo4j is up: $NEO4J_URI  (browser: http://localhost:${NEO4J_HTTP_PORT:-17474}; ask and api use the account $NEO4J_APP_USER)"
     ;;
   seed)
     preflight; need_neo4j
@@ -416,12 +450,12 @@ case "$cmd" in
     ;;
   api)
     preflight; need_neo4j; need_keycloak
-    kg serve "$@"
+    kg_app serve "$@"
     ;;
   ask)
     [ "$#" -ge 1 ] || usage_error "ask needs a question, for example: ./run.sh ask \"Which appliances can cook Chicken wings in Convection mode?\""
     preflight; need_neo4j
-    kg ask "$@"
+    kg_app ask "$@"
     ;;
   release)
     [ "$#" -ge 1 ] || usage_error "release needs an action: build, list, history, active, switch, rollback or discard"
@@ -431,7 +465,7 @@ case "$cmd" in
   docs)
     [ "$#" -ge 1 ] || usage_error "docs needs an action: ingest, show or check"
     preflight; need_neo4j
-    kg docs "$@"
+    case "$1" in ask|search) kg_app docs "$@" ;; *) kg docs "$@" ;; esac
     ;;
   models)
     command -v uv >/dev/null || die "uv not found. Install it from https://docs.astral.sh/uv/ and retry."
@@ -609,7 +643,8 @@ case "$cmd" in
     guard_project
     docker compose --profile test rm -sfv neo4j neo4j-test >/dev/null
     docker volume rm "${COMPOSE_PROJECT_NAME}_neo4j-data" >/dev/null 2>&1 || true
-    rm -rf .state
+    # the Keycloak certificate of ./run.sh auth init is not Neo4j data: keep it
+    [ ! -d .state ] || find .state -mindepth 1 -maxdepth 1 ! -name keycloak-tls -exec rm -rf {} +
     ;;
   help|-h|--help) usage ;;
   "") usage >&2; exit 2 ;;

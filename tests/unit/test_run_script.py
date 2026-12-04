@@ -36,6 +36,7 @@ exit 0
 
 FAKE_UV = """#!/bin/sh
 echo "uv $*" >> "$FAKE_LOG"
+[ -z "$FAKE_ENV_LOG" ] || { echo "--- uv $*"; env; } >> "$FAKE_ENV_LOG"
 if [ -n "$FAKE_UV_FAIL" ]; then
   case "$*" in *"$FAKE_UV_FAIL"*) echo "simulated failure" ; exit 1 ;; esac
 fi
@@ -284,6 +285,83 @@ def test_the_lock_file_is_enforced_for_every_uv_call(sandbox: Sandbox) -> None:
     calls = sandbox.calls()
     assert "uv sync --quiet --locked" in calls
     assert "uv run --locked kgpoc" in calls
+
+
+ADMIN_SECRETS = {
+    "NEO4J_PASSWORD": "admin-neo4j-secret",
+    "KEYCLOAK_ADMIN_PASSWORD": "admin-keycloak-secret",
+    "KEYCLOAK_DB_PASSWORD": "admin-database-secret",
+}
+
+
+def _env_of(log: Path, command: str) -> dict[str, str]:
+    """The environment the fake uv saw for the last call whose arguments contain ``command``."""
+    block = log.read_text().split("--- uv ")
+    last = [b for b in block if command in b.split("\n", 1)[0]][-1]
+    return dict(line.split("=", 1) for line in last.splitlines()[1:] if "=" in line)
+
+
+def test_up_creates_the_answering_account_without_putting_its_password_on_a_command_line(sandbox: Sandbox) -> None:
+    result = sandbox.run("up", extra_env=ADMIN_SECRETS)
+    assert result.returncode == 0, result.stderr
+    password_file = sandbox.project / ".state" / "neo4j-app-password"
+    assert stat.S_IMODE(password_file.stat().st_mode) == 0o600
+    password = password_file.read_text().strip()
+    assert len(password) >= 32
+    calls = sandbox.calls()
+    assert "compose exec -T -e KGPOC_APP_USER -e KGPOC_APP_PASSWORD neo4j" in calls
+    assert "CREATE OR REPLACE USER" in calls
+    assert password not in calls + result.stdout + result.stderr
+    assert "ask and api use the account kgpoc_app" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("args", "kgpoc"),
+    [
+        (("ask", "Which appliances can cook Chicken wings?"), "kgpoc ask"),
+        (("api",), "kgpoc serve"),
+        (("docs", "ask", "Who supplies Sensor-Y?"), "kgpoc docs ask"),
+        (("docs", "search", "Sensor-Y"), "kgpoc docs search"),
+    ],
+)
+def test_answering_commands_run_as_the_app_account_in_read_mode_without_admin_secrets(
+    sandbox: Sandbox, args: tuple[str, ...], kgpoc: str
+) -> None:
+    env_log = sandbox.root / "env.log"
+    assert sandbox.run("up", extra_env=ADMIN_SECRETS).returncode == 0
+    result = sandbox.run(*args, extra_env={**ADMIN_SECRETS, "FAKE_ENV_LOG": str(env_log)})
+    assert result.returncode == 0, result.stderr
+    env = _env_of(env_log, kgpoc)
+    assert env["NEO4J_USER"] == "kgpoc_app"
+    assert env["KG_NEO4J_READ_ONLY"] == "1"
+    assert env["NEO4J_PASSWORD"] == (sandbox.project / ".state" / "neo4j-app-password").read_text().strip()
+    assert not set(ADMIN_SECRETS.values()) & set(env.values()), "no administrator secret reaches the answering process"
+
+
+def test_publishing_commands_keep_the_administrator_account(sandbox: Sandbox) -> None:
+    env_log = sandbox.root / "env.log"
+    assert sandbox.run("up", extra_env=ADMIN_SECRETS).returncode == 0
+    assert sandbox.run("docs", "ingest", extra_env={**ADMIN_SECRETS, "FAKE_ENV_LOG": str(env_log)}).returncode == 0
+    env = _env_of(env_log, "kgpoc docs ingest")
+    assert env["NEO4J_PASSWORD"] == "admin-neo4j-secret"
+    assert "KG_NEO4J_READ_ONLY" not in env
+
+
+def test_a_bad_app_account_name_is_reported_before_docker(sandbox: Sandbox) -> None:
+    result = sandbox.run("up", extra_env={"NEO4J_APP_USER": "app; DROP USER neo4j"})
+    assert result.returncode == 2
+    assert "NEO4J_APP_USER='app; DROP USER neo4j' must start with a letter" in result.stderr
+    assert "compose" not in sandbox.calls()
+
+
+def test_reset_keeps_the_keycloak_certificate(sandbox: Sandbox) -> None:
+    state = sandbox.project / ".state"
+    (state / "keycloak-tls").mkdir(parents=True)
+    (state / "keycloak-tls" / "ca.crt").write_text("x")
+    (state / "neo4j-app-password").write_text("x")
+    (state / "passages").mkdir()
+    assert sandbox.run("reset").returncode == 0
+    assert sorted(p.name for p in state.iterdir()) == ["keycloak-tls"]
 
 
 def test_auth_without_an_action_prints_usage_and_exits_2(sandbox: Sandbox) -> None:

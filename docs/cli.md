@@ -120,7 +120,7 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 |---|---|
 | `./run.sh up` | start Neo4j, wait for the health check, create constraints and indexes |
 | `./run.sh down` | stop the containers and keep the demo volume |
-| `./run.sh reset` | stop the containers and delete the demo volume and `.state/` |
+| `./run.sh reset` | stop the containers and delete the demo volume and `.state/` (except the auth-prod certificate in `.state/keycloak-tls`) |
 | `./run.sh status` | container health and the release list |
 | `./run.sh logs` | follow the Neo4j log |
 | `./run.sh offline-demo` | the same walkthrough on in-memory adapters (no Docker) |

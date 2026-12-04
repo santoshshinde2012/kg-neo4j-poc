@@ -67,6 +67,7 @@ class Settings:
     passage_store: str = "neo4j-fulltext"  # neo4j-fulltext | file-keyword | file-vector | memory-keyword
     neo4j_uri: str = "bolt://localhost:17687"
     neo4j_user: str = "neo4j"
+    neo4j_read_only: bool = False  # KG_NEO4J_READ_ONLY=1: every query in read access mode (./run.sh ask and api)
     neo4j_password: str = field(default=DEV_PASSWORD, repr=False)  # never shown when settings are printed or logged
     neo4j_database: str = "neo4j"
     data_dir: Path = PROJECT_ROOT / "data"
@@ -176,6 +177,7 @@ class Settings:
             neo4j_connect_retries=_number(e, "NEO4J_CONNECT_RETRIES", d.neo4j_connect_retries, int, errors),
             neo4j_retry_seconds=_number(e, "NEO4J_RETRY_SECONDS", d.neo4j_retry_seconds, float, errors),
             neo4j_ca_file=e.get("NEO4J_CA_FILE", d.neo4j_ca_file),
+            neo4j_read_only=e.get("KG_NEO4J_READ_ONLY", "").strip().lower() in {"1", "true", "yes"},
             api_tls_cert=e.get("KG_API_TLS_CERT", d.api_tls_cert),
             api_tls_key=e.get("KG_API_TLS_KEY", d.api_tls_key),
         )

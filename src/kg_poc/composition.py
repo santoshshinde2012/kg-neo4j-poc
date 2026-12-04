@@ -28,7 +28,7 @@ from kg_poc.adapters.neo4j_graph import Neo4jGraphStore
 from kg_poc.adapters.neo4j_health import Neo4jHealthProbe
 from kg_poc.adapters.neo4j_leiden import Neo4jLeidenDetector
 from kg_poc.adapters.neo4j_passages import Neo4jPassageStore
-from kg_poc.adapters.neo4j_readonly import Neo4jReadOnlyRunner
+from kg_poc.adapters.neo4j_readonly import Neo4jReadOnlyRunner, ReadOnlyDriver
 from kg_poc.adapters.neo4j_release import Neo4jReleaseRegistry
 from kg_poc.adapters.neo4j_search import Neo4jChunkSearcher
 from kg_poc.adapters.neo4j_trace import TracingDriver
@@ -187,7 +187,11 @@ def build_app(
                     settings.neo4j_ca_file,
                 )
             )
-        used = cast("Driver", TracingDriver(driver, trace)) if driver is not None and trace is not None else driver
+        used = driver
+        if used is not None and settings.neo4j_read_only:
+            used = cast("Driver", ReadOnlyDriver(used))
+        if used is not None and trace is not None:
+            used = cast("Driver", TracingDriver(used, trace))
         return _wire(settings, used, clock or SystemClock(), pipeline, extra_checks)
     except BaseException:  # close the Neo4j driver on any exit (even Ctrl-C) while wiring, then re-raise
         if driver is not None:
