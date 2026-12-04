@@ -21,6 +21,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   their environment. Tests prove the account answers but cannot write, and that Bolt and Browser do not answer on the
   network address. The residual risk on Neo4j Community (no roles) is documented; Enterprise or Aura roles are the full
   fix.
+- `./run.sh ollama-test` (opt-in, `KG_OLLAMA_IT=1`, marker `ollama`): the Ollama writer and the `KG_PAGE_VLM` page
+  reader against a real local Ollama with pinned small models (`llama3.2:3b`, `qwen2.5vl:3b`, digests checked).
+  Skipped with the reason when Ollama or a model is missing; nothing is pulled. 5 passed on the reference Mac.
 
 ### Changed
 

@@ -142,6 +142,7 @@ These are shell steps in `./run.sh`; run `./run.sh help` for the one-line text o
 | `./run.sh auth reset` | stop Keycloak and delete its data volumes |
 | `./run.sh auth status` / `./run.sh auth logs` | container health and the issuer / follow the Keycloak log |
 | `./run.sh models test` | run the tests that load the real models, plus the golden questions and the red-team set on them |
+| `./run.sh ollama-test` | opt-in (`KG_OLLAMA_IT=1`): the Ollama writer and the `KG_PAGE_VLM` reader against a real local Ollama with the pinned `llama3.2:3b` and `qwen2.5vl:3b`; skipped when Ollama or a model is missing. Nothing is pulled |
 
 ## Examples
 
