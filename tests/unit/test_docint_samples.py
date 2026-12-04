@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from PIL import Image
+
 import make_docint_samples
 from kg_poc.docint.corpus import entries_from_folder
 from kg_poc.wiring.docint_ingest import build_docint_pipeline
@@ -16,6 +18,10 @@ TYPES = ROOT / "data" / "docint" / "types"
 
 
 def digest(path: Path) -> str:
+    """The file's hash; for a PNG, the hash of its pixels, since zlib may pack the same pixels differently per CPU."""
+    if path.suffix == ".png":
+        with Image.open(path) as img:
+            return hashlib.sha256(f"{img.mode} {img.size}".encode() + img.tobytes()).hexdigest()
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
