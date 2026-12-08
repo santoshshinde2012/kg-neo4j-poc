@@ -118,6 +118,7 @@ There are five walkthroughs. They overlap on purpose in the sample they use, and
 |---|---|
 | [Protection](protection.md) | malware scan, access rules enforced on every question, personal-data masking, prompt-injection screen, the red-team set |
 | [Entity graph](entity-graph.md) | ontology, extraction, five-layer entity resolution, review |
+| [Ontology migration](ontology-migration.md) | changing the ontology of a live graph: expand, batched backfill, dual read, golden proof, pointer rollback, contract |
 | [Search](search.md) | chunks, the vector and keyword indexes, rank fusion, re-ranking, valid dates |
 | [Answers](answers.md) | the router, text-to-Cypher, the answer ladder, conflicts |
 | [Communities](communities.md) | communities and reports for whole-collection questions |

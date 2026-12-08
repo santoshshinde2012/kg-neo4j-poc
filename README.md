@@ -421,6 +421,7 @@ Candidate, gates, switch and rollback are walked through with real output and Ne
 | The document layer, every answer rung | [Document walkthrough](docs/document-walkthrough.md) | `docs/images/ingest-flow-*` and `docs/images/document-trace-*` |
 | Sign-in, four users, group and rights changes, the audit trail | [Sign-in walkthrough](docs/sign-in-walkthrough.md) | `docs/images/sign-in/` |
 | The use case, architecture and results | [The project in depth](docs/overview.md) | graph model, answer statuses, architecture |
+| Changing the ontology on a live graph, `./run.sh migrate-demo` | [Ontology migration](docs/ontology-migration.md) | none (terminal output) |
 | Commands, settings, tests, layout, limits | [Project reference](docs/reference.md) | verify pipeline, test layers, extension points |
 | Everything, grouped by what you want to do | [Docs index](docs/README.md) | all of the above |
 

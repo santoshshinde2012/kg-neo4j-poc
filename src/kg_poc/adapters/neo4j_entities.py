@@ -38,7 +38,15 @@ DROPS: Final[tuple[LiteralString, ...]] = (
     "DROP INDEX mention_chunk IF EXISTS",
     "DROP INDEX entity_names IF EXISTS",
 )
-FACT_TYPES: Final = ("PARTY_TO", "SUPPLIES", "HAS_CLAUSE", "HAS_OBLIGATION", "GOVERNED_BY", "RELATED_TO")
+FACT_TYPES: Final = (
+    "PARTY_TO",
+    "SUPPLIES",
+    "HAS_CLAUSE",
+    "HAS_OBLIGATION",
+    "GOVERNED_BY",
+    "RELATED_TO",
+    "LOCATED_IN",
+)
 
 _CLEAR: Final[LiteralString] = (
     "MATCH (n) WHERE n:Entity OR n:Mention OR n:ReviewPair OR n:Decision OR n:GraphRun OR n:Community "
@@ -68,7 +76,7 @@ _WRITE_SAME_AS: Final[LiteralString] = (
 _FACT_TAIL: Final[LiteralString] = (
     "SET f.related_kind = r.related_kind, f.type = r.related_kind, f.confidence = r.confidence, "
     "f.sentence = r.sentence, f.chunk_id = r.chunk_id, f.doc_id = r.doc_id, f.run_id = r.run_id, "
-    "f.low_confidence = r.low_confidence"
+    "f.low_confidence = r.low_confidence, f.ontology_version = r.ontology_version"
 )
 _HEAD: Final[LiteralString] = "UNWIND $rows AS r MATCH (a:Entity {id: r.source_id}), (b:Entity {id: r.target_id}) "
 _WRITE_FACTS: Final[dict[str, LiteralString]] = {
@@ -78,6 +86,7 @@ _WRITE_FACTS: Final[dict[str, LiteralString]] = {
     "HAS_OBLIGATION": _HEAD + "MERGE (a)-[f:HAS_OBLIGATION {id: r.id}]->(b) " + _FACT_TAIL,
     "GOVERNED_BY": _HEAD + "MERGE (a)-[f:GOVERNED_BY {id: r.id}]->(b) " + _FACT_TAIL,
     "RELATED_TO": _HEAD + "MERGE (a)-[f:RELATED_TO {id: r.id}]->(b) " + _FACT_TAIL,
+    "LOCATED_IN": _HEAD + "MERGE (a)-[f:LOCATED_IN {id: r.id}]->(b) " + _FACT_TAIL,
 }
 _WRITE_REFS: Final[LiteralString] = (
     "UNWIND $rows AS r MATCH (c:Chunk {id: r.chunk_id}), (s:Section {id: r.section_id}) "
@@ -224,6 +233,7 @@ def _fact_row(f: Fact) -> dict[str, Any]:
         "doc_id": f.doc_id,
         "run_id": f.run_id,
         "low_confidence": f.low_confidence,
+        "ontology_version": f.ontology_version,
     }
 
 
@@ -281,6 +291,7 @@ def _fact(r: dict[str, Any]) -> Fact:
         doc_id=p["doc_id"],
         run_id=p["run_id"],
         low_confidence=bool(p["low_confidence"]),
+        ontology_version=p.get("ontology_version") or "",
     )
 
 

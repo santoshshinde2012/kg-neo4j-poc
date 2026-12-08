@@ -59,11 +59,13 @@ class ChunkHarvester:
                 )
                 for i, e in enumerate(result.entities)
             ]
-            facts += _facts(result.relations, chunk.id, chunk.doc_id, run_id)
+            facts += _facts(result.relations, chunk.id, chunk.doc_id, run_id, self._checker.ontology.version)
         return Harvest(tuple(mentions), tuple(facts), tuple(dropped))
 
 
-def _facts(relations: Sequence[ExtractedRelation], chunk_id: str, doc_id: str, run_id: str) -> list[Fact]:
+def _facts(
+    relations: Sequence[ExtractedRelation], chunk_id: str, doc_id: str, run_id: str, ontology_version: str
+) -> list[Fact]:
     """Turn extracted relations into facts with their evidence."""
     facts: list[Fact] = []
     for r in relations:
@@ -82,6 +84,7 @@ def _facts(relations: Sequence[ExtractedRelation], chunk_id: str, doc_id: str, r
                 doc_id=doc_id,
                 run_id=run_id,
                 low_confidence=r.confidence < LOW_CONFIDENCE,
+                ontology_version=ontology_version,
             )
         )
     return facts

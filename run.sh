@@ -248,6 +248,7 @@ Start and explore
   release <action>        build DATASET|FOLDER [--fault KIND] [--switch] | list | active | history | switch ID | rollback | discard ID
   ingest-report [DATASET] dry run: what would be published, held for review, or reported unsupported (no Docker)
   offline-demo            the same walkthrough on in-memory adapters (no Docker)
+  migrate-demo            rebuild the document graph, then move it to ontology docint/2 step by step (LOCATED_IN)
   health [--json]         readiness: server, database, schema, active release (exit 1 if not ready)
   docs <action>           the document corpus: ingest [FOLDER] | show [--as-of DATE] [--doc ID] | check | graph | index |
                           search | search-eval | vector-recall | ocr-quality | answer-baseline | ask | ask-eval |
@@ -493,6 +494,11 @@ case "$cmd" in
   ingest-report)
     command -v uv >/dev/null || die "uv not found."
     uv run kgpoc --offline ingest-report "${1:-v1}"
+    ;;
+  migrate-demo)
+    preflight
+    docker compose ps --status running --services 2>/dev/null | grep -qx neo4j || "$0" up
+    uv run --locked python -m kg_poc.migrate_demo
     ;;
   offline-demo)
     command -v uv >/dev/null || die "uv not found."

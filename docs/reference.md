@@ -171,6 +171,7 @@ version.
 | `./run.sh release list \| active \| history \| switch <id> \| rollback \| discard <id>` | manage releases |
 | `./run.sh ingest-report [v1\|v2\|<folder>]` | dry run: what would be published, held or reported unsupported |
 | `./run.sh offline-demo` | the demo on in-memory adapters |
+| `./run.sh migrate-demo` | rebuild the document graph, then move it from ontology `docint/1` to `docint/2` (`LOCATED_IN`) step by step; see [docs/ontology-migration.md](ontology-migration.md) |
 | `./run.sh check` / `unit` / `integration` / `test` | quality gates (output in `results/`) |
 | `./run.sh verify` | everything from a clean slate with a PASS/FAIL table and timings; resets the demo data |
 | `./run.sh health [--json]` | readiness: server, database, schema, active release; exit 1 when not ready |
@@ -677,6 +678,7 @@ kg-neo4j-poc/
     document-types.md        every file type, its reader and its test
     one-pdf-journey.md       one PDF in thirteen stages: scan, parse, chunk, embed, extract, resolve, load, view, retrieve, answer, evaluate, update
     entity-graph.md          ontology, extraction, merging and the review queue
+    ontology-migration.md    changing the ontology of a live graph: RELATED_TO located_in to LOCATED_IN, step by step
     communities.md           communities and their reports
     search.md                keyword, vector, hybrid and rerank search
     running.md               audit, gaps, feedback, metrics, canaries, regressions, deletes and re-ingest

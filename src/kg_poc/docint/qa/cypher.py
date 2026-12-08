@@ -32,6 +32,7 @@ READ_RELATIONSHIPS = frozenset(
         "HAS_OBLIGATION",
         "GOVERNED_BY",
         "RELATED_TO",
+        "LOCATED_IN",
         "SAME_AS",
         "HAS_MENTION",
         "RESOLVES_TO",
