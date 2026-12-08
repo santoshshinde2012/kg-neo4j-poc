@@ -84,6 +84,14 @@ export KG_USER=analyst KG_GROUPS=procurement,legal,risk,finance
 ./run.sh docs ask "Who supplies Sensor-Y?"   # Orion Ltd, cited to Vendor Review 1, page 3
 ```
 
+To change the ontology of a live graph without breaking its answers, run the migration demo. It rebuilds the document
+graph, then promotes the `RELATED_TO` `located_in` facts to their own `LOCATED_IN` relation step by step, and checks
+that the answers and their citations stay the same ([ontology migration](docs/ontology-migration.md)):
+
+```bash
+./run.sh migrate-demo   # rebuild the document graph, then migrate it to ontology docint/2 step by step
+```
+
 Sign-in is optional and runs in Docker Compose too: `./run.sh auth init` (random secrets in `.env`) and
 `./run.sh auth up` start Keycloak with the demo realm, `./run.sh auth login` signs you in, and `./run.sh api` serves
 the same questions over HTTP to callers with a Keycloak access token ([sign-in](docs/sign-in.md)).
