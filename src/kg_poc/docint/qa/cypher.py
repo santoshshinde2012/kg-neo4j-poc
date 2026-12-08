@@ -128,17 +128,17 @@ _TYPE_WORDS = {
 }
 _CONTRACTS_OF = (
     "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE o.id IN $ids AND c.type = 'Contract' AND f.doc_id IN $docs "
-    "RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name LIMIT 100"
+    "RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name, chunk_id LIMIT 100"
 )
 _CONTRACTS_OF_LOOSE = (
     "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE any(n IN o.clean_names WHERE n CONTAINS $text) "
     "AND c.type = 'Contract' AND f.doc_id IN $docs "
-    "RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name LIMIT 100"
+    "RETURN DISTINCT c.name AS name, f.chunk_id AS chunk_id ORDER BY name, chunk_id LIMIT 100"
 )
 _CONTRACTS_WITH_PRODUCT = (
     "MATCH (o:Entity)-[f:PARTY_TO]-(c:Entity) WHERE o.id IN $ids AND c.type = 'Contract' AND f.doc_id IN $docs "
     "MATCH (m:Mention) WHERE m.entity_id IN $other_ids AND m.doc_id = f.doc_id "
-    "RETURN DISTINCT c.name AS name, m.chunk_id AS chunk_id ORDER BY name LIMIT 100"
+    "RETURN DISTINCT c.name AS name, m.chunk_id AS chunk_id ORDER BY name, chunk_id LIMIT 100"
 )
 # An entity is visible when a document the requester may read mentions it, or mentions an alias merged into it.
 # Two EXISTS rather than one with OR, so each finds its mentions through the mention_entity index.
@@ -150,7 +150,7 @@ _SEEN = (
 _LIST_TYPE = (
     f"MATCH (e:Entity) WHERE e.type = $type AND e.merged_into = '' AND {_SEEN} "
     "OPTIONAL MATCH (m:Mention) WHERE m.entity_id = e.id AND m.doc_id IN $docs "
-    "RETURN e.name AS name, min(m.chunk_id) AS chunk_id ORDER BY name LIMIT 100"
+    "RETURN e.name AS name, min(m.chunk_id) AS chunk_id ORDER BY name, chunk_id LIMIT 100"
 )
 _BY_TYPE = (
     f"MATCH (e:Entity) WHERE e.merged_into = '' AND {_SEEN} "

@@ -15,6 +15,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   See [docs/ontology-migration.md](docs/ontology-migration.md).
 - A location question in the golden set: "What is the Orion site located in?" (44 questions).
 
+### Fixed
+
+- The counting queries (`contracts_of`, `contracts_with_product`, `list_type`) sorted rows by name only, so when two
+  chunks of one contract tied, the chunk an answer cited could change between runs. They now sort by name and then
+  chunk id.
+
 ## 1.4.0 - 2026-12-04
 
 ### Added

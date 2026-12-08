@@ -153,24 +153,21 @@ def test_the_command_runs_on_the_memory_backend(tmp_path: Path, monkeypatch: pyt
     assert (tmp_path / "migration" / "golden-v2.json").exists()
 
 
-def test_a_difference_is_asked_once_more_before_it_counts(tmp_path: Path) -> None:
+def test_a_difference_between_two_runs_is_printed_and_returned(tmp_path: Path) -> None:
     app = build_app(Settings(backend="memory", passage_store="memory-keyword", read_guard="direct"))
     base = GoldenRecord("q", "ANSWER", "linked", True, ("C:c001",), "x")
     odd = GoldenRecord("q", "ANSWER", "linked", True, ("C:c002",), "x")
-    answers = [[odd], [base], [odd], [odd]]
 
-    class Flaky(Demo):
+    class Changed(Demo):
         def _golden(self, version: str) -> list[GoldenRecord]:
             del version
-            return answers.pop(0)
+            return [odd]
 
     lines: list[str] = []
-    demo = Flaky(app, InMemoryMigration(InMemoryEntityStore(), app.docint.store), tmp_path, say=lines.append)
-    assert demo._against([base], TO_VERSION) == ([base], [])
+    demo = Changed(app, InMemoryMigration(InMemoryEntityStore(), app.docint.store), tmp_path, say=lines.append)
     after, diffs = demo._against([base], TO_VERSION)
     assert after == [odd]
     assert [(d.what, d.before, d.after, d.expected) for d in diffs] == [("cited", "C:c001", "C:c002", False)]
-    assert lines.count("  1 differences on the first try; asking once more") == 2
     assert "    q: cited 'C:c001' -> 'C:c002' (NOT EXPECTED)" in lines
 
 

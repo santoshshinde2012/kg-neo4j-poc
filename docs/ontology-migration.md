@@ -13,10 +13,11 @@ facts (the Orion site in the EU, in two contracts) and one other `RELATED_TO` fa
 
 ```bash
 ./run.sh up             # if Neo4j is not running yet
-./run.sh migrate-demo   # rebuilds the document graph, then runs the seven steps below (about 30 s)
+./run.sh migrate-demo   # rebuilds the document graph, then runs the seven steps below (about a minute)
 ```
 
-The command prints every step and a `PASS` or `FAIL` line for each check, and exits 1 if any check fails. The golden
+Step 1 replaces the corpus and the document graph of the database it points at with the sample documents, so run it
+on the demo database, not on one you want to keep. The command prints every step and a `PASS` or `FAIL` line for each check, and exits 1 if any check fails. The golden
 answers of both versions are saved in `.state/migration/golden-v1.json` and `golden-v2.json` (ignored by git).
 
 ## The seven steps
@@ -47,6 +48,11 @@ is a new forward migration (`LOCATED_IN` back to `RELATED_TO`), written, tested 
 
 ## Limits
 
+- The pointer is demo state: it lives in one node that only the migration steps read and write. The app's readers
+  accept both shapes until the old branch of `fact_verb` is removed.
+- The counting queries sort their rows by name and then by chunk id. Without the second key, two chunks of one
+  contract tie on the name, and which one an answer cites depends on how the database scans; the golden comparison
+  then flags a change the migration never made.
 - The pointer is read by the migration steps. `./run.sh docs graph build` still builds under `docint/1`; making
   `docint/2` the build default (and deleting the old-shape branch of `fact_verb` in `docint/qa/handlers.py`) is the
   code half of the contract step.

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from kg_poc.composition import build_app
 from kg_poc.config import Settings
 from kg_poc.docint.corpus import entries_from_folder
@@ -104,6 +106,8 @@ def check_migration_contract(migration: MigrationStore, store: EntityStoreUnderT
     odd = replace(template, id="odd", source_id=org.id, target_id=place.id, ontology_version=FROM_VERSION)
     bare = replace(template, id="bare", type="LOCATED_IN", related_kind="", chunk_id="", sentence="")
     store.write(replace(loaded, facts=(*loaded.facts, odd, bare)))
+    with pytest.raises(ValueError, match="at least 1"):
+        migration.backfill(batch_size=0)
     skipped = migration.backfill(batch_size=10)
     assert (skipped.migrated, skipped.skipped) == (0, 1)
     assert migration.shapes().legacy == 1

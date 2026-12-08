@@ -18,7 +18,17 @@ from kg_poc.docint.access import AccessGuard, OpenPolicy, Scope
 from kg_poc.docint.qa import evaluation as qa_eval
 from kg_poc.docint.qa.ambiguity import DocumentAmbiguity
 from kg_poc.docint.qa.conflicts import VersionConflicts
-from kg_poc.docint.qa.cypher import CountingHandler, CypherGuard, CypherRejectedError, QueryPlan, RuleCypherPlanner
+from kg_poc.docint.qa.cypher import (
+    _CONTRACTS_OF,
+    _CONTRACTS_OF_LOOSE,
+    _CONTRACTS_WITH_PRODUCT,
+    _LIST_TYPE,
+    CountingHandler,
+    CypherGuard,
+    CypherRejectedError,
+    QueryPlan,
+    RuleCypherPlanner,
+)
 from kg_poc.docint.qa.focus import TitleFocus
 from kg_poc.docint.qa.general import NoGeneral
 from kg_poc.docint.qa.graph_walk import walk
@@ -117,6 +127,13 @@ def test_the_guard_allows_a_bounded_read_and_refuses_everything_else() -> None:
     assert guard.check(
         "MATCH (e:Entity) WHERE e.name = 'SET DELETE' RETURN e LIMIT 3"
     )  # words inside a string are data
+
+
+def test_every_query_template_breaks_ties_on_the_chunk_id() -> None:
+    # Two chunks of one contract name tie on the name; without a second sort key the row that comes first, and so the
+    # chunk the answer cites, depends on how the database happens to scan.
+    for text in (_CONTRACTS_OF, _CONTRACTS_OF_LOOSE, _CONTRACTS_WITH_PRODUCT, _LIST_TYPE):
+        assert "ORDER BY name, chunk_id LIMIT 100" in text
 
 
 def test_the_planner_writes_a_template_for_what_the_question_names(app: App) -> None:

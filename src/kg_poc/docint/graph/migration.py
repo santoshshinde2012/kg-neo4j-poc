@@ -168,6 +168,8 @@ class InMemoryMigration:
 
     def backfill(self, batch_size: int) -> BackfillReport:
         """Replace the old shape, one batch at a time, keeping every field of each fact."""
+        if batch_size < 1:
+            raise ValueError("batch_size must be at least 1")
         build = self._store.load()
         labels = {e.id: e.label for e in build.entities}
         already = sum(f.type == NEW_TYPE for f in build.facts)

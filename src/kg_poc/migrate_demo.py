@@ -90,16 +90,8 @@ class Demo:
         self._check(row.passed, f"{LOCATION_QUESTION} -> {row.text.split(' (')[0]} (cites {', '.join(row.cited)})")
 
     def _against(self, before: list[GoldenRecord], version: str) -> tuple[list[GoldenRecord], list[Difference]]:
-        """Ask the golden questions on a version and compare them with an earlier run, printing every difference.
-
-        A difference is asked once more before it counts, so a slow query on a busy machine is not taken for a change
-        the migration made; a real change shows up both times.
-        """
+        """Ask the golden questions on a version and compare them with an earlier run, printing every difference."""
         after = self._golden(version)
-        first = compare(before, after)
-        if first:
-            self.say(f"  {len(first)} differences on the first try; asking once more")
-            after = self._golden(version)
         return after, self._differences(before, after)
 
     def _differences(self, before: list[GoldenRecord], after: list[GoldenRecord]) -> list[Difference]:
