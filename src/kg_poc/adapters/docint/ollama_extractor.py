@@ -47,12 +47,13 @@ class OllamaExtractor:
 
     @property
     def prompt_version(self) -> str:
-        """Changes whenever the instructions change, so cached answers from older instructions are not reused."""
-        return self.PROMPT_VERSION
+        """Changes with the instructions or the ontology, so cached answers from older ones are not reused."""
+        return f"{self.PROMPT_VERSION}+{self._ontology.version}"
 
     def extract(self, text: str, context: str) -> ExtractionResult:
         """Extract entities and relations from text."""
-        prompt = f"{_INSTRUCTIONS}\n\n{self._ontology.prompt()}\n\nWhere this text is from: {context}\nText:\n{text}"
+        ontology = f"Ontology version: {self._ontology.version}\n{self._ontology.prompt()}"
+        prompt = f"{_INSTRUCTIONS}\n\n{ontology}\n\nWhere this text is from: {context}\nText:\n{text}"
         body: dict[str, object] = {"model": self._model, "prompt": prompt, "stream": False, "format": "json"}
         try:
             parsed = json.loads(str(self._post(self._url, body).get("response", "{}")))

@@ -14,6 +14,7 @@ from kg_poc.docint.graph.extractors.gazetteer import Gazetteer
 from kg_poc.docint.graph.model import ExtractedEntity as E
 from kg_poc.docint.graph.model import ExtractedRelation as R
 from kg_poc.docint.graph.model import ExtractionResult, IdPair
+from kg_poc.docint.graph.ontology import ONTOLOGY, Ontology
 
 _SUFFIX = r"(?:Ltd\.?|Limited|Inc\.?|Incorporated|Corp\.?|Corporation|GmbH|LLC|PLC)"
 _ORG = re.compile(rf"(?<![\w.])((?:[A-Z][\w&.\-]*\s+){{0,3}}?[A-Z][\w&.\-]*?)\s+({_SUFFIX})(?!\w)")
@@ -84,11 +85,20 @@ class RuleExtractor:
     """Extracts entities and relations with fixed rules and a gazetteer, no model needed."""
 
     name = "rules"
-    prompt_version = "rules-4"
+    RULES_VERSION = "rules-4"
 
-    def __init__(self, gazetteer: Gazetteer | None = None) -> None:
-        """Create the rule extractor."""
+    def __init__(self, gazetteer: Gazetteer | None = None, ontology: Ontology = ONTOLOGY) -> None:
+        """Create the rule extractor. An ontology with LOCATED_IN gets that relation for a site in a region."""
         self._gazetteer = gazetteer or Gazetteer()
+        self._ontology = ontology
+        self._located_in = ontology.relation("LOCATED_IN") is not None
+
+    @property
+    def prompt_version(self) -> str:
+        """The rules version, plus the ontology version when it is not the first, so caches never mix the two."""
+        if self._ontology.version == ONTOLOGY.version:
+            return self.RULES_VERSION
+        return f"{self.RULES_VERSION}+{self._ontology.version}"
 
     def extract(self, text: str, context: str) -> ExtractionResult:
         """Extract entities and relations from text."""
@@ -178,8 +188,7 @@ class RuleExtractor:
                 scan.relations.append(R(scan.title, "Contract", "GOVERNED_BY", m.group(1), "Regulation", 0.8, s))
         out += [E(d, "Department", 0.8, s) for d in _DEPARTMENTS if "|" in s and re.search(rf"\|\s*{d}\s*\|", s)]
 
-    @staticmethod
-    def _places(s: str, scan: _Scan) -> None:
+    def _places(self, s: str, scan: _Scan) -> None:
         """Find places in a sentence."""
         region = _REGION.search(s)
         site = _SITE.search(s)
@@ -188,7 +197,9 @@ class RuleExtractor:
         if site:
             name = f"{site.group(1)} site"
             scan.entities.append(E(name, "Location", 0.7, s))
-            if region:
+            if region and self._located_in:
+                scan.relations.append(R(name, "Location", "LOCATED_IN", region.group(1), "Location", 0.7, s))
+            elif region:
                 scan.relations.append(
                     R(name, "Location", "RELATED_TO", region.group(1), "Location", 0.7, s, "located_in")
                 )

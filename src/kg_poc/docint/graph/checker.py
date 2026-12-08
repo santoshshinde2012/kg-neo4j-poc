@@ -18,6 +18,11 @@ class OntologyChecker:
         self._ontology = ontology
         self._min = min_confidence
 
+    @property
+    def ontology(self) -> Ontology:
+        """The ontology this checker enforces; its version is stamped on the facts that pass."""
+        return self._ontology
+
     def check(self, result: ExtractionResult, chunk_id: str = "") -> tuple[ExtractionResult, list[Dropped]]:
         """Drop the entities and relations that break the ontology and report why."""
         dropped: list[Dropped] = []

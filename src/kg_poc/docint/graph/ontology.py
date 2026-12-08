@@ -1,4 +1,8 @@
-"""The ontology written first: 13 kinds of things and a short list of relations, each with a one-line description."""
+"""The ontology written first: 13 kinds of things and a short list of relations, each with a one-line description.
+
+Each ontology has a version. Version 2 promotes the ``located_in`` kind of RELATED_TO to its own LOCATED_IN relation;
+docs/ontology-migration.md shows how a live graph moves from one version to the next.
+"""
 
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ class Ontology:
     classes: tuple[OntologyClass, ...]
     relations: tuple[RelationType, ...]
     related_kinds: tuple[str, ...]  # the allowed values of the type property on RELATED_TO
+    version: str = "docint/1"  # stamped on every fact written under this ontology
 
     def has_class(self, name: str) -> bool:
         """Return whether the class is defined."""
@@ -100,3 +105,13 @@ ONTOLOGY = Ontology(
     ),
     related_kinds=("located_in", "owns", "part_of", "mitigates", "costs", "listed_in", "works_for", "refers_to"),
 )
+
+# Version 2: a place inside another place is a LOCATED_IN relation, not RELATED_TO {type: 'located_in'}.
+LOCATED_IN = RelationType("LOCATED_IN", "The place is inside the other place", ("Location",), ("Location",))
+ONTOLOGY_V2 = Ontology(
+    classes=ONTOLOGY.classes,
+    relations=(*ONTOLOGY.relations, LOCATED_IN),
+    related_kinds=tuple(k for k in ONTOLOGY.related_kinds if k != "located_in"),
+    version="docint/2",
+)
+ONTOLOGIES: dict[str, Ontology] = {o.version: o for o in (ONTOLOGY, ONTOLOGY_V2)}

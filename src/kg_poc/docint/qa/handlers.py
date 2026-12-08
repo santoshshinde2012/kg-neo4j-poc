@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import replace
 
-from kg_poc.docint.graph.model import GraphBuild
+from kg_poc.docint.graph.model import Fact, GraphBuild
 from kg_poc.docint.graph.ports import GraphReader
 from kg_poc.docint.model import Artifact
 from kg_poc.docint.ports import DocReader
@@ -79,7 +79,7 @@ class LinkedHandler:
             chunk = chunks.get(f.chunk_id)
             if chunk is None:
                 continue
-            verb = _VERBS.get(f.type, f.type)
+            verb = fact_verb(f)
             text = f'{names.get(f.source_id, "?")} {verb} {names.get(f.target_id, "?")} ("{f.sentence}")'
             item = catalog.item_for_chunk(chunk, kind="fact", text=text, score=f.confidence)
             facts.append(replace(item, low_confidence=f.low_confidence))
@@ -110,7 +110,21 @@ _VERBS = {
     "HAS_OBLIGATION": "has the obligation",
     "GOVERNED_BY": "is governed by",
     "RELATED_TO": "is related to",
+    "LOCATED_IN": "is located in",
 }
+
+
+def fact_verb(f: Fact) -> str:
+    """The words for a fact in an answer.
+
+    Dual read while the graph moves to ontology docint/2: the old shape, RELATED_TO {type: 'located_in'}, reads the
+    same as the new LOCATED_IN, so an answer does not change with the shape. Contracting removes the first branch.
+    """
+    if f.type == "RELATED_TO" and f.related_kind == "located_in":
+        return _VERBS["LOCATED_IN"]
+    return _VERBS.get(f.type, f.type)
+
+
 _HUBS = ("Organization", "Contract", "Policy", "Project", "Product", "Person")
 
 

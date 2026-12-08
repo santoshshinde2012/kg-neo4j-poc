@@ -243,7 +243,7 @@ def test_the_model_extractor_sends_the_ontology_and_the_checker_removes_what_it_
     raw = model.extract("Acme Corp text", "Doc > Section")
     assert "Classes:" in post.prompts[0]
     assert "Doc > Section" in post.prompts[0]
-    assert (model.name, model.prompt_version) == ("ollama:m1", "llm-1")
+    assert (model.name, model.prompt_version) == ("ollama:m1", "llm-1+docint/1")
     kept, dropped = OntologyChecker(ONTOLOGY).check(raw)
     assert [e.name for e in kept.entities] == ["Acme Corp"]
     assert {d.reason for d in dropped} == {"unknown class 'Planet'", "unknown relation 'INVENTED'"}

@@ -136,6 +136,7 @@ class Fact:
     doc_id: str
     run_id: str
     low_confidence: bool = False
+    ontology_version: str = ""  # the ontology the fact was written under, such as docint/2
 
 
 @dataclass(frozen=True, slots=True)

@@ -5,6 +5,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `./run.sh migrate-demo`: a live change of the ontology, from `RELATED_TO {type: 'located_in'}` to a first-class
+  `LOCATED_IN` (ontology `docint/2`), on the sample corpus and Neo4j Community. Baseline golden answers, expand, a
+  batched and rerunnable backfill (`CALL ... IN TRANSACTIONS ... ON ERROR CONTINUE REPORT STATUS`) that copies every
+  property, dual read, a field-by-field golden comparison and an evidence guard, a version pointer for switch and
+  rollback, and contract. Facts now carry `ontology_version`, and the extractors' prompt versions name the ontology.
+  See [docs/ontology-migration.md](docs/ontology-migration.md).
+- A location question in the golden set: "What is the Orion site located in?" (44 questions).
+
+### Fixed
+
+- The counting queries (`contracts_of`, `contracts_with_product`, `list_type`) sorted rows by name only, so when two
+  chunks of one contract tied, the chunk an answer cited could change between runs. They now sort by name and then
+  chunk id.
+
 ## 1.4.0 - 2026-12-04
 
 ### Added

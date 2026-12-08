@@ -51,7 +51,7 @@ DEFAULT_RULES: tuple[RouteRule, ...] = (
     _rule(
         "linked",
         r"\b(who|which) .*\b(suppl(y|ies|ier)|part(y|ies)|signed|governed|owns?|approved)\b|"
-        r"\b(related to|connected|relationship|mentioned in|refers? to|as per)\b",
+        r"\b(related to|located|connected|relationship|mentioned in|refers? to|as per)\b",
         "the answer needs links between things, so search is followed by a short graph walk",
     ),
 )
