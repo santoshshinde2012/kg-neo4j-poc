@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Removed
+
+- The light CI job (`.github/workflows/ci.yml`). The checks run locally: `./run.sh check`,
+  `./run.sh unit` and the full gate `./run.sh verify`.
+
 ### Added
 
 - `./run.sh migrate-demo`: a live change of the ontology, from `RELATED_TO {type: 'located_in'}` to a first-class

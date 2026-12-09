@@ -117,20 +117,10 @@ def test_every_setting_in_env_example_is_read_by_the_code_and_documented() -> No
     assert not undocumented, f"in .env.example but not in the Configuration table of docs/reference.md: {undocumented}"
 
 
-def test_hosted_automation_is_the_light_ci_job_only_and_no_em_dashes() -> None:
-    workflows = sorted(p.name for p in (ROOT / ".github" / "workflows").iterdir())
-    assert workflows == ["ci.yml"], workflows
-    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "./run.sh check" in ci
-    assert "./run.sh unit" in ci
-    steps = "\n".join(line for line in ci.lower().splitlines() if not line.lstrip().startswith("#"))
-    for heavy in ("docker", "integration", "verify", "services:", "matrix"):
-        assert heavy not in steps, f"CI stays light (check and unit only): found {heavy!r}"
-    assert "permissions:\n  contents: read" in ci
-    assert "cancel-in-progress: true" in ci
-    for line in ci.splitlines():
-        if "uses:" in line:
-            assert re.search(r"@[0-9a-f]{40} # v", line), f"pin actions by commit: {line.strip()}"
+def test_no_hosted_ci_workflows_and_no_em_dashes() -> None:
+    workflows_dir = ROOT / ".github" / "workflows"
+    workflows = sorted(p.name for p in workflows_dir.iterdir()) if workflows_dir.exists() else []
+    assert workflows == [], f"checks run locally with ./run.sh verify, no GitHub Actions: {workflows}"
     offenders = [
         str(p.relative_to(ROOT))
         for p in [*DOCS, ROOT / "run.sh", ROOT / ".env.example", *sorted((ROOT / "src").rglob("*.py"))]
