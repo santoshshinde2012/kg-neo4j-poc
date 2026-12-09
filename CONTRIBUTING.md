@@ -55,8 +55,8 @@ uvx pre-commit install --hook-type pre-push # optional: unit tests on push
 
 ## Pull requests
 
-CI (`.github/workflows/ci.yml`) runs only `./run.sh check` and `./run.sh unit` on Linux, with no Docker, so the local
-check is still the full gate. Before opening a pull request, run
+There is no hosted CI. `./run.sh check` and `./run.sh unit` are the quick local checks, and
+`./run.sh verify` is the full gate. Before opening a pull request, run
 
 ```bash
 ./run.sh verify

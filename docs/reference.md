@@ -596,7 +596,7 @@ kg-neo4j-poc/
   deploy/scan/               trivyignore.yaml: image findings ./run.sh scan-images accepts, each with a reason and an expiry
   deploy/keycloak/           kgpoc-realm.json: the realm, its groups, made-up demo users, the kgpoc-cli and kgpoc-sync clients
   pyproject.toml, uv.lock    Python 3.12, uv, ruff, mypy strict, pytest
-  .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/, pull_request_template.md and workflows/ci.yml (check and unit)
+  .github/                   FUNDING.yml (the Sponsor button), ISSUE_TEMPLATE/, pull_request_template.md
   SECURITY.md                how to report a security problem
   .pre-commit-config.yaml    optional local hooks: ruff, mypy, unit tests, and read-only checks (large files, private keys, merge markers, YAML, TOML and JSON) pinned by commit
   .editorconfig, .gitattributes  UTF-8, LF line endings and indentation for every editor and checkout; binary formats marked binary
@@ -745,7 +745,7 @@ hidden. The details of each "does" cell are in the [operations guide](operations
 | Backup and recovery | `./run.sh backup` and `restore` of the data volume, rebuild from `data/` with `seed`, documented upgrade and rollback | Off-machine and off-site backups, tested restore drills, Enterprise online backup, and recovery time and point objectives |
 | Availability | One container with `restart: unless-stopped` and a 60 s clean stop | A cluster (Enterprise or Aura) across zones, rolling upgrades, and a stateless service tier behind a load balancer |
 | Scaling and capacity | Resource limits (1.5 GB, 2 CPUs); a 4-manual dataset | Load tests, sizing, per-release index isolation instead of a top-10,000 post-filter, batch ingestion workers, and cost controls for large manuals |
-| Delivery pipeline | A light CI job (`check` and `unit` on Linux, no Docker) on pull requests and `main`; `./run.sh verify` runs every gate locally and prints a PASS/FAIL table; coverage floor of 95% | The same stages (`check`, `unit`, `integration`, `verify`) run by the team's own pipeline elsewhere, signed images, and protected branches |
+| Delivery pipeline | No hosted CI; `./run.sh check` and `./run.sh unit` run locally, and `./run.sh verify` runs every gate locally and prints a PASS/FAIL table; coverage floor of 95% | The same stages (`check`, `unit`, `integration`, `verify`) run by the team's own pipeline elsewhere, signed images, and protected branches |
 | Product scope | Seven instructions, deterministic extraction, no model calls | Real extraction quality measurement, OCR and layout models, unit conversion, time validity of manuals, and human review tooling (see [Limits](#limits)) |
 
 ## Limits
