@@ -100,7 +100,7 @@ class CandidatePairLayer:
 
 
 @dataclass(frozen=True, slots=True)
-class Judgement:
+class Judgment:
     """The verdict of a pair judge with its confidence and reason."""
 
     answer: str
@@ -114,17 +114,17 @@ class RuleJudge:
     in between is unsure and goes to a person.
     """
 
-    def judge(self, a: Entity, b: Entity, candidate: Candidate) -> Judgement:
+    def judge(self, a: Entity, b: Entity, candidate: Candidate) -> Judgment:
         """Judge whether two candidate entities are the same."""
         ids_a, ids_b = dict(a.ids), dict(b.ids)
         for kind in ids_a.keys() & ids_b.keys():
             if ids_a[kind] != ids_b[kind]:
-                return Judgement("different", f"different {kind}")
+                return Judgment("different", f"different {kind}")
         if candidate.score >= 0.9:
-            return Judgement("same", "same name apart from the legal suffix")
+            return Judgment("same", "same name apart from the legal suffix")
         if candidate.score >= 0.8:
-            return Judgement("unsure", "names are close but not the same")
-        return Judgement("unsure", candidate.reason)
+            return Judgment("unsure", "names are close but not the same")
+        return Judgment("unsure", candidate.reason)
 
 
 class JudgeLayer:
